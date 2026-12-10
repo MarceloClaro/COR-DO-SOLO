@@ -1,0 +1,212 @@
+{
+  "_sobre": "Classes do SiBCS (Embrapa) usadas na triagem por imagem. Faixas são valores típicos de literatura para horizonte diagnóstico/superficial, não medições. Perfis de cor referem-se à COR ÚMIDA (h: matiz na escala 10R=0, 2.5YR=2.5, 5YR=5, 7.5YR=7.5, 10YR=10, 2.5Y=12.5, 5Y=15; null = qualquer matiz).",
+  "classes": {
+    "LV": {
+      "nome": "Latossolo Vermelho", "ordem": "Latossolos", "area_ordem": "~32% do Brasil (todos os Latossolos)",
+      "descricao": "Solo muito profundo e intemperizado, com horizonte B latossólico, estrutura granular e cor vermelha dada pela hematita.",
+      "criterio_cor": "Matiz 2,5YR ou mais vermelho na maior parte dos primeiros 100 cm do B (cor úmida).",
+      "cor": {"h": [-2.5, 2.5], "v": [2.5, 4], "c": [4, 8]},
+      "textura": {"arenosa": 0.15, "media": 0.6, "argilosa": 1, "muito_argilosa": 1},
+      "composicao": {"argila": [35, 80], "silte": [5, 15], "mo": [1.5, 4]},
+      "quimica": {"ph": [4.5, 5.5], "ctc_t": [4, 10], "v_pct": [10, 40], "m_pct": [20, 60]},
+      "atributos": {"drenagem": "boa", "profundidade": "profundo", "textura": "argilosa", "fertilidade": "baixa", "restricoes": []},
+      "manejo": ["Alta fixação de fósforo pelos óxidos de Fe e Al: aplicar P localizado.", "Boa aptidão para mecanização; manter plantio direto."]
+    },
+    "LVA": {
+      "nome": "Latossolo Vermelho-Amarelo", "ordem": "Latossolos", "area_ordem": "~32% do Brasil (todos os Latossolos)",
+      "descricao": "Latossolo de cor intermediária (matiz 5YR), com mistura de hematita e goethita. Muito comum no Brasil Central e Sudeste.",
+      "criterio_cor": "Latossolo que não se enquadra como Vermelho (≤2,5YR) nem Amarelo (≥7,5YR); tipicamente matiz 5YR.",
+      "cor": {"h": [3.5, 6.5], "v": [3.5, 5.5], "c": [4, 8]},
+      "textura": {"arenosa": 0.3, "media": 1, "argilosa": 0.8, "muito_argilosa": 0.5},
+      "composicao": {"argila": [15, 60], "silte": [5, 20], "mo": [1, 3.5]},
+      "quimica": {"ph": [4.5, 5.5], "ctc_t": [3, 8], "v_pct": [10, 40], "m_pct": [20, 60]},
+      "atributos": {"drenagem": "boa", "profundidade": "profundo", "textura": "media", "fertilidade": "baixa", "restricoes": []},
+      "manejo": ["Corrigir acidez e alumínio antes do plantio.", "Plantio direto e rotação para elevar a matéria orgânica."]
+    },
+    "LA": {
+      "nome": "Latossolo Amarelo", "ordem": "Latossolos", "area_ordem": "~32% do Brasil (todos os Latossolos)",
+      "descricao": "Latossolo amarelado (goethita e caulinita), muito ácido e pobre. Frequente na Amazônia e nos Tabuleiros Costeiros, onde pode ter camadas coesas.",
+      "criterio_cor": "Matiz 7,5YR ou mais amarelo na maior parte dos primeiros 100 cm do B (cor úmida).",
+      "cor": {"h": [7, 12.5], "v": [4, 6], "c": [4, 8]},
+      "textura": {"arenosa": 0.2, "media": 0.8, "argilosa": 1, "muito_argilosa": 0.7},
+      "composicao": {"argila": [15, 70], "silte": [5, 15], "mo": [1, 3]},
+      "quimica": {"ph": [4.0, 5.0], "ctc_t": [3, 8], "v_pct": [5, 30], "m_pct": [30, 80]},
+      "atributos": {"drenagem": "boa", "profundidade": "profundo", "textura": "argilosa", "fertilidade": "baixa", "restricoes": ["horizontes_coesos"]},
+      "manejo": ["Acidez e saturação por Al elevadas: calagem e, se o subsolo for ácido, gessagem.", "Nos Tabuleiros Costeiros, romper camadas coesas (subsolagem) e usar plantas de raiz profunda."]
+    },
+    "PV": {
+      "nome": "Argissolo Vermelho", "ordem": "Argissolos", "area_ordem": "~27% do Brasil (todos os Argissolos)",
+      "descricao": "Solo com aumento de argila em profundidade (horizonte B textural) e cor vermelha. Comum no Sul, no Sudeste e no Nordeste.",
+      "criterio_cor": "Argissolo com matiz 2,5YR ou mais vermelho na maior parte dos primeiros 100 cm do B (cor úmida).",
+      "cor": {"h": [-2.5, 2.5], "v": [3, 5], "c": [4, 8]},
+      "textura": {"arenosa": 0.8, "media": 1, "argilosa": 0.6, "muito_argilosa": 0.3},
+      "composicao": {"argila": [15, 50], "silte": [10, 25], "mo": [1, 3]},
+      "quimica": {"ph": [4.8, 6.0], "ctc_t": [4, 12], "v_pct": [20, 60], "m_pct": [10, 50]},
+      "atributos": {"drenagem": "boa", "profundidade": "medio", "textura": "media", "fertilidade": "media", "restricoes": ["erosao"]},
+      "manejo": ["Gradiente textural favorece erosão: terraceamento, curvas de nível e cobertura permanente."]
+    },
+    "PVA": {
+      "nome": "Argissolo Vermelho-Amarelo", "ordem": "Argissolos", "area_ordem": "~27% do Brasil (todos os Argissolos)",
+      "descricao": "Argissolo de cor intermediária (matiz 5YR), a classe de solo mais extensa do país, presente em todos os biomas.",
+      "criterio_cor": "Argissolo que não se enquadra como Vermelho, Amarelo ou Acinzentado; tipicamente matiz 5YR.",
+      "cor": {"h": [3.5, 6.5], "v": [3.5, 5.5], "c": [3, 8]},
+      "textura": {"arenosa": 0.8, "media": 1, "argilosa": 0.6, "muito_argilosa": 0.3},
+      "composicao": {"argila": [15, 50], "silte": [10, 25], "mo": [1, 3]},
+      "quimica": {"ph": [4.5, 5.5], "ctc_t": [3, 10], "v_pct": [10, 50], "m_pct": [20, 60]},
+      "atributos": {"drenagem": "boa", "profundidade": "medio", "textura": "media", "fertilidade": "baixa", "restricoes": ["erosao"]},
+      "manejo": ["Alta suscetibilidade à erosão em relevo ondulado: práticas conservacionistas obrigatórias."]
+    },
+    "PA": {
+      "nome": "Argissolo Amarelo", "ordem": "Argissolos", "area_ordem": "~27% do Brasil (todos os Argissolos)",
+      "descricao": "Argissolo amarelado, comum nos Tabuleiros Costeiros e na Amazônia; pode ter horizontes coesos.",
+      "criterio_cor": "Argissolo com matiz 7,5YR ou mais amarelo na maior parte dos primeiros 100 cm do B (cor úmida).",
+      "cor": {"h": [7, 12.5], "v": [4, 6.5], "c": [3, 8]},
+      "textura": {"arenosa": 0.8, "media": 1, "argilosa": 0.6, "muito_argilosa": 0.3},
+      "composicao": {"argila": [10, 40], "silte": [5, 20], "mo": [0.8, 2.5]},
+      "quimica": {"ph": [4.5, 5.5], "ctc_t": [2, 8], "v_pct": [10, 40], "m_pct": [20, 60]},
+      "atributos": {"drenagem": "boa", "profundidade": "medio", "textura": "media", "fertilidade": "baixa", "restricoes": ["erosao", "horizontes_coesos"]},
+      "manejo": ["Camadas coesas limitam raízes e infiltração: subsolagem e adubação verde."]
+    },
+    "NV": {
+      "nome": "Nitossolo Vermelho", "ordem": "Nitossolos", "area_ordem": "~1% do Brasil",
+      "descricao": "Solo argiloso, profundo, com estrutura em blocos e superfícies brilhantes (B nítico). Inclui a antiga 'terra roxa estruturada', de boa fertilidade.",
+      "criterio_cor": "Matiz 2,5YR ou mais vermelho na maior parte dos primeiros 100 cm do B (cor úmida); vermelho-escuro arroxeado.",
+      "cor": {"h": [-2.5, 2.5], "v": [2.5, 3.5], "c": [3, 6]},
+      "textura": {"arenosa": 0.02, "media": 0.2, "argilosa": 1, "muito_argilosa": 1},
+      "composicao": {"argila": [50, 80], "silte": [10, 25], "mo": [2, 4.5]},
+      "quimica": {"ph": [5.0, 6.5], "ctc_t": [8, 20], "v_pct": [40, 80], "m_pct": [0, 20]},
+      "atributos": {"drenagem": "boa", "profundidade": "profundo", "textura": "argilosa", "fertilidade": "alta", "restricoes": []},
+      "manejo": ["Solos férteis, mas sujeitos à compactação: evitar tráfego com solo úmido."]
+    },
+    "RQ": {
+      "nome": "Neossolo Quartzarênico", "ordem": "Neossolos", "area_ordem": "~13% do Brasil (todos os Neossolos)",
+      "descricao": "Solo arenoso (areia ou areia franca até 150 cm), com quase só quartzo. Retém pouca água e nutrientes e é muito suscetível à erosão.",
+      "criterio_cor": "Classe definida pela textura (areia/areia franca), não pela cor; cores claras amareladas ou avermelhadas.",
+      "cor": {"h": [7, 12.5], "v": [4, 7], "c": [2, 6]},
+      "textura": {"arenosa": 1, "media": 0.1, "argilosa": 0.01, "muito_argilosa": 0.01},
+      "composicao": {"argila": [2, 15], "silte": [1, 8], "mo": [0.3, 1.5]},
+      "quimica": {"ph": [4.5, 6.0], "ctc_t": [1, 4], "v_pct": [10, 50], "m_pct": [20, 70]},
+      "atributos": {"drenagem": "boa", "profundidade": "profundo", "textura": "arenosa", "fertilidade": "baixa", "restricoes": ["lixiviacao", "erosao"]},
+      "manejo": ["Baixa aptidão para culturas anuais; priorizar cobertura permanente, silvicultura e fruticultura adaptada.", "Parcelar N e K (lixiviação) e elevar a matéria orgânica."]
+    },
+    "RL": {
+      "nome": "Neossolo Litólico", "ordem": "Neossolos", "area_ordem": "~13% do Brasil (todos os Neossolos)",
+      "descricao": "Solo raso (rocha a menos de 50 cm), frequentemente pedregoso, em relevo movimentado. Muito comum no semiárido e em serras.",
+      "criterio_cor": "Classe definida pela pouca profundidade (contato lítico ≤ 50 cm), não pela cor.",
+      "cor": {"h": [5, 12.5], "v": [3, 5], "c": [2, 4]},
+      "textura": {"arenosa": 0.6, "media": 1, "argilosa": 0.6, "muito_argilosa": 0.3},
+      "composicao": {"argila": [10, 40], "silte": [15, 35], "mo": [1, 4]},
+      "quimica": {"ph": [5.0, 7.0], "ctc_t": [5, 20], "v_pct": [30, 80], "m_pct": [0, 30]},
+      "atributos": {"drenagem": "boa", "profundidade": "raso", "textura": "media", "fertilidade": "media", "restricoes": ["pedregosidade", "erosao"]},
+      "manejo": ["Pouca profundidade e pedregosidade: preferir preservação, pastagem nativa ou culturas de raiz curta."]
+    },
+    "CX": {
+      "nome": "Cambissolo Háplico", "ordem": "Cambissolos", "area_ordem": "~5% do Brasil",
+      "descricao": "Solo jovem, com horizonte B incipiente e características muito variáveis. Comum em relevo ondulado e serras.",
+      "criterio_cor": "Classe definida pelo B incipiente (pouco desenvolvido), não pela cor; cores brunadas são frequentes.",
+      "cor": {"h": [5, 12.5], "v": [3, 5], "c": [3, 6]},
+      "textura": {"arenosa": 0.4, "media": 1, "argilosa": 0.8, "muito_argilosa": 0.4},
+      "composicao": {"argila": [15, 50], "silte": [15, 40], "mo": [1.5, 5]},
+      "quimica": {"ph": [4.8, 6.5], "ctc_t": [5, 15], "v_pct": [20, 70], "m_pct": [0, 50]},
+      "atributos": {"drenagem": "moderada", "profundidade": "medio", "textura": "media", "fertilidade": "media", "restricoes": ["erosao", "pedregosidade"]},
+      "manejo": ["Alto teor de silte e relevo movimentado favorecem erosão: manter cobertura e evitar revolvimento."]
+    },
+    "TC": {
+      "nome": "Luvissolo Crômico", "ordem": "Luvissolos", "area_ordem": "~3% do Brasil",
+      "descricao": "Solo pouco profundo, avermelhado, com argila de atividade alta e alta saturação por bases. Típico do semiárido, muitas vezes com pedras na superfície.",
+      "criterio_cor": "Luvissolo com cores vivas (croma alto) no B textural.",
+      "cor": {"h": [0, 5], "v": [3, 5], "c": [4, 8]},
+      "textura": {"arenosa": 0.3, "media": 1, "argilosa": 0.8, "muito_argilosa": 0.3},
+      "composicao": {"argila": [20, 45], "silte": [15, 35], "mo": [0.8, 2.5]},
+      "quimica": {"ph": [6.0, 7.5], "ctc_t": [10, 30], "v_pct": [60, 95], "m_pct": [0, 5]},
+      "atributos": {"drenagem": "moderada", "profundidade": "medio", "textura": "media", "fertilidade": "alta", "restricoes": ["pedregosidade", "erosao"]},
+      "manejo": ["Fertilidade alta, mas a falta de água é o maior limite: captação de água de chuva e culturas adaptadas à seca."]
+    },
+    "FF": {
+      "nome": "Plintossolo", "ordem": "Plintossolos", "area_ordem": "~6% do Brasil",
+      "descricao": "Solo com plintita (mosqueados vermelhos em matriz clara ou acinzentada), formada pela oscilação do lençol freático. Drenagem imperfeita.",
+      "criterio_cor": "Cores variegadas: mosqueados vermelhos/amarelos sobre fundo claro ou acinzentado.",
+      "cor": {"h": [2.5, 12.5], "v": [4.5, 7], "c": [1, 6]},
+      "textura": {"arenosa": 0.5, "media": 1, "argilosa": 0.7, "muito_argilosa": 0.3},
+      "composicao": {"argila": [15, 45], "silte": [10, 30], "mo": [0.8, 2.5]},
+      "quimica": {"ph": [4.5, 5.5], "ctc_t": [3, 10], "v_pct": [5, 40], "m_pct": [30, 80]},
+      "atributos": {"drenagem": "imperfeita", "profundidade": "medio", "textura": "media", "fertilidade": "baixa", "restricoes": ["encharcamento", "plintita"]},
+      "manejo": ["A plintita endurece quando exposta e seca: evitar remover a camada superficial.", "Drenagem superficial em períodos chuvosos."]
+    },
+    "GX": {
+      "nome": "Gleissolo Háplico", "ordem": "Gleissolos", "area_ordem": "~5% do Brasil",
+      "descricao": "Solo hidromórfico de várzeas e baixadas, encharcado boa parte do ano. Cores acinzentadas, azuladas ou esverdeadas (ferro reduzido).",
+      "criterio_cor": "Horizonte glei: croma ≤ 2 (cores neutras ou páginas GLEY), com ou sem mosqueados.",
+      "cor": {"h": null, "v": [3, 6.5], "c": [0, 2]},
+      "textura": {"arenosa": 0.2, "media": 0.7, "argilosa": 1, "muito_argilosa": 0.8},
+      "composicao": {"argila": [25, 70], "silte": [20, 45], "mo": [2, 8]},
+      "quimica": {"ph": [4.5, 6.5], "ctc_t": [8, 25], "v_pct": [20, 70], "m_pct": [10, 50]},
+      "atributos": {"drenagem": "ma", "profundidade": "medio", "textura": "argilosa", "fertilidade": "media", "restricoes": ["encharcamento"]},
+      "manejo": ["Aptidão natural para arroz irrigado e açaí.", "Para outras culturas é preciso drenar, respeitando as Áreas de Preservação Permanente."]
+    },
+    "SX": {
+      "nome": "Planossolo Háplico", "ordem": "Planossolos", "area_ordem": "~3% do Brasil",
+      "descricao": "Solo com topo arenoso sobre B adensado e muito argiloso (mudança textural abrupta). Encharca nas chuvas e resseca na estiagem. Comum no Pampa, no Pantanal e no semiárido.",
+      "criterio_cor": "Horizonte superficial claro/acinzentado sobre B plânico de cores pálidas ou acinzentadas.",
+      "cor": {"h": [10, 15], "v": [4, 6.5], "c": [1, 3]},
+      "textura": {"arenosa": 1, "media": 0.8, "argilosa": 0.3, "muito_argilosa": 0.1},
+      "composicao": {"argila": [10, 40], "silte": [15, 35], "mo": [0.8, 2.5]},
+      "quimica": {"ph": [5.0, 7.0], "ctc_t": [5, 15], "v_pct": [40, 90], "m_pct": [0, 20]},
+      "atributos": {"drenagem": "imperfeita", "profundidade": "medio", "textura": "arenosa", "fertilidade": "media", "restricoes": ["encharcamento", "sodicidade"]},
+      "manejo": ["Bom para arroz irrigado e pastagens; drenagem superficial para culturas de sequeiro.", "Verificar sódio trocável (PST) em áreas do semiárido."]
+    },
+    "VX": {
+      "nome": "Vertissolo Háplico", "ordem": "Vertissolos", "area_ordem": "~2% do Brasil",
+      "descricao": "Solo muito argiloso, com argila expansiva: racha quando seco e fica muito pegajoso quando úmido. Fertilidade química alta.",
+      "criterio_cor": "Classe definida pelas propriedades vérticas (fendas, superfícies de fricção), não pela cor; cores escuras acinzentadas são comuns.",
+      "cor": {"h": [10, 15], "v": [2.5, 4.5], "c": [1, 3]},
+      "textura": {"arenosa": 0.02, "media": 0.2, "argilosa": 0.8, "muito_argilosa": 1},
+      "composicao": {"argila": [40, 75], "silte": [15, 35], "mo": [1, 3]},
+      "quimica": {"ph": [6.0, 8.0], "ctc_t": [25, 60], "v_pct": [70, 100], "m_pct": [0, 5]},
+      "atributos": {"drenagem": "imperfeita", "profundidade": "medio", "textura": "argilosa", "fertilidade": "alta", "restricoes": ["argila_expansiva"]},
+      "manejo": ["Trabalhar o solo só na faixa de umidade adequada (nem seco, nem encharcado).", "Calagem geralmente desnecessária; atenção a micronutrientes em pH alto."]
+    },
+    "M": {
+      "nome": "Chernossolo", "ordem": "Chernossolos", "area_ordem": "<1% do Brasil",
+      "descricao": "Solo escuro, rico em matéria orgânica e cálcio (horizonte A chernozêmico), de alta fertilidade natural.",
+      "criterio_cor": "Horizonte A chernozêmico: valor e croma ≤ 3 quando úmido (valor ≤ 5 quando seco).",
+      "cor": {"h": [5, 12.5], "v": [2, 3], "c": [1, 3]},
+      "textura": {"arenosa": 0.1, "media": 0.8, "argilosa": 1, "muito_argilosa": 0.6},
+      "composicao": {"argila": [25, 60], "silte": [20, 40], "mo": [3, 8]},
+      "quimica": {"ph": [6.0, 7.5], "ctc_t": [15, 40], "v_pct": [70, 100], "m_pct": [0, 5]},
+      "atributos": {"drenagem": "boa", "profundidade": "medio", "textura": "argilosa", "fertilidade": "alta", "restricoes": []},
+      "manejo": ["Preservar a matéria orgânica com plantio direto; calagem raramente necessária."]
+    },
+    "E": {
+      "nome": "Espodossolo", "ordem": "Espodossolos", "area_ordem": "~2% do Brasil",
+      "descricao": "Solo arenoso com horizonte E esbranquiçado sobre um B espódico escuro (acúmulo de matéria orgânica, Al e Fe). Comum em restingas e na Amazônia.",
+      "criterio_cor": "Horizonte E álbico muito claro (valor alto, croma ≤ 2) sobre B espódico escuro.",
+      "cor": {"h": [7.5, 15], "v": [5.5, 8], "c": [0, 2]},
+      "textura": {"arenosa": 1, "media": 0.15, "argilosa": 0.02, "muito_argilosa": 0.01},
+      "composicao": {"argila": [2, 10], "silte": [1, 8], "mo": [0.5, 3]},
+      "quimica": {"ph": [3.5, 5.0], "ctc_t": [1, 6], "v_pct": [5, 30], "m_pct": [40, 90]},
+      "atributos": {"drenagem": "imperfeita", "profundidade": "profundo", "textura": "arenosa", "fertilidade": "baixa", "restricoes": ["lixiviacao", "encharcamento"]},
+      "manejo": ["Aptidão agrícola muito baixa: preferir preservação ou silvicultura."]
+    },
+    "O": {
+      "nome": "Organossolo", "ordem": "Organossolos", "area_ordem": "<0,1% do Brasil",
+      "descricao": "Solo formado principalmente por material orgânico (turfa), preto, em ambientes alagados.",
+      "criterio_cor": "Material orgânico preto (valor ≤ 2,5 e croma ≤ 2 quando úmido).",
+      "cor": {"h": null, "v": [1.5, 2.5], "c": [0, 2]},
+      "textura": {"arenosa": 0.3, "media": 0.6, "argilosa": 0.6, "muito_argilosa": 0.4},
+      "composicao": {"argila": [10, 50], "silte": [10, 40], "mo": [20, 60]},
+      "quimica": {"ph": [3.5, 5.0], "ctc_t": [20, 80], "v_pct": [5, 40], "m_pct": [20, 60]},
+      "atributos": {"drenagem": "ma", "profundidade": "profundo", "textura": "argilosa", "fertilidade": "media", "restricoes": ["encharcamento", "subsidencia"]},
+      "manejo": ["Ambiente frágil: drenagem causa subsidência e perda de carbono; em geral são áreas de preservação."]
+    }
+  },
+  "prioris_bioma": {
+    "_sobre": "Peso relativo de ocorrência de cada classe por bioma (0–10), aproximado a partir dos mapas de solos do Brasil. Usado de forma suavizada.",
+    "Amazônia":       {"LA": 9, "PVA": 8, "PA": 5, "LVA": 5, "FF": 5, "GX": 5, "RQ": 3, "E": 3, "CX": 2, "LV": 2, "PV": 2, "NV": 1, "RL": 1, "O": 1, "SX": 0.5},
+    "Cerrado":        {"LV": 9, "LVA": 9, "RQ": 7, "FF": 4, "CX": 4, "PVA": 4, "RL": 3, "PV": 3, "LA": 2, "GX": 2, "NV": 1.5, "PA": 1, "TC": 0.5, "SX": 0.5, "E": 0.5, "M": 0.5},
+    "Caatinga":       {"RL": 8, "TC": 7, "SX": 6, "PVA": 6, "PV": 5, "RQ": 5, "LVA": 5, "CX": 4, "LA": 3, "VX": 2, "PA": 2, "LV": 2, "FF": 1, "GX": 1, "NV": 0.5, "M": 0.5},
+    "Mata Atlântica": {"PVA": 8, "LVA": 7, "CX": 7, "LV": 5, "PA": 5, "NV": 4, "LA": 4, "PV": 4, "GX": 4, "RL": 4, "E": 2, "RQ": 2, "O": 1, "M": 1, "FF": 1, "SX": 1},
+    "Pampa":          {"SX": 8, "PV": 7, "M": 5, "RL": 5, "VX": 4, "GX": 4, "NV": 3, "LV": 3, "CX": 3, "PVA": 3, "RQ": 2, "O": 1, "LVA": 1, "FF": 0.5, "E": 0.5},
+    "Pantanal":       {"SX": 8, "FF": 7, "GX": 7, "RQ": 5, "E": 3, "VX": 3, "PVA": 2, "CX": 2, "LV": 1, "LVA": 1, "PV": 1, "M": 1, "O": 1, "TC": 0.5, "RL": 0.5}
+  }
+}

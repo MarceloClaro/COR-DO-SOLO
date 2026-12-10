@@ -1,0 +1,48 @@
+"""Copia os dados (pasta dados/) e o modelo treinado (pasta modelo/) para o app web/APK.
+
+Gera web/dados.js e, se existir modelo/mlp_geomaker.json, web/modelo.js.
+Rode sempre que editar os JSON ou treinar um novo modelo:
+
+    python ferramentas/sincronizar_web.py
+"""
+import json
+import pathlib
+
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
+DADOS, WEB = RAIZ / "dados", RAIZ / "web"
+
+
+def ler(nome):
+    return json.loads((DADOS / nome).read_text(encoding="utf-8"))
+
+
+def main():
+    solos, biomas = ler("solos_sibcs.json"), ler("biomas_ibge.json")
+    pacote = {
+        "autor": ler("autor.json"),
+        "fichas": ler("munsell_fichas.json"),
+        "classes": solos["classes"],
+        "prioris": {k: v for k, v in solos["prioris_bioma"].items() if not k.startswith("_")},
+        "culturas": ler("culturas.json")["culturas"],
+        "biomas": biomas["biomas"],
+        "fonte_biomas": biomas["fonte"],
+    }
+    txt = json.dumps(pacote, ensure_ascii=False, separators=(",", ":"))
+    (WEB / "dados.js").write_text("/* Gerado por ferramentas/sincronizar_web.py – não editar */\n"
+                                  f"window.GEO_DADOS = {txt};\n", encoding="utf-8")
+    print(f"web/dados.js: {len(txt) // 1024} KB")
+
+    mlp, destino = RAIZ / "modelo" / "mlp_geomaker.json", WEB / "modelo.js"
+    if mlp.exists():
+        modelo = json.dumps(json.loads(mlp.read_text(encoding="utf-8")), separators=(",", ":"))
+        destino.write_text(f"/* Modelo treinado – gerado por sincronizar_web.py */\nwindow.GEO_MODELO = {modelo};\n",
+                           encoding="utf-8")
+        print("web/modelo.js: modelo treinado incluído")
+    else:
+        destino.write_text("/* Nenhum modelo treinado: o app usa só o motor de regras. */\nwindow.GEO_MODELO = null;\n",
+                           encoding="utf-8")
+        print("web/modelo.js: sem modelo treinado")
+
+
+if __name__ == "__main__":
+    main()

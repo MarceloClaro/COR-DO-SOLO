@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Assinatura: android/assinatura/assinatura.properties (criado por ferramentas/construir_apk.sh).
+// Guarde a chave: atualizações do app só instalam por cima se forem assinadas com ela.
+def propsAssinatura = new Properties()
+def arqAssinatura = rootProject.file('assinatura/assinatura.properties')
+if (arqAssinatura.exists()) {
+    arqAssinatura.withInputStream { propsAssinatura.load(it) }
+}
+
+android {
+    namespace = 'org.geomaker.solo'
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = 'org.geomaker.solo'
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 1
+        versionName = '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            if (arqAssinatura.exists()) {
+                storeFile = rootProject.file('assinatura/' + propsAssinatura['arquivo'])
+                storePassword = propsAssinatura['senha']
+                keyAlias = propsAssinatura['alias']
+                keyPassword = propsAssinatura['senha']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            signingConfig = arqAssinatura.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    // O app web (pasta SOIL/web) vai direto para os assets do APK: um só código para os dois.
+    sourceSets {
+        main {
+            assets.srcDirs = ['../../web']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

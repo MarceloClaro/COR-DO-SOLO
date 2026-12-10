@@ -1,0 +1,21 @@
+"""Carrega os dados compartilhados (pasta SOIL/dados), usados também pelo APK."""
+import json
+import pathlib
+
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
+PASTA_DADOS = RAIZ / "dados"
+
+
+def _ler(nome):
+    return json.loads((PASTA_DADOS / nome).read_text(encoding="utf-8"))
+
+
+AUTOR = _ler("autor.json")
+FICHAS = _ler("munsell_fichas.json")
+_SOLOS = _ler("solos_sibcs.json")
+CLASSES = _SOLOS["classes"]
+PRIORIS = {k: v for k, v in _SOLOS["prioris_bioma"].items() if not k.startswith("_")}
+CULTURAS = _ler("culturas.json")["culturas"]
+_BIOMAS = _ler("biomas_ibge.json")
+BIOMAS = _BIOMAS["biomas"]
+FONTE_BIOMAS = _BIOMAS["fonte"]

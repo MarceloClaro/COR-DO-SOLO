@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# Chave de assinatura do APK: guarde fora do repositório público
+android/assinatura/
+# Modelos e dados de treino locais
+dataset/

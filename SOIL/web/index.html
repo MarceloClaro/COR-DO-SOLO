@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:">
+  <title>GeoMaker Solo</title>
+  <link rel="icon" href="icone.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="4" y="18" width="40" height="8" rx="2" fill="#5b3a24"/>
+      <rect x="4" y="27" width="40" height="8" rx="2" fill="#a8461d"/>
+      <rect x="4" y="36" width="40" height="8" rx="2" fill="#d39a3c"/>
+      <path d="M24 17c0-6 4-10 10-11-1 6-4 10-10 11zm0 0c0-5-3-8-8-9 1 5 3 8 8 9z" fill="#4f9a4a"/>
+    </svg>
+    <div class="marca">
+      <h1>GeoMaker Solo</h1>
+      <p>Triagem de solos por imagem · critérios SiBCS</p>
+    </div>
+    <button class="botao-icone" id="abrir-historico" aria-label="Histórico de análises">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 1 0 8.95 10h-2.02A7 7 0 1 1 13 5v3l4-4-4-4v3zm-1 5v5l4.25 2.52.77-1.28L13.5 12.2V8H12z"/></svg>
+    </button>
+    <button class="botao-icone" id="abrir-sobre" aria-label="Sobre o aplicativo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+    </button>
+  </header>
+
+  <main id="principal">
+    <!-- 1. Foto -->
+    <section class="cartao" aria-labelledby="t-foto">
+      <h2 id="t-foto"><span class="passo">1</span> Foto da amostra</h2>
+      <div class="botoes-foto">
+        <label class="botao primario">
+          <input type="file" accept="image/*" capture="environment" id="entrada-camera" hidden>
+          Tirar foto
+        </label>
+        <label class="botao">
+          <input type="file" accept="image/*" id="entrada-galeria" hidden>
+          Escolher da galeria
+        </label>
+      </div>
+      <p class="dica" id="dica-foto">Luz natural difusa, sem sombra nem flash. Para cores mais fiéis, coloque um papel branco ao lado da amostra.</p>
+      <div id="area-previa" hidden>
+        <div class="previa">
+          <canvas id="previa" aria-label="Pré-visualização da foto"></canvas>
+        </div>
+        <label class="campo">
+          <span>Área analisada: <strong id="valor-area">70%</strong> do centro</span>
+          <input type="range" id="area" min="30" max="100" step="5" value="70">
+        </label>
+        <label class="chave">
+          <input type="checkbox" id="usar-branco">
+          <span>Corrigir a cor com o papel branco da foto</span>
+        </label>
+        <p class="dica" id="dica-branco" hidden>Toque no papel branco na foto.</p>
+      </div>
+    </section>
+
+    <!-- 2. Local -->
+    <section class="cartao" aria-labelledby="t-local">
+      <h2 id="t-local"><span class="passo">2</span> Local da coleta</h2>
+      <div class="linha">
+        <label class="campo"><span>Latitude</span><input id="lat" inputmode="decimal" placeholder="-5,1800"></label>
+        <label class="campo"><span>Longitude</span><input id="lon" inputmode="decimal" placeholder="-40,6800"></label>
+      </div>
+      <button class="botao" id="usar-gps">Usar GPS do celular</button>
+      <p class="bioma" id="bioma-atual" aria-live="polite">Informe as coordenadas para identificar o bioma.</p>
+    </section>
+
+    <!-- 3. Condição -->
+    <section class="cartao" aria-labelledby="t-cond">
+      <h2 id="t-cond"><span class="passo">3</span> Condição da amostra</h2>
+      <p class="rotulo">A amostra está:</p>
+      <div class="segmentado" role="radiogroup" aria-label="Umidade">
+        <button role="radio" aria-checked="true" data-umidade="seco">Seca</button>
+        <button role="radio" aria-checked="false" data-umidade="umido">Úmida</button>
+      </div>
+      <p class="rotulo">Textura ao tato <button class="link" id="ajuda-tato" aria-expanded="false">como avaliar?</button></p>
+      <div class="ajuda" id="texto-tato" hidden>
+        Umedeça um pouco de solo na mão e amasse. <b>Arenosa</b>: áspera, não forma rolinho.
+        <b>Média</b>: forma rolinho que se quebra. <b>Argilosa</b>: rolinho flexível, pegajosa.
+        <b>Muito argilosa</b>: muito plástica e pegajosa, brilha ao alisar.
+      </div>
+      <div class="fichas" role="radiogroup" aria-label="Textura">
+        <button role="radio" aria-checked="true" data-textura="">Não sei</button>
+        <button role="radio" aria-checked="false" data-textura="arenosa">Arenosa</button>
+        <button role="radio" aria-checked="false" data-textura="media">Média</button>
+        <button role="radio" aria-checked="false" data-textura="argilosa">Argilosa</button>
+        <button role="radio" aria-checked="false" data-textura="muito_argilosa">Muito argilosa</button>
+      </div>
+      <details class="lab">
+        <summary>Tenho análise de laboratório (opcional)</summary>
+        <p class="dica">Com estes valores a calagem é calculada com os dados reais do seu solo.</p>
+        <div class="grade">
+          <label class="campo"><span>pH (água)</span><input id="lab-ph" inputmode="decimal"></label>
+          <label class="campo"><span>V% (sat. bases)</span><input id="lab-v" inputmode="decimal"></label>
+          <label class="campo"><span>CTC (T), cmolc/dm³</span><input id="lab-t" inputmode="decimal"></label>
+          <label class="campo"><span>Argila (%)</span><input id="lab-argila" inputmode="decimal"></label>
+          <label class="campo"><span>m% (sat. Al)</span><input id="lab-m" inputmode="decimal"></label>
+          <label class="campo"><span>PRNT do calcário (%)</span><input id="prnt" inputmode="decimal" value="80"></label>
+        </div>
+      </details>
+    </section>
+
+    <button class="botao primario grande" id="analisar" disabled>Analisar solo</button>
+    <p class="erro" id="erro" role="alert" hidden></p>
+
+    <!-- Resultado -->
+    <section id="resultado" hidden aria-live="polite"></section>
+  </main>
+
+  <!-- Histórico -->
+  <dialog id="historico" aria-labelledby="t-hist">
+    <div class="dialogo">
+      <h2 id="t-hist">Histórico de análises</h2>
+      <p class="dica">Salvo só neste aparelho.</p>
+      <ul id="lista-historico" class="lista-historico"></ul>
+      <div class="acoes">
+        <button class="botao" id="exportar-csv">Compartilhar planilha (CSV)</button>
+        <button class="botao" id="limpar-historico">Apagar histórico</button>
+        <button class="botao primario" data-fechar>Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Sobre -->
+  <dialog id="sobre" aria-labelledby="t-sobre">
+    <div class="dialogo">
+      <h2 id="t-sobre">Sobre o GeoMaker Solo</h2>
+      <div class="autor">
+        <p class="nome-autor" id="autor-nome"></p>
+        <p>ORCID: <a href="#" id="autor-orcid" data-externo></a></p>
+        <p>WhatsApp: <span id="autor-whatsapp"></span></p>
+        <div class="acoes">
+          <a class="botao whatsapp" href="#" id="autor-whatsapp-link" data-externo>Falar no WhatsApp</a>
+          <a class="botao" href="#" id="autor-site" data-externo>geomaker.org</a>
+        </div>
+      </div>
+      <h3>Como funciona</h3>
+      <p>A foto é recortada no centro, o fundo branco, os reflexos, as sombras e a vegetação são descartados e as cores do solo são agrupadas (k-means em CIELAB, com TensorFlow.js). Cada cor é comparada às fichas da carta Munsell de solos. A cor é convertida para o estado úmido, que é a referência dos critérios de cor do SiBCS. Em seguida o app combina cor, textura ao tato e o bioma do ponto (limites oficiais do IBGE) para estimar a classe de solo mais provável.</p>
+      <p>Tudo funciona sem internet. Só os links de contato precisam de conexão.</p>
+      <h3>Limites</h3>
+      <p>É uma <b>triagem</b>. Classes como Neossolo Litólico, Cambissolo e Vertissolo dependem de profundidade, estrutura e mineralogia, que uma foto não mostra. A classificação definitiva exige a descrição do perfil no campo e análise de laboratório. As doses de corretivos e adubos são estimativas para planejamento.</p>
+      <h3>Situação técnica</h3>
+      <ul id="estado-tecnico" class="estado"></ul>
+      <h3>Referências</h3>
+      <ul class="refs">
+        <li>Embrapa. Sistema Brasileiro de Classificação de Solos (SiBCS), 5ª ed., 2018.</li>
+        <li>Santos, R. D. et al. Manual de descrição e coleta de solo no campo. SBCS, 7ª ed., 2015.</li>
+        <li>IBGE. Biomas do Brasil, escala 1:5.000.000.</li>
+        <li>Munsell Soil Color Charts; dados de renotação Munsell (colour-science).</li>
+        <li>Torrent, J. et al. Quantitative relationships between soil color and hematite content. Soil Science, 1983.</li>
+        <li>Sousa, D. M. G.; Lobato, E. Cerrado: correção do solo e adubação. Embrapa, 2004.</li>
+      </ul>
+      <p class="versao" id="versao"></p>
+      <div class="acoes"><button class="botao primario" data-fechar>Fechar</button></div>
+    </div>
+  </dialog>
+
+  <script src="vendor/tf.min.js"></script>
+  <script src="dados.js"></script>
+  <script src="modelo.js"></script>
+  <script src="motor.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

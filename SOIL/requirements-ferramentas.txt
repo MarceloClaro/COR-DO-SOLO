@@ -1,0 +1,6 @@
+# Só para regenerar as tabelas de dados (pasta ferramentas/) e rodar os testes
+-r requirements.txt
+colour-science>=0.4.4   # gerar_tabela_munsell.py (renotação Munsell)
+pyshp>=2.3              # gerar_biomas.py (shapefile do IBGE)
+shapely>=2.0            # gerar_biomas.py (simplificação dos polígonos)
+pytest>=8

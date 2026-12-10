@@ -1,0 +1,7 @@
+# App Streamlit e motor de análise
+streamlit>=1.40
+numpy>=1.26
+pillow>=10.0
+plotly>=5.20
+# TensorFlow: treino do modelo (treinar_modelo.py) e modelo CNN opcional no app
+tensorflow-cpu>=2.16
