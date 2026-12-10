@@ -6,10 +6,9 @@ O mesmo motor roda offline no celular (pasta web/ e APK em android/).
 
     streamlit run app_streamlit.py
 """
-import csv
 import hashlib
 import io
-from datetime import datetime
+import json
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -17,16 +16,17 @@ from PIL import ImageDraw
 
 from geomaker_solo import AUTOR, VERSAO_MOTOR, analisar_pixels, detectar_bioma, gerar_laudo, recomendar
 from geomaker_solo.cor import formatar_munsell
-from geomaker_solo.dados import BIOMAS, CLASSES, FONTE_BIOMAS
+from geomaker_solo.dados import CLASSES, FONTE_BIOMAS
 from geomaker_solo.imagem import abrir_imagem, reduzir, ref_branco_em
+from geomaker_solo.pesquisa import para_csv, para_geojson, registro, sha256
 from geomaker_solo import modelo_tf
+from graficos import mapa_biomas
 
 st.set_page_config(page_title="GeoMaker Solo", page_icon="🌱", layout="wide")
 
+HORIZONTES = {"Não sei": None, "A (superfície)": "A", "B (subsuperfície)": "B"}
 TEXTURAS = {"Não sei": None, "Arenosa": "arenosa", "Média": "media", "Argilosa": "argilosa",
             "Muito argilosa": "muito_argilosa"}
-CORES_BIOMA = {"Amazônia": "#2e7d32", "Cerrado": "#d4a017", "Caatinga": "#c2703d",
-               "Mata Atlântica": "#0e7490", "Pampa": "#9e9d24", "Pantanal": "#5c6bc0"}
 CORES_NIVEL = {"Alta": "🟢", "Média": "🟡", "Baixa": "🟠", "Inapta": "🔴"}
 
 ss = st.session_state
@@ -51,10 +51,17 @@ def amostra_cor(rgb, titulo, legenda):
 
 
 # ------------------------------------------------------------------ entrada --
-with st.sidebar:
-    st.title("🌱 GeoMaker Solo")
-    st.caption("Triagem de solos por imagem · critérios de cor do SiBCS (Embrapa)")
+st.sidebar.title("🌱 GeoMaker Solo")
+st.sidebar.caption("Triagem de solos por imagem · critérios de cor do SiBCS (Embrapa)")
+modo = st.sidebar.radio("Modo", ["Amostra", "Lote e validação"], horizontal=True,
+                        help="Lote: várias fotos de uma vez, exportação para pesquisa (CSV/GeoJSON) e "
+                             "validação contra a classificação de referência.")
+if modo == "Lote e validação":
+    import pagina_lote
+    pagina_lote.pagina()
+    st.stop()
 
+with st.sidebar:
     st.subheader("1. Foto")
     origem = st.radio("Origem", ["Arquivo", "Câmera"], horizontal=True, label_visibility="collapsed")
     arquivo = st.file_uploader("Foto da amostra", type=["jpg", "jpeg", "png", "webp"]) if origem == "Arquivo" \
@@ -85,6 +92,11 @@ with st.sidebar:
                                 help="Umedeça e amasse o solo na mão. Arenosa: áspera, não forma rolinho. "
                                      "Média: rolinho que quebra. Argilosa: rolinho flexível e pegajoso. "
                                      "Muito argilosa: muito plástica, brilha ao alisar.")]
+    horizonte = HORIZONTES[st.radio(
+        "Horizonte coletado", list(HORIZONTES), horizontal=True,
+        help="Os critérios de cor do SiBCS valem para o horizonte B (em geral abaixo de 30–50 cm). "
+             "No horizonte A a matéria orgânica escurece a cor e o app dá menos peso a ela.")]
+    profundidade = st.number_input("Profundidade da coleta (cm, opcional)", 0, 500, value=None, step=5)
 
     with st.expander("Análise de laboratório (opcional)"):
         st.caption("Com V% e CTC a calagem usa os dados reais do seu solo.")
@@ -122,8 +134,8 @@ if arquivo is not None:
     img = abrir_imagem(io.BytesIO(dados_arquivo))
     rgb = reduzir(img)
     ref = ref_branco_em(rgb, bx, by) if usar_branco else None
-    chave = hashlib.sha1(dados_arquivo + repr((area, ref, lat, lon, umidade, textura, k, usar_modelo,
-                                                 peso_modelo)).encode()).hexdigest()
+    chave = hashlib.sha1(dados_arquivo + repr((area, ref, lat, lon, umidade, textura, horizonte, profundidade, k,
+                                                 usar_modelo, peso_modelo)).encode()).hexdigest()
 
     if analisar:
         try:
@@ -131,16 +143,12 @@ if arquivo is not None:
             if usar_modelo:
                 with st.spinner("Rodando o modelo TensorFlow…"):
                     probs = modelo_tf.probabilidades(rgb, img, area, ref, umidade, usar_cnn=disp["tensorflow"])
-            res = analisar_pixels(rgb, lat, lon, umidade, textura, area, k, ref, probs, peso_modelo, bioma)
+            res = analisar_pixels(rgb, lat, lon, umidade, textura, area, k, ref, probs, peso_modelo, bioma,
+                                  horizonte=horizonte, profundidade_cm=profundidade)
             ss.resultado, ss.chave, ss.nome = res, chave, nome_amostra
             ss.cultura = res["culturas"][0]["nome"]
-            d = res["grupos"][0]
-            ss.historico.insert(0, {
-                "data": datetime.now().isoformat(timespec="seconds"), "amostra": nome_amostra,
-                "latitude": lat, "longitude": lon, "bioma": res["bioma"]["nome"], "umidade": umidade,
-                "textura": textura or "", "codigo": res["classes"][0]["codigo"], "classe": res["classes"][0]["nome"],
-                "probabilidade": round(100 * res["classes"][0]["prob"], 1), "confianca": res["confianca"],
-                "munsell_medida": d["medida"]["notacao"], "munsell_umida": d["umida"]["notacao"]})
+            ss.historico.insert(0, registro(res, nome_amostra, getattr(arquivo, "name", "camera.jpg"),
+                                            sha256(dados_arquivo)))
         except ValueError as e:
             ss.pop("resultado", None)
             st.error(str(e))
@@ -189,6 +197,13 @@ if "resultado" in ss:
             st.subheader(f"{top['nome']} ({top['codigo']})")
             st.write(f"Probabilidade **{pct(top['prob'])}** · confiança **{res['confianca']}**"
                      + (f" · bioma {res['bioma']['nome']}" if res["bioma"]["nome"] else ""))
+            inc = res.get("incerteza")
+            if inc:
+                mu = inc["munsell_umida"]
+                st.write(f"Estabilidade **{pct(inc['estabilidade'])}** em {inc['n']} simulações do erro de cor "
+                         f"da câmera · probabilidade entre {pct(inc['prob_intervalo'][0])} e "
+                         f"{pct(inc['prob_intervalo'][1])} · valor úmido {br(mu['v'][0])}–{br(mu['v'][1])}, "
+                         f"croma {br(mu['c'][0])}–{br(mu['c'][1])} (intervalo de 90%)")
             st.write(CLASSES[top["codigo"]]["descricao"])
             for a in res["alertas"]:
                 st.warning(a)
@@ -223,6 +238,21 @@ if "resultado" in ss:
                             f"{pct(g['prop'])} · úmida {formatar_munsell(g['umida']['notacao'])}")
         if res["mosqueado"]:
             st.info("Cores variegadas (mosqueados) detectadas: indicam oscilação do lençol freático ou plintita.")
+        inc = res.get("incerteza")
+        if inc:
+            st.markdown("**Incerteza da classificação (Monte Carlo)**")
+            st.caption(f"A cor de cada grupo recebeu {inc['n']} perturbações gaussianas em CIELAB (desvio "
+                       f"{br(inc['sigma_lab'])} por canal, erro típico de câmera de celular "
+                       f"{'com' if res['entrada']['balanco_branco'] else 'sem'} papel branco). "
+                       "Frequência com que cada classe ficou em 1º lugar:")
+            fig = go.Figure(go.Bar(x=[f["freq"] * 100 for f in inc["frequencia"]],
+                                   y=[f"{CLASSES[f['codigo']]['nome']} ({f['codigo']})" for f in inc["frequencia"]],
+                                   orientation="h", marker_color="#5b3a24",
+                                   hovertemplate="%{y}: %{x:.0f}%<extra></extra>"))
+            fig.update_layout(height=60 + 34 * len(inc["frequencia"]), margin=dict(l=0, r=10, t=10, b=0),
+                              xaxis=dict(title="Simulações em que a classe venceu (%)", range=[0, 100]),
+                              yaxis=dict(autorange="reversed"))
+            st.plotly_chart(fig, width="stretch")
 
     with abas[2]:
         cp, q, rr = res["composicao"], res["quimica"], res["indice_avermelhamento"]
@@ -281,24 +311,12 @@ if "resultado" in ss:
         st.caption(rec["aviso"])
 
     with abas[4]:
-        fig = go.Figure()
-        for nome, poligonos in BIOMAS.items():
-            xs, ys = [], []
-            for pol in poligonos:
-                anel = pol[0]
-                xs += [p_[0] for p_ in anel] + [None]
-                ys += [p_[1] for p_ in anel] + [None]
-            fig.add_trace(go.Scatter(x=xs, y=ys, fill="toself", mode="lines", name=nome,
-                                     line=dict(width=0.6, color=CORES_BIOMA.get(nome, "#888")),
-                                     fillcolor=CORES_BIOMA.get(nome, "#888"), opacity=0.55, hoverinfo="name"))
+        fig = mapa_biomas()
         e = res["entrada"]
         if e["lat"] is not None:
             fig.add_trace(go.Scatter(x=[e["lon"]], y=[e["lat"]], mode="markers", name="Amostra",
                                      marker=dict(size=14, color="#d62728", line=dict(width=2, color="white")),
                                      hovertemplate="Amostra<br>%{y:.4f}, %{x:.4f}<extra></extra>"))
-        fig.update_layout(height=560, margin=dict(l=0, r=0, t=10, b=0),
-                          xaxis=dict(title="Longitude", range=[-75, -33]),
-                          yaxis=dict(title="Latitude", range=[-35, 6], scaleanchor="x", scaleratio=1))
         st.plotly_chart(fig, width="stretch")
         st.caption(f"Limites: {FONTE_BIOMAS}. Funciona sem internet.")
 
@@ -307,14 +325,17 @@ if "resultado" in ss:
         st.download_button("Baixar laudo (Markdown)", laudo, f"laudo_{ss.get('nome', 'amostra')}.md", "text/markdown")
         with st.expander("Ver laudo"):
             st.markdown(laudo)
-        st.markdown("**Análises desta sessão**")
-        st.dataframe(ss.historico, hide_index=True, width="stretch")
-        buf = io.StringIO()
-        w_ = csv.DictWriter(buf, fieldnames=list(ss.historico[0]), delimiter=";")
-        w_.writeheader()
-        w_.writerows(ss.historico)
-        st.download_button("Baixar histórico (CSV)", buf.getvalue().encode("utf-8-sig"), "historico_geomaker.csv",
-                           "text/csv")
+        st.markdown("**Análises desta sessão** (registro para pesquisa: entradas, parâmetros, versão do motor, "
+                    "hash SHA-256 da foto, resultados e incerteza)")
+        colunas = ["amostra", "classe_1", "prob_1", "confianca", "estabilidade", "munsell_umida", "bioma",
+                   "horizonte", "profundidade_cm", "latitude", "longitude"]
+        st.dataframe([{c: r.get(c) for c in colunas} for r in ss.historico], hide_index=True, width="stretch")
+        c1, c2 = st.columns(2)
+        c1.download_button("Baixar registros (CSV)", para_csv(ss.historico).encode("utf-8"), "geomaker_registros.csv",
+                           "text/csv", width="stretch")
+        c2.download_button("Baixar pontos (GeoJSON para QGIS)",
+                           json.dumps(para_geojson(ss.historico), ensure_ascii=False).encode("utf-8"),
+                           "geomaker_registros.geojson", "application/geo+json", width="stretch")
 
 # ------------------------------------------------------------------- rodapé --
 st.divider()

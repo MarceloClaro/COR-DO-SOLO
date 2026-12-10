@@ -10,9 +10,13 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  var VERSAO_MOTOR = "1.0.0";
+  var VERSAO_MOTOR = "1.1.0";
   var MAX_PONTOS = 12000;
   var SIGMA = { h: 1.25, v: 0.6, c: 1.0 };
+  var SIGMA_HORIZONTE_A = { h: 1.25, v: 1.2, c: 1.6 };  // horizonte A: cor escurecida pela matéria orgânica
+  var HORIZONTES = ["A", "B"];
+  var SIGMA_LAB = { com_branco: 1.5, sem_branco: 2.5 };  // erro típico da cor medida por celular (por canal CIELAB)
+  var N_SIMULACOES = 100, SEMENTE = 12345;
   var TEXTURAS = ["arenosa", "media", "argilosa", "muito_argilosa"];
   var ARGILA_TEXTURA = { arenosa: [2, 15, 8], media: [15, 35, 25], argilosa: [35, 60, 47], muito_argilosa: [60, 85, 70] };
   var NIVEIS = ["Inapta", "Baixa", "Média", "Alta"];
@@ -364,10 +368,73 @@
     if (x > hi) return Math.exp(-0.5 * Math.pow((x - hi) / s, 2));
     return 1;
   }
-  function pertinenciaCor(p, m) {
-    var mv = trapezio(m.v, p.v[0], p.v[1], SIGMA.v), mc = trapezio(m.c, p.c[0], p.c[1], SIGMA.c), mh = 1;
-    if (p.h !== null) mh = Math.pow(trapezio(m.h, p.h[0], p.h[1], SIGMA.h), Math.min(1, m.c / 2));
+  function pertinenciaCor(p, m, sigma) {
+    sigma = sigma || SIGMA;
+    var mv = trapezio(m.v, p.v[0], p.v[1], sigma.v), mc = trapezio(m.c, p.c[0], p.c[1], sigma.c), mh = 1;
+    if (p.h !== null) mh = Math.pow(trapezio(m.h, p.h[0], p.h[1], sigma.h), Math.min(1, m.c / 2));
     return mh * mv * mc;
+  }
+
+  /* mulberry32: mesmo gerador de geomaker_solo/motor.py (simulações reproduzíveis) */
+  function aleatorio(semente) {
+    var a = semente | 0;
+    var f = function () {
+      a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+    f.normal = function () { var u1 = 1 - f(), u2 = f(); return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); };
+    return f;
+  }
+  function percentilLista(xs, q) { return percentil(xs.slice().sort(function (x, y) { return x - y; }), q); }
+
+  function umidaHVC(m, estado, textura) {
+    if (estado === "umido") return { h: m.h, v: m.v, c: m.c };
+    var dv = DELTA_VALOR[textura] !== undefined ? DELTA_VALOR[textura] : 1.5;
+    return { h: m.h, v: Math.max(1.5, m.v - dv), c: m.c >= 1 ? m.c + DELTA_CROMA : m.c };
+  }
+
+  /* Pontuação não normalizada de cada classe; gruposUmida = [[proporção, cor úmida], ...] */
+  function pontuar(gruposUmida, textura, prioris, mosq, modeloProbs, pesoModelo, sigma) {
+    var pontos = {}, nm = modeloProbs ? Object.keys(modeloProbs).length : 0;
+    Object.keys(D.classes).forEach(function (cod) {
+      var cl = D.classes[cod], lcor = 0;
+      gruposUmida.forEach(function (g) { lcor += g[0] * pertinenciaCor(cl.cor, g[1], sigma); });
+      lcor += 0.01;
+      if (mosq && cod === "FF") lcor *= 3; else if (mosq && cod === "GX") lcor *= 1.5;
+      var ltex = textura ? cl.textura[textura] : 1;
+      var pr = prioris ? (prioris[cod] !== undefined ? prioris[cod] : 0.3) : null;
+      var p = lcor * ltex * (pr === null ? 1 : Math.pow(pr, 0.7));
+      if (modeloProbs) {  // classe fora do treino recebe peso neutro (1/n)
+        var pm = modeloProbs[cod] !== undefined ? modeloProbs[cod] : 1 / nm;
+        p *= Math.pow(pm + 0.01, pesoModelo);
+      }
+      pontos[cod] = p;
+    });
+    return pontos;
+  }
+
+  /* Propaga o erro de medição da cor (ruído gaussiano em CIELAB) até a classificação */
+  function incertezaMC(grupos, estado, textura, prioris, mosq, modeloProbs, pesoModelo, sigma, sigmaLab, topo, n) {
+    var rng = aleatorio(SEMENTE), venc = {}, probTopo = [], hs = [], vs = [], cs = [], codigos = Object.keys(D.classes);
+    for (var s = 0; s < n; s++) {
+      var gu = grupos.map(function (g) {
+        var lab = [0, 1, 2].map(function (j) { return g.lab[j] + sigmaLab * rng.normal(); });
+        return [g.prop, umidaHVC(munsellDeLab(lab), estado, textura)];
+      });
+      var pts = pontuar(gu, textura, prioris, mosq, modeloProbs, pesoModelo, sigma), soma = 0, melhor = null;
+      codigos.forEach(function (c) { soma += pts[c]; if (melhor === null || pts[c] > pts[melhor]) melhor = c; });
+      venc[melhor] = (venc[melhor] || 0) + 1;
+      probTopo.push(pts[topo] / soma);
+      hs.push(gu[0][1].h); vs.push(gu[0][1].v); cs.push(gu[0][1].c);
+    }
+    var freq = Object.keys(venc).map(function (c) { return { codigo: c, freq: venc[c] / n }; });
+    freq.sort(function (a, b) { return b.freq - a.freq || (a.codigo < b.codigo ? -1 : a.codigo > b.codigo ? 1 : 0); });
+    var faixa = function (xs) { return [percentilLista(xs, 0.05), percentilLista(xs, 0.95)]; };
+    return { metodo: "Monte Carlo (erro de cor em CIELAB)", n: n, semente: SEMENTE, sigma_lab: sigmaLab,
+      estabilidade: (venc[topo] || 0) / n, frequencia: freq, prob_intervalo: faixa(probTopo),
+      munsell_umida: { h: faixa(hs), v: faixa(vs), c: faixa(cs) } };
   }
   function mosqueado(grupos) {
     var verm = grupos.some(function (g) { return g.prop >= 0.1 && g.umida.h <= 6 && g.umida.c >= 4; });
@@ -419,11 +486,16 @@
 
   /*
    * opcoes: {larg, alt, canais (3|4), lat, lon, umidade ('seco'|'umido'), textura, area, k,
-   *          ref_branco [r,g,b], modelo_probs {codigo: prob}, peso_modelo, tf (TensorFlow.js)}
+   *          ref_branco [r,g,b], modelo_probs {codigo: prob}, peso_modelo, tf (TensorFlow.js),
+   *          horizonte ('A'|'B'|null), profundidade_cm, simulacoes (0 desliga a incerteza)}
    */
   function analisarPixels(rgb, op) {
     var textura = TEXTURAS.indexOf(op.textura) >= 0 ? op.textura : null;
     var estado = op.umidade === "umido" ? "umido" : "seco";
+    var horizonte = HORIZONTES.indexOf(op.horizonte) >= 0 ? op.horizonte : null;
+    var sigma = horizonte === "A" ? SIGMA_HORIZONTE_A : SIGMA;
+    var simulacoes = op.simulacoes === undefined ? N_SIMULACOES : op.simulacoes;
+    var profundidade = op.profundidade_cm === undefined ? null : op.profundidade_cm;
     var lat = op.lat === undefined ? null : op.lat, lon = op.lon === undefined ? null : op.lon;
     var area = op.area === undefined ? 0.7 : op.area, k = op.k || 4, pesoModelo = op.peso_modelo === undefined ? 1 : op.peso_modelo;
     var bioma = op.bioma || detectarBioma(lat, lon), alertas = [];
@@ -449,33 +521,21 @@
     }
     grupos.sort(function (a, b) { return b.prop - a.prop || a.lab[0] - b.lab[0]; });
 
-    var mosq = mosqueado(grupos), bnome = bioma.nome, prioris = bnome ? D.prioris[bnome] : null, pontos = {}, soma = 0;
-    Object.keys(D.classes).forEach(function (cod) {
-      var cl = D.classes[cod], lcor = 0;
-      grupos.forEach(function (g) { lcor += g.prop * pertinenciaCor(cl.cor, g.umida); });
-      lcor += 0.01;
-      if (mosq && cod === "FF") lcor *= 3; else if (mosq && cod === "GX") lcor *= 1.5;
-      var ltex = textura ? cl.textura[textura] : 1;
-      var pr = prioris ? (prioris[cod] !== undefined ? prioris[cod] : 0.3) : null;
-      var p = lcor * ltex * (pr === null ? 1 : Math.pow(pr, 0.7));
-      if (op.modelo_probs) {  // classe fora do treino recebe peso neutro (1/n)
-        var pm = op.modelo_probs[cod] !== undefined ? op.modelo_probs[cod] : 1 / Object.keys(op.modelo_probs).length;
-        p *= Math.pow(pm + 0.01, pesoModelo);
-      }
-      pontos[cod] = { p: p, prior: pr };
-      soma += p;
-    });
+    var mosq = mosqueado(grupos), bnome = bioma.nome, prioris = bnome ? D.prioris[bnome] : null, soma = 0;
+    var pontos = pontuar(grupos.map(function (g) { return [g.prop, g.umida]; }), textura, prioris, mosq,
+      op.modelo_probs || null, pesoModelo, sigma);
     var probs = {}, ranking = Object.keys(pontos);
-    ranking.forEach(function (c) { probs[c] = pontos[c].p / soma; });
+    ranking.forEach(function (c) { soma += pontos[c]; });
+    ranking.forEach(function (c) { probs[c] = pontos[c] / soma; });
     ranking.sort(function (a, b) { return probs[b] - probs[a]; });
 
     var dom = grupos[0], classes = ranking.map(function (cod, pos) {
       var cl = D.classes[cod], item = { codigo: cod, nome: cl.nome, prob: probs[cod], motivos: [] };
       if (pos < 3) {
-        var pc = pertinenciaCor(cl.cor, dom.umida);
+        var pc = pertinenciaCor(cl.cor, dom.umida, sigma);
         item.motivos.push("Cor úmida " + formatarMunsell(dom.umida.notacao) + " " +
           (pc >= 0.5 ? "compatível" : pc >= 0.15 ? "parcialmente compatível" : "pouco compatível") + " com a classe (" + cl.criterio_cor + ")");
-        var pr = pontos[cod].prior;
+        var pr = prioris ? (prioris[cod] !== undefined ? prioris[cod] : 0.3) : null;
         if (pr !== null) item.motivos.push("Classe " + (pr >= 6 ? "frequente" : pr >= 2 ? "ocasional" : "rara") + " no bioma " + bnome);
         if (textura) item.motivos.push("Textura ao tato '" + textura.replace("_", " ") + "' " + (cl.textura[textura] >= 0.6 ? "compatível" : "pouco compatível"));
         if (mosq && (cod === "FF" || cod === "GX")) item.motivos.push("Cores variegadas (mosqueados) detectadas na imagem");
@@ -486,6 +546,13 @@
 
     var p1 = probs[ranking[0]], p2 = probs[ranking[1]];
     var confianca = p1 >= 0.5 && p1 - p2 >= 0.2 ? "alta" : p1 >= 0.25 && p1 - p2 >= 0.08 ? "moderada" : "baixa";
+    var incerteza = null;
+    if (simulacoes) {
+      incerteza = incertezaMC(grupos, estado, textura, prioris, mosq, op.modelo_probs || null, pesoModelo, sigma,
+        SIGMA_LAB[op.ref_branco ? "com_branco" : "sem_branco"], ranking[0], simulacoes);
+      if (incerteza.estabilidade < 0.5) confianca = "baixa";
+      else if (incerteza.estabilidade < 0.8 && confianca === "alta") confianca = "moderada";
+    }
 
     var top = {}, st = 0;
     ranking.slice(0, 5).forEach(function (c) { st += probs[c]; });
@@ -511,15 +578,19 @@
     });
     culturas.sort(function (a, b) { return b.nota - a.nota || (a.nome < b.nome ? -1 : a.nome > b.nome ? 1 : 0); });
 
+    if (horizonte === "A") alertas.push("Amostra do horizonte A: a matéria orgânica escurece a cor e os critérios de cor do SiBCS valem para o horizonte B. Para classificar, colete também abaixo de 30–50 cm.");
+    if (incerteza && incerteza.estabilidade < 0.6) alertas.push("Classe sensível à medição da cor: em " + Math.round(100 * (1 - incerteza.estabilidade)) +
+      "% das simulações de erro de câmera a classe mais provável muda. Use papel branco, luz difusa e informe a textura ao tato.");
     if (bnome === null) alertas.push("Coordenadas fora do Brasil ou não informadas: a classificação usou só a imagem.");
     if (confianca === "baixa") alertas.push("Confiança baixa: as classes mais prováveis têm cores parecidas. Informe a textura ao tato e confirme no campo.");
 
     return {
       versao_motor: VERSAO_MOTOR,
-      entrada: { lat: lat, lon: lon, umidade: estado, textura: textura, area: area, k: k, balanco_branco: !!op.ref_branco, modelo_treinado: !!op.modelo_probs },
+      entrada: { lat: lat, lon: lon, umidade: estado, textura: textura, horizonte: horizonte, profundidade_cm: profundidade,
+        area: area, k: k, balanco_branco: !!op.ref_branco, modelo_treinado: !!op.modelo_probs },
       bioma: bioma, pixels: { total: total, validos: f.px.length, excluidos: f.excluidos },
       grupos: grupos, mosqueado: mosq, indice_avermelhamento: indiceAvermelhamento(dom.seca),
-      materia_organica_cor: moTxt, classes: classes, confianca: confianca,
+      materia_organica_cor: moTxt, classes: classes, confianca: confianca, incerteza: incerteza,
       composicao: composicao, quimica: quimica, culturas: culturas, alertas: alertas
     };
   }
@@ -571,6 +642,7 @@
   return {
     VERSAO_MOTOR: VERSAO_MOTOR, iniciar: iniciar, analisarPixels: analisarPixels, recomendar: recomendar,
     detectarBioma: detectarBioma, formatarMunsell: formatarMunsell, rgbParaLab: rgbParaLab,
-    munsellDeLab: munsellDeLab, kmeans: kmeans, caracteristicas: caracteristicas, preverMLP: preverMLP
+    munsellDeLab: munsellDeLab, kmeans: kmeans, caracteristicas: caracteristicas, preverMLP: preverMLP,
+    aleatorio: aleatorio
   };
 });

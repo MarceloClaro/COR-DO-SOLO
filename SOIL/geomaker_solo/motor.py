@@ -3,7 +3,8 @@
 Fluxo: recorte central -> balanço de branco (opcional) -> remoção de pixels que
 não são solo -> k-means em CIELAB -> cor Munsell de cada grupo -> cor úmida e
 seca -> probabilidade de cada classe do SiBCS (cor x textura x bioma x modelo
-treinado opcional) -> composição provável -> aptidão das culturas.
+treinado opcional) -> incerteza por Monte Carlo -> composição provável ->
+aptidão das culturas.
 """
 import math
 
@@ -13,9 +14,18 @@ from . import cor
 from .biomas import detectar_bioma
 from .dados import CLASSES, CULTURAS, PRIORIS
 
-VERSAO_MOTOR = "1.0.0"
+VERSAO_MOTOR = "1.1.0"
 MAX_PONTOS = 12000
 SIGMA = {"h": 1.25, "v": 0.6, "c": 1.0}
+# Horizonte A (superficial): a matéria orgânica escurece a cor (valor e croma menores);
+# os critérios de cor do SiBCS valem para o horizonte B, então a cor pesa menos.
+SIGMA_HORIZONTE_A = {"h": 1.25, "v": 1.2, "c": 1.6}
+HORIZONTES = ("A", "B")
+# Incerteza: erro típico da cor medida por celular (desvio por canal CIELAB).
+# Com papel branco o erro médio fica perto de ΔE 2,4; sem ele, perto de ΔE 4.
+SIGMA_LAB = {"com_branco": 1.5, "sem_branco": 2.5}
+N_SIMULACOES = 100
+SEMENTE = 12345
 TEXTURAS = ("arenosa", "media", "argilosa", "muito_argilosa")
 ARGILA_TEXTURA = {"arenosa": (2, 15, 8), "media": (15, 35, 25),
                   "argilosa": (35, 60, 47), "muito_argilosa": (60, 85, 70)}
@@ -26,6 +36,34 @@ NIVEL_CLIMA = {"A": 3, "M": 2, "B": 1, "X": 0}
 def _arred(x):
     """Arredondamento igual ao Math.round do JavaScript."""
     return int(math.floor(x + 0.5))
+
+
+class Aleatorio:
+    """Gerador mulberry32 (32 bits), idêntico ao do web/motor.js: simulações reproduzíveis."""
+
+    def __init__(self, semente):
+        self.a = semente & 0xFFFFFFFF
+
+    def __call__(self):
+        self.a = (self.a + 0x6D2B79F5) & 0xFFFFFFFF
+        t = self.a
+        t = ((t ^ (t >> 15)) * (t | 1)) & 0xFFFFFFFF
+        t = ((t + (((t ^ (t >> 7)) * (t | 61)) & 0xFFFFFFFF)) & 0xFFFFFFFF) ^ t
+        return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296.0
+
+    def normal(self):
+        """Box-Muller (só o cosseno)."""
+        u1 = 1.0 - self()
+        u2 = self()
+        return math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)
+
+
+def _percentil(valores, q):
+    ordem = sorted(valores)
+    pos = q * (len(ordem) - 1)
+    i = int(math.floor(pos))
+    f = pos - i
+    return ordem[i] * (1 - f) + ordem[i + 1] * f if i + 1 < len(ordem) else ordem[i]
 
 
 # ----------------------------------------------------------------- pixels ---
@@ -101,13 +139,14 @@ def _trapezio(x, lo, hi, s):
     return 1.0
 
 
-def pertinencia_cor(perfil, m):
+def pertinencia_cor(perfil, m, sigma=None):
     """Quanto a cor úmida m = {h, v, c} combina com o perfil de cor da classe (0-1)."""
-    mv = _trapezio(m["v"], perfil["v"][0], perfil["v"][1], SIGMA["v"])
-    mc = _trapezio(m["c"], perfil["c"][0], perfil["c"][1], SIGMA["c"])
+    sigma = sigma or SIGMA
+    mv = _trapezio(m["v"], perfil["v"][0], perfil["v"][1], sigma["v"])
+    mc = _trapezio(m["c"], perfil["c"][0], perfil["c"][1], sigma["c"])
     mh = 1.0
     if perfil["h"] is not None:
-        mh = _trapezio(m["h"], perfil["h"][0], perfil["h"][1], SIGMA["h"])
+        mh = _trapezio(m["h"], perfil["h"][0], perfil["h"][1], sigma["h"])
         mh = mh ** min(1.0, m["c"] / 2.0)  # matiz pouco confiável em cores acinzentadas
     return mh * mv * mc
 
@@ -116,6 +155,62 @@ def _mosqueado(grupos):
     vermelho = any(g["prop"] >= 0.1 and g["umida"]["h"] <= 6 and g["umida"]["c"] >= 4 for g in grupos)
     claro = any(g["prop"] >= 0.1 and g["umida"]["c"] <= 2.5 and g["umida"]["v"] >= 4.5 for g in grupos)
     return vermelho and claro
+
+
+def _umida_hvc(m, estado, textura):
+    """H/V/C da cor úmida (mesma conta de cor.converter_umidade, sem montar a notação)."""
+    if estado == "umido":
+        return {"h": m["h"], "v": m["v"], "c": m["c"]}
+    dv = cor.DELTA_VALOR.get(textura, 1.5)
+    return {"h": m["h"], "v": max(1.5, m["v"] - dv),
+            "c": m["c"] + cor.DELTA_CROMA if m["c"] >= 1 else m["c"]}
+
+
+def _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma):
+    """Pontuação (não normalizada) de cada classe. grupos_umida: lista de (proporção, cor úmida)."""
+    pontos = {}
+    for codigo, cl in CLASSES.items():
+        l_cor = sum(prop * pertinencia_cor(cl["cor"], um, sigma) for prop, um in grupos_umida) + 0.01
+        if mosqueado and codigo == "FF":
+            l_cor *= 3.0
+        elif mosqueado and codigo == "GX":
+            l_cor *= 1.5
+        l_tex = cl["textura"][textura] if textura else 1.0
+        prior = (prioris.get(codigo, 0.3) if prioris else 1.0) ** 0.7
+        p = l_cor * l_tex * prior
+        if modelo_probs:  # classe fora do treino recebe peso neutro (1/n)
+            pm = modelo_probs.get(codigo, 1.0 / len(modelo_probs))
+            p *= (pm + 0.01) ** peso_modelo
+        pontos[codigo] = p
+    return pontos
+
+
+def _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma,
+               sigma_lab, topo, n=N_SIMULACOES, semente=SEMENTE):
+    """Propaga o erro de medição da cor (ruído gaussiano em CIELAB) até a classificação."""
+    rng = Aleatorio(semente)
+    vencedoras, prob_topo, hs, vs, cs = {}, [], [], [], []
+    for _ in range(n):
+        grupos_umida = []
+        for g in grupos:
+            lab = [g["lab"][j] + sigma_lab * rng.normal() for j in range(3)]
+            grupos_umida.append((g["prop"], _umida_hvc(cor.munsell_de_lab(lab), estado, textura)))
+        pts = _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma)
+        soma = sum(pts.values())
+        venc = max(pts, key=lambda c: (pts[c], -list(CLASSES).index(c)))
+        vencedoras[venc] = vencedoras.get(venc, 0) + 1
+        prob_topo.append(pts[topo] / soma)
+        dom = grupos_umida[0][1]
+        hs.append(dom["h"])
+        vs.append(dom["v"])
+        cs.append(dom["c"])
+    freq = sorted(((c, k / n) for c, k in vencedoras.items()), key=lambda x: (-x[1], x[0]))
+    faixa = lambda xs: [_percentil(xs, 0.05), _percentil(xs, 0.95)]  # noqa: E731
+    return {"metodo": "Monte Carlo (erro de cor em CIELAB)", "n": n, "semente": semente,
+            "sigma_lab": sigma_lab, "estabilidade": vencedoras.get(topo, 0) / n,
+            "frequencia": [{"codigo": c, "freq": f} for c, f in freq],
+            "prob_intervalo": faixa(prob_topo),
+            "munsell_umida": {"h": faixa(hs), "v": faixa(vs), "c": faixa(cs)}}
 
 
 def _faixa_ponderada(probs, chave_grupo, chave):
@@ -191,10 +286,17 @@ def aptidao_cultura(attrs, cult, bioma, textura_usuario=None):
 
 
 def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=0.7,
-                    k=4, ref_branco=None, modelo_probs=None, peso_modelo=1.0, bioma=None):
-    """Analisa uma imagem (array H x W x 3, 0-255) e retorna o resultado completo."""
+                    k=4, ref_branco=None, modelo_probs=None, peso_modelo=1.0, bioma=None,
+                    horizonte=None, profundidade_cm=None, simulacoes=N_SIMULACOES):
+    """Analisa uma imagem (array H x W x 3, 0-255) e retorna o resultado completo.
+
+    horizonte: 'A' (superficial), 'B' (subsuperficial, o usado pelo SiBCS) ou None.
+    profundidade_cm: profundidade da coleta (só registro). simulacoes: 0 desliga a incerteza.
+    """
     textura = textura if textura in TEXTURAS else None
     estado = "umido" if umidade == "umido" else "seco"
+    horizonte = horizonte if horizonte in HORIZONTES else None
+    sigma = SIGMA_HORIZONTE_A if horizonte == "A" else SIGMA
     if bioma is None:
         bioma = detectar_bioma(lat, lon)
     alertas = []
@@ -230,22 +332,10 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
     mosqueado = _mosqueado(grupos)
     bnome = bioma["nome"]
     prioris = PRIORIS.get(bnome) if bnome else None
-    pontos = {}
-    for codigo, cl in CLASSES.items():
-        l_cor = sum(g["prop"] * pertinencia_cor(cl["cor"], g["umida"]) for g in grupos) + 0.01
-        if mosqueado and codigo == "FF":
-            l_cor *= 3.0
-        elif mosqueado and codigo == "GX":
-            l_cor *= 1.5
-        l_tex = cl["textura"][textura] if textura else 1.0
-        prior = (prioris.get(codigo, 0.3) if prioris else 1.0) ** 0.7
-        p = l_cor * l_tex * prior
-        if modelo_probs:  # classe fora do treino recebe peso neutro (1/n)
-            pm = modelo_probs.get(codigo, 1.0 / len(modelo_probs))
-            p *= (pm + 0.01) ** peso_modelo
-        pontos[codigo] = {"p": p, "l_cor": l_cor, "prior": prioris.get(codigo, 0.3) if prioris else None}
-    soma = sum(v["p"] for v in pontos.values())
-    probs = {c: v["p"] / soma for c, v in pontos.items()}
+    pts = _pontuar([(g["prop"], g["umida"]) for g in grupos], textura, prioris, mosqueado,
+                   modelo_probs, peso_modelo, sigma)
+    soma = sum(pts.values())
+    probs = {c: p / soma for c, p in pts.items()}
     ranking = sorted(probs, key=lambda c: -probs[c])
 
     dom = grupos[0]
@@ -254,12 +344,12 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
         cl = CLASSES[codigo]
         item = {"codigo": codigo, "nome": cl["nome"], "prob": probs[codigo], "motivos": []}
         if pos < 3:
-            pc = pertinencia_cor(cl["cor"], dom["umida"])
+            pc = pertinencia_cor(cl["cor"], dom["umida"], sigma)
             item["motivos"].append(
                 f"Cor úmida {cor.formatar_munsell(dom['umida']['notacao'])} "
                 + ("compatível" if pc >= 0.5 else "parcialmente compatível" if pc >= 0.15 else "pouco compatível")
                 + f" com a classe ({cl['criterio_cor']})")
-            pr = pontos[codigo]["prior"]
+            pr = prioris.get(codigo, 0.3) if prioris else None
             if pr is not None:
                 freq = "frequente" if pr >= 6 else "ocasional" if pr >= 2 else "rara"
                 item["motivos"].append(f"Classe {freq} no bioma {bnome}")
@@ -281,6 +371,16 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
         confianca = "moderada"
     else:
         confianca = "baixa"
+    incerteza = None
+    if simulacoes:
+        sigma_lab = SIGMA_LAB["com_branco" if ref_branco is not None else "sem_branco"]
+        incerteza = _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_modelo,
+                               sigma, sigma_lab, ranking[0], n=simulacoes)
+        est = incerteza["estabilidade"]
+        if est < 0.5:
+            confianca = "baixa"
+        elif est < 0.8 and confianca == "alta":
+            confianca = "moderada"
 
     top = {c: probs[c] for c in ranking[:5]}
     s = sum(top.values())
@@ -314,6 +414,13 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
         culturas.append({"nome": nome, **apt})
     culturas.sort(key=lambda c: (-c["nota"], c["nome"]))
 
+    if horizonte == "A":
+        alertas.append("Amostra do horizonte A: a matéria orgânica escurece a cor e os critérios de cor do SiBCS "
+                       "valem para o horizonte B. Para classificar, colete também abaixo de 30–50 cm.")
+    if incerteza and incerteza["estabilidade"] < 0.6:
+        alertas.append(f"Classe sensível à medição da cor: em {100 * (1 - incerteza['estabilidade']):.0f}% das "
+                       "simulações de erro de câmera a classe mais provável muda. Use papel branco, luz difusa "
+                       "e informe a textura ao tato.")
     if bnome is None:
         alertas.append("Coordenadas fora do Brasil ou não informadas: a classificação usou só a imagem.")
     if confianca == "baixa":
@@ -323,6 +430,7 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
     return {
         "versao_motor": VERSAO_MOTOR,
         "entrada": {"lat": lat, "lon": lon, "umidade": estado, "textura": textura,
+                    "horizonte": horizonte, "profundidade_cm": profundidade_cm,
                     "area": area, "k": k, "balanco_branco": ref_branco is not None,
                     "modelo_treinado": bool(modelo_probs)},
         "bioma": bioma,
@@ -333,6 +441,7 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
         "materia_organica_cor": mo_txt,
         "classes": classes,
         "confianca": confianca,
+        "incerteza": incerteza,
         "composicao": composicao,
         "quimica": quimica,
         "culturas": culturas,

@@ -5,6 +5,7 @@ from .cor import formatar_munsell
 from .dados import AUTOR
 
 
+HORIZONTE = {"A": "A (superficial)", "B": "B (subsuperficial)"}
 ROTULO_TEXTURA = {"arenosa": "arenosa", "media": "média", "argilosa": "argilosa", "muito_argilosa": "muito argilosa"}
 
 
@@ -25,6 +26,8 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra"):
         f"- Bioma (IBGE): {b['nome'] or 'não identificado'}",
         f"- Estado da amostra: {'úmida' if e['umidade'] == 'umido' else 'seca'}",
         f"- Textura ao tato: {ROTULO_TEXTURA.get(e['textura'], 'não informada')}",
+        f"- Horizonte: {HORIZONTE.get(e.get('horizonte'), 'não informado')}"
+        + (f" · profundidade {e['profundidade_cm']:g} cm" if e.get("profundidade_cm") is not None else ""),
         "",
         "## Cor (carta Munsell)",
         f"- Cor predominante medida: **{formatar_munsell(dom['medida']['notacao'])}** ({_pct(dom['prop'])} da área)",
@@ -37,8 +40,15 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra"):
     for c in res["classes"][:3]:
         linhas.append(f"- **{c['nome']} ({c['codigo']})** – {_pct(c['prob'])}")
         linhas += [f"  - {m}" for m in c["motivos"]]
+    linhas.append(f"- Confiança: {res['confianca']}")
+    inc = res.get("incerteza")
+    if inc:
+        mu = inc["munsell_umida"]
+        linhas.append(f"- Incerteza ({inc['n']} simulações Monte Carlo do erro de cor, σ = {inc['sigma_lab']} por canal "
+                      f"CIELAB): estabilidade da classe {_pct(inc['estabilidade'])}; probabilidade "
+                      f"{_pct(inc['prob_intervalo'][0])}–{_pct(inc['prob_intervalo'][1])}; cor úmida valor "
+                      f"{mu['v'][0]:.1f}–{mu['v'][1]:.1f}, croma {mu['c'][0]:.1f}–{mu['c'][1]:.1f} (90%)")
     linhas += [
-        f"- Confiança: {res['confianca']}",
         "",
         "## Composição provável",
         f"- Argila: {comp['argila']['est']:.0f}% (faixa {comp['argila']['min']:.0f}–{comp['argila']['max']:.0f}%)",

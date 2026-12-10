@@ -100,6 +100,42 @@ def test_calagem_saturacao_por_bases():
     assert recomendar(r, "Soja", {"v_pct": 30, "ctc_t": 8, "argila": 50, "m_pct": 40})["gessagem"]["dose_t_ha"] == pytest.approx(2.5)
 
 
+def test_gerador_aleatorio_reproduzivel():
+    from geomaker_solo.motor import Aleatorio
+    a, b = Aleatorio(7), Aleatorio(7)
+    xs = [a() for _ in range(1000)]
+    assert xs == [b() for _ in range(1000)]
+    assert 0 <= min(xs) and max(xs) < 1 and abs(sum(xs) / 1000 - 0.5) < 0.05
+    zs = [a.normal() for _ in range(4000)]
+    assert abs(np.mean(zs)) < 0.06 and abs(np.std(zs) - 1) < 0.06
+
+
+def test_incerteza_monte_carlo():
+    img = imagem_ficha("2.5YR 3/6", semente=1)
+    r1 = analisar_pixels(img, lat=-15.8, lon=-47.9, umidade="umido")
+    r2 = analisar_pixels(img, lat=-15.8, lon=-47.9, umidade="umido")
+    inc = r1["incerteza"]
+    assert inc == r2["incerteza"]  # reproduzível (semente fixa)
+    assert inc["n"] == 100 and 0 <= inc["estabilidade"] <= 1
+    assert abs(sum(f["freq"] for f in inc["frequencia"]) - 1) < 1e-9
+    h0, h1 = inc["munsell_umida"]["h"]
+    assert h0 <= r1["grupos"][0]["umida"]["h"] + 1.0 and h1 >= r1["grupos"][0]["umida"]["h"] - 1.0
+    # cor bem dentro da classe: estável
+    assert inc["estabilidade"] >= 0.8 and inc["frequencia"][0]["codigo"] == "LV"
+    assert analisar_pixels(img, lat=-15.8, lon=-47.9, umidade="umido", simulacoes=0)["incerteza"] is None
+
+
+def test_horizonte_a_reduz_peso_da_cor():
+    img = imagem_ficha("5YR 3/3", semente=2)
+    rb = analisar_pixels(img, lat=-15.8, lon=-47.9, umidade="umido", horizonte="B")
+    ra = analisar_pixels(img, lat=-15.8, lon=-47.9, umidade="umido", horizonte="A", profundidade_cm=10)
+    assert ra["entrada"]["horizonte"] == "A" and ra["entrada"]["profundidade_cm"] == 10
+    assert any("horizonte A" in a for a in ra["alertas"])
+    # com a cor menos decisiva, a distribuição fica mais espalhada (entropia maior)
+    ent = lambda r: -sum(c["prob"] * np.log(c["prob"]) for c in r["classes"])  # noqa: E731
+    assert ent(ra) > ent(rb)
+
+
 def test_dados_consistentes():
     for cod, c in CLASSES.items():
         for chave in ("cor", "textura", "composicao", "quimica", "atributos", "manejo"):
@@ -127,6 +163,10 @@ def _casos():
                                                                ref_branco=[230, 222, 205]), cultura="Caju",
              analise={"v_pct": 35, "ctc_t": 3.5, "ph": 5.2, "argila": 9}),
         dict(img=imagem_ficha("5YR 4/4", semente=5), opcoes=dict(lat=None, lon=None, umidade="seco", textura=None, area=0.7, k=4), cultura="Café"),
+        dict(img=imagem_ficha("7.5YR 3/2", semente=6), opcoes=dict(lat=-23.5, lon=-46.6, umidade="umido", textura="argilosa", area=0.7, k=3,
+                                                               horizonte="A", profundidade_cm=10), cultura="Milho"),
+        dict(img=imagem_ficha("5YR 5/6", semente=7), opcoes=dict(lat=-15.8, lon=-47.9, umidade="seco", textura="media", area=0.7, k=4,
+                                                              horizonte="B", profundidade_cm=80, ref_branco=[240, 236, 228]), cultura="Soja"),
     ]
 
 
@@ -160,6 +200,13 @@ def test_paridade_python_javascript(tmp_path, usar_tf):
         assert res["grupos"][0]["umida"]["notacao"] == js["res"]["grupos"][0]["umida"]["notacao"]
         assert res["bioma"]["nome"] == js["res"]["bioma"]["nome"]
         assert res["confianca"] == js["res"]["confianca"]
+        assert res["entrada"]["horizonte"] == js["res"]["entrada"]["horizonte"]
+        ip, ij = res["incerteza"], js["res"]["incerteza"]
+        assert ip["estabilidade"] == pytest.approx(ij["estabilidade"], abs=0.02)
+        assert ip["frequencia"][0]["codigo"] == ij["frequencia"][0]["codigo"]
+        for ch in ("h", "v", "c"):
+            assert ip["munsell_umida"][ch] == pytest.approx(ij["munsell_umida"][ch], abs=1e-6 if not usar_tf else 0.05)
+        assert ip["prob_intervalo"] == pytest.approx(ij["prob_intervalo"], abs=tol * 10)
         assert [c["nome"] for c in res["culturas"]] == [c["nome"] for c in js["res"]["culturas"]]
         assert res["composicao"]["argila"]["est"] == pytest.approx(js["res"]["composicao"]["argila"]["est"], abs=tol * 100)
         assert res["pixels"] == js["res"]["pixels"]

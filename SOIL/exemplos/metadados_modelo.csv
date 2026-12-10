@@ -1,0 +1,3 @@
+arquivo,amostra,lat,lon,umidade,textura,horizonte,profundidade_cm,ref_branco_x,ref_branco_y,classe_ref,munsell_umida_ref,munsell_seca_ref,observacao
+P01_Bw.jpg,P01-Bw,-15.78010,-47.92920,umido,argilosa,B,80,0.05,0.50,LV,2.5YR 3/6,,exemplo: perfil 1 horizonte Bw
+P02_Ap.jpg,P02-Ap,-5.18000,-40.68000,seco,media,A,10,,,PVA,,7.5YR 5/4,exemplo: perfil 2 horizonte Ap
