@@ -75,7 +75,7 @@
     <section class="cartao" aria-labelledby="t-cond">
       <h2 id="t-cond"><span class="passo">3</span> Condição da amostra</h2>
       <p class="rotulo">A amostra está:</p>
-      <div class="segmentado" role="radiogroup" aria-label="Umidade">
+      <div class="segmentado" role="radiogroup" aria-label="Umidade" id="grupo-umidade">
         <button role="radio" aria-checked="true" data-umidade="seco">Seca</button>
         <button role="radio" aria-checked="false" data-umidade="umido">Úmida</button>
       </div>
@@ -92,6 +92,18 @@
         <button role="radio" aria-checked="false" data-textura="argilosa">Argilosa</button>
         <button role="radio" aria-checked="false" data-textura="muito_argilosa">Muito argilosa</button>
       </div>
+      <p class="rotulo">Horizonte coletado <button class="link" id="ajuda-horizonte" aria-expanded="false">por que importa?</button></p>
+      <div class="ajuda" id="texto-horizonte" hidden>
+        Os critérios de cor do SiBCS valem para o <b>horizonte B</b>, em geral abaixo de 30–50 cm.
+        O <b>horizonte A</b> (superfície) é escurecido pela matéria orgânica; com ele o app dá menos peso à cor.
+        Para classificar, colete em barranco, trincheira ou com trado entre 50 e 100 cm.
+      </div>
+      <div class="segmentado tres" role="radiogroup" aria-label="Horizonte" id="grupo-horizonte">
+        <button role="radio" aria-checked="true" data-horizonte="">Não sei</button>
+        <button role="radio" aria-checked="false" data-horizonte="A">A · superfície</button>
+        <button role="radio" aria-checked="false" data-horizonte="B">B · subsolo</button>
+      </div>
+      <label class="campo"><span>Profundidade da coleta (cm, opcional)</span><input id="profundidade" inputmode="numeric" placeholder="ex.: 60"></label>
       <details class="lab">
         <summary>Tenho análise de laboratório (opcional)</summary>
         <p class="dica">Com estes valores a calagem é calculada com os dados reais do seu solo.</p>
@@ -121,6 +133,7 @@
       <ul id="lista-historico" class="lista-historico"></ul>
       <div class="acoes">
         <button class="botao" id="exportar-csv">Compartilhar planilha (CSV)</button>
+        <button class="botao" id="exportar-geojson">Compartilhar pontos (GeoJSON)</button>
         <button class="botao" id="limpar-historico">Apagar histórico</button>
         <button class="botao primario" data-fechar>Fechar</button>
       </div>
@@ -141,7 +154,8 @@
         </div>
       </div>
       <h3>Como funciona</h3>
-      <p>A foto é recortada no centro, o fundo branco, os reflexos, as sombras e a vegetação são descartados e as cores do solo são agrupadas (k-means em CIELAB, com TensorFlow.js). Cada cor é comparada às fichas da carta Munsell de solos. A cor é convertida para o estado úmido, que é a referência dos critérios de cor do SiBCS. Em seguida o app combina cor, textura ao tato e o bioma do ponto (limites oficiais do IBGE) para estimar a classe de solo mais provável.</p>
+      <p>A foto é recortada no centro, o fundo branco, os reflexos, as sombras e a vegetação são descartados e as cores do solo são agrupadas (k-means em CIELAB, com TensorFlow.js). Cada cor é comparada às fichas da carta Munsell de solos. A cor é convertida para o estado úmido, que é a referência dos critérios de cor do SiBCS. Em seguida o app combina cor, textura ao tato, horizonte coletado e o bioma do ponto (limites oficiais do IBGE) para estimar a classe de solo mais provável.</p>
+      <p>A incerteza é medida simulando 100 vezes o erro típico de cor de uma câmera de celular (Monte Carlo com semente fixa, resultado reproduzível): a <b>estabilidade</b> é a fração das simulações em que a mesma classe fica em primeiro lugar.</p>
       <p>Tudo funciona sem internet. Só os links de contato precisam de conexão.</p>
       <h3>Limites</h3>
       <p>É uma <b>triagem</b>. Classes como Neossolo Litólico, Cambissolo e Vertissolo dependem de profundidade, estrutura e mineralogia, que uma foto não mostra. A classificação definitiva exige a descrição do perfil no campo e análise de laboratório. As doses de corretivos e adubos são estimativas para planejamento.</p>

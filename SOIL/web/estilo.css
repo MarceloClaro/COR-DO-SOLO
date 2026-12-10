@@ -115,6 +115,11 @@ input[type=range] { width: 100%; accent-color: var(--acento); min-height: 32px; 
 .segmentado { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
 .segmentado button { min-height: 46px; border: 0; background: var(--superficie-2); font-weight: 600; cursor: pointer; }
 .segmentado button[aria-checked=true] { background: var(--acento); color: var(--acento-tinta); }
+.segmentado.tres { grid-template-columns: 1fr 1fr 1fr; }
+.segmentado.tres button { font-size: .85rem; padding: 0 4px; }
+.incerteza { display: grid; gap: 6px; font-size: .85rem; }
+.incerteza .trilho span { background: var(--alta); }
+.incerteza .trilho.instavel span { background: var(--baixa); }
 .fichas { display: flex; flex-wrap: wrap; gap: 8px; }
 .fichas button {
   min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--linha);

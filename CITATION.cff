@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "Se usar este software, cite-o conforme os metadados abaixo."
+type: software
+title: "GeoMaker Solo: triagem de solos por imagem segundo os critérios de cor do SiBCS"
+version: 1.1.0
+date-released: 2026-12-10
+authors:
+  - given-names: Marcelo
+    family-names: Claro
+    orcid: "https://orcid.org/0000-0001-8996-2887"
+repository-code: "https://github.com/MarceloClaro/COR-DO-SOLO"
+url: "https://geomaker-solo.streamlit.app"
+abstract: >-
+  Aplicativo (Streamlit e APK Android offline) que estima a cor Munsell, a classe
+  provável do Sistema Brasileiro de Classificação de Solos (SiBCS), a composição e a
+  correção do solo por cultura a partir de uma foto da amostra, com quantificação de
+  incerteza por Monte Carlo e ferramentas de validação (acurácia com IC de Wilson,
+  kappa de Cohen, matriz de confusão e CIEDE2000).
+keywords:
+  - pedologia
+  - SiBCS
+  - carta Munsell
+  - classificação de solos
+  - visão computacional
+  - TensorFlow
+  - Streamlit
