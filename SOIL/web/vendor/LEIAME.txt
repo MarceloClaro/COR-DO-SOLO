@@ -1,0 +1,3 @@
+tf.min.js – TensorFlow.js 4.22.0 (pacote npm @tensorflow/tfjs, dist/tf.min.js)
+Copyright Google LLC. Licença Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Incluído no app para funcionar sem internet. Não foi modificado.

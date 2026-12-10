@@ -1,0 +1,326 @@
+"""GeoMaker Solo – app Streamlit (computador/servidor).
+
+Triagem de solos por foto segundo os critérios de cor do SiBCS (Embrapa):
+cor Munsell, classe provável, composição e correção para as principais culturas.
+O mesmo motor roda offline no celular (pasta web/ e APK em android/).
+
+    streamlit run app_streamlit.py
+"""
+import csv
+import hashlib
+import io
+from datetime import datetime
+
+import plotly.graph_objects as go
+import streamlit as st
+from PIL import ImageDraw
+
+from geomaker_solo import AUTOR, VERSAO_MOTOR, analisar_pixels, detectar_bioma, gerar_laudo, recomendar
+from geomaker_solo.cor import formatar_munsell
+from geomaker_solo.dados import BIOMAS, CLASSES, FONTE_BIOMAS
+from geomaker_solo.imagem import abrir_imagem, reduzir, ref_branco_em
+from geomaker_solo import modelo_tf
+
+st.set_page_config(page_title="GeoMaker Solo", page_icon="🌱", layout="wide")
+
+TEXTURAS = {"Não sei": None, "Arenosa": "arenosa", "Média": "media", "Argilosa": "argilosa",
+            "Muito argilosa": "muito_argilosa"}
+CORES_BIOMA = {"Amazônia": "#2e7d32", "Cerrado": "#d4a017", "Caatinga": "#c2703d",
+               "Mata Atlântica": "#0e7490", "Pampa": "#9e9d24", "Pantanal": "#5c6bc0"}
+CORES_NIVEL = {"Alta": "🟢", "Média": "🟡", "Baixa": "🟠", "Inapta": "🔴"}
+
+ss = st.session_state
+ss.setdefault("historico", [])
+
+
+def pct(x):
+    return f"{100 * x:.0f}%"
+
+
+def br(x, casas=1):
+    return f"{x:.{casas}f}".replace(".", ",")
+
+
+def amostra_cor(rgb, titulo, legenda):
+    r, g, b = (int(round(c)) for c in rgb)
+    st.markdown(
+        f"<div style='display:flex;gap:.75rem;align-items:center;margin:.25rem 0'>"
+        f"<div style='width:56px;height:56px;border-radius:10px;background:rgb({r},{g},{b});"
+        f"border:1px solid rgba(0,0,0,.15)'></div><div><b>{titulo}</b><br><small>{legenda}</small></div></div>",
+        unsafe_allow_html=True)
+
+
+# ------------------------------------------------------------------ entrada --
+with st.sidebar:
+    st.title("🌱 GeoMaker Solo")
+    st.caption("Triagem de solos por imagem · critérios de cor do SiBCS (Embrapa)")
+
+    st.subheader("1. Foto")
+    origem = st.radio("Origem", ["Arquivo", "Câmera"], horizontal=True, label_visibility="collapsed")
+    arquivo = st.file_uploader("Foto da amostra", type=["jpg", "jpeg", "png", "webp"]) if origem == "Arquivo" \
+        else st.camera_input("Foto da amostra")
+    st.caption("Luz natural difusa, sem sombra nem flash. Um papel branco ao lado ajuda a corrigir a cor.")
+    area = st.slider("Área central analisada (%)", 30, 100, 70, 5) / 100
+    usar_branco = st.checkbox("Corrigir a cor com o papel branco da foto")
+    bx = by = None
+    if usar_branco:
+        c1, c2 = st.columns(2)
+        bx = c1.slider("Papel branco: posição X (%)", 0, 100, 5) / 100
+        by = c2.slider("Papel branco: posição Y (%)", 0, 100, 5) / 100
+
+    st.subheader("2. Local da coleta")
+    c1, c2 = st.columns(2)
+    lat = c1.number_input("Latitude", -90.0, 90.0, -5.18, format="%.5f")
+    lon = c2.number_input("Longitude", -180.0, 180.0, -40.68, format="%.5f")
+    bioma = detectar_bioma(lat, lon)
+    if bioma["nome"]:
+        extra = "" if bioma["dentro"] else f" (a {bioma['distancia_km']:.0f} km do limite)"
+        st.success(f"Bioma: **{bioma['nome']}** (IBGE){extra}")
+    else:
+        st.warning("Fora do Brasil: a análise usará só a imagem.")
+
+    st.subheader("3. Condição da amostra")
+    umidade = "umido" if st.radio("A amostra está", ["Seca", "Úmida"], horizontal=True) == "Úmida" else "seco"
+    textura = TEXTURAS[st.radio("Textura ao tato", list(TEXTURAS), horizontal=True,
+                                help="Umedeça e amasse o solo na mão. Arenosa: áspera, não forma rolinho. "
+                                     "Média: rolinho que quebra. Argilosa: rolinho flexível e pegajoso. "
+                                     "Muito argilosa: muito plástica, brilha ao alisar.")]
+
+    with st.expander("Análise de laboratório (opcional)"):
+        st.caption("Com V% e CTC a calagem usa os dados reais do seu solo.")
+        def campo(rotulo):
+            v = st.text_input(rotulo, "").strip().replace(",", ".")
+            try:
+                return float(v) if v else None
+            except ValueError:
+                st.error(f"Valor inválido em '{rotulo}'")
+                return None
+        analise = {"ph": campo("pH (água)"), "v_pct": campo("V% (saturação por bases)"),
+                   "ctc_t": campo("CTC (T), cmolc/dm³"), "argila": campo("Argila (%)"),
+                   "m_pct": campo("m% (saturação por Al)")}
+    prnt = st.number_input("PRNT do calcário (%)", 40, 140, 80)
+
+    disp = modelo_tf.modelos_disponiveis()
+    usar_modelo, peso_modelo = False, 1.0
+    with st.expander("Opções avançadas"):
+        k = st.slider("Número de cores agrupadas (k-means)", 2, 6, 4)
+        if disp["mlp"] or disp["cnn"]:
+            usar_modelo = st.checkbox("Usar modelo TensorFlow treinado", True)
+            peso_modelo = st.slider("Peso do modelo treinado", 0.0, 2.0, 1.0, 0.1)
+        else:
+            st.caption("Nenhum modelo treinado na pasta modelo/. A classificação usa o motor de regras "
+                       "(cor Munsell + textura + bioma). Veja `treinar_modelo.py`.")
+    nome_amostra = st.text_input("Identificação da amostra", "amostra 1")
+    analisar = st.button("Analisar solo", type="primary", width="stretch", disabled=arquivo is None)
+
+# ------------------------------------------------------------------- análise --
+st.title("GeoMaker Solo")
+st.caption(f"Classificação provável de solos (SiBCS), composição e correção por cultura · {AUTOR['autor']}")
+
+if arquivo is not None:
+    dados_arquivo = arquivo.getvalue()
+    img = abrir_imagem(io.BytesIO(dados_arquivo))
+    rgb = reduzir(img)
+    ref = ref_branco_em(rgb, bx, by) if usar_branco else None
+    chave = hashlib.sha1(dados_arquivo + repr((area, ref, lat, lon, umidade, textura, k, usar_modelo,
+                                                 peso_modelo)).encode()).hexdigest()
+
+    if analisar:
+        try:
+            probs = None
+            if usar_modelo:
+                with st.spinner("Rodando o modelo TensorFlow…"):
+                    probs = modelo_tf.probabilidades(rgb, img, area, ref, umidade, usar_cnn=disp["tensorflow"])
+            res = analisar_pixels(rgb, lat, lon, umidade, textura, area, k, ref, probs, peso_modelo, bioma)
+            ss.resultado, ss.chave, ss.nome = res, chave, nome_amostra
+            ss.cultura = res["culturas"][0]["nome"]
+            d = res["grupos"][0]
+            ss.historico.insert(0, {
+                "data": datetime.now().isoformat(timespec="seconds"), "amostra": nome_amostra,
+                "latitude": lat, "longitude": lon, "bioma": res["bioma"]["nome"], "umidade": umidade,
+                "textura": textura or "", "codigo": res["classes"][0]["codigo"], "classe": res["classes"][0]["nome"],
+                "probabilidade": round(100 * res["classes"][0]["prob"], 1), "confianca": res["confianca"],
+                "munsell_medida": d["medida"]["notacao"], "munsell_umida": d["umida"]["notacao"]})
+        except ValueError as e:
+            ss.pop("resultado", None)
+            st.error(str(e))
+
+    col_img, col_info = st.columns([3, 2])
+    with col_img:
+        prev = img.copy()
+        prev.thumbnail((900, 900))
+        w, h = prev.size
+        dr = ImageDraw.Draw(prev)
+        mw, mh = w * area, h * area
+        dr.rectangle([(w - mw) / 2, (h - mh) / 2, (w + mw) / 2, (h + mh) / 2], outline="white", width=4)
+        if usar_branco:
+            r = max(8, w // 40)
+            dr.ellipse([bx * w - r, by * h - r, bx * w + r, by * h + r], outline="#1f8a4c", width=5)
+        st.image(prev, caption="Retângulo: área analisada · círculo verde: papel branco", width="stretch")
+    with col_info:
+        if usar_branco and ref is not None:
+            amostra_cor(ref, "Referência de branco", f"RGB {', '.join(f'{c:.0f}' for c in ref)}")
+            if sum(ref) / 3 < 140:
+                st.warning("O ponto escolhido é escuro para ser papel branco. Ajuste X/Y.")
+        if "resultado" in ss and ss.get("chave") != chave:
+            st.info("Você mudou a foto ou os dados. Clique em **Analisar solo** para atualizar o resultado.")
+        elif "resultado" not in ss:
+            st.info("Confira a foto e os dados ao lado e clique em **Analisar solo**.")
+else:
+    st.info("Envie uma foto da amostra de solo na barra lateral para começar.")
+    st.markdown("""
+**Como funciona**
+1. A foto é recortada no centro; fundo branco, reflexos, sombras e vegetação são descartados.
+2. As cores do solo são agrupadas (k-means em CIELAB) e comparadas às fichas da carta Munsell.
+3. A cor é convertida para o estado **úmido**, que é a referência dos critérios de cor do SiBCS.
+4. Cor + textura ao tato + bioma do ponto (limites do IBGE) dão a classe de solo mais provável.
+5. Para cada cultura, o app indica a aptidão e a correção (calagem, gessagem, NPK e micronutrientes).
+""")
+
+# ------------------------------------------------------------------ resultado --
+if "resultado" in ss:
+    res = ss.resultado
+    dom, top = res["grupos"][0], res["classes"][0]
+    abas = st.tabs(["Resumo", "Classificação", "Composição", "Culturas e correção", "Mapa", "Laudo e histórico"])
+
+    with abas[0]:
+        c1, c2 = st.columns([3, 2])
+        with c1:
+            st.subheader(f"{top['nome']} ({top['codigo']})")
+            st.write(f"Probabilidade **{pct(top['prob'])}** · confiança **{res['confianca']}**"
+                     + (f" · bioma {res['bioma']['nome']}" if res["bioma"]["nome"] else ""))
+            st.write(CLASSES[top["codigo"]]["descricao"])
+            for a in res["alertas"]:
+                st.warning(a)
+        with c2:
+            med = "úmida" if res["entrada"]["umidade"] == "umido" else "seca"
+            amostra_cor(dom["rgb"], f"Cor predominante {formatar_munsell(dom['medida']['notacao'])}",
+                        f"medida ({med}), {pct(dom['prop'])} da área")
+            amostra_cor(dom["umida"]["rgb"], f"Úmida {formatar_munsell(dom['umida']['notacao'])}",
+                        "referência dos critérios do SiBCS")
+            amostra_cor(dom["seca"]["rgb"], f"Seca {formatar_munsell(dom['seca']['notacao'])}", "")
+            p = res["pixels"]
+            st.caption(f"{p['validos']} de {p['total']} pixels usados · motor {VERSAO_MOTOR}"
+                       + (" · com modelo treinado" if res["entrada"]["modelo_treinado"] else ""))
+
+    with abas[1]:
+        for c in res["classes"][:3]:
+            st.markdown(f"**{c['nome']} ({c['codigo']})** – {pct(c['prob'])}")
+            st.progress(min(1.0, c["prob"]))
+            for m in c["motivos"]:
+                st.markdown(f"- {m}")
+        fig = go.Figure(go.Bar(x=[c["prob"] * 100 for c in res["classes"][:8]][::-1],
+                               y=[f"{c['nome']} ({c['codigo']})" for c in res["classes"][:8]][::-1],
+                               orientation="h", marker_color="#9a3d12",
+                               hovertemplate="%{y}: %{x:.1f}%<extra></extra>"))
+        fig.update_layout(height=320, margin=dict(l=0, r=10, t=10, b=0), xaxis_title="Probabilidade (%)")
+        st.plotly_chart(fig, width="stretch")
+        st.markdown("**Cores encontradas na amostra**")
+        cols = st.columns(len(res["grupos"]))
+        for col, g in zip(cols, res["grupos"]):
+            with col:
+                amostra_cor(g["rgb"], formatar_munsell(g["medida"]["notacao"]),
+                            f"{pct(g['prop'])} · úmida {formatar_munsell(g['umida']['notacao'])}")
+        if res["mosqueado"]:
+            st.info("Cores variegadas (mosqueados) detectadas: indicam oscilação do lençol freático ou plintita.")
+
+    with abas[2]:
+        cp, q, rr = res["composicao"], res["quimica"], res["indice_avermelhamento"]
+        fig = go.Figure()
+        for nome, cor in (("argila", "#8c3b1c"), ("silte", "#a77a52"), ("areia", "#c9a227")):
+            fig.add_trace(go.Bar(y=["Granulometria"], x=[cp[nome]["est"]], name=nome.capitalize(), orientation="h",
+                                 marker_color=cor, text=f"{nome.capitalize()} {cp[nome]['est']:.0f}%",
+                                 textposition="inside", hoverinfo="skip"))
+        fig.update_layout(barmode="stack", height=130, margin=dict(l=0, r=0, t=0, b=0), showlegend=False,
+                          xaxis=dict(range=[0, 100], ticksuffix="%"), yaxis=dict(visible=False))
+        st.plotly_chart(fig, width="stretch")
+        st.table({
+            "Atributo": ["Grupo textural", "Argila", "Silte", "Areia", "Matéria orgânica", "pH em água",
+                         "Saturação por bases (V%)", "CTC (T), cmolc/dm³", "Saturação por Al (m%)",
+                         "Índice de avermelhamento"],
+            "Faixa provável": [cp["grupo_textural"],
+                               f"{cp['argila']['min']:.0f}–{cp['argila']['max']:.0f}%",
+                               f"{cp['silte']['min']:.0f}–{cp['silte']['max']:.0f}%",
+                               f"{cp['areia']['min']:.0f}–{cp['areia']['max']:.0f}%",
+                               f"{br(cp['mo']['min'])}–{br(cp['mo']['max'])}%",
+                               f"{br(q['ph']['min'])}–{br(q['ph']['max'])}",
+                               f"{q['v_pct']['min']:.0f}–{q['v_pct']['max']:.0f}%",
+                               f"{br(q['ctc_t']['min'])}–{br(q['ctc_t']['max'])}",
+                               f"{q['m_pct']['min']:.0f}–{q['m_pct']['max']:.0f}%",
+                               br(rr["valor"])]})
+        st.write(f"{rr['interpretacao']} {res['materia_organica_cor']}")
+        st.caption("Faixas típicas das classes prováveis, não medições. Confirme com análise de laboratório.")
+
+    with abas[3]:
+        st.caption(f"Aptidão para {top['nome']}" + (f" no bioma {res['bioma']['nome']}" if res["bioma"]["nome"] else "")
+                   + ": combina limitações do solo (drenagem, profundidade, textura, fertilidade) e clima do bioma.")
+        st.dataframe([{"Cultura": c["nome"], "Aptidão": f"{CORES_NIVEL[c['final']]} {c['final']}",
+                       "Solo": c["solo"], "Clima": c["clima"] or "—", "Limitações": "; ".join(c["motivos"])}
+                      for c in res["culturas"]], hide_index=True, width="stretch")
+        nomes = [c["nome"] for c in res["culturas"]]
+        ss.cultura = st.selectbox("Cultura para a recomendação de correção", nomes,
+                                  index=nomes.index(ss.get("cultura", nomes[0])))
+        rec = recomendar(res, ss.cultura, {k_: v for k_, v in analise.items() if v is not None}, prnt)
+        ss.rec = rec
+        cal = rec["calagem"]
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Calcário", f"{br(cal['dose_t_ha'])} t/ha" if cal["dose_t_ha"] > 0 else "Não necessário")
+        c2.metric("pH ideal", f"{br(rec['ph_ideal'][0])}–{br(rec['ph_ideal'][1])}")
+        c3.metric("V% desejado", f"{cal['v2']}%")
+        st.write(f"**Calagem ({cal['origem']}):** {cal['texto']}")
+        if cal.get("faixa_t_ha") and cal["dose_t_ha"] > 0:
+            st.caption(f"Faixa provável sem análise: {br(cal['faixa_t_ha'][0])}–{br(cal['faixa_t_ha'][1])} t/ha. "
+                       f"{cal['formula']} · V1={cal['v1']:.0f}%, T={br(cal['ctc_t'])}, PRNT={cal['prnt']:.0f}%")
+        if rec["gessagem"]:
+            st.write(f"**Gessagem:** {rec['gessagem']['texto']}")
+        st.table({"Nutriente": ["N (kg/ha)", "P₂O₅ (kg/ha)", "K₂O (kg/ha)", "Micronutrientes"],
+                  "Recomendação": [rec["npk"]["N"], rec["npk"]["P2O5"], rec["npk"]["K2O"],
+                                   ", ".join(rec["micronutrientes"])]})
+        st.write(rec["observacao"])
+        st.markdown("\n".join(f"- {m}" for m in rec["manejo"]))
+        st.caption(rec["aviso"])
+
+    with abas[4]:
+        fig = go.Figure()
+        for nome, poligonos in BIOMAS.items():
+            xs, ys = [], []
+            for pol in poligonos:
+                anel = pol[0]
+                xs += [p_[0] for p_ in anel] + [None]
+                ys += [p_[1] for p_ in anel] + [None]
+            fig.add_trace(go.Scatter(x=xs, y=ys, fill="toself", mode="lines", name=nome,
+                                     line=dict(width=0.6, color=CORES_BIOMA.get(nome, "#888")),
+                                     fillcolor=CORES_BIOMA.get(nome, "#888"), opacity=0.55, hoverinfo="name"))
+        e = res["entrada"]
+        if e["lat"] is not None:
+            fig.add_trace(go.Scatter(x=[e["lon"]], y=[e["lat"]], mode="markers", name="Amostra",
+                                     marker=dict(size=14, color="#d62728", line=dict(width=2, color="white")),
+                                     hovertemplate="Amostra<br>%{y:.4f}, %{x:.4f}<extra></extra>"))
+        fig.update_layout(height=560, margin=dict(l=0, r=0, t=10, b=0),
+                          xaxis=dict(title="Longitude", range=[-75, -33]),
+                          yaxis=dict(title="Latitude", range=[-35, 6], scaleanchor="x", scaleratio=1))
+        st.plotly_chart(fig, width="stretch")
+        st.caption(f"Limites: {FONTE_BIOMAS}. Funciona sem internet.")
+
+    with abas[5]:
+        laudo = gerar_laudo(res, ss.get("rec"), ss.get("nome", "amostra"))
+        st.download_button("Baixar laudo (Markdown)", laudo, f"laudo_{ss.get('nome', 'amostra')}.md", "text/markdown")
+        with st.expander("Ver laudo"):
+            st.markdown(laudo)
+        st.markdown("**Análises desta sessão**")
+        st.dataframe(ss.historico, hide_index=True, width="stretch")
+        buf = io.StringIO()
+        w_ = csv.DictWriter(buf, fieldnames=list(ss.historico[0]), delimiter=";")
+        w_.writeheader()
+        w_.writerows(ss.historico)
+        st.download_button("Baixar histórico (CSV)", buf.getvalue().encode("utf-8-sig"), "historico_geomaker.csv",
+                           "text/csv")
+
+# ------------------------------------------------------------------- rodapé --
+st.divider()
+st.markdown(
+    f"**{AUTOR['app']} v{AUTOR['versao']}** · {AUTOR['autor']} · "
+    f"ORCID [{AUTOR['orcid']}]({AUTOR['orcid_url']}) · "
+    f"WhatsApp [{AUTOR['whatsapp']}]({AUTOR['whatsapp_url']}) · [geomaker.org]({AUTOR['site']})")
+st.caption("Triagem por imagem: não substitui a descrição do perfil no campo nem a análise de laboratório. "
+           "Critérios de cor do Sistema Brasileiro de Classificação de Solos (Embrapa, 5ª ed., 2018).")
