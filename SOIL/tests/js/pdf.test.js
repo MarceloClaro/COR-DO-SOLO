@@ -1,0 +1,81 @@
+/* Gerador de PDF sem dependências (laudo e relatório de validação do app offline). */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const { iniciar, RAIZ } = require("./_iniciar");
+
+const { pdf: GeoPDF, mapa } = iniciar();
+const latin1 = (b) => Buffer.from(b).toString("latin1");
+
+test("mede o texto com as métricas das fontes padrão do PDF", () => {
+  const d = GeoPDF.documento();
+  assert.ok(Math.abs(d.largura("Hello", 10) - 22.78) < 1e-9);
+  assert.ok(Math.abs(d.largura("Ação", 12, true) - 29.34) < 1e-9);
+  assert.ok(d.largura("ΔE ≥ σ", 10) > 0, "símbolos gregos e matemáticos têm largura");
+});
+
+test("quebra parágrafos dentro da largura disponível", () => {
+  const d = GeoPDF.documento();
+  const txt = "Triagem por imagem: não substitui a descrição do perfil no campo nem a análise de laboratório. ".repeat(4);
+  const linhas = d.quebrar(txt, 200, 10);
+  assert.ok(linhas.length >= 6);
+  linhas.forEach((l) => assert.ok(d.largura(l, 10) <= 200 + 1e-9, l));
+  assert.equal(linhas.join(" ").replace(/\s+/g, " ").trim(), txt.replace(/\s+/g, " ").trim());
+  assert.deepEqual(d.quebrar("", 100, 10), [""]);
+  const enorme = d.quebrar("a".repeat(500), 100, 10);
+  enorme.forEach((l) => assert.ok(d.largura(l, 10) <= 100 + 1e-9));
+});
+
+test("gera um PDF 1.4 válido, com xref correto, várias páginas, texto acentuado, desenho e JPEG", () => {
+  const d = GeoPDF.documento({ titulo: "Teste – laudo", autor: "Prof. Marcelo Claro" });
+  d.pagina();
+  d.texto(40, 60, "Classificação: Neossolo Litólico — ação, pH ≥ 5,5, ΔE2000 = 2,3, σ = 1,5", { tam: 12, negrito: true });
+  d.retangulo(40, 80, 100, 20, { preencher: [0.6, 0.3, 0.1], contorno: [0, 0, 0] });
+  d.linha(40, 110, 200, 110, { cor: [0.2, 0.2, 0.2], espessura: 0.5, tracejado: [2, 2] });
+  d.circulo(300, 120, 6, { preencher: [1, 0, 0] });
+  d.caminho([[[300, 200], [400, 200], [350, 260]]], { preencher: [0.1, 0.5, 0.2] });
+  const jpg = fs.readFileSync(path.join(RAIZ, "..", "imagens", "solo1.jpg"));
+  const dim = GeoPDF.dimensoesJPEG(new Uint8Array(jpg));
+  assert.deepEqual([dim.largura, dim.altura, dim.componentes], [1067, 1422, 3]);
+  d.imagemJPEG(new Uint8Array(jpg), 40, 300, 120, 160);
+  d.pagina();
+  d.texto(40, 60, "Segunda página");
+  assert.equal(d.numeroDePaginas(), 2);
+  d.irParaPagina(0);
+  d.texto(40, 800, "rodapé 1/2", { tam: 8 });
+  const bytes = d.bytes();
+  const s = latin1(bytes);
+  assert.ok(s.startsWith("%PDF-1.4"));
+  assert.ok(s.trimEnd().endsWith("%%EOF"));
+  // cada entrada da tabela xref aponta para o início do objeto correspondente
+  const inicioXref = Number(/startxref\s+(\d+)/.exec(s)[1]);
+  assert.equal(s.slice(inicioXref, inicioXref + 4), "xref");
+  const [, primeiro, total] = /xref\s+(\d+) (\d+)/.exec(s.slice(inicioXref)).map(Number);
+  assert.equal(primeiro, 0);
+  const entradas = s.slice(inicioXref).split("\n").slice(2, 2 + total);
+  entradas.slice(1).forEach((e, i) => {
+    const off = Number(e.slice(0, 10));
+    assert.equal(s.slice(off, off + String(i + 1).length + 6), `${i + 1} 0 obj`);
+  });
+  assert.match(s, /\/Type \/Pages \/Kids \[[^\]]+\] \/Count 2/);
+  assert.match(s, /\/BaseFont \/Helvetica-Bold/);
+  assert.match(s, /\/Encoding \/WinAnsiEncoding/);
+  assert.match(s, /\/BaseFont \/Symbol/);
+  assert.match(s, /\/Filter \/DCTDecode/);
+  // metadados em UTF-16BE (acentos e travessão corretos em qualquer leitor)
+  const titulo = Buffer.from("﻿Teste – laudo", "utf16le").swap16().toString("hex").toUpperCase();
+  assert.ok(s.includes("/Title <" + titulo + ">"));
+  assert.ok(s.includes("Classifica\xe7\xe3o"), "acentos em WinAnsi");
+});
+
+test("desenha o mapa dos biomas no PDF com o ponto da amostra", () => {
+  const d = GeoPDF.documento();
+  d.pagina();
+  const caixa = mapa.desenharPDF(d, 40, 40, 300, 300, [{ lat: -5.18, lon: -40.68, cor: [0.8, 0.1, 0.1], rotulo: "P1" }]);
+  assert.ok(caixa.largura <= 300 && caixa.altura <= 300);
+  const s = latin1(d.bytes());
+  const preenchimentos = (s.match(/ [fB]\* /g) || []).length;
+  assert.ok(preenchimentos >= 6, "um polígono preenchido por bioma");
+  assert.ok(s.length < 400000, "mapa simplificado para o PDF ficar leve");
+});

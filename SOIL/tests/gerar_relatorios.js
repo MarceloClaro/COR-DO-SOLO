@@ -1,0 +1,43 @@
+/* Gera, pelo mesmo código do app offline, o laudo completo (PDF e texto) de cada amostra e o
+ * relatório de validação do lote (PDF e Markdown), além do CSV e do GeoJSON.
+ * Uso: node tests/gerar_relatorios.js casos.json   (ver tests/test_apk.py)
+ */
+const fs = require("fs");
+const path = require("path");
+const { iniciar } = require("./js/_iniciar");
+
+const { D, motor, pesquisa: P, relatorio: R } = iniciar();
+const e = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const saida = e.saida;
+const DATA = "2026-12-11T10:00:00Z";
+
+const registros = [], laudos = [];
+e.casos.forEach((c, i) => {
+  const op = Object.assign({}, c.opcoes, { larg: c.larg, alt: c.alt, canais: 3 });
+  const res = motor.analisarPixels(c.rgb, op);
+  const reg = P.registro(res, { amostra: c.amostra, arquivo: c.arquivo, sha256: c.sha256, data_hora_utc: DATA,
+    precisao_gps_m: c.precisao_gps_m, extra: Object.assign({ observacao: c.observacao }, c.extra || {}) });
+  registros.push(reg);
+  if (i > 0) return;  // laudo completo só da primeira amostra (a foto real)
+  const ctx = {
+    res, cultura: c.cultura || res.culturas[0].nome, analise: c.analise || {}, prnt: 80,
+    amostra: c.amostra, observacao: c.observacao, data: DATA, sha256: c.sha256, precisao_gps_m: c.precisao_gps_m,
+    sensibilidade: P.sensibilidade(c.rgb, op, res.classes[0].codigo),
+    foto: c.foto ? { jpeg: new Uint8Array(Buffer.from(c.foto.jpeg_b64, "base64")), largura: c.foto.largura, altura: c.foto.altura } : null,
+    app: D.autor,
+  };
+  const pdf = R.laudoPDF(ctx);
+  fs.writeFileSync(path.join(saida, `laudo_${i}.pdf`), pdf);
+  fs.writeFileSync(path.join(saida, `laudo_${i}.txt`), R.laudoTexto(ctx));
+  laudos.push({ classe: res.classes[0].nome, bytes: pdf.length, nome: R.nomeArquivo("laudo", c.amostra, DATA, "pdf") });
+});
+
+const lote = registros.slice(1);
+const metricas = P.avaliar(lote);
+const ctxVal = { metricas, registros: lote, erros: [["corrompida.jpg", "Não foi possível abrir esta imagem."]], data: DATA, app: D.autor };
+fs.writeFileSync(path.join(saida, "validacao.pdf"), R.validacaoPDF(ctxVal));
+fs.writeFileSync(path.join(saida, "validacao.md"), R.validacaoMarkdown(ctxVal));
+fs.writeFileSync(path.join(saida, "metricas.json"), JSON.stringify(metricas));
+fs.writeFileSync(path.join(saida, "lote.csv"), P.paraCSV(registros));
+fs.writeFileSync(path.join(saida, "lote.geojson"), JSON.stringify(P.paraGeoJSON(registros)));
+process.stdout.write(JSON.stringify({ laudos, n: registros.length }));

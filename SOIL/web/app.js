@@ -3,13 +3,20 @@
   "use strict";
 
   var D = window.GEO_DADOS, MODELO = window.GEO_MODELO || null, A = D.autor;
+  var P = window.GeoPesquisa, R = window.GeoRelatorio, C = window.GeoCreditos, Mapa = window.GeoMapa, Coleta = window.GeoColeta;
   GeoMotor.iniciar(D);
+  Mapa.iniciar(D);
 
   var $ = function (id) { return document.getElementById(id); };
-  var estado = { imagem: null, refBranco: null, posBranco: null, umidade: "seco", textura: "", horizonte: "", precisaoGPS: null, resultado: null, cultura: null, tf: null, backend: "sem TensorFlow.js" };
-  var MAX_ANALISE = 160;
+  var estado = {
+    imagem: null, refBranco: null, posBranco: null, umidade: "seco", textura: "", horizonte: "", precisaoGPS: null,
+    resultado: null, cultura: null, tf: null, backend: "sem TensorFlow.js",
+    arquivo: "", sha256: "", foto: null, miniatura: null, sensibilidade: null, dataAnalise: null, amostra: "", observacao: "",
+    gpsDaAnalise: null, registro: null
+  };
+  var MAX_ANALISE = 160, LADO_FOTO_LAUDO = 640, LADO_MINIATURA = 160, MAX_HISTORICO = 300;
+  var ANDROID = !!(window.GeoAndroid && GeoAndroid.registrarAnalise);
   var ROTULO_HORIZONTE = { A: "A (superficial)", B: "B (subsuperficial)" };
-  var ROTULO_TEXTURA = { arenosa: "arenosa", media: "média", argilosa: "argilosa", muito_argilosa: "muito argilosa" };
   var canvasAnalise = document.createElement("canvas");
 
   // ------------------------------------------------------------ utilidades --
@@ -18,8 +25,11 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function n1(x, casas) { return Number(x).toLocaleString("pt-BR", { maximumFractionDigits: casas === undefined ? 1 : casas, minimumFractionDigits: casas === undefined ? 0 : casas }); }
-  function pct(x) { return Math.round(100 * x) + "%"; }
+  function n1(x, casas) {
+    if (x === null || x === undefined || isNaN(x)) return "—";
+    return Number(x).toLocaleString("pt-BR", { maximumFractionDigits: casas === undefined ? 1 : casas, minimumFractionDigits: casas === undefined ? 0 : casas });
+  }
+  function pct(x, casas) { return x === null || x === undefined || isNaN(x) ? "—" : n1(100 * x, casas || 0) + "%"; }
   function num(v) { if (v === null || v === undefined || String(v).trim() === "") return null; var x = Number(String(v).trim().replace(",", ".")); return isNaN(x) ? null : x; }
   function rgbCss(c) { return "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")"; }
   function mostrarErro(msg) { var e = $("erro"); e.textContent = msg || ""; e.hidden = !msg; }
@@ -32,10 +42,222 @@
     if (navigator.share) { navigator.share({ title: titulo, text: texto }).catch(function () {}); return; }
     if (navigator.clipboard) navigator.clipboard.writeText(texto).then(function () { alert("Texto copiado."); });
   }
-  var armazenamento = {
-    ler: function () { try { return JSON.parse(localStorage.getItem("geomaker_historico") || "[]"); } catch (e) { return []; } },
-    gravar: function (l) { try { localStorage.setItem("geomaker_historico", JSON.stringify(l.slice(0, 100))); } catch (e) { /* sem armazenamento */ } }
-  };
+  function lerJSON(chave, padrao) {
+    try { var t = localStorage.getItem(chave); return t ? JSON.parse(t) : padrao; } catch (e) { return padrao; }
+  }
+  function gravarJSON(chave, valor) {
+    try { localStorage.setItem(chave, JSON.stringify(valor)); return true; } catch (e) { return false; }
+  }
+  function paraBase64(bytes) {
+    var s = "", passo = 0x8000;
+    for (var i = 0; i < bytes.length; i += passo) s += String.fromCharCode.apply(null, bytes.subarray(i, i + passo));
+    return btoa(s);
+  }
+  function deBase64(b64) {
+    var s = atob(b64), out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  /* Entrega um arquivo ao usuário: no APK abre "salvar ou compartilhar"; no navegador, baixa. */
+  function baixarArquivo(nome, mime, dados) {
+    var bytes = typeof dados === "string" ? new TextEncoder().encode(dados) : dados;
+    if (window.GeoAndroid && GeoAndroid.exportarArquivo) { GeoAndroid.exportarArquivo(nome, mime, paraBase64(bytes)); return; }
+    var url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    var a = document.createElement("a");
+    a.href = url; a.download = nome; a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  }
+  function resumoSHA256(buf) {
+    var bytes = new Uint8Array(buf);
+    if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+      return crypto.subtle.digest("SHA-256", bytes).then(function (h) {
+        return Array.prototype.map.call(new Uint8Array(h), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+      }, function () { return P.sha256(bytes); });
+    }
+    return Promise.resolve(P.sha256(bytes));
+  }
+  function lerArquivo(arquivo, comoTexto) {
+    return new Promise(function (ok, falha) {
+      var fr = new FileReader();
+      fr.onload = function () { ok(fr.result); };
+      fr.onerror = function () { falha(new Error("Não foi possível ler " + arquivo.name + ".")); };
+      if (comoTexto) fr.readAsText(arquivo, "utf-8"); else fr.readAsArrayBuffer(arquivo);
+    });
+  }
+  function abrirImagem(arquivo) {
+    return new Promise(function (ok, falha) {
+      var url = URL.createObjectURL(arquivo), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); ok(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); falha(new Error("Não foi possível abrir esta imagem.")); };
+      img.src = url;
+    });
+  }
+  /* Reduz a foto para o lado máximo de 160 px (o mesmo tamanho do app Streamlit). */
+  function reduzir(img, canvas) {
+    var e = Math.min(1, MAX_ANALISE / Math.max(img.naturalWidth, img.naturalHeight));
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * e));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * e));
+    var cx = canvas.getContext("2d", { willReadFrequently: true });
+    cx.imageSmoothingQuality = "high";
+    cx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return cx.getImageData(0, 0, canvas.width, canvas.height);
+  }
+  function fotoParaLaudo(img) {
+    var e = Math.min(1, LADO_FOTO_LAUDO / Math.max(img.naturalWidth, img.naturalHeight));
+    var cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(img.naturalWidth * e)); cv.height = Math.max(1, Math.round(img.naturalHeight * e));
+    var cx = cv.getContext("2d");
+    cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+    cx.drawImage(img, 0, 0, cv.width, cv.height);
+    try {
+      var url = cv.toDataURL("image/jpeg", 0.85);
+      return { jpeg: deBase64(url.slice(url.indexOf(",") + 1)), largura: cv.width, altura: cv.height };
+    } catch (err) { return null; }
+  }
+  /* Miniatura (160 px, JPEG em base64) guardada no banco local para o metatreino. */
+  function miniatura(img) {
+    var e = Math.min(1, LADO_MINIATURA / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(img.naturalWidth * e)); cv.height = Math.max(1, Math.round(img.naturalHeight * e));
+    var cx = cv.getContext("2d");
+    cx.imageSmoothingQuality = "high";
+    cx.drawImage(img, 0, 0, cv.width, cv.height);
+    try { var u = cv.toDataURL("image/jpeg", 0.7); return u.slice(u.indexOf(",") + 1); } catch (err) { return null; }
+  }
+  function caracteristicasSeguras(dados, op) {
+    try { return Array.prototype.slice.call(GeoMotor.caracteristicas(dados, op)).map(function (v) { return Math.round(v * 1e5) / 1e5; }); }
+    catch (err) { return null; }
+  }
+
+  /* Média 5×5 em volta de (x, y) da imagem reduzida, como ref_branco_em do app Streamlit. */
+  function brancoEm(img, x, y) {
+    var s = [0, 0, 0], n = 0;
+    for (var j = Math.max(0, y - 2); j <= Math.min(img.height - 1, y + 2); j++)
+      for (var i = Math.max(0, x - 2); i <= Math.min(img.width - 1, x + 2); i++) {
+        var o = 4 * (j * img.width + i);
+        s[0] += img.data[o]; s[1] += img.data[o + 1]; s[2] += img.data[o + 2]; n++;
+      }
+    if (!n) throw new Error("Ponto do papel branco fora da imagem.");
+    return [s[0] / n, s[1] / n, s[2] / n];
+  }
+
+  // -------------------------------------------------------------- créditos --
+  var creditos = C.normalizar(lerJSON("geomaker_creditos", null));
+  function salvarCreditos() { gravarJSON("geomaker_creditos", creditos); atualizarSaldo(); }
+  function atualizarSaldo() {
+    $("saldo-creditos").textContent = creditos.saldo;
+    $("saldo-dialogo").textContent = creditos.saldo;
+    $("abrir-creditos").classList.toggle("zerado", creditos.saldo === 0);
+    $("abrir-creditos").setAttribute("aria-label", "Créditos de análise: " + creditos.saldo);
+    var usadas = creditos.resgates.length;
+    $("chaves-usadas").textContent = usadas ? usadas + (usadas === 1 ? " chave usada" : " chaves usadas") + " neste aparelho · " +
+      creditos.usados + (creditos.usados === 1 ? " análise feita" : " análises feitas") : "Nenhuma chave usada ainda.";
+  }
+  function abrirCreditos(aviso) {
+    var m = $("msg-chave");
+    m.textContent = aviso || ""; m.className = "msg-chave" + (aviso ? " erro" : "");
+    $("chave").value = "";
+    atualizarSaldo();
+    if (!$("creditos").open) $("creditos").showModal();
+    $("chave").focus();
+  }
+  function resgatar() {
+    var r = C.resgatar(creditos, $("chave").value, new Date().toISOString()), m = $("msg-chave");
+    m.textContent = r.mensagem;
+    m.className = "msg-chave " + (r.ok ? "ok" : "erro");
+    if (r.ok) { creditos = r.estado; salvarCreditos(); $("chave").value = ""; }
+  }
+  function gastar(n) {
+    var r = C.consumir(creditos, n);
+    if (r.ok) { creditos = r.estado; salvarCreditos(); }
+    return r;
+  }
+
+  // ------------------------------------------- banco de análises (pesquisa) --
+  var aparelho = lerJSON("geomaker_aparelho", null);
+  if (!aparelho) { aparelho = Coleta.novoAparelho(); gravarJSON("geomaker_aparelho", aparelho); }
+  /* IndexedDB guarda todas as análises classificadas; sem IndexedDB, fica na memória da sessão. */
+  var banco = (function () {
+    var memoria = [], db = null;
+    function abrir() {
+      if (db) return Promise.resolve(db);
+      return new Promise(function (ok) {
+        try {
+          var req = indexedDB.open("geomaker_solo", 1);
+          req.onupgradeneeded = function () {
+            var loja = req.result.createObjectStore("analises", { keyPath: "id" });
+            loja.createIndex("criado_em", "criado_em");
+          };
+          req.onsuccess = function () { db = req.result; ok(db); };
+          req.onerror = function () { ok(null); };
+        } catch (e) { ok(null); }
+      });
+    }
+    return {
+      salvar: function (p) {
+        if (ANDROID) { try { GeoAndroid.registrarAnalise(JSON.stringify(p)); } catch (e) { /* segue só no WebView */ } }
+        return abrir().then(function (d) {
+          if (!d) { memoria = memoria.filter(function (x) { return x.id !== p.id; }).concat([p]); return; }
+          return new Promise(function (ok) {
+            var t = d.transaction("analises", "readwrite");
+            t.objectStore("analises").put(p);
+            t.oncomplete = ok; t.onerror = ok; t.onabort = ok;
+          });
+        });
+      },
+      listar: function () {
+        return abrir().then(function (d) {
+          if (!d) return memoria.slice();
+          return new Promise(function (ok) {
+            var req = d.transaction("analises", "readonly").objectStore("analises").getAll();
+            req.onsuccess = function () {
+              ok(req.result.sort(function (a, b) { return String(a.criado_em).localeCompare(String(b.criado_em)); }));
+            };
+            req.onerror = function () { ok([]); };
+          });
+        });
+      }
+    };
+  })();
+  function registrarNoBanco(reg, origem, carac, mini) {
+    var p = Coleta.pacote(reg, { origem: origem, aparelho: aparelho, app_versao: A.versao, caracteristicas: carac, foto_miniatura: mini });
+    return banco.salvar(p);
+  }
+  function consentimento() { var c = lerJSON("geomaker_consentimento", null); return c && c.nivel ? c.nivel : ""; }
+  function definirConsentimento(nivel) {
+    if (Coleta.NIVEIS.indexOf(nivel) < 0) nivel = "";
+    gravarJSON("geomaker_consentimento", { nivel: nivel, data: new Date().toISOString() });
+    if (window.GeoAndroid && GeoAndroid.definirConsentimento) { try { GeoAndroid.definirConsentimento(nivel); } catch (e) { /* sem ponte */ } }
+    var cart = $("consentimento-cartao"); if (cart) cart.remove();
+    $("nivel-consentimento").value = nivel;
+    atualizarResumoBanco();
+  }
+  function cartaoConsentimento() {
+    if (consentimento()) return "";
+    return '<section class="cartao consentimento" id="consentimento-cartao"><h2>Ajude a melhorar a classificação</h2>' +
+      '<p class="sub">Esta análise ficou guardada só no seu aparelho. Posso enviar as análises novas uma vez por dia (12 h) para a pesquisa do autor? ' +
+      "Só classes confirmadas por perfil ou laboratório entram no retreino. Você muda isso quando quiser em “Sobre”.</p>" +
+      '<div class="acoes"><button class="botao primario" data-consentimento="completo">Sim, com miniatura da foto</button>' +
+      '<button class="botao" data-consentimento="resultados">Sim, sem foto</button>' +
+      '<button class="botao" data-consentimento="nao">Não enviar</button></div></section>';
+  }
+  function atualizarResumoBanco() {
+    return banco.listar().then(function (l) {
+      var r = Coleta.resumo(l), nivel = consentimento();
+      var envio = !nivel ? "nada é enviado até você escolher" : nivel === "nao" ? "envio desligado" :
+        ANDROID ? r.pendentes + " aguardando o envio das 12 h" : "no navegador o envio é pelo arquivo exportado";
+      $("resumo-banco").textContent = r.total + (r.total === 1 ? " análise" : " análises") + " no aparelho · " + r.rotulados + " com rótulo confirmado · " +
+        r.prioridade_alta + " com prioridade para laboratório · " + envio + ". Código deste aparelho: " + aparelho +
+        " (informe-o ao autor para consultar ou apagar os seus dados).";
+      return r;
+    });
+  }
+  function exportarBanco() {
+    banco.listar().then(function (l) {
+      if (!l.length) { alert("Nenhuma análise no banco ainda."); return; }
+      baixarArquivo(R.nomeArquivo("banco_analises", "", new Date().toISOString(), "jsonl"), "application/x-ndjson", Coleta.paraJSONL(l));
+    });
+  }
 
   // ------------------------------------------------------------ TensorFlow --
   function iniciarTF() {
@@ -53,25 +275,23 @@
   }
 
   // ------------------------------------------------------------------ foto --
-  function carregarArquivo(arquivo) {
+  function carregarArquivo(arquivo, daCamera) {
     if (!arquivo) return;
     mostrarErro("");
-    var url = URL.createObjectURL(arquivo), img = new Image();
-    img.onload = function () {
+    estado.arquivo = arquivo.name || "foto.jpg"; estado.sha256 = ""; estado.foto = null;
+    lerArquivo(arquivo).then(resumoSHA256).then(function (h) { estado.sha256 = h; }, function () { estado.sha256 = ""; });
+    abrirImagem(arquivo).then(function (img) {
       estado.imagem = img; estado.refBranco = null; estado.posBranco = null;
-      var esc_ = Math.min(1, MAX_ANALISE / Math.max(img.naturalWidth, img.naturalHeight));
-      canvasAnalise.width = Math.max(1, Math.round(img.naturalWidth * esc_));
-      canvasAnalise.height = Math.max(1, Math.round(img.naturalHeight * esc_));
-      var cx = canvasAnalise.getContext("2d", { willReadFrequently: true });
-      cx.imageSmoothingQuality = "high";
-      cx.drawImage(img, 0, 0, canvasAnalise.width, canvasAnalise.height);
+      reduzir(img, canvasAnalise);
+      estado.foto = fotoParaLaudo(img);
+      estado.miniatura = miniatura(img);
       $("area-previa").hidden = false;
       $("dica-foto").hidden = true;
       desenharPrevia();
       atualizarBotao();
-    };
-    img.onerror = function () { mostrarErro("Não foi possível abrir esta imagem."); };
-    img.src = url;
+      // coleta no campo: foto da câmera sem coordenadas já pede o GPS
+      if (daCamera && coordenadas().lat === null && navigator.geolocation) usarGPS();
+    }, function (e) { mostrarErro(e.message); });
   }
 
   function desenharPrevia() {
@@ -98,11 +318,8 @@
     var r = $("previa").getBoundingClientRect();
     var fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
     var cx = canvasAnalise.getContext("2d", { willReadFrequently: true });
-    var x = Math.round(fx * (canvasAnalise.width - 1)), y = Math.round(fy * (canvasAnalise.height - 1));
-    var x0 = Math.max(0, x - 2), y0 = Math.max(0, y - 2), x1 = Math.min(canvasAnalise.width, x + 3), y1 = Math.min(canvasAnalise.height, y + 3);
-    var d = cx.getImageData(x0, y0, x1 - x0, y1 - y0).data, s = [0, 0, 0], n = d.length / 4;
-    for (var i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
-    var ref = [s[0] / n, s[1] / n, s[2] / n];
+    var img = cx.getImageData(0, 0, canvasAnalise.width, canvasAnalise.height);
+    var ref = brancoEm(img, Math.round(fx * (canvasAnalise.width - 1)), Math.round(fy * (canvasAnalise.height - 1)));
     if (GeoMotor.rgbParaLab(ref[0], ref[1], ref[2])[0] < 55) {
       mostrarErro("O ponto tocado é escuro demais para ser papel branco. Toque no papel.");
       return;
@@ -150,6 +367,10 @@
   function analisar() {
     mostrarErro("");
     if (!estado.imagem) return;
+    if (!C.pode(creditos, 1)) {
+      abrirCreditos("Sem créditos. Insira a próxima chave para liberar mais " + C.CREDITOS_POR_CHAVE + " análises.");
+      return;
+    }
     var bt = $("analisar"); bt.disabled = true; bt.textContent = "Analisando…";
     setTimeout(function () {
       try {
@@ -159,16 +380,28 @@
         var op = { larg: canvasAnalise.width, alt: canvasAnalise.height, canais: 4, lat: c.lat, lon: c.lon,
           umidade: estado.umidade, textura: estado.textura || null, area: Number($("area").value) / 100,
           k: 4, ref_branco: $("usar-branco").checked ? estado.refBranco : null, tf: estado.tf,
-          horizonte: estado.horizonte || null, profundidade_cm: num($("profundidade").value) };
-        if (MODELO) {
-          var x = GeoMotor.caracteristicas(dadosImg.data, op);
-          op.modelo_probs = GeoMotor.preverMLP(MODELO, x, estado.tf);
-        }
+          horizonte: estado.horizonte || null, profundidade_cm: num($("profundidade").value),
+          simulacoes: Number($("simulacoes").value) || 1000 };
+        var carac = caracteristicasSeguras(dadosImg.data, op);
+        if (MODELO && carac) op.modelo_probs = GeoMotor.preverMLP(MODELO, carac, estado.tf);
         var res = GeoMotor.analisarPixels(dadosImg.data, op);
+        var sens = P.sensibilidade(dadosImg.data, op, res.classes[0].codigo);
+        gastar(1);
         estado.resultado = res;
+        estado.sensibilidade = sens;
         estado.cultura = res.culturas[0].nome;
+        estado.dataAnalise = new Date().toISOString();
+        estado.amostra = $("id-amostra").value.trim();
+        estado.observacao = $("obs").value.trim();
+        estado.gpsDaAnalise = c.lat !== null && estado.precisaoGPS !== null ? estado.precisaoGPS : null;
+        var extra = {};
+        if (estado.observacao) extra.observacao = estado.observacao;
+        if ($("classe-ref").value) extra.classe_ref = $("classe-ref").value;
+        estado.registro = P.registro(res, { amostra: estado.amostra, arquivo: estado.arquivo, sha256: estado.sha256,
+          data_hora_utc: estado.dataAnalise.slice(0, 19) + "+00:00", precisao_gps_m: estado.gpsDaAnalise, extra: extra });
         renderizar();
-        salvarHistorico(res);
+        salvarHistorico();
+        registrarNoBanco(estado.registro, "amostra", carac, estado.miniatura);
         $("resultado").scrollIntoView({ behavior: "smooth", block: "start" });
       } catch (e) {
         mostrarErro(e.message || String(e));
@@ -187,31 +420,78 @@
       esc(GeoMotor.formatarMunsell(m.notacao)) + "</b>" + esc(rotulo) + "</div>";
   }
 
-  function blocoIncerteza(inc) {
+  function blocoIncerteza(r, ix) {
+    var inc = r.incerteza;
     if (!inc) return "";
-    var mu = inc.munsell_umida, instavel = inc.estabilidade < 0.6;
+    var mu = inc.munsell_umida, instavel = inc.estabilidade < 0.6, ic = ix.ic95_estabilidade;
     return '<div class="incerteza"><div class="classe-topo"><span>Estabilidade da classe</span><span>' + pct(inc.estabilidade) + "</span></div>" +
       '<div class="trilho' + (instavel ? " instavel" : "") + '"><span style="width:' + Math.max(2, 100 * inc.estabilidade) + '%"></span></div>' +
       '<p class="dica">Em ' + inc.n + " simulações do erro de cor da câmera, a classe ficou em 1º lugar em " + pct(inc.estabilidade) +
-      " delas. Probabilidade entre " + pct(inc.prob_intervalo[0]) + " e " + pct(inc.prob_intervalo[1]) +
+      " delas (IC 95%: " + pct(ic[0]) + "–" + pct(ic[1]) + "). Probabilidade entre " + pct(inc.prob_intervalo[0]) + " e " + pct(inc.prob_intervalo[1]) +
       "; cor úmida: valor " + n1(mu.v[0]) + "–" + n1(mu.v[1]) + ", croma " + n1(mu.c[0]) + "–" + n1(mu.c[1]) + " (90%).</p></div>";
   }
 
+  function linhasTabela(pares) {
+    return '<table class="tabela"><tbody>' + pares.map(function (p) {
+      return "<tr><td>" + esc(p[0]) + "</td><td>" + esc(p[1]) + "</td></tr>";
+    }).join("") + "</tbody></table>";
+  }
+
+  function blocoIndices(r, ix) {
+    var h = '<section class="cartao"><h2>Índices estatísticos</h2>';
+    if (!ix.n_simulacoes) return h + '<p class="dica">Simulação de Monte Carlo desligada nesta análise.</p></section>';
+    h += linhasTabela([
+      ["Estabilidade (IC 95% de Wilson)", pct(ix.estabilidade, 1) + " (" + pct(ix.ic95_estabilidade[0], 1) + "–" + pct(ix.ic95_estabilidade[1], 1) + ")"],
+      ["Probabilidade da 1ª classe (faixa de 90%)", pct(ix.prob_intervalo[0]) + "–" + pct(ix.prob_intervalo[1])],
+      ["Margem entre 1ª e 2ª classe", n1(100 * ix.margem, 1) + " pontos"],
+      ["Entropia normalizada", n1(ix.entropia, 3) + " (0 = certeza; 1 = indefinido)"],
+      ["Número efetivo de classes", n1(ix.classes_efetivas, 2)],
+      ["ΔE2000 cor medida × ficha Munsell", n1(ix.delta_e2000_ficha, 2) + (ix.delta_e2000_ficha < 3 ? " (muito boa)" : ix.delta_e2000_ficha < 6 ? " (boa)" : " (fraca)")],
+      ["Pixels de solo aproveitados", pct(ix.pixels_validos)],
+      ["Cor dominante", pct(ix.prop_dominante) + " da área · " + ix.n_cores + " cores"],
+      ["Monte Carlo", ix.n_simulacoes + " simulações · semente " + ix.semente + " · σ " + n1(ix.sigma_lab, 1) + " CIELAB"]
+    ]);
+    h += '<h3>Classe vencedora nas simulações</h3><div class="classes">' + ix.frequencia.slice(0, 5).map(function (f) {
+      return '<div class="classe"><div class="classe-topo"><span>' + esc(f.nome) + " (" + esc(f.codigo) + ")</span><span>" + pct(f.freq, 1) + "</span></div>" +
+        '<div class="trilho"><span style="width:' + Math.max(1, 100 * f.freq) + '%"></span></div></div>';
+    }).join("") + "</div>";
+    return h + '<p class="dica">Semente fixa: a mesma foto com os mesmos dados dá sempre o mesmo resultado.</p></section>';
+  }
+
+  function blocoSensibilidade(s, top) {
+    if (!s) return "";
+    return '<section class="cartao"><h2>Sensibilidade da classificação</h2>' +
+      '<p class="sub">A classificação foi refeita mudando uma entrada por vez. ' + esc(top.codigo) + " se manteve em <b>" + pct(s.concordancia) + "</b> dos cenários.</p>" +
+      '<div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Cenário</th><th>Classe</th><th>Prob.</th><th>Igual?</th></tr></thead><tbody>' +
+      s.cenarios.map(function (c) {
+        return "<tr><td>" + esc(c.cenario) + "</td><td>" + esc(c.nome) + " (" + esc(c.codigo) + ")</td><td>" + pct(c.prob) +
+          '</td><td class="' + (c.igual ? "sim" : "nao") + '">' + (c.igual ? "sim" : "não") + "</td></tr>";
+      }).join("") + "</tbody></table></div></section>";
+  }
+
+  function blocoMapa(r) {
+    var e = r.entrada, h = '<section class="cartao"><h2>Mapa de localização</h2>';
+    if (e.lat === null || e.lon === null) return h + '<p class="dica">Sem coordenadas: informe latitude e longitude ou use o GPS para situar a amostra no mapa dos biomas.</p></section>';
+    return h + Mapa.svg([{ lat: e.lat, lon: e.lon, cor: "#b3261e", rotulo: estado.amostra || "Amostra" }]) +
+      '<p class="dica">Ponto em ' + n1(e.lat, 5) + ", " + n1(e.lon, 5) + (r.bioma.nome ? " · bioma " + esc(r.bioma.nome) : "") + " (biomas do IBGE, 1:5.000.000).</p></section>";
+  }
+
   function renderizar() {
-    var r = estado.resultado, dom = r.grupos[0], top = r.classes[0], cl = D.classes[top.codigo], h = "";
+    var r = estado.resultado, dom = r.grupos[0], top = r.classes[0], cl = D.classes[top.codigo], ix = P.indices(r), h = "";
     var medidaRot = r.entrada.umidade === "umido" ? "úmida (medida)" : "seca (medida)";
-    h += '<section class="cartao resumo"><p class="sub">Classe mais provável (SiBCS)</p>' +
+    h += '<section class="cartao resumo"><p class="sub">Classe mais provável (SiBCS)' + (estado.amostra ? " · " + esc(estado.amostra) : "") + "</p>" +
       '<p class="classe-principal">' + esc(top.nome) + " <small>(" + esc(top.codigo) + ")</small></p>" +
       '<p class="sub">' + pct(top.prob) + ' de probabilidade · confiança <span class="pill ' + esc(r.confianca) + '">' + esc(r.confianca) + "</span>" +
       (r.bioma.nome ? " · " + esc(r.bioma.nome) : "") + "</p>" +
-      blocoIncerteza(r.incerteza) +
+      blocoIncerteza(r, ix) +
       '<p class="sub">' + esc(cl.descricao) + "</p>" +
       '<div class="cores">' +
       amostraCor(medidaRot, dom.medida) +
       amostraCor(r.entrada.umidade === "umido" ? "seca (estimada)" : "úmida (estimada)", r.entrada.umidade === "umido" ? dom.seca : dom.umida) +
       '<div class="cor"><div class="barra-cores" style="height:56px">' +
       r.grupos.map(function (g) { return '<span style="flex:' + g.prop + ";background:" + rgbCss(g.rgb) + '"></span>'; }).join("") +
-      "</div><b>" + r.grupos.length + " cores</b>na foto</div></div></section>";
+      "</div><b>" + r.grupos.length + " cores</b>na foto</div></div>" +
+      '<div class="acoes"><button class="botao primario" id="laudo-pdf">Baixar laudo completo (PDF)</button></div></section>';
 
     if (r.alertas.length) h += '<section class="cartao">' + r.alertas.map(function (a) { return '<p class="alerta">' + esc(a) + "</p>"; }).join("") + "</section>";
 
@@ -223,22 +503,26 @@
       }).join("") + "</div>" +
       '<p class="dica">Outras possibilidades: ' + r.classes.slice(3, 7).map(function (c) { return esc(c.nome) + " " + pct(c.prob); }).join(" · ") + "</p></section>";
 
+    h += blocoIndices(r, ix);
+    h += blocoSensibilidade(estado.sensibilidade, top);
+    h += blocoMapa(r);
+
     var cp = r.composicao, q = r.quimica, ar = cp.argila.est, si = cp.silte.est, are = Math.max(0, 100 - ar - si);
     h += '<section class="cartao"><h2>Composição provável</h2>' +
       '<div class="granulo" role="img" aria-label="Argila ' + n1(ar, 0) + "%, silte " + n1(si, 0) + "%, areia " + n1(are, 0) + '%">' +
       '<span style="flex:' + ar + ';background:#8c3b1c">Argila ' + n1(ar, 0) + "%</span>" +
       '<span style="flex:' + si + ';background:#a77a52">Silte ' + n1(si, 0) + "%</span>" +
       '<span style="flex:' + are + ';background:#c9a227;color:#2a221d">Areia ' + n1(are, 0) + "%</span></div>" +
-      '<table class="tabela"><tbody>' +
-      "<tr><td>Grupo textural</td><td>" + esc(cp.grupo_textural) + "</td></tr>" +
-      "<tr><td>Argila (faixa)</td><td>" + n1(cp.argila.min, 0) + "–" + n1(cp.argila.max, 0) + "%</td></tr>" +
-      "<tr><td>Matéria orgânica</td><td>" + n1(cp.mo.min) + "–" + n1(cp.mo.max) + "%</td></tr>" +
-      "<tr><td>pH em água</td><td>" + n1(q.ph.min) + "–" + n1(q.ph.max) + "</td></tr>" +
-      "<tr><td>Saturação por bases (V%)</td><td>" + n1(q.v_pct.min, 0) + "–" + n1(q.v_pct.max, 0) + "%</td></tr>" +
-      "<tr><td>CTC (T)</td><td>" + n1(q.ctc_t.min) + "–" + n1(q.ctc_t.max) + " cmolc/dm³</td></tr>" +
-      "<tr><td>Saturação por alumínio (m%)</td><td>" + n1(q.m_pct.min, 0) + "–" + n1(q.m_pct.max, 0) + "%</td></tr>" +
-      "<tr><td>Índice de avermelhamento</td><td>" + n1(r.indice_avermelhamento.valor) + "</td></tr>" +
-      "</tbody></table>" +
+      linhasTabela([
+        ["Grupo textural", cp.grupo_textural],
+        ["Argila (faixa)", n1(cp.argila.min, 0) + "–" + n1(cp.argila.max, 0) + "%"],
+        ["Matéria orgânica", n1(cp.mo.min) + "–" + n1(cp.mo.max) + "%"],
+        ["pH em água", n1(q.ph.min) + "–" + n1(q.ph.max)],
+        ["Saturação por bases (V%)", n1(q.v_pct.min, 0) + "–" + n1(q.v_pct.max, 0) + "%"],
+        ["CTC (T)", n1(q.ctc_t.min) + "–" + n1(q.ctc_t.max) + " cmolc/dm³"],
+        ["Saturação por alumínio (m%)", n1(q.m_pct.min, 0) + "–" + n1(q.m_pct.max, 0) + "%"],
+        ["Índice de avermelhamento", n1(r.indice_avermelhamento.valor)]
+      ]) +
       '<p class="sub">' + esc(r.indice_avermelhamento.interpretacao) + " " + esc(r.materia_organica_cor) + "</p>" +
       '<p class="dica">Faixas típicas das classes prováveis, não medições. Confirme com análise de laboratório.</p></section>';
 
@@ -250,11 +534,13 @@
       }).join("") + '</div><div id="correcao"></div></section>';
 
     h += '<section class="cartao"><div class="acoes">' +
-      '<button class="botao primario" id="compartilhar">Compartilhar laudo</button>' +
+      '<button class="botao primario" id="laudo-pdf-2">Laudo completo (PDF)</button>' +
+      '<button class="botao" id="compartilhar">Compartilhar resumo</button>' +
       '<button class="botao" id="nova">Nova análise</button></div>' +
-      '<p class="dica">Triagem por imagem: não substitui a descrição do perfil no campo nem a análise de laboratório.</p></section>';
+      '<p class="dica">O laudo traz foto, mapa, cor Munsell, classificação, índices, sensibilidade, composição, aptidão e correção para a cultura escolhida. ' +
+      "Triagem por imagem: não substitui a descrição do perfil no campo nem a análise de laboratório.</p></section>";
 
-    var sec = $("resultado"); sec.innerHTML = h; sec.hidden = false;
+    var sec = $("resultado"); sec.innerHTML = h + cartaoConsentimento(); sec.hidden = false;
     renderizarCorrecao();
   }
 
@@ -275,91 +561,282 @@
   }
 
   // ----------------------------------------------------------------- laudo --
-  function laudo() {
-    var r = estado.resultado, rec = estado.rec, e = r.entrada, dom = r.grupos[0], cp = r.composicao, q = r.quimica, L = [];
-    L.push("*Laudo de triagem de solo – " + A.app + "*");
-    L.push("Data: " + new Date().toLocaleString("pt-BR"));
-    L.push("Local: " + (e.lat !== null ? n1(e.lat, 5) + ", " + n1(e.lon, 5) : "não informado") + " · Bioma: " + (r.bioma.nome || "não identificado") + " (IBGE)");
-    L.push("Amostra: " + (e.umidade === "umido" ? "úmida" : "seca") + " · Textura ao tato: " + (ROTULO_TEXTURA[e.textura] || "não informada"));
-    L.push("Horizonte: " + (ROTULO_HORIZONTE[e.horizonte] || "não informado") + (e.profundidade_cm !== null ? " · " + n1(e.profundidade_cm, 0) + " cm" : ""));
-    L.push("", "*Cor Munsell*");
-    L.push("Predominante: " + GeoMotor.formatarMunsell(dom.medida.notacao) + " (" + pct(dom.prop) + " da área)");
-    L.push("Úmida: " + GeoMotor.formatarMunsell(dom.umida.notacao) + " · Seca: " + GeoMotor.formatarMunsell(dom.seca.notacao));
-    L.push("Índice de avermelhamento: " + n1(r.indice_avermelhamento.valor) + " – " + r.indice_avermelhamento.interpretacao);
-    L.push("", "*Classe provável (SiBCS)*");
-    r.classes.slice(0, 3).forEach(function (c, i) { L.push((i + 1) + ". " + c.nome + " (" + c.codigo + ") – " + pct(c.prob)); });
-    L.push("Confiança: " + r.confianca + (r.incerteza ? " · estabilidade " + pct(r.incerteza.estabilidade) + " (" + r.incerteza.n + " simulações)" : ""));
-    L.push("", "*Composição provável*");
-    L.push("Argila ~" + n1(cp.argila.est, 0) + "% (" + n1(cp.argila.min, 0) + "–" + n1(cp.argila.max, 0) + "%) · Silte ~" + n1(cp.silte.est, 0) + "% · Areia ~" + n1(cp.areia.est, 0) + "%");
-    L.push("Matéria orgânica " + n1(cp.mo.min) + "–" + n1(cp.mo.max) + "% · pH " + n1(q.ph.min) + "–" + n1(q.ph.max) + " · V% ~" + n1(q.v_pct.est, 0));
-    L.push("", "*Culturas mais aptas:* " + r.culturas.slice(0, 6).map(function (c) { return c.nome + " (" + c.final + ")"; }).join(", "));
-    if (rec) {
-      L.push("", "*Correção para " + rec.cultura + "*");
-      L.push("Calagem: " + rec.calagem.texto);
-      if (rec.gessagem) L.push("Gessagem: " + rec.gessagem.texto);
-      L.push("NPK (kg/ha): N " + rec.npk.N + " · P2O5 " + rec.npk.P2O5 + " · K2O " + rec.npk.K2O);
-      L.push("Micronutrientes: " + rec.micronutrientes.join(", "));
-    }
-    L.push("", "Triagem por imagem: não substitui a descrição de campo nem a análise de laboratório.");
-    L.push(A.app + " · " + A.autor + " · ORCID " + A.orcid + " · WhatsApp " + A.whatsapp);
-    return L.join("\n");
+  function contextoLaudo() {
+    return { res: estado.resultado, cultura: estado.cultura, analise: analiseLab(), prnt: num($("prnt").value) || 80,
+      amostra: estado.amostra, observacao: estado.observacao, data: estado.dataAnalise, sha256: estado.sha256,
+      precisao_gps_m: estado.gpsDaAnalise, sensibilidade: estado.sensibilidade, foto: estado.foto, app: A };
+  }
+  function laudo() { return R.laudoTexto(contextoLaudo()); }
+  function baixarLaudo(bt) {
+    var texto = bt.textContent;
+    bt.disabled = true; bt.textContent = "Gerando laudo…";
+    setTimeout(function () {
+      try {
+        baixarArquivo(R.nomeArquivo("laudo", estado.amostra, estado.dataAnalise, "pdf"), "application/pdf", R.laudoPDF(contextoLaudo()));
+      } catch (e) { mostrarErro("Não foi possível gerar o laudo: " + (e.message || e)); }
+      bt.disabled = false; bt.textContent = texto;
+    }, 20);
   }
 
   // ------------------------------------------------------------- histórico --
-  function r4(x, c) { return x === null || x === undefined ? null : Number(Number(x).toFixed(c === undefined ? 4 : c)); }
-  function salvarHistorico(r) {
-    var l = armazenamento.ler(), d = r.grupos[0], e = r.entrada, inc = r.incerteza, cl = r.classes;
-    l.unshift({ data: new Date().toISOString(), motor: r.versao_motor, lat: e.lat, lon: e.lon,
-      precisao_gps_m: e.lat !== null && estado.precisaoGPS !== null ? r4(estado.precisaoGPS, 0) : null, bioma: r.bioma.nome,
-      horizonte: e.horizonte || null, profundidade_cm: e.profundidade_cm, umidade: e.umidade, textura: e.textura,
-      balanco_branco: e.balanco_branco, classe: cl[0].nome, codigo: cl[0].codigo, prob: cl[0].prob,
-      classe_2: cl[1].codigo, prob_2: cl[1].prob, classe_3: cl[2].codigo, prob_3: cl[2].prob, confianca: r.confianca,
-      estabilidade: inc ? inc.estabilidade : null, prob_p05: inc ? inc.prob_intervalo[0] : null, prob_p95: inc ? inc.prob_intervalo[1] : null,
-      munsell: d.medida.notacao, munsell_umida: d.umida.notacao, munsell_seca: d.seca.notacao,
-      umida_hvc: [r4(d.umida.h, 3), r4(d.umida.v, 3), r4(d.umida.c, 3)], lab: d.lab.map(function (x) { return r4(x, 2); }),
-      cor: d.rgb.map(Math.round) });
-    armazenamento.gravar(l);
+  /* Itens antigos (v1.1) viram registros no formato do CSV de pesquisa. */
+  function migrar(i) {
+    if (i && i.registro) return i;
+    var hvc = i.umida_hvc || [null, null, null], lab = i.lab || [null, null, null];
+    return { cor: i.cor || [128, 128, 128], registro: {
+      amostra: "", arquivo: "", sha256: "", data_hora_utc: i.data, motor_versao: i.motor, latitude: i.lat, longitude: i.lon,
+      precisao_gps_m: i.precisao_gps_m, bioma: i.bioma, horizonte: i.horizonte, profundidade_cm: i.profundidade_cm,
+      umidade: i.umidade, textura: i.textura, balanco_branco: i.balanco_branco, munsell_medida: i.munsell,
+      munsell_umida: i.munsell_umida, munsell_seca: i.munsell_seca, umida_h: hvc[0], umida_v: hvc[1], umida_c: hvc[2],
+      L: lab[0], a: lab[1], b: lab[2], classe_1: i.codigo, nome_1: i.classe, prob_1: i.prob, classe_2: i.classe_2,
+      prob_2: i.prob_2, classe_3: i.classe_3, prob_3: i.prob_3, confianca: i.confianca, estabilidade: i.estabilidade,
+      prob_1_p05: i.prob_p05, prob_1_p95: i.prob_p95 } };
+  }
+  var historico = {
+    ler: function () { var l = lerJSON("geomaker_historico", []); return Array.isArray(l) ? l.filter(Boolean).map(migrar) : []; },
+    gravar: function (l) {
+      // se o armazenamento encher, descarta as análises mais antigas
+      for (var n = Math.min(l.length, MAX_HISTORICO); n >= 0; n = n > 20 ? Math.floor(n * 0.8) : n - 1) {
+        if (gravarJSON("geomaker_historico", l.slice(0, n))) return;
+      }
+    }
+  };
+  function salvarHistorico() {
+    var r = estado.resultado, l = historico.ler();
+    l.unshift({ registro: estado.registro, cor: r.grupos[0].rgb.map(Math.round) });
+    historico.gravar(l);
+  }
+  function registrosHistorico() { return historico.ler().map(function (i) { return i.registro; }); }
+  function pontosDe(registros) {
+    var codigos = [];
+    registros.forEach(function (x) { if (codigos.indexOf(x.classe_1) < 0) codigos.push(x.classe_1); });
+    return {
+      codigos: codigos,
+      pontos: registros.filter(function (x) { return x.latitude !== null && x.latitude !== undefined && x.longitude !== null && x.longitude !== undefined; })
+        .map(function (x) {
+          return { lat: Number(x.latitude), lon: Number(x.longitude), cor: Mapa.corDaClasse(x.classe_1, codigos),
+            rotulo: (x.amostra ? x.amostra + " · " : "") + x.classe_1 };
+        }),
+      legenda: codigos.map(function (c) { return { codigo: c, nome: D.classes[c] ? D.classes[c].nome : "", cor: Mapa.corDaClasse(c, codigos) }; })
+    };
   }
   function abrirHistorico() {
-    var l = armazenamento.ler(), ul = $("lista-historico");
+    var l = historico.ler(), ul = $("lista-historico"), regs = l.map(function (i) { return i.registro; });
     ul.innerHTML = l.length ? l.map(function (i) {
-      return '<li><span style="display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;background:' + rgbCss(i.cor) + '"></span> <b>' +
-        esc(i.classe) + "</b> · " + pct(i.prob) + (i.estabilidade !== null && i.estabilidade !== undefined ? " · estab. " + pct(i.estabilidade) : "") +
-        (i.horizonte ? " · hor. " + esc(i.horizonte) : "") + "<small>" + esc(new Date(i.data).toLocaleString("pt-BR")) + " · " + esc(GeoMotor.formatarMunsell(i.munsell)) +
-        " · " + esc(i.bioma || "sem bioma") + (i.lat !== null ? " · " + n1(i.lat, 4) + ", " + n1(i.lon, 4) : "") + "</small></li>";
+      var x = i.registro;
+      return '<li><span class="mini-cor" style="background:' + rgbCss(i.cor) + '"></span> <b>' + esc(x.nome_1) + "</b> · " + pct(x.prob_1) +
+        (x.estabilidade !== null && x.estabilidade !== undefined ? " · estab. " + pct(x.estabilidade) : "") +
+        (x.amostra ? " · " + esc(x.amostra) : "") + (x.horizonte ? " · hor. " + esc(x.horizonte) : "") +
+        "<small>" + esc(new Date(x.data_hora_utc).toLocaleString("pt-BR")) + " · " + esc(GeoMotor.formatarMunsell(x.munsell_medida)) +
+        " · " + esc(x.bioma || "sem bioma") + (x.latitude !== null && x.latitude !== undefined ? " · " + n1(x.latitude, 4) + ", " + n1(x.longitude, 4) : "") + "</small></li>";
     }).join("") : "<li>Nenhuma análise salva ainda.</li>";
+    var pm = pontosDe(regs);
+    $("mapa-historico").innerHTML = pm.pontos.length ? Mapa.svg(pm.pontos, { classes: pm.legenda, titulo: "Análises do histórico no mapa dos biomas" }) : "";
     $("historico").showModal();
   }
-  // CSV no mesmo padrão do app Streamlit (vírgula como separador, ponto decimal),
-  // pronto para planilha, R, Python ou QGIS.
-  var COLUNAS = [
-    ["data_hora_utc", "data"], ["motor_versao", "motor"], ["latitude", "lat"], ["longitude", "lon"], ["precisao_gps_m", "precisao_gps_m"],
-    ["bioma", "bioma"], ["horizonte", "horizonte"], ["profundidade_cm", "profundidade_cm"], ["umidade", "umidade"], ["textura", "textura"],
-    ["balanco_branco", "balanco_branco"], ["classe_1", "codigo"], ["nome_1", "classe"], ["prob_1", "prob"], ["classe_2", "classe_2"],
-    ["prob_2", "prob_2"], ["classe_3", "classe_3"], ["prob_3", "prob_3"], ["confianca", "confianca"], ["estabilidade", "estabilidade"],
-    ["prob_1_p05", "prob_p05"], ["prob_1_p95", "prob_p95"], ["munsell_medida", "munsell"], ["munsell_umida", "munsell_umida"],
-    ["munsell_seca", "munsell_seca"]
-  ];
-  function valorCSV(v) {
-    if (v === null || v === undefined) return "";
-    if (typeof v === "number") return String(r4(v));
-    v = String(v); return /[,"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  function exportarHistorico(tipo) {
+    var regs = registrosHistorico(), agora = new Date().toISOString();
+    if (!regs.length) { alert("Nenhuma análise salva ainda."); return; }
+    if (tipo === "csv") { baixarArquivo(R.nomeArquivo("historico", "", agora, "csv"), "text/csv", P.paraCSV(regs)); return; }
+    var g = P.paraGeoJSON(regs);
+    if (!g.features.length) { alert("Nenhuma análise com coordenadas no histórico."); return; }
+    baixarArquivo(R.nomeArquivo("historico", "", agora, "geojson"), "application/geo+json", JSON.stringify(g));
   }
-  function csv() {
-    var cab = COLUNAS.map(function (c) { return c[0]; }).concat(["umida_h", "umida_v", "umida_c", "L", "a", "b"]);
-    var linhas = armazenamento.ler().map(function (i) {
-      var hvc = i.umida_hvc || [null, null, null], lab = i.lab || [null, null, null];
-      return COLUNAS.map(function (c) { return i[c[1]]; }).concat(hvc, lab).map(valorCSV).join(",");
-    });
-    return [cab.join(",")].concat(linhas).join("\n");
+
+  // ------------------------------------------------------------------ lote --
+  var lote = { arquivos: [], meta: null, metaPromessa: null, registros: [], erros: [], metricas: null, data: null };
+  var UMIDADES = { seco: "seco", seca: "seco", umido: "umido", "úmido": "umido", umida: "umido", "úmida": "umido" };
+  var TEXTURAS = { arenosa: "arenosa", media: "media", "média": "media", argilosa: "argilosa", muito_argilosa: "muito_argilosa", "muito argilosa": "muito_argilosa" };
+  var MODELO_CSV = "arquivo,amostra,lat,lon,umidade,textura,horizonte,profundidade_cm,classe_ref,munsell_umida_ref,munsell_seca_ref,observacao\r\n" +
+    "foto01.jpg,P01-Bw,-15.7801,-47.9292,seco,argilosa,B,80,LV,2.5YR 3/6,,barranco de estrada\r\n" +
+    "foto02.jpg,P02-Bt,-5.1800,-40.6800,umido,media,B,60,PVA,5YR 4/6,5YR 5/8,trincheira\r\n";
+
+  function atualizarBotaoLote() {
+    var n = lote.arquivos.length, bt = $("lote-processar");
+    bt.disabled = !n;
+    bt.textContent = n ? "Processar " + n + (n === 1 ? " foto (1 crédito)" : " fotos (" + n + " créditos)") : "Processar fotos";
+    $("lote-qtd").textContent = n ? n + (n === 1 ? " foto escolhida." : " fotos escolhidas.") : "Nenhuma foto escolhida.";
+    atualizarInfoMeta();
   }
-  function geojson() {
-    var feicoes = armazenamento.ler().filter(function (i) { return i.lat !== null && i.lon !== null; }).map(function (i) {
-      var prop = {};
-      COLUNAS.forEach(function (c) { if (c[0] !== "latitude" && c[0] !== "longitude") prop[c[0]] = i[c[1]] === undefined ? null : i[c[1]]; });
-      return { type: "Feature", geometry: { type: "Point", coordinates: [i.lon, i.lat] }, properties: prop };
+  function atualizarInfoMeta() {
+    var el = $("lote-meta-info");
+    if (!lote.meta) { el.textContent = "Sem planilha: usa os valores padrão abaixo."; return; }
+    var nomes = {};
+    lote.meta.forEach(function (m) { if (m.arquivo) nomes[m.arquivo.toLowerCase()] = 1; });
+    var ligadas = lote.arquivos.filter(function (f) { return nomes[f.name.toLowerCase()]; }).length;
+    var comRef = lote.meta.filter(function (m) { return (m.classe_ref || "").trim(); }).length;
+    el.textContent = lote.meta.length + (lote.meta.length === 1 ? " linha" : " linhas") + " na planilha · " + comRef + " com classe de referência" +
+      (lote.arquivos.length ? " · " + ligadas + " de " + lote.arquivos.length + " fotos encontradas na planilha" : "") + ".";
+  }
+  function lerMeta(arquivo) {
+    lote.metaPromessa = lerArquivo(arquivo, true).then(function (t) {
+      var linhas = P.linhasCSV(t);
+      if (linhas.length && !("arquivo" in linhas[0])) throw new Error("A planilha precisa da coluna 'arquivo' com o nome de cada foto.");
+      lote.meta = linhas;
+      atualizarInfoMeta();
+    }).catch(function (e) {
+      lote.meta = null;
+      $("lote-meta-info").textContent = e.message || String(e);
     });
-    return JSON.stringify({ type: "FeatureCollection", features: feicoes });
+  }
+  function valorMeta(m, chave) { var v = m[chave]; return v === undefined || v === null ? "" : String(v).trim(); }
+  function numeroMeta(m, chave) {
+    var v = valorMeta(m, chave);
+    if (!v) return null;
+    try { return P.numero(v); } catch (e) { throw new Error("Valor inválido na coluna " + chave + ": '" + v + "'."); }
+  }
+  function processarFoto(arquivo, m) {
+    var cv = document.createElement("canvas");
+    return lerArquivo(arquivo).then(function (buf) {
+      return Promise.all([resumoSHA256(buf), abrirImagem(arquivo)]);
+    }).then(function (x) {
+      var sha = x[0], foto = x[1], img = reduzir(foto, cv);
+      var umid = valorMeta(m, "umidade").toLowerCase(), tex = valorMeta(m, "textura").toLowerCase();
+      var hor = valorMeta(m, "horizonte").toUpperCase() || $("lote-horizonte").value || null;
+      if (umid && !UMIDADES[umid]) throw new Error("Umidade inválida: '" + m.umidade + "' (use seco ou umido).");
+      if (tex && !TEXTURAS[tex]) throw new Error("Textura inválida: '" + m.textura + "'.");
+      var bx = numeroMeta(m, "ref_branco_x"), by = numeroMeta(m, "ref_branco_y");
+      var op = { larg: img.width, alt: img.height, canais: 4, lat: numeroMeta(m, "lat"), lon: numeroMeta(m, "lon"),
+        umidade: UMIDADES[umid] || $("lote-umidade").value, textura: TEXTURAS[tex] || $("lote-textura").value || null,
+        area: 0.7, k: 4, horizonte: hor === "A" || hor === "B" ? hor : null, profundidade_cm: numeroMeta(m, "profundidade_cm"),
+        ref_branco: bx !== null && by !== null ? brancoEm(img, Math.round(bx), Math.round(by)) : null,
+        simulacoes: Number($("lote-simulacoes").value) || 1000, tf: estado.tf };
+      var carac = caracteristicasSeguras(img.data, op);
+      if (MODELO && carac) op.modelo_probs = GeoMotor.preverMLP(MODELO, carac, estado.tf);
+      var res = GeoMotor.analisarPixels(img.data, op), extra = {};
+      ["classe_ref", "munsell_umida_ref", "munsell_seca_ref", "observacao"].forEach(function (k) { if (valorMeta(m, k)) extra[k] = valorMeta(m, k); });
+      var reg = P.registro(res, { amostra: valorMeta(m, "amostra") || arquivo.name.replace(/\.[^.]+$/, ""), arquivo: arquivo.name, sha256: sha, extra: extra });
+      return registrarNoBanco(reg, "lote", carac, miniatura(foto)).then(function () { return reg; });
+    });
+  }
+  function mostrarErroLote(msg) { var e = $("lote-erro"); e.textContent = msg || ""; e.hidden = !msg; }
+  function progresso(feitas, total, nome) {
+    $("lote-progresso").max = total; $("lote-progresso").value = feitas;
+    $("lote-progresso-texto").textContent = feitas < total ? "Analisando " + (feitas + 1) + " de " + total + ": " + nome : "Concluído: " + total + " fotos.";
+  }
+  function processarLote() {
+    var arquivos = lote.arquivos.slice(), n = arquivos.length;
+    mostrarErroLote("");
+    if (!n) return;
+    if (!C.pode(creditos, n)) { mostrarErroLote(C.consumir(creditos, n).mensagem); return; }
+    var bt = $("lote-processar");
+    bt.disabled = true;
+    $("lote-andamento").hidden = false;
+    $("lote-resultado").hidden = true;
+    Promise.resolve(lote.metaPromessa).then(function () {
+      var porArquivo = {}, ordem = {};
+      (lote.meta || []).forEach(function (m, j) {
+        var k = valorMeta(m, "arquivo").toLowerCase();
+        if (k && !(k in porArquivo)) { porArquivo[k] = m; ordem[k] = j; }
+      });
+      // mesma ordem da planilha (como no app Streamlit); fotos fora dela vêm no fim
+      arquivos.sort(function (a, b) {
+        var oa = ordem[a.name.toLowerCase()], ob = ordem[b.name.toLowerCase()];
+        return (oa === undefined ? 1e9 : oa) - (ob === undefined ? 1e9 : ob);
+      });
+      var regs = [], erros = [], i = 0;
+      function proxima() {
+        if (i >= n) return concluir(regs, erros);
+        var f = arquivos[i];
+        progresso(i, n, f.name);
+        i++;
+        processarFoto(f, porArquivo[f.name.toLowerCase()] || {}).then(function (reg) {
+          gastar(1);
+          regs.push(reg);
+        }, function (e) {
+          erros.push([f.name, e.message || String(e)]);
+        }).then(function () { setTimeout(proxima, 0); });
+      }
+      proxima();
+    });
+    function concluir(regs, erros) {
+      progresso(n, n, "");
+      bt.disabled = false;
+      lote.registros = regs; lote.erros = erros; lote.data = new Date().toISOString();
+      if (!regs.length) { mostrarErroLote("Nenhuma foto pôde ser analisada. " + erros.map(function (e) { return e[0] + ": " + e[1]; }).join(" ")); return; }
+      lote.metricas = P.avaliar(regs);
+      renderizarLote();
+    }
+  }
+  function renderizarLote() {
+    var met = lote.metricas, c = met.classificacao, regs = lote.registros, h = "";
+    h += '<section class="cartao"><h2>Resumo do lote</h2>' + linhasTabela([
+      ["Fotos analisadas", String(regs.length)],
+      ["Com classe de referência", String(c ? c.n : 0)],
+      ["Fotos não processadas", String(lote.erros.length)],
+      ["Simulações de Monte Carlo por foto", String(regs[0].n_simulacoes)]
+    ]) + (lote.erros.length ? '<ul class="motivos">' + lote.erros.map(function (e) { return "<li>" + esc(e[0]) + ": " + esc(e[1]) + "</li>"; }).join("") + "</ul>" : "") + "</section>";
+
+    if (c) {
+      h += '<section class="cartao"><h2>Validação da classificação (SiBCS)</h2>' + linhasTabela([
+        ["Acurácia top-1", pct(c.acuracia_top1, 1) + " (IC 95% de Wilson: " + pct(c.ic95_top1[0], 1) + "–" + pct(c.ic95_top1[1], 1) + ")"],
+        ["Acurácia top-3", pct(c.acuracia_top3, 1) + " (IC 95%: " + pct(c.ic95_top3[0], 1) + "–" + pct(c.ic95_top3[1], 1) + ")"],
+        ["Kappa de Cohen", n1(c.kappa, 3) + " – concordância " + R.nivelKappa(c.kappa) + " (Landis e Koch)"],
+        ["Estabilidade média: acertos × erros", pct(c.estabilidade_media_acertos) + " × " + pct(c.estabilidade_media_erros)]
+      ]);
+      h += '<h3>Matriz de confusão</h3><p class="dica">Linhas: referência; colunas: app.</p><div class="rolagem"><table class="tabela matriz"><thead><tr><th>ref. \\ app</th>' +
+        c.rotulos.map(function (r) { return "<th>" + esc(r) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        c.rotulos.map(function (a) {
+          return "<tr><th>" + esc(a) + "</th>" + c.rotulos.map(function (b) {
+            var v = c.matriz[a][b];
+            return "<td" + (a === b && v ? ' class="diag"' : v ? ' class="fora"' : "") + ">" + v + "</td>";
+          }).join("") + "</tr>";
+        }).join("") + "</tbody></table></div>";
+      h += '<h3>Por classe</h3><div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Classe</th><th>n</th><th>Precisão</th><th>Revocação</th><th>F1</th></tr></thead><tbody>' +
+        c.rotulos.map(function (r) {
+          var p = c.por_classe[r];
+          return "<tr><td>" + esc(r) + "</td><td>" + p.n_ref + "</td><td>" + pct(p.precisao) + "</td><td>" + pct(p.revocacao) + "</td><td>" + n1(p.f1, 2) + "</td></tr>";
+        }).join("") + "</tbody></table></div></section>";
+    } else {
+      h += '<section class="cartao"><h2>Validação</h2><p class="dica">A planilha não tem a coluna classe_ref: o lote vale como levantamento, sem métricas de acerto.</p></section>';
+    }
+
+    Object.keys(met.cor || {}).forEach(function (st) {
+      var m = met.cor[st];
+      h += '<section class="cartao"><h2>Cor Munsell (' + (st === "umida" ? "úmida" : "seca") + ") × carta</h2>" + linhasTabela([
+        ["Amostras com referência", String(m.n)],
+        ["Acerto da página de matiz", pct(m.acerto_pagina_matiz)],
+        ["Erro médio de matiz", n1(m.erro_matiz_paginas_medio, 2) + " página(s) de 2,5"],
+        ["Erro médio de valor / croma", n1(m.erro_valor_medio, 2) + " / " + n1(m.erro_croma_medio, 2)],
+        ["ΔE2000 médio / mediano", m.delta_e2000_medio === null ? "— (umidade da foto diferente da referência)" : n1(m.delta_e2000_medio, 2) + " / " + n1(m.delta_e2000_mediano, 2)]
+      ]) + "</section>";
+    });
+
+    var pm = pontosDe(regs);
+    h += '<section class="cartao"><h2>Mapa das amostras</h2>' +
+      (pm.pontos.length ? Mapa.svg(pm.pontos, { classes: pm.legenda, titulo: "Amostras do lote no mapa dos biomas" }) : '<p class="dica">Nenhuma amostra com coordenadas (colunas lat e lon).</p>') + "</section>";
+
+    h += '<section class="cartao"><h2>Amostras</h2><div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Amostra</th><th>App</th><th>Prob.</th><th>Estab.</th><th>Ref.</th><th>Certo?</th></tr></thead><tbody>' +
+      regs.map(function (x) {
+        var ref = String(x.classe_ref || "").trim().toUpperCase(), certo = ref ? ref === x.classe_1 : null;
+        return "<tr><td>" + esc(x.amostra) + "</td><td>" + esc(x.classe_1) + "</td><td>" + pct(x.prob_1) + "</td><td>" + pct(x.estabilidade) + "</td><td>" +
+          esc(ref || "—") + '</td><td class="' + (certo === null ? "" : certo ? "sim" : "nao") + '">' + (certo === null ? "—" : certo ? "sim" : "não") + "</td></tr>";
+      }).join("") + "</tbody></table></div></section>";
+
+    $("lote-metricas").innerHTML = h;
+    $("lote-resultado").hidden = false;
+    $("lote-resultado").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function contextoValidacao() { return { metricas: lote.metricas, registros: lote.registros, erros: lote.erros, data: lote.data, app: A }; }
+  function exportarLote(tipo) {
+    if (!lote.registros.length) return;
+    var d = lote.data;
+    if (tipo === "csv") baixarArquivo(R.nomeArquivo("lote", "", d, "csv"), "text/csv", P.paraCSV(lote.registros));
+    else if (tipo === "geojson") {
+      var g = P.paraGeoJSON(lote.registros);
+      if (!g.features.length) { alert("Nenhuma amostra do lote tem coordenadas."); return; }
+      baixarArquivo(R.nomeArquivo("lote", "", d, "geojson"), "application/geo+json", JSON.stringify(g));
+    } else if (tipo === "pdf") baixarArquivo(R.nomeArquivo("validacao", "", d, "pdf"), "application/pdf", R.validacaoPDF(contextoValidacao()));
+    else baixarArquivo(R.nomeArquivo("validacao", "", d, "md"), "text/markdown", R.validacaoMarkdown(contextoValidacao()));
+  }
+
+  // ----------------------------------------------------------------- abas --
+  function mostrarAba(qual) {
+    ["amostra", "lote"].forEach(function (a) {
+      $("aba-" + a).setAttribute("aria-selected", String(a === qual));
+      $("painel-" + a).hidden = a !== qual;
+    });
+    window.scrollTo({ top: 0 });
   }
 
   // ----------------------------------------------------------------- sobre --
@@ -378,14 +855,15 @@
     $("autor-nome").textContent = A.autor;
     $("autor-orcid").textContent = A.orcid; $("autor-orcid").href = A.orcid_url;
     $("autor-whatsapp").textContent = A.whatsapp; $("autor-whatsapp-link").href = A.whatsapp_url;
+    $("pedir-chave").href = A.whatsapp_url;
     $("autor-site").href = A.site;
     $("versao").textContent = A.app + " v" + A.versao + " · motor " + GeoMotor.VERSAO_MOTOR + " · " + A.autor;
     atualizarEstadoTecnico();
   }
 
   // ---------------------------------------------------------------- eventos --
-  $("entrada-camera").addEventListener("change", function (e) { carregarArquivo(e.target.files[0]); e.target.value = ""; });
-  $("entrada-galeria").addEventListener("change", function (e) { carregarArquivo(e.target.files[0]); e.target.value = ""; });
+  $("entrada-camera").addEventListener("change", function (e) { carregarArquivo(e.target.files[0], true); e.target.value = ""; });
+  $("entrada-galeria").addEventListener("change", function (e) { carregarArquivo(e.target.files[0], false); e.target.value = ""; });
   $("area").addEventListener("input", function () { $("valor-area").textContent = $("area").value + "%"; desenharPrevia(); });
   $("usar-branco").addEventListener("change", function () {
     $("dica-branco").hidden = !$("usar-branco").checked;
@@ -412,33 +890,67 @@
       renderizarCorrecao();
       $("correcao").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
+    if (ev.target.id === "laudo-pdf" || ev.target.id === "laudo-pdf-2") baixarLaudo(ev.target);
     if (ev.target.id === "compartilhar") compartilhar("Laudo GeoMaker Solo", laudo());
     if (ev.target.id === "nova") { $("resultado").hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); }
   });
   ["lab-ph", "lab-v", "lab-t", "lab-argila", "lab-m", "prnt"].forEach(function (id) {
     $(id).addEventListener("change", function () { if (estado.resultado) renderizarCorrecao(); });
   });
+
+  $("resultado").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-consentimento]");
+    if (b) definirConsentimento(b.getAttribute("data-consentimento"));
+  });
+  $("nivel-consentimento").addEventListener("change", function () { definirConsentimento(this.value); });
+  $("exportar-banco").addEventListener("click", exportarBanco);
+  $("enviar-agora").addEventListener("click", function () {
+    if (window.GeoAndroid && GeoAndroid.enviarAgora) GeoAndroid.enviarAgora();
+  });
+  $("abrir-creditos").addEventListener("click", function () { abrirCreditos(""); });
+  $("resgatar").addEventListener("click", resgatar);
+  $("chave").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); resgatar(); } });
+
+  $("aba-amostra").addEventListener("click", function () { mostrarAba("amostra"); });
+  $("aba-lote").addEventListener("click", function () { mostrarAba("lote"); });
+  $("lote-fotos").addEventListener("change", function (e) {
+    lote.arquivos = Array.prototype.slice.call(e.target.files || []);
+    mostrarErroLote("");
+    atualizarBotaoLote();
+  });
+  $("lote-meta").addEventListener("change", function (e) { if (e.target.files[0]) lerMeta(e.target.files[0]); e.target.value = ""; });
+  $("lote-modelo").addEventListener("click", function () { baixarArquivo("modelo_metadados.csv", "text/csv", MODELO_CSV); });
+  $("lote-processar").addEventListener("click", processarLote);
+  $("lote-csv").addEventListener("click", function () { exportarLote("csv"); });
+  $("lote-geojson").addEventListener("click", function () { exportarLote("geojson"); });
+  $("lote-pdf").addEventListener("click", function () { exportarLote("pdf"); });
+  $("lote-md").addEventListener("click", function () { exportarLote("md"); });
+
   $("abrir-historico").addEventListener("click", abrirHistorico);
-  $("abrir-sobre").addEventListener("click", function () { $("sobre").showModal(); });
+  $("abrir-sobre").addEventListener("click", function () { atualizarResumoBanco(); $("sobre").showModal(); });
   document.querySelectorAll("[data-fechar]").forEach(function (b) { b.addEventListener("click", function () { b.closest("dialog").close(); }); });
   document.querySelectorAll("dialog").forEach(function (d) { d.addEventListener("click", function (ev) { if (ev.target === d) d.close(); }); });
-  $("exportar-csv").addEventListener("click", function () { compartilhar("Histórico GeoMaker Solo (CSV)", csv()); });
-  $("exportar-geojson").addEventListener("click", function () {
-    var g = geojson();
-    if (JSON.parse(g).features.length === 0) { alert("Nenhuma análise com coordenadas no histórico."); return; }
-    compartilhar("Pontos GeoMaker Solo (GeoJSON)", g);
-  });
+  $("exportar-csv").addEventListener("click", function () { exportarHistorico("csv"); });
+  $("exportar-geojson").addEventListener("click", function () { exportarHistorico("geojson"); });
   $("limpar-historico").addEventListener("click", function () {
-    if (confirm("Apagar todas as análises salvas neste aparelho?")) { armazenamento.gravar([]); abrirHistorico(); }
+    if (confirm("Apagar todas as análises salvas neste aparelho? Os créditos não são afetados.")) { historico.gravar([]); abrirHistorico(); }
   });
   document.addEventListener("click", function (ev) {
     var a = ev.target.closest("a[data-externo]");
     if (a) { ev.preventDefault(); abrirExterno(a.href); }
   });
 
+  Object.keys(D.classes).forEach(function (c) {
+    var o = document.createElement("option");
+    o.value = c; o.textContent = D.classes[c].nome + " (" + c + ")";
+    $("classe-ref").appendChild(o);
+  });
+  $("nivel-consentimento").value = consentimento();
+  $("enviar-agora").hidden = !(window.GeoAndroid && GeoAndroid.enviarAgora);
   preencherSobre();
+  atualizarSaldo();
   iniciarTF();
 
   // Exposto para testes automatizados
-  window.GeoApp = { estado: estado, laudo: laudo, carregarArquivo: carregarArquivo };
+  window.GeoApp = { estado: estado, laudo: laudo, carregarArquivo: carregarArquivo, lote: lote, banco: banco };
 })();

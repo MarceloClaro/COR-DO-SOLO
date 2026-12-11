@@ -4,9 +4,12 @@
     <!-- Localização: só para preencher as coordenadas da coleta (GPS funciona sem internet). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- O app não faz nenhuma requisição de rede (a política de conteúdo da página bloqueia);
-         a permissão só garante o funcionamento do WebView em todas as versões do Android. -->
+    <!-- A página do app não acessa a rede (o WebView só serve os arquivos internos). A internet só é
+         usada pelo envio diário das análises para a pesquisa, e só com o consentimento de quem usa. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Envio diário às 12 h: reagenda após religar o aparelho e avisa por notificação. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
@@ -36,7 +39,23 @@
             </intent-filter>
         </activity>
 
-        <!-- Entrega à câmera um arquivo temporário para a foto em resolução cheia. -->
+        <!-- Despertador das 12 h e religamento do aparelho. -->
+        <receiver
+            android:name=".ReceptorColeta"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Envio das análises quando houver internet (JobScheduler). -->
+        <service
+            android:name=".ServicoColeta"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Entrega à câmera um arquivo temporário e a outros apps os arquivos exportados. -->
         <provider
             android:name=".ProvedorFotos"
             android:authorities="org.geomaker.solo.fotos"

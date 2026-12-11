@@ -5,10 +5,11 @@ Envie a foto da amostra, informe onde ela foi coletada e se está úmida ou seca
 
 - a cor Munsell da amostra, úmida e seca;
 - a classe de solo mais provável, com as alternativas e os motivos de cada uma;
-- a incerteza da classe (Monte Carlo): estabilidade, intervalo da probabilidade e faixa Munsell;
+- a incerteza da classe (Monte Carlo): estabilidade com IC 95% de Wilson, entropia, margem, faixa Munsell e sensibilidade às entradas;
 - a composição provável: argila, silte, areia, matéria orgânica, pH, V%, CTC e m%;
 - a aptidão de 22 culturas para aquele solo e bioma;
-- a correção para cada cultura: calagem, gessagem, NPK, micronutrientes e manejo.
+- a correção para cada cultura: calagem, gessagem, NPK, micronutrientes e manejo;
+- o laudo completo em PDF, com o mapa dos biomas, a composição e as correções.
 
 **Autor:** Prof. Marcelo Claro
 **ORCID:** [0000-0001-8996-2887](https://orcid.org/0000-0001-8996-2887)
@@ -20,9 +21,11 @@ Há duas formas de usar, com o mesmo motor de análise:
 | | App Android offline (APK) | App Streamlit |
 |---|---|---|
 | Onde roda | No celular, **sem internet** | Computador ou servidor (Streamlit Cloud) |
-| Arquivo | `dist/geomaker-solo-v1.1.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
+| Arquivo | `dist/geomaker-solo-v1.2.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
 | TensorFlow | TensorFlow.js (agrupamento de cores e modelo MLP treinado) | TensorFlow/Keras (treino, MLP e CNN MobileNetV2) |
-| Foto | Câmera ou galeria; GPS do celular | Upload ou webcam; **lote de fotos com validação** |
+| Foto | Câmera ou galeria; GPS do celular; **lote de fotos com validação** | Upload ou webcam; **lote de fotos com validação** |
+| Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL | Laudo, CSV, GeoJSON, relatório Markdown |
+| Uso | Créditos: 15 análises por chave do autor, acumulativas | Livre |
 
 > É uma **triagem**. Classes como Neossolo Litólico, Cambissolo e Vertissolo dependem de profundidade, estrutura e mineralogia, que uma foto não mostra.
 > A classificação definitiva exige a descrição do perfil no campo e a análise de laboratório. As doses de corretivos e adubos servem para planejamento.
@@ -31,7 +34,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 
 ## Instalar o APK no celular
 
-1. Copie `dist/geomaker-solo-v1.1.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
+1. Copie `dist/geomaker-solo-v1.2.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
 2. Abra o arquivo. Se o Android pedir, permita **"instalar apps desconhecidos"** para o app que abriu o arquivo (Arquivos, Chrome, WhatsApp…).
 3. O Play Protect pode avisar que o app é de desenvolvedor desconhecido. Toque em **Mais detalhes → Instalar mesmo assim**.
 4. Abra o **GeoMaker Solo**. Ele funciona sem internet: a foto, o GPS, a análise e o histórico ficam no aparelho.
@@ -46,6 +49,13 @@ Requer Android 7.0 ou mais novo. O pacote é `org.geomaker.solo` (cerca de 0,6 M
 - Informe o **horizonte** da amostra. Os critérios de cor do SiBCS valem para o horizonte B (em geral entre 50 e 100 cm).
   Com amostra do horizonte A, escurecido pela matéria orgânica, o app dá menos peso à cor e avisa.
 - Se tiver **análise de laboratório**, preencha pH, V%, CTC, argila e m%. A calagem passa a usar os valores reais.
+
+### Créditos
+
+Cada análise do APK (e do app no navegador) gasta 1 crédito; no lote, 1 por foto processada.
+Cada chave fornecida pelo autor libera 15 análises, e os créditos se acumulam: o saldo que sobrou continua valendo.
+As chaves seguem uma sequência; cada uma só vale uma vez e só depois da anterior.
+Quando o saldo acaba, o app abre a tela de créditos com o botão para pedir a próxima chave pelo WhatsApp.
 
 ---
 
@@ -84,6 +94,41 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - kappa de Cohen, matriz de confusão e precisão, revocação e F1 por classe;
   - erro de matiz, valor e croma em relação à carta;
   - ΔE2000 entre a cor medida e a ficha de referência (só quando a foto e a referência estão no mesmo estado de umidade).
+
+### Novidades da versão 1.2.0 (APK e app no navegador)
+
+- **Monte Carlo** com 100, 500, 1000 (padrão) ou 2000 simulações, semente fixa.
+- **Índices**: estabilidade com IC 95% de Wilson, intervalo de 90% da probabilidade, entropia normalizada, número efetivo de classes, margem entre a 1ª e a 2ª classe, ΔE2000 até a ficha Munsell e **sensibilidade** da classe a umidade, textura, horizonte e balanço de branco.
+- **Laudo completo em PDF**: foto, mapa do ponto nos biomas do IBGE, cor, classe, índices, composição, aptidão de culturas e correções, com referências.
+- **Lote e validação** no celular: várias fotos e a planilha de metadados; relatório de validação em PDF com acurácia, IC de Wilson, kappa, matriz de confusão, métricas por classe e ΔE2000; exporta CSV e GeoJSON.
+- **Banco de pesquisa** e envio diário às 12 h, com consentimento (veja abaixo).
+
+---
+
+## Banco de pesquisa, envio diário e metatreino
+
+Cada análise vira um registro classificado (`web/coleta.js`): classe, ordem do SiBCS, bioma, confiança, estabilidade, rótulo de referência e prioridade de laboratório, além do registro de pesquisa completo e das 23 características de cor que a rede do app usa.
+O registro fica no aparelho (IndexedDB; no Android, também SQLite) e pode ser exportado em JSONL pela tela "Sobre".
+
+| Consentimento (LGPD, art. 7º, I, e art. 8º) | O que sai do aparelho |
+|---|---|
+| Resultados e foto reduzida | Registro, coordenadas, características e miniatura de 160 px |
+| Só resultados | O mesmo, sem a miniatura |
+| Não enviar | Nada |
+
+A escolha pode ser mudada a qualquer momento em "Sobre". Com consentimento, o APK agenda o envio para as 12 h (AlarmManager) e o faz quando houver internet (JobScheduler).
+O destino é um Web App do Google Apps Script (`servidor/coleta_apps_script.gs`) que grava na planilha, evita duplicatas, guarda a miniatura no Drive e manda um e-mail diário com CSV e JSONL.
+O endereço do Web App vai em `web/coleta.json` (`endpoint`). Sem endereço, às 12 h o celular mostra uma notificação que abre o e-mail com o arquivo anexado.
+Instalação do servidor: [`servidor/README.md`](servidor/README.md). Mitigações e referências: [`../docs/COLETA_E_METATREINO.md`](../docs/COLETA_E_METATREINO.md).
+
+Para preparar o metatreino a partir do JSONL do app, do JSONL do e-mail ou do CSV da planilha:
+
+```bash
+python ferramentas/preparar_metatreino.py banco.jsonl planilha.csv --saida metatreino
+```
+
+O script mantém só os rótulos confirmados, remove repetições (mesmo id ou mesma foto), divide treino e teste por blocos de aparelho e de 50 km, mede o app atual (acurácia, IC de Wilson, kappa, por aparelho e por bioma), calibra a predição conformal e monta a fila de laboratório por aprendizado ativo.
+Saídas: `metatreino.csv` (com as 23 características), `fila_laboratorio.csv`, `RELATORIO_METATREINO.md` e `resumo.json`.
 
 ---
 
@@ -181,7 +226,8 @@ SOIL/
 ├── android/                 Projeto Android (WebView) que empacota web/ no APK
 ├── dados/                   Fichas Munsell, classes do SiBCS, culturas, biomas do IBGE, autor
 ├── modelo/                  Modelos treinados (vazio até treinar)
-├── ferramentas/             Geração de dados, ícones, sincronização web, build do APK e GIF de demonstração
+├── ferramentas/             Geração de dados, ícones, sincronização web, build do APK, GIF e preparação do metatreino
+├── servidor/                Apps Script: planilha, Drive e e-mail diário das 12 h
 ├── tests/                   Testes (inclui paridade Python × JavaScript)
 └── dist/                    APK pronto para instalar
 ```
@@ -191,6 +237,7 @@ SOIL/
 ```bash
 pip install -r requirements-ferramentas.txt
 pytest
+node --test tests/js/*.test.js
 ```
 
 Os testes conferem:
@@ -201,7 +248,10 @@ Os testes conferem:
 - as fórmulas de calagem e gessagem;
 - a simulação de Monte Carlo: gerador reproduzível, estabilidade e efeito do horizonte A;
 - as métricas de pesquisa: CIEDE2000 com os valores de referência de Sharma et al. (2005), Wilson, kappa, leitura de notações Munsell, CSV, GeoJSON e lote de ponta a ponta;
-- que o motor JavaScript do APK dá o **mesmo resultado** do motor Python, inclusive na incerteza. Requer Node.js.
+- que o motor JavaScript do APK dá o **mesmo resultado** do motor Python, inclusive na incerteza. Requer Node.js;
+- os créditos, o laudo e o relatório de validação em PDF (lidos por pypdf e pdftotext), o lote e o banco de pesquisa no navegador (Playwright);
+- o servidor Apps Script com os serviços do Google simulados: gatilho das 12 h, duplicatas, consentimento e e-mail;
+- a preparação do metatreino: formatos de entrada, rótulos, divisão em blocos sem vazamento, conformal e fila de laboratório.
 
 ## Referências
 

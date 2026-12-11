@@ -11,10 +11,13 @@ import android.provider.OpenableColumns;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.util.List;
+import java.util.Locale;
 
 /**
- * Provedor mínimo (sem dependências) que entrega à câmera um arquivo temporário
- * em cache/fotos, para a foto voltar em resolução cheia.
+ * Provedor mínimo (sem dependências): entrega à câmera um arquivo temporário em cache/fotos,
+ * para a foto voltar em resolução cheia, e entrega a outros apps os arquivos exportados
+ * (laudo PDF, CSV, GeoJSON) em cache/exportados.
  */
 public class ProvedorFotos extends ContentProvider {
 
@@ -27,13 +30,22 @@ public class ProvedorFotos extends ContentProvider {
         return d;
     }
 
-    /** Apaga fotos de sessões anteriores (ficam só no cache do app). */
+    static File pastaExportados(Context c) {
+        File d = new File(c.getCacheDir(), "exportados");
+        //noinspection ResultOfMethodCallIgnored
+        d.mkdirs();
+        return d;
+    }
+
+    /** Apaga fotos e arquivos exportados de sessões anteriores (ficam só no cache do app). */
     static void limpar(Context c) {
-        File[] fotos = pasta(c).listFiles();
-        if (fotos == null) return;
-        for (File f : fotos) {
-            //noinspection ResultOfMethodCallIgnored
-            f.delete();
+        for (File d : new File[]{pasta(c), pastaExportados(c)}) {
+            File[] arquivos = d.listFiles();
+            if (arquivos == null) continue;
+            for (File f : arquivos) {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+            }
         }
     }
 
@@ -41,10 +53,18 @@ public class ProvedorFotos extends ContentProvider {
         return new Uri.Builder().scheme("content").authority(AUTORIDADE).appendPath(f.getName()).build();
     }
 
+    static Uri uriExportado(File f) {
+        return new Uri.Builder().scheme("content").authority(AUTORIDADE)
+                .appendPath("exportados").appendPath(f.getName()).build();
+    }
+
     private File arquivo(Uri uri) throws FileNotFoundException {
-        String nome = uri.getLastPathSegment();
+        List<String> partes = uri.getPathSegments();
+        String nome = partes.isEmpty() ? null : partes.get(partes.size() - 1);
         if (nome == null || nome.contains("/") || nome.contains("..")) throw new FileNotFoundException(String.valueOf(uri));
-        return new File(pasta(getContext()), nome);
+        if (partes.size() == 1) return new File(pasta(getContext()), nome);
+        if (partes.size() == 2 && "exportados".equals(partes.get(0))) return new File(pastaExportados(getContext()), nome);
+        throw new FileNotFoundException(String.valueOf(uri));
     }
 
     @Override
@@ -54,6 +74,13 @@ public class ProvedorFotos extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
+        String n = String.valueOf(uri.getLastPathSegment()).toLowerCase(Locale.ROOT);
+        if (n.endsWith(".pdf")) return "application/pdf";
+        if (n.endsWith(".csv")) return "text/csv";
+        if (n.endsWith(".geojson")) return "application/geo+json";
+        if (n.endsWith(".json")) return "application/json";
+        if (n.endsWith(".md")) return "text/markdown";
+        if (n.endsWith(".txt")) return "text/plain";
         return "image/jpeg";
     }
 
