@@ -18,6 +18,11 @@
   };
   var MAX_ANALISE = 160, LADO_FOTO_LAUDO = 640, LADO_MINIATURA = 160, MAX_HISTORICO = 300;
   var ANDROID = !!(window.GeoAndroid && GeoAndroid.registrarAnalise);
+  // ?seguro=1: sem TensorFlow.js nem WebGL (o APK abre assim depois de uma queda do WebView); ?recuperado=1: acabou de reabrir
+  var PARAMS = (function () {
+    try { return new URLSearchParams(window.location.search); } catch (e) { return { get: function () { return null; } }; }
+  })();
+  var MODO_SEGURO = PARAMS.get("seguro") === "1";
   var ROTULO_HORIZONTE = { A: "A (superficial)", B: "B (subsuperficial)" };
   var canvasAnalise = document.createElement("canvas");
 
@@ -262,18 +267,43 @@
   }
 
   // ------------------------------------------------------------ TensorFlow --
+  /* TensorFlow.js (1,4 MB) é carregado depois que a tela está pronta, para o app abrir logo.
+   * No modo seguro (?seguro=1, usado pelo APK depois de uma queda do WebView) ele nem é carregado:
+   * nada de WebGL, e o agrupamento de cores roda em JavaScript puro, com o mesmo resultado. */
+  var tfPronto = null;
+  function carregarScript(src) {
+    return new Promise(function (ok, falhou) {
+      var el = document.createElement("script");
+      el.src = src; el.async = true;
+      el.onload = function () { ok(); };
+      el.onerror = function () { falhou(new Error("não carregou " + src)); };
+      document.head.appendChild(el);
+    });
+  }
   function iniciarTF() {
-    if (!window.tf) return;
-    tf.setBackend("webgl").then(function (ok) {
+    if (tfPronto) return tfPronto;
+    if (MODO_SEGURO) { tfPronto = Promise.resolve(null); return tfPronto; }
+    tfPronto = carregarScript("vendor/tf.min.js").then(function () {
+      return window.tf.setBackend("webgl");
+    }).then(function (ok) {
       // GPUs de celular sem float32 perdem precisão: nesse caso usa a CPU
-      if (!ok || !tf.env().getBool("WEBGL_RENDER_FLOAT32_CAPABLE")) return tf.setBackend("cpu");
+      if (!ok || !window.tf.env().getBool("WEBGL_RENDER_FLOAT32_CAPABLE")) return window.tf.setBackend("cpu");
       return true;
-    }).catch(function () { return tf.setBackend("cpu"); }).then(function () {
-      return tf.ready();
+    }).catch(function () {
+      if (!window.tf) throw new Error("TensorFlow.js indisponível");
+      return window.tf.setBackend("cpu");
     }).then(function () {
-      estado.tf = tf; estado.backend = "TensorFlow.js " + tf.version.tfjs + " (" + tf.getBackend() + ")";
+      return window.tf.ready();
+    }).then(function () {
+      estado.tf = window.tf; estado.backend = "TensorFlow.js " + window.tf.version.tfjs + " (" + window.tf.getBackend() + ")";
       atualizarEstadoTecnico();
-    }).catch(function () { estado.tf = null; atualizarEstadoTecnico(); });
+      return estado.tf;
+    }).catch(function () { estado.tf = null; atualizarEstadoTecnico(); return null; });
+    return tfPronto;
+  }
+  /* A análise espera a carga terminar (ou desistir): a mesma foto dá sempre o mesmo resultado, com ou sem pressa. */
+  function esperarTF() {
+    return Promise.race([iniciarTF(), new Promise(function (ok) { setTimeout(ok, 8000); })]);
   }
 
   // ------------------------------------------------------------------ foto --
@@ -374,7 +404,8 @@
       return;
     }
     var bt = $("analisar"); bt.disabled = true; bt.textContent = "Analisando…";
-    setTimeout(function () {
+    esperarTF().then(function () { setTimeout(rodar, 30); });
+    function rodar() {
       try {
         var c = coordenadas();
         var cx = canvasAnalise.getContext("2d", { willReadFrequently: true });
@@ -410,7 +441,7 @@
         mostrarErro(e.message || String(e));
       }
       bt.disabled = false; bt.textContent = "Analisar solo";
-    }, 30);
+    }
   }
 
   function analiseLab() {
@@ -441,7 +472,7 @@
   }
 
   function blocoIndices(r, ix) {
-    var h = '<section class="cartao"><h2>Índices estatísticos</h2>';
+    var h = '<section class="cartao" id="sec-indices"><h2>Índices estatísticos</h2>';
     if (!ix.n_simulacoes) return h + '<p class="dica">Simulação de Monte Carlo desligada nesta análise.</p></section>';
     h += linhasTabela([
       ["Estabilidade (IC 95% de Wilson)", pct(ix.estabilidade, 1) + " (" + pct(ix.ic95_estabilidade[0], 1) + "–" + pct(ix.ic95_estabilidade[1], 1) + ")"],
@@ -463,7 +494,7 @@
 
   function blocoSensibilidade(s, top) {
     if (!s) return "";
-    return '<section class="cartao"><h2>Sensibilidade da classificação</h2>' +
+    return '<section class="cartao" id="sec-sensibilidade"><h2>Sensibilidade da classificação</h2>' +
       '<p class="sub">A classificação foi refeita mudando uma entrada por vez. ' + esc(top.codigo) + " se manteve em <b>" + pct(s.concordancia) + "</b> dos cenários.</p>" +
       '<div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Cenário</th><th>Classe</th><th>Prob.</th><th>Igual?</th></tr></thead><tbody>' +
       s.cenarios.map(function (c) {
@@ -473,7 +504,7 @@
   }
 
   function blocoMapa(r) {
-    var e = r.entrada, h = '<section class="cartao"><h2>Mapa de localização</h2>';
+    var e = r.entrada, h = '<section class="cartao" id="sec-mapa"><h2>Mapa de localização</h2>';
     if (e.lat === null || e.lon === null) return h + '<p class="dica">Sem coordenadas: informe latitude e longitude ou use o GPS para situar a amostra no mapa dos biomas.</p></section>';
     return h + Mapa.svg([{ lat: e.lat, lon: e.lon, cor: "#b3261e", rotulo: estado.amostra || "Amostra" }]) +
       '<p class="dica">Ponto em ' + n1(e.lat, 5) + ", " + n1(e.lon, 5) + (r.bioma.nome ? " · bioma " + esc(r.bioma.nome) : "") + " (biomas do IBGE, 1:5.000.000).</p></section>";
@@ -659,11 +690,16 @@
       '<div class="cor"><div class="barra-cores" style="height:56px">' +
       r.grupos.map(function (g) { return '<span style="flex:' + g.prop + ";background:" + rgbCss(g.rgb) + '"></span>'; }).join("") +
       "</div><b>" + r.grupos.length + " cores</b>na foto</div></div>" +
-      '<div class="acoes"><button class="botao primario" id="laudo-pdf">Baixar laudo completo (PDF)</button></div></section>';
+      '<div class="acoes"><button class="botao primario" id="laudo-pdf" data-acao="laudo">Baixar laudo completo (PDF)</button></div></section>';
+
+    // o resultado é longo: atalhos para cada seção (a barra do pé da tela traz de volta até aqui)
+    h += '<nav class="atalhos" id="atalhos" aria-label="Seções do resultado">' + ATALHOS.map(function (a) {
+      return '<button type="button" data-ir="' + a[0] + '">' + esc(a[1]) + "</button>";
+    }).join("") + "</nav>";
 
     if (r.alertas.length) h += '<section class="cartao">' + r.alertas.map(function (a) { return '<p class="alerta">' + esc(a) + "</p>"; }).join("") + "</section>";
 
-    h += '<section class="cartao"><h2>Classificação provável</h2><div class="classes">' +
+    h += '<section class="cartao" id="sec-classificacao"><h2>Classificação provável</h2><div class="classes">' +
       r.classes.slice(0, 3).map(function (c) {
         return '<div class="classe"><div class="classe-topo"><span>' + esc(c.nome) + " (" + esc(c.codigo) + ")</span><span>" + pct(c.prob) + "</span></div>" +
           '<div class="trilho"><span style="width:' + Math.max(2, 100 * c.prob) + '%"></span></div>' +
@@ -678,7 +714,7 @@
     h += blocoONR(r);
 
     var cp = r.composicao, q = r.quimica, ar = cp.argila.est, si = cp.silte.est, are = Math.max(0, 100 - ar - si);
-    h += '<section class="cartao"><h2>Composição provável</h2>' +
+    h += '<section class="cartao" id="sec-composicao"><h2>Composição provável</h2>' +
       '<div class="granulo" role="img" aria-label="Argila ' + n1(ar, 0) + "%, silte " + n1(si, 0) + "%, areia " + n1(are, 0) + '%">' +
       '<span style="flex:' + ar + ';background:#8c3b1c">Argila ' + n1(ar, 0) + "%</span>" +
       '<span style="flex:' + si + ';background:#a77a52">Silte ' + n1(si, 0) + "%</span>" +
@@ -696,21 +732,31 @@
       '<p class="sub">' + esc(r.indice_avermelhamento.interpretacao) + " " + esc(r.materia_organica_cor) + "</p>" +
       '<p class="dica">Faixas típicas das classes prováveis, não medições. Confirme com análise de laboratório.</p></section>';
 
-    h += '<section class="cartao"><h2>Culturas e correção do solo</h2><p class="dica">Aptidão para ' + esc(top.nome) +
+    h += '<section class="cartao" id="sec-culturas"><h2>Culturas e correção do solo</h2><p class="dica">Aptidão para ' + esc(top.nome) +
       (r.bioma.nome ? " no bioma " + esc(r.bioma.nome) : "") + '. Toque em uma cultura para ver a correção.</p><div class="culturas">' +
       r.culturas.map(function (c) {
         return '<button class="cultura" data-cultura="' + esc(c.nome) + '" aria-pressed="' + (c.nome === estado.cultura) + '"><span>' + esc(c.nome) +
           (c.motivos.length ? "<small>" + esc(c.motivos.slice(0, 2).join("; ")) + "</small>" : "") + '</span><span class="pill ' + esc(c.final) + '">' + esc(c.final) + "</span></button>";
       }).join("") + '</div><div id="correcao"></div></section>';
 
-    h += '<section class="cartao"><div class="acoes">' +
-      '<button class="botao primario" id="laudo-pdf-2">Laudo completo (PDF)</button>' +
-      '<button class="botao" id="compartilhar">Compartilhar resumo</button>' +
-      '<button class="botao" id="nova">Nova análise</button></div>' +
-      '<p class="dica">O laudo traz foto, mapa, cor Munsell, classificação, índices, sensibilidade, composição, aptidão e correção para a cultura escolhida. ' +
-      "Triagem por imagem: não substitui a descrição do perfil no campo nem a análise de laboratório.</p></section>";
+    h += '<section class="cartao" id="sec-laudo"><h2>Laudo técnico</h2>' +
+      '<p class="sub">O laudo em PDF segue a estrutura de relatório técnico da ABNT (NBR 10719), as normas de apresentação tabular do IBGE e ' +
+      "a nomenclatura do SiBCS (Embrapa): resumo, sumário, material e métodos, foto, mapas, cor Munsell, classificação, índices, sensibilidade, " +
+      "composição, aptidão, correção para a cultura escolhida e referências.</p>" +
+      '<div class="acoes">' +
+      '<button class="botao primario" id="laudo-pdf-2" data-acao="laudo">Laudo completo (PDF)</button>' +
+      '<button class="botao" id="compartilhar" data-acao="compartilhar">Compartilhar resumo</button>' +
+      '<button class="botao" id="nova" data-acao="nova">Nova análise</button></div>' +
+      '<p class="dica">Método e aplicativo: <b>' + esc(A.autor) + "</b> · ORCID " + esc(A.orcid) + ". Triagem por imagem: não substitui a descrição " +
+      "do perfil no campo nem a análise de laboratório. Projeto independente, sem vínculo com a Embrapa.</p></section>";
 
-    var sec = $("resultado"); sec.innerHTML = h + cartaoConsentimento(); sec.hidden = false;
+    // ações sempre à mão enquanto a pessoa percorre o resultado
+    var barra = '<div class="barra-resultado" id="barra-resultado" role="toolbar" aria-label="Ações do resultado">' +
+      '<button type="button" class="botao primario" data-acao="laudo">Laudo (PDF)</button>' +
+      '<button type="button" class="botao" data-acao="compartilhar">Compartilhar</button>' +
+      '<button type="button" class="botao" data-acao="secoes" aria-label="Voltar aos atalhos das seções">Seções</button></div>';
+
+    var sec = $("resultado"); sec.innerHTML = h + cartaoConsentimento() + barra; sec.hidden = false;
     renderizarCorrecao();
     if (territorioAuto() && r.entrada.lat !== null && r.entrada.lon !== null) levantarTerritorio(false);
   }
@@ -731,6 +777,13 @@
     $("correcao").innerHTML = h;
   }
 
+  var ATALHOS = [["sec-classificacao", "Classificação"], ["sec-indices", "Estatística"], ["sec-sensibilidade", "Sensibilidade"],
+    ["sec-mapa", "Mapa"], ["cartao-onr", "ONR e território"], ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
+  function irPara(id) {
+    var alvo = $(id);
+    if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   // ----------------------------------------------------------------- laudo --
   function contextoLaudo() {
     return { res: estado.resultado, cultura: estado.cultura, analise: analiseLab(), prnt: num($("prnt").value) || 80,
@@ -745,7 +798,11 @@
     setTimeout(function () {
       try {
         baixarArquivo(R.nomeArquivo("laudo", estado.amostra, estado.dataAnalise, "pdf"), "application/pdf", R.laudoPDF(contextoLaudo()));
-      } catch (e) { mostrarErro("Não foi possível gerar o laudo: " + (e.message || e)); }
+      } catch (e) {
+        var msg = "Não foi possível gerar o laudo: " + (e.message || e);
+        mostrarErro(msg);
+        if (window.GeoErros) GeoErros.mostrar(msg, false);  // o botão pode estar longe do campo de erro do formulário
+      }
       bt.disabled = false; bt.textContent = texto;
     }, 20);
   }
@@ -896,7 +953,7 @@
     bt.disabled = true;
     $("lote-andamento").hidden = false;
     $("lote-resultado").hidden = true;
-    Promise.resolve(lote.metaPromessa).then(function () {
+    Promise.all([lote.metaPromessa, esperarTF()]).then(function () {
       var porArquivo = {}, ordem = {};
       (lote.meta || []).forEach(function (m, j) {
         var k = valorMeta(m, "arquivo").toLowerCase();
@@ -1018,7 +1075,9 @@
   // ----------------------------------------------------------------- sobre --
   function atualizarEstadoTecnico() {
     var itens = [
-      estado.tf ? estado.backend + ": agrupamento de cores em tensores" : "TensorFlow.js indisponível: cálculo em JavaScript puro",
+      estado.tf ? estado.backend + ": agrupamento de cores em tensores" :
+        MODO_SEGURO ? "Modo seguro: cálculo em JavaScript puro, sem aceleração por GPU (mesmo resultado, um pouco mais lento)" :
+          "TensorFlow.js indisponível: cálculo em JavaScript puro",
       MODELO ? "Modelo treinado incluído (" + MODELO.classes.length + " classes, " + MODELO.n_amostras + " fotos" +
         (MODELO.metricas && MODELO.metricas.acuracia_validacao !== null ? ", acurácia de validação " + pct(MODELO.metricas.acuracia_validacao) : "") + ")" :
         "Sem modelo treinado: classificação pelo motor de regras (cor Munsell + textura + bioma)",
@@ -1026,6 +1085,7 @@
       D.fonte_biomas
     ];
     $("estado-tecnico").innerHTML = itens.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("");
+    $("sair-modo-seguro").hidden = !(MODO_SEGURO && window.GeoAndroid && GeoAndroid.modoSeguro);
   }
   function preencherSobre() {
     $("autor-nome").textContent = A.autor;
@@ -1034,6 +1094,7 @@
     $("pedir-chave").href = A.whatsapp_url;
     $("autor-site").href = A.site;
     $("versao").textContent = A.app + " v" + A.versao + " · motor " + GeoMotor.VERSAO_MOTOR + " · " + A.autor;
+    $("rodape-versao").textContent = A.app + " v" + A.versao;
     atualizarEstadoTecnico();
   }
 
@@ -1066,11 +1127,15 @@
       renderizarCorrecao();
       $("correcao").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
-    if (ev.target.id === "laudo-pdf" || ev.target.id === "laudo-pdf-2") baixarLaudo(ev.target);
-    if (ev.target.id === "compartilhar") compartilhar("Laudo GeoMaker Solo", laudo());
+    var bt = ev.target.closest("[data-acao]"), acao = bt ? bt.getAttribute("data-acao") : "";
+    if (acao === "laudo") baixarLaudo(bt);
+    if (acao === "compartilhar") compartilhar("Laudo GeoMaker Solo", laudo());
+    if (acao === "secoes") irPara("atalhos");
+    if (acao === "nova") { $("resultado").hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); }
+    var at = ev.target.closest("[data-ir]");
+    if (at) irPara(at.getAttribute("data-ir"));
     if (ev.target.id === "abrir-onr") abrirONR();
     if (ev.target.id === "territorio-levantar") levantarTerritorio(true);
-    if (ev.target.id === "nova") { $("resultado").hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); }
   });
   ["lab-ph", "lab-v", "lab-t", "lab-argila", "lab-m", "prnt"].forEach(function (id) {
     $(id).addEventListener("change", function () { if (estado.resultado) renderizarCorrecao(); });
@@ -1089,6 +1154,9 @@
   $("exportar-banco").addEventListener("click", exportarBanco);
   $("enviar-agora").addEventListener("click", function () {
     if (window.GeoAndroid && GeoAndroid.enviarAgora) GeoAndroid.enviarAgora();
+  });
+  $("sair-modo-seguro").addEventListener("click", function () {
+    if (window.GeoAndroid && GeoAndroid.modoSeguro) GeoAndroid.modoSeguro(false);  // o APK reabre a página no modo normal
   });
   $("abrir-creditos").addEventListener("click", function () { abrirCreditos(""); });
   $("resgatar").addEventListener("click", resgatar);
@@ -1132,7 +1200,17 @@
   $("enviar-agora").hidden = !(window.GeoAndroid && GeoAndroid.enviarAgora);
   preencherSobre();
   atualizarSaldo();
-  iniciarTF();
+  // o TensorFlow.js entra depois que a página terminou de carregar (a tela já está em uso)
+  if (document.readyState === "complete") iniciarTF();
+  else window.addEventListener("load", function () { setTimeout(iniciarTF, 50); });
+  if (PARAMS.get("recuperado") === "1") {
+    if (window.GeoErros) {
+      GeoErros.mostrar("o visualizador do sistema (WebView) falhou e o aplicativo foi reaberto" +
+        (MODO_SEGURO ? " em modo seguro, sem aceleração por GPU" : ""), false);
+    }
+    // o aviso é só desta reabertura: tira a marca do endereço para não repetir ao girar a tela ou voltar ao app
+    try { window.history.replaceState(null, "", window.location.pathname + (MODO_SEGURO ? "?seguro=1" : "")); } catch (e) { /* segue */ }
+  }
 
   // Exposto para testes automatizados
   window.GeoApp = { estado: estado, laudo: laudo, carregarArquivo: carregarArquivo, lote: lote, banco: banco };

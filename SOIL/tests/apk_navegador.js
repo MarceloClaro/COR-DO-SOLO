@@ -58,6 +58,18 @@ async function baixar(page, seletor, nome) {
   const erros = [], out = {};
   const page = await novaPagina(browser, erros);
   out.saldo_inicial = await saldo(page);
+  // autoria visível na abertura, sem abrir nenhuma janela; o nome do app cabe em uma linha
+  const limpo = (t) => (t || "").replace(/\s+/g, " ").trim();
+  out.autoria = {
+    topo: limpo(await page.textContent(".topo .marca")), faixa: limpo(await page.textContent("#autoria")),
+    faixa_visivel: await page.isVisible("#autoria"), rodape: limpo(await page.textContent("#rodape")),
+    orcid: await page.getAttribute("#autoria a", "href"),
+    linhas_do_nome: await page.evaluate(() => {
+      const h = document.querySelector(".marca h1"), e = getComputedStyle(h);
+      return Math.round(h.getBoundingClientRect().height / parseFloat(e.lineHeight));
+    }),
+    autor_no_topo_cortado: await page.evaluate(() => { const p = document.querySelector(".marca p"); return p.scrollWidth > p.clientWidth + 1; })
+  };
 
   // 1. foto e dados de campo; sem crédito, "Analisar" abre a janela da chave
   await page.setInputFiles("#entrada-galeria", path.join(pasta, "amostra.png"));
@@ -86,6 +98,21 @@ async function baixar(page, seletor, nome) {
   await page.click("#analisar");
   await page.waitForSelector("#resultado:not([hidden]) .classe-principal", { timeout: 60000 });
   out.saldo_apos_analise = await saldo(page);
+  // o resultado aparece logo abaixo do cabeçalho fixo (nada escondido atrás dele)
+  const medidas = () => {
+    const topo = document.querySelector(".topo").getBoundingClientRect();
+    const cartao = document.querySelector("#resultado .cartao").getBoundingClientRect();
+    const barra = document.getElementById("barra-resultado"), b = barra ? barra.getBoundingClientRect() : null;
+    return { folga: cartao.top - topo.bottom, barra: b ? { topo: b.top, base: b.bottom } : null, janela: innerHeight };
+  };
+  await page.waitForFunction(() => {
+    const t = document.querySelector(".topo").getBoundingClientRect(), c = document.querySelector("#resultado .cartao").getBoundingClientRect();
+    return Math.abs(c.top - t.bottom) < 60;
+  }, null, { timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(600);
+  out.ux_resultado = await page.evaluate(medidas);
+  out.atalhos = await page.locator("#atalhos [data-ir]").allTextContents();
+  out.barra_botoes = (await page.locator("#barra-resultado button").allTextContents()).map(limpo);
   out.resultado_texto = await page.textContent("#resultado");
   out.registro_perfil = await page.evaluate(() => {
     const b = (JSON.parse(localStorage.getItem("geomaker_historico") || "[]")[0] || {}).registro || {};
@@ -107,6 +134,26 @@ async function baixar(page, seletor, nome) {
   out.territorio_mapas = await page.locator("#territorio .mapas-territorio figure").count();
   out.territorio_alertas = await page.locator("#territorio tr.camada-alerta").count();
   out.hosts_externos = Array.from(new Set(externas)).sort();
+  // em tela estreita cada camada ocupa a largura toda (nome em cima, resultado embaixo), sem partir palavras
+  out.territorio_celula = await page.evaluate(() => {
+    const t = document.querySelector("#territorio table"), td = t.querySelector("tbody td");
+    return { celula: td.getBoundingClientRect().width, tabela: t.getBoundingClientRect().width };
+  });
+  // atalho leva à seção, logo abaixo do cabeçalho; a barra de ações fica presa ao pé da tela
+  await page.click('#atalhos [data-ir="sec-culturas"]');
+  await page.waitForFunction(() => {
+    const t = document.querySelector(".topo").getBoundingClientRect(), c = document.getElementById("sec-culturas").getBoundingClientRect();
+    return c.top >= t.bottom - 1 && c.top - t.bottom < 40;
+  }, null, { timeout: 10000 });
+  await page.waitForTimeout(400);
+  out.ux_secao = await page.evaluate(medidas);
+  await page.click('#barra-resultado [data-acao="secoes"]');
+  await page.waitForFunction(() => {
+    const r = document.getElementById("atalhos").getBoundingClientRect(), t = document.querySelector(".topo").getBoundingClientRect();
+    return r.top >= t.bottom - 1 && r.bottom <= innerHeight;
+  }, null, { timeout: 10000 });
+  out.secoes_volta_aos_atalhos = true;
+  out.laudo_pela_barra = await baixar(page, '#barra-resultado [data-acao="laudo"]', "laudo_barra.pdf");
   out.laudo = await baixar(page, "#laudo-pdf", "laudo.pdf");
 
   // 4. a chave seguinte soma ao saldo
@@ -167,6 +214,47 @@ async function baixar(page, seletor, nome) {
   await p2.click("#lote-processar");
   await p2.waitForSelector("#lote-erro:not([hidden])");
   out.insuficiente = { msg: (await p2.textContent("#lote-erro")).trim(), saldo: await saldo(p2) };
+
+  // 10. aviso amigável: erro durante o uso (o app continua aberto) e falha de carga (o app não iniciou)
+  const errosProvocados = [];
+  const p3 = await novaPagina(browser, errosProvocados);
+  out.aviso_no_inicio = await p3.isVisible("#aviso-erro");
+  await p3.evaluate(() => { setTimeout(() => { throw new Error("falha simulada no teste"); }, 0); });
+  await p3.waitForSelector("#aviso-erro:not([hidden])", { timeout: 10000 });
+  out.aviso = { texto: limpo(await p3.textContent("#aviso-erro")), contato: await p3.getAttribute("#aviso-erro [data-avisar]", "href"),
+    papel: await p3.getAttribute("#aviso-erro", "role") };
+  await p3.click("#aviso-erro [data-dispensar]");
+  out.aviso_fecha = !(await p3.isVisible("#aviso-erro"));
+  out.app_segue_aberto = await p3.isVisible("#analisar");
+  const ctx4 = await browser.newContext({ viewport: JANELA });
+  await ctx4.route("**/app.js", (r) => r.abort());
+  const p4 = await ctx4.newPage();
+  await p4.goto(base + "index.html");
+  await p4.waitForSelector("#aviso-erro:not([hidden])", { timeout: 10000 });
+  out.aviso_sem_iniciar = { texto: limpo(await p4.textContent("#aviso-erro")), recarregar: await p4.isVisible("#aviso-erro [data-recarregar]"),
+    contato: await p4.getAttribute("#aviso-erro [data-avisar]", "href") };
+
+  // 11. modo seguro (usado pelo APK depois de uma queda do WebView): sem TensorFlow.js nem WebGL, e a análise funciona
+  const errosSeguro = [];
+  const p5 = await novaPagina(browser, errosSeguro);
+  out.normal_tf = await page.evaluate(() => !!(window.tf && GeoApp.estado.tf));
+  await p5.goto(base + "index.html?seguro=1&recuperado=1");
+  await p5.waitForSelector("#aviso-erro:not([hidden])", { timeout: 10000 });
+  out.seguro = { aviso: limpo(await p5.textContent("#aviso-erro")), tf_carregado: await p5.evaluate(() => !!window.tf) };
+  await p5.click("#aviso-erro [data-dispensar]");
+  await p5.click("#abrir-creditos");
+  await tentar(p5, "3");
+  await p5.click("#creditos [data-fechar]");
+  await p5.setInputFiles("#entrada-galeria", path.join(pasta, "amostra.png"));
+  await p5.waitForFunction(() => !document.getElementById("analisar").disabled);
+  await p5.click("#analisar");
+  await p5.waitForSelector("#resultado:not([hidden]) .classe-principal", { timeout: 60000 });
+  out.seguro.classe = limpo(await p5.textContent("#resultado .classe-principal"));
+  out.seguro.tf_usado = await p5.evaluate(() => !!GeoApp.estado.tf);
+  await p5.click("#abrir-sobre");
+  out.seguro.estado = limpo(await p5.textContent("#estado-tecnico"));
+  out.seguro.erros = errosSeguro;
+  out.classe_normal = limpo(await page.evaluate(() => GeoApp.estado.resultado ? GeoApp.estado.resultado.classes[0].nome : ""));
 
   out.erros = erros;
   process.stdout.write(JSON.stringify(out));
