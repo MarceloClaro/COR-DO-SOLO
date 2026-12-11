@@ -7,6 +7,9 @@
     <!-- A página do app não acessa a rede (o WebView só serve os arquivos internos). A internet só é
          usada pelo envio diário das análises para a pesquisa, e só com o consentimento de quem usa. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- O envio é agendado para "quando houver internet" (JobScheduler com exigência de rede). Desde o Android 14
+         o sistema recusa esse agendamento com SecurityException se o app não declarar esta permissão. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Envio diário às 12 h: reagenda após religar o aparelho e avisa por notificação. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

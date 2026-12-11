@@ -8,10 +8,14 @@ import android.content.Intent;
 public class ReceptorColeta extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
-        String acao = i == null ? null : i.getAction();
-        Coleta.agendar(c);
-        if (Coleta.ACAO_ALARME.equals(acao) || Coleta.devoEnviar(c)) {
-            if (Coleta.autorizado(c)) Coleta.agendarTrabalho(c);
+        try {
+            String acao = i == null ? null : i.getAction();
+            Coleta.agendar(c);
+            if (Coleta.ACAO_ALARME.equals(acao) || Coleta.devoEnviar(c)) {
+                if (Coleta.autorizado(c)) Coleta.agendarTrabalho(c);
+            }
+        } catch (RuntimeException e) {
+            // em segundo plano não há a quem avisar: tenta de novo na próxima abertura do app
         }
     }
 }

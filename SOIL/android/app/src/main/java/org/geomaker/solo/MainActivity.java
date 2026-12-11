@@ -11,11 +11,13 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.WindowInsets;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -59,7 +61,15 @@ public class MainActivity extends Activity {
     private static final int PEDIDO_SALVAR = 3;
     private static final int PEDIDO_NOTIFICACAO = 4;
 
+    /* Preferência "modo_seguro": depois de uma falha do WebView o app abre sem TensorFlow.js/WebGL (index.html?seguro=1). */
+    private static final String PREFS_APP = "app";
+    private static final String MODO_SEGURO = "modo_seguro";
+    private static final int MAX_QUEDAS = 3;
+
+    private FrameLayout raiz;
     private WebView web;
+    private int quedas;
+    private long ultimaQueda;
     private ValueCallback<Uri[]> retornoArquivo;
     private File fotoArquivo;
     private Uri fotoUri;
@@ -73,9 +83,14 @@ public class MainActivity extends Activity {
         super.onCreate(estado);
         ProvedorFotos.limpar(this);
 
-        FrameLayout raiz = new FrameLayout(this);
+        raiz = new FrameLayout(this);
         raiz.setBackgroundColor(getColor(R.color.fundo));
-        web = new WebView(this);
+        web = criarWeb();
+        if (web == null) {
+            setContentView(raiz);
+            avisarSemWebView(false);
+            return;
+        }
         raiz.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(raiz);
         if (Build.VERSION.SDK_INT >= 35) {
@@ -88,22 +103,104 @@ public class MainActivity extends Activity {
             });
         }
 
-        WebSettings s = web.getSettings();
+        configurarWeb(web);
+        if (estado == null || web.restoreState(estado) == null) web.loadUrl(inicio());
+
+        // envio diário (12 h) das análises para a pesquisa, só com consentimento
+        banco = new BancoColeta(this);
+        Coleta.iniciar(this);
+        tratarIntent(getIntent());
+    }
+
+    /** A WebView é um componente do sistema: desativada ou no meio de uma atualização, criá-la lança exceção. */
+    private WebView criarWeb() {
+        try {
+            return new WebView(this);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private void configurarWeb(WebView w) {
+        WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setGeolocationEnabled(true);
         s.setAllowFileAccess(false);
         s.setSupportZoom(false);
-        web.addJavascriptInterface(new Ponte(), "GeoAndroid");
-        web.setWebViewClient(new Cliente());
-        web.setWebChromeClient(new Cromo());
-        if (estado == null || web.restoreState(estado) == null) web.loadUrl(INICIO);
+        w.addJavascriptInterface(new Ponte(), "GeoAndroid");
+        w.setWebViewClient(new Cliente());
+        w.setWebChromeClient(new Cromo());
+    }
 
-        // envio diário (12 h) das análises para a pesquisa, só com consentimento
-        banco = new BancoColeta(this);
-        Coleta.agendar(this);
-        if (Coleta.autorizado(this) && Coleta.devoEnviar(this)) Coleta.agendarTrabalho(this);
-        tratarIntent(getIntent());
+    /** Página inicial; no modo seguro o app web não carrega o TensorFlow.js nem usa WebGL. */
+    private String inicio() {
+        return getSharedPreferences(PREFS_APP, MODE_PRIVATE).getBoolean(MODO_SEGURO, false) ? INICIO + "?seguro=1" : INICIO;
+    }
+
+    /**
+     * O processo que desenha a página caiu (falha do WebView ou da GPU) ou foi encerrado pelo sistema por falta de memória.
+     * Sem tratar isso o Android fecha o app inteiro. Aqui a WebView é trocada por uma nova e a página reabre; depois de
+     * uma falha o app passa ao modo seguro (também nas próximas aberturas), e se continuar caindo explica o que fazer.
+     */
+    private void recarregarAposQueda(boolean falha) {
+        long agora = SystemClock.elapsedRealtime();
+        if (agora - ultimaQueda > 60_000) quedas = 0;  // só quedas seguidas contam como "falhando repetidamente"
+        ultimaQueda = agora;
+        quedas++;
+        android.util.Log.w("GeoMaker", "WebView: processo de renderização encerrado (falha=" + falha + "), queda " + quedas);
+        if (web != null) {
+            raiz.removeView(web);
+            web.destroy();
+            web = null;
+        }
+        // pedidos pendentes (foto, GPS) eram da página que caiu: a nova página pede de novo
+        retornoArquivo = null;
+        retornoLocal = null;
+        if (falha) getSharedPreferences(PREFS_APP, MODE_PRIVATE).edit().putBoolean(MODO_SEGURO, true).apply();
+        if (quedas > MAX_QUEDAS) {
+            avisarSemWebView(true);
+            return;
+        }
+        raiz.post(() -> {
+            if (isFinishing() || web != null) return;
+            web = criarWeb();
+            if (web == null) {
+                avisarSemWebView(false);
+                return;
+            }
+            raiz.addView(web, new FrameLayout.LayoutParams(-1, -1));
+            configurarWeb(web);
+            String url = inicio();
+            web.loadUrl(url + (url.contains("?") ? "&" : "?") + "recuperado=1");
+        });
+    }
+
+    /** Sem WebView o app não tem como mostrar a tela: explica o que fazer em vez de fechar sozinho. */
+    private void avisarSemWebView(boolean falhando) {
+        if (isFinishing()) return;
+        AlertDialog.Builder aviso = new AlertDialog.Builder(this)
+                .setTitle(R.string.app_name)
+                .setMessage("O aplicativo usa o componente \"Android System WebView\" do sistema, que "
+                        + (falhando ? "está falhando repetidamente" : "está desativado ou sendo atualizado") + " neste aparelho."
+                        + "\n\nNa Play Store, atualize ou ative o \"Android System WebView\" "
+                        + "e o \"Chrome\" e abra o GeoMaker Solo de novo. As suas análises continuam guardadas.\n\n"
+                        + "Dúvidas: Prof. Marcelo Claro, WhatsApp (88) 98158-7145.")
+                .setCancelable(false)
+                .setPositiveButton("Abrir a Play Store", (d, qual) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview")));
+                    } catch (RuntimeException e) {
+                        Toast.makeText(this, "Play Store não encontrada neste aparelho.", Toast.LENGTH_LONG).show();
+                    }
+                    finish();
+                })
+                .setNegativeButton("Fechar", (d, qual) -> finish());
+        try {
+            aviso.show();
+        } catch (RuntimeException e) {
+            finish();  // a tela já estava sendo encerrada
+        }
     }
 
     @Override
@@ -121,6 +218,7 @@ public class MainActivity extends Activity {
 
     /** Sem servidor: prepara um e-mail com as análises pendentes anexadas (JSON) e marca como exportadas. */
     private void enviarPorEmail() {
+        if (banco == null) return;  // tela não montada (sem WebView)
         if (!Coleta.autorizado(this)) {
             Toast.makeText(this, "Ative o envio em Sobre → Dados para pesquisa.", Toast.LENGTH_LONG).show();
             return;
@@ -159,24 +257,24 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle saida) {
         super.onSaveInstanceState(saida);
-        web.saveState(saida);
+        if (web != null) web.saveState(saida);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        web.onResume();
+        if (web != null) web.onResume();
     }
 
     @Override
     protected void onPause() {
-        web.onPause();
+        if (web != null) web.onPause();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
-        web.destroy();
+        if (web != null) web.destroy();
         if (banco != null) banco.close();
         super.onDestroy();
     }
@@ -185,6 +283,10 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (web == null) {
+            finish();
+            return;
+        }
         web.evaluateJavascript(
                 "(function(){var d=document.querySelector('dialog[open]');if(d){d.close();return 1;}return 0;})()",
                 r -> {
@@ -219,6 +321,13 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
             if (HOST.equals(req.getUrl().getHost())) return false;
             abrirExterno(req.getUrl());
+            return true;
+        }
+
+        /** Android 8+: avisa que o processo de renderização acabou. Devolver true mantém o app aberto. */
+        @Override
+        public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detalhe) {
+            if (v == web) recarregarAposQueda(detalhe == null || detalhe.didCrash());
             return true;
         }
     }
@@ -430,7 +539,13 @@ public class MainActivity extends Activity {
         public void compartilhar(String titulo, String texto) {
             Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_SUBJECT, titulo).putExtra(Intent.EXTRA_TEXT, texto);
-            runOnUiThread(() -> startActivity(Intent.createChooser(i, titulo)));
+            runOnUiThread(() -> {
+                try {
+                    startActivity(Intent.createChooser(i, titulo));
+                } catch (RuntimeException e) {
+                    Toast.makeText(MainActivity.this, "Nenhum app para compartilhar o laudo.", Toast.LENGTH_LONG).show();
+                }
+            });
         }
 
         /** Recebe um arquivo gerado no app (laudo PDF, CSV, GeoJSON) e oferece salvar ou compartilhar. */
@@ -455,7 +570,11 @@ public class MainActivity extends Activity {
         /** Guarda no banco SQLite a análise já classificada (JSON de web/coleta.js). */
         @JavascriptInterface
         public void registrarAnalise(String json) {
-            banco.registrar(json);
+            try {
+                banco.registrar(json);
+            } catch (RuntimeException e) {
+                // o banco da pesquisa é acessório: a análise já está na tela e no histórico do app
+            }
         }
 
         /** Consentimento LGPD: "completo", "resultados", "nao" ou "" (não respondeu). */
@@ -480,8 +599,13 @@ public class MainActivity extends Activity {
                 if (!Coleta.autorizado(MainActivity.this)) {
                     Toast.makeText(MainActivity.this, "Escolha antes como contribuir com a pesquisa.", Toast.LENGTH_LONG).show();
                 } else if (Coleta.config(MainActivity.this).optString("endpoint", "").startsWith("https://")) {
-                    Coleta.agendarTrabalho(MainActivity.this);
-                    Toast.makeText(MainActivity.this, "Envio agendado: sai assim que houver internet.", Toast.LENGTH_LONG).show();
+                    if (Coleta.agendarTrabalho(MainActivity.this)) {
+                        Toast.makeText(MainActivity.this, "Envio agendado: sai assim que houver internet.", Toast.LENGTH_LONG).show();
+                    } else {
+                        // o sistema recusou o agendamento: tenta enviar já, fora da tela
+                        Toast.makeText(MainActivity.this, "Enviando as análises…", Toast.LENGTH_LONG).show();
+                        new Thread(() -> Coleta.enviarPendentes(getApplicationContext()), "geomaker-coleta").start();
+                    }
                 } else {
                     enviarPorEmail();
                 }
@@ -492,6 +616,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void abrirLink(String url) {
             runOnUiThread(() -> abrirExterno(Uri.parse(url)));
+        }
+
+        /** "Sobre": liga ou desliga o modo seguro (sem TensorFlow.js/WebGL) e reabre a página. */
+        @JavascriptInterface
+        public void modoSeguro(boolean ligado) {
+            getSharedPreferences(PREFS_APP, MODE_PRIVATE).edit().putBoolean(MODO_SEGURO, ligado).apply();
+            runOnUiThread(() -> {
+                if (web != null) web.loadUrl(inicio());
+            });
         }
     }
 }
