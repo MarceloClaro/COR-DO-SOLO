@@ -120,6 +120,20 @@
         <button role="radio" aria-checked="false" data-horizonte="B">B · subsolo</button>
       </div>
       <label class="campo"><span>Profundidade da coleta (cm, opcional)</span><input id="profundidade" inputmode="numeric" placeholder="ex.: 60"></label>
+      <details class="lab" id="perfil">
+        <summary>Perfil com dois horizontes (opcional)</summary>
+        <p class="dica">Argila do horizonte A e do B, do laboratório ou estimada ao tato (arenosa ≈ 10%, média ≈ 25%, argilosa ≈ 45%,
+          muito argilosa ≈ 70%). O app calcula a relação textural B/A e aplica os limites do SiBCS para o B textural
+          (mais de 1,5, 1,7 ou 1,8 conforme a argila do A): ajuda a separar Argissolos de Latossolos, o que a cor sozinha não faz.</p>
+        <div class="grade">
+          <label class="campo"><span>Argila do A (%)</span><input id="argila-a" inputmode="decimal" placeholder="ex.: 18"></label>
+          <label class="campo"><span>Argila do B (%)</span><input id="argila-b" inputmode="decimal" placeholder="ex.: 42"></label>
+        </div>
+        <label class="chave">
+          <input type="checkbox" id="transicao-abrupta">
+          <span>A passagem do A para o B ocupa até 7,5 cm (transição abrupta)</span>
+        </label>
+      </details>
       <label class="campo"><span>Rigor estatístico (simulações de Monte Carlo)</span>
         <select id="simulacoes">
           <option value="100">100 · rápido</option>
@@ -166,7 +180,7 @@
 
     <section class="cartao" aria-labelledby="t-lote-meta">
       <h2 id="t-lote-meta"><span class="passo">2</span> Planilha de metadados (opcional)</h2>
-      <p class="dica">CSV com uma linha por foto. A coluna <b>arquivo</b> liga a linha à foto. Colunas aceitas: amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, observacao e, para validar, <b>classe_ref</b>, <b>munsell_umida_ref</b> e munsell_seca_ref. Separador vírgula, ponto e vírgula ou tabulação.</p>
+      <p class="dica">CSV com uma linha por foto. A coluna <b>arquivo</b> liga a linha à foto. Colunas aceitas: amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, argila_a, argila_b, observacao e, para validar, <b>classe_ref</b>, <b>munsell_umida_ref</b> e munsell_seca_ref. Separador vírgula, ponto e vírgula ou tabulação.</p>
       <div class="acoes">
         <label class="botao">
           <input type="file" accept=".csv,.txt,text/csv,text/plain" id="lote-meta" hidden>

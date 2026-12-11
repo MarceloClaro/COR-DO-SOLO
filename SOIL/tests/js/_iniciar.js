@@ -15,6 +15,7 @@ function dados() {
   Object.keys(solos.prioris_bioma).forEach((k) => { if (!k.startsWith("_")) prioris[k] = solos.prioris_bioma[k]; });
   return {
     autor: ler("autor.json"), fichas: ler("munsell_fichas.json"), classes: solos.classes, prioris,
+    perfil_textural: solos.perfil_textural, conformal: ler("conformal.json"),
     culturas: ler("culturas.json").culturas, biomas: biomas.biomas, fonte_biomas: biomas.fonte,
   };
 }

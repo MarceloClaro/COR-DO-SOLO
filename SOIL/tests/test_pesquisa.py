@@ -13,8 +13,8 @@ from PIL import Image
 from avaliar import linhas_csv, processar
 from geomaker_solo import analisar_pixels
 from geomaker_solo.cor import rgb_da_notacao
-from geomaker_solo.pesquisa import (CAMPOS, avaliar, delta_e2000, kappa_cohen, ler_munsell, para_csv,
-                                    para_geojson, registro, relatorio_markdown, sha256, wilson)
+from geomaker_solo.pesquisa import (CAMPOS, avaliar, delta_e2000, kappa_cohen, kappa_ponderado, ler_munsell, para_csv,
+                                    para_geojson, registro, relatorio_markdown, sha256, similaridade, wilson)
 
 
 def foto(notacao, semente=0, forma=(90, 120)):
@@ -111,3 +111,69 @@ def test_lote_registra_erro_de_foto_invalida():
     linhas = [{"arquivo": "x.png", "_bytes": b"nao e imagem"}]
     registros, erros = processar(None, linhas, {}, 0.7, 4)
     assert registros == [] and erros and erros[0][0] == "x.png"
+
+
+# --------------------------------------------- rigor: distância taxonômica --
+def _reg(ref, c1, p1, c2, p2, c3, p3, estab=0.9):
+    return {"amostra": ref + c1, "classe_ref": ref, "classe_1": c1, "prob_1": p1, "classe_2": c2, "prob_2": p2,
+            "classe_3": c3, "prob_3": p3, "estabilidade": estab}
+
+
+LOTE_RIGOR = [
+    _reg("LV", "LV", 0.7, "LVA", 0.2, "PV", 0.05),    # acerto
+    _reg("LV", "LVA", 0.5, "LV", 0.4, "PV", 0.05),    # erro na mesma ordem (Latossolos)
+    _reg("PV", "LV", 0.6, "PV", 0.3, "LVA", 0.05),    # erro entre ordens
+    _reg("RQ", "RQ", 0.9, "LA", 0.05, "E", 0.03),     # acerto
+]
+
+
+def test_similaridade_pela_hierarquia_do_sibcs():
+    assert similaridade("LV", "LV") == 1.0
+    assert similaridade("LV", "LA") == 0.5          # mesma ordem
+    assert similaridade("PV", "PVA") == 0.5
+    assert similaridade("LV", "PV") == 0.0          # ordens diferentes
+    assert similaridade("XX", "XX") == 1.0          # código desconhecido só casa consigo
+    assert similaridade("XX", "LV") == 0.0
+
+
+def test_kappa_ponderado_reduz_ao_de_cohen_com_pesos_identidade():
+    ref, pred = list("AABBC"), list("ABBBC")
+    assert kappa_ponderado(ref, pred, lambda a, b: float(a == b)) == pytest.approx(kappa_cohen(ref, pred))
+    assert kappa_ponderado([], []) is None
+
+
+def test_metricas_de_rigor_pedologico():
+    c = avaliar(LOTE_RIGOR)["classificacao"]
+    assert c["acuracia_top1"] == pytest.approx(0.5)
+    assert c["acuracia_ordem"] == pytest.approx(0.75)                # 1º nível do SiBCS
+    assert c["ic95_ordem"][0] < 0.75 < c["ic95_ordem"][1]
+    assert c["acuracia_ponderada"] == pytest.approx((1 + 0.5 + 0 + 1) / 4)
+    assert c["kappa_ponderado"] == pytest.approx(0.4)                 # calculado à mão
+    assert c["kappa"] == pytest.approx(0.1875 / 0.6875)
+    # Brier na partição {1ª, 2ª, 3ª, demais}: 0 = perfeito, 2 = pior
+    assert c["brier"] == pytest.approx((0.135 + 0.615 + 0.855 + 0.0138) / 4)
+    assert c["n_brier"] == 4
+    cal = c["calibracao"]
+    assert len(cal["faixas"]) == 10
+    assert [f["n"] for f in cal["faixas"]] == [0, 0, 0, 0, 0, 1, 1, 1, 0, 1]
+    assert cal["faixas"][7] == {"de": 0.7, "ate": 0.8, "n": 1, "confianca_media": 0.7, "acuracia": 1.0}
+    assert cal["faixas"][0]["confianca_media"] is None
+    assert cal["ece"] == pytest.approx((0.3 + 0.5 + 0.6 + 0.1) / 4)
+
+
+def test_rigor_tolera_probabilidades_ausentes_ou_texto():
+    regs = [dict(r) for r in LOTE_RIGOR]
+    regs[0]["prob_1"] = "0,7"            # planilha com vírgula decimal
+    regs[3]["prob_2"] = None             # sem probabilidade: fica fora do Brier e do ECE
+    regs[3]["prob_1"] = ""
+    c = avaliar(regs)["classificacao"]
+    assert c["n_brier"] == 3
+    assert c["brier"] == pytest.approx((0.135 + 0.615 + 0.855) / 3)
+    assert sum(f["n"] for f in c["calibracao"]["faixas"]) == 3
+
+
+def test_relatorio_traz_metricas_pedologicas():
+    md = relatorio_markdown(avaliar(LOTE_RIGOR))
+    for trecho in ("1º nível (ordem)", "Acurácia ponderada", "Kappa ponderado", "Rossiter", "Brier",
+                   "ECE", "Calibração", "Exatidão do usuário", "Exatidão do produtor", "Brus"):
+        assert trecho in md, trecho

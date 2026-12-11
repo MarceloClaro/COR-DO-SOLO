@@ -227,3 +227,8 @@ def test_linha_de_comando_gera_conjunto_fila_e_relatorio(tmp_path):
                    "Por bioma", "conformal", "Fila de laboratório", "nunca a previsão"):
         assert trecho in md, trecho
     assert json.loads((saida / "resumo.json").read_text(encoding="utf-8"))["rotulados"] == 25
+    # parâmetros para o app (copiar para dados/ e rodar sincronizar_web.py)
+    conf = json.loads((saida / "conformal.json").read_text(encoding="utf-8"))
+    assert conf["alfa"] == 0.2 and conf["n_calibracao"] == resumo["treino"]
+    assert conf["qhat"] is None or 0 <= conf["qhat"] <= 1
+    assert "preparar_metatreino" in conf["fonte"]

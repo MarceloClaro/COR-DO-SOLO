@@ -99,11 +99,13 @@ def test_validacao_e_registro_iguais_ao_app_streamlit(tmp_path):
     registros, casos = [], []
     for i, (arq, notacao, umid, tex, lat, lon, ref, mref) in enumerate(LOTE):
         rgb = _foto(notacao, semente=i)
-        res = analisar_pixels(rgb, lat, lon, umid, tex, horizonte="B", profundidade_cm=70)
+        perfil = {"argila_a": 18, "argila_b": 42} if i in (0, 5) else {}
+        res = analisar_pixels(rgb, lat, lon, umid, tex, horizonte="B", profundidade_cm=70, **perfil)
         extra = {"classe_ref": ref, "munsell_umida_ref": mref, "observacao": f"ponto {i}, teste"}
         registros.append(registro(res, arq[:-4], arq, sha256(_png(rgb)), extra))
         casos.append({"rgb": rgb.reshape(-1).tolist(), "larg": rgb.shape[1], "alt": rgb.shape[0],
-                      "opcoes": {"lat": lat, "lon": lon, "umidade": umid, "textura": tex, "horizonte": "B", "profundidade_cm": 70},
+                      "opcoes": {"lat": lat, "lon": lon, "umidade": umid, "textura": tex, "horizonte": "B", "profundidade_cm": 70,
+                                 **perfil},
                       "amostra": arq[:-4], "arquivo": arq, "sha256": registros[-1]["sha256"], "extra": extra})
     # uma referência Munsell malformada não derruba a validação
     registros[0]["munsell_seca_ref"] = "5YR4-6"
@@ -117,9 +119,14 @@ def test_validacao_e_registro_iguais_ao_app_streamlit(tmp_path):
     cp, cj = py["classificacao"], mj["classificacao"]
     assert cj["rotulos"] == cp["rotulos"]
     assert cj["matriz"] == cp["matriz"]
-    for ch in ("acuracia_top1", "acuracia_top3", "kappa", "estabilidade_media_acertos", "estabilidade_media_erros"):
+    for ch in ("acuracia_top1", "acuracia_top3", "kappa", "estabilidade_media_acertos", "estabilidade_media_erros",
+               "acuracia_ordem", "acuracia_ponderada", "kappa_ponderado", "brier", "n_brier"):
         assert cj[ch] == pytest.approx(cp[ch], abs=1e-12), ch
     assert cj["ic95_top1"] == pytest.approx(list(cp["ic95_top1"]), abs=1e-12)
+    assert cj["ic95_ordem"] == pytest.approx(list(cp["ic95_ordem"]), abs=1e-12)
+    assert cj["calibracao"]["ece"] == pytest.approx(cp["calibracao"]["ece"], abs=1e-12)
+    for fj, fp in zip(cj["calibracao"]["faixas"], cp["calibracao"]["faixas"]):
+        assert fj == pytest.approx(fp, abs=1e-12)
     for c, v in cp["por_classe"].items():
         for ch in ("n_ref", "precisao", "revocacao", "f1"):
             assert cj["por_classe"][c][ch] == pytest.approx(v[ch], abs=1e-12), (c, ch)
@@ -145,9 +152,11 @@ def test_validacao_e_registro_iguais_ao_app_streamlit(tmp_path):
     # o registro feito pelo motor JS bate com o do motor Python para a mesma foto
     for rj, rp in zip(js["registros_js"], registros):
         for k in ("classe_1", "classe_2", "classe_3", "munsell_medida", "munsell_umida", "munsell_seca", "bioma",
-                  "confianca", "horizonte", "pixels_validos", "pixels_total", "sha256", "amostra", "classe_ref"):
+                  "confianca", "horizonte", "pixels_validos", "pixels_total", "sha256", "amostra", "classe_ref",
+                  "argila_a", "argila_b", "conjunto_tipo"):
             assert rj[k] == rp[k], k
-        for k in ("prob_1", "prob_2", "umida_h", "umida_v", "umida_c", "L", "a", "b", "argila_est", "v_pct_est"):
+        for k in ("prob_1", "prob_2", "umida_h", "umida_v", "umida_c", "L", "a", "b", "argila_est", "v_pct_est",
+                  "relacao_textural"):
             assert rj[k] == pytest.approx(rp[k], abs=1e-3), k
         assert rj["estabilidade"] == pytest.approx(rp["estabilidade"], abs=0.02)
 
@@ -160,7 +169,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     jpeg, (fw, fh) = _jpeg(img)
     casos = [{"rgb": rgb.reshape(-1).tolist(), "larg": rgb.shape[1], "alt": rgb.shape[0],
               "opcoes": {"lat": -5.18, "lon": -40.68, "umidade": "seco", "textura": "media", "horizonte": "B",
-                         "profundidade_cm": 80, "simulacoes": 1000},
+                         "profundidade_cm": 80, "simulacoes": 1000, "argila_a": 12, "argila_b": 14},
               "amostra": "Quixadá P3-Bi", "observacao": "Barranco de estrada, 80 cm", "arquivo": "solo3.jpg",
               "sha256": sha256((REPO / "imagens" / "solo3.jpg").read_bytes()), "precisao_gps_m": 7,
               "cultura": "Caju", "analise": {"v_pct": 38, "ctc_t": 5.1, "ph": 5.3, "m_pct": 25, "argila": 22},
@@ -185,7 +194,9 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
                    "IC 95%", "Entropia", "Sensibilidade", "Composição provável", "Argila", "Silte", "Areia",
                    "Matéria orgânica", "pH", "CTC", "Aptidão", "Caju", "Correção do solo", "Calagem", "Gessagem",
                    "PRNT", "Micronutrientes", "N (kg/ha)", "análise de laboratório", "Limites", "Referências",
-                   "0000-0001-8996-2887", "Página 1 de"):
+                   "0000-0001-8996-2887", "Página 1 de", "Conjunto de predição", "Monte Carlo (não calibrado)",
+                   "Relação textural", "não atende", "Mapa do Registro de Imóveis", "ONR", "Reserva Legal",
+                   "Embargos", "Sítios arqueológicos", "Terras indígenas", "Faixa de fronteira", "-5,18000"):
         assert trecho in txt, trecho
     assert "Neossolo Litólico" in txt2 and "Calagem" in txt2, "pdftotext lê o mesmo PDF"
     assert len(leitor.pages[0].images) == 1, "a foto da amostra vai no laudo"
@@ -193,19 +204,23 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
 
     # texto para WhatsApp
     zap = (tmp_path / "laudo_0.txt").read_text(encoding="utf-8")
-    for trecho in ("Quixadá P3-Bi", "Neossolo Litólico", "IC 95%", "Calagem", "simulações"):
+    for trecho in ("Quixadá P3-Bi", "Neossolo Litólico", "IC 95%", "Calagem", "simulações", "Conjunto",
+                   "Relação textural", "mapa.onr.org.br"):
         assert trecho in zap, trecho
 
     # relatório de validação do lote
     leitor, txt, _ = _texto_pdf(tmp_path / "validacao.pdf")
     for trecho in ("Relatório de validação", "Acurácia top-1", "Acurácia top-3", "IC 95%", "Kappa de Cohen",
                    "Matriz de confusão", "Precisão", "Revocação", "F1", "Cor Munsell", "E2000", "Mapa das amostras",
-                   "lv1", "gx1", "Wilson"):
+                   "lv1", "gx1", "Wilson", "1º nível (ordem)", "Acurácia ponderada", "Kappa ponderado", "Rossiter",
+                   "Brier", "ECE", "Exatidão do usuário", "Exatidão do produtor", "Calibração", "Brus"):
         assert trecho in txt, trecho
     met = json.loads((tmp_path / "metricas.json").read_text(encoding="utf-8"))
     assert met["classificacao"]["n"] == len(LOTE)
     md = (tmp_path / "validacao.md").read_text(encoding="utf-8")
     assert md.startswith("# Validação do GeoMaker Solo") and "Kappa de Cohen" in md
+    for trecho in ("1º nível (ordem)", "Kappa ponderado", "Brier", "ECE", "Exatidão do usuário"):
+        assert trecho in md, trecho
 
     gj = json.loads((tmp_path / "lote.geojson").read_text(encoding="utf-8"))
     assert len(gj["features"]) == len(LOTE) + 1
@@ -256,9 +271,15 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert out["chave_3_de_novo"]["saldo"] == 15 and "já foi usada" in out["chave_3_de_novo"]["msg"]
     # uma análise consome um crédito e mostra estatística, sensibilidade e mapa
     assert out["saldo_apos_analise"] == 14
-    for trecho in ("Estabilidade", "IC 95%", "Entropia", "Sensibilidade", "Mapa", "Cerrado"):
+    for trecho in ("Estabilidade", "IC 95%", "Entropia", "Sensibilidade", "Mapa", "Cerrado", "Conjunto de predição",
+                   "Monte Carlo (não calibrado)", "Mapa do Registro de Imóveis (ONR)", "Reserva Legal", "Sítios arqueológicos"):
         assert trecho in out["resultado_texto"], trecho
     assert out["mapa_resultado"] >= 6 and out["ponto_no_mapa"] == 1
+    # perfil com dois horizontes digitado no app (vírgula decimal) chega ao laudo e ao registro
+    assert "Relação textural B/A = 2,36" in out["resultado_texto"]
+    assert out["registro_perfil"]["argila_a"] == 18 and out["registro_perfil"]["argila_b"] == 42.5
+    assert out["registro_perfil"]["relacao_textural"] == pytest.approx(42.5 / 18, abs=1e-3)
+    assert out["registro_perfil"]["conjunto_tipo"] == "monte_carlo"
     assert out["mudar_cultura_nao_cobra"] == 14
     # laudo completo em PDF
     assert out["laudo"]["nome"].endswith(".pdf") and "P01-Bw" in out["laudo"]["nome"]
@@ -269,7 +290,8 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     # lote com planilha: 3 fotos, 3 créditos, validação, mapa e exportações
     assert "3 fotos" in out["botao_lote"] and "3 créditos" in out["botao_lote"]
     assert out["saldo_apos_lote"] == 26
-    for trecho in ("Acurácia top-1", "Kappa", "Matriz de confusão", "lv1", "la1"):
+    for trecho in ("Acurácia top-1", "Kappa", "Matriz de confusão", "lv1", "la1", "Acurácia no 1º nível (ordem)",
+                   "kappa ponderado", "Brier", "exatidão do produtor"):
         assert trecho in out["lote_texto"], trecho
     assert out["lote_pontos"] == 3
     linhas = list(csv.DictReader(io.StringIO(pathlib.Path(out["lote.csv"]["arquivo"]).read_text(encoding="utf-8"))))

@@ -97,6 +97,12 @@ with st.sidebar:
         help="Os critérios de cor do SiBCS valem para o horizonte B (em geral abaixo de 30–50 cm). "
              "No horizonte A a matéria orgânica escurece a cor e o app dá menos peso a ela.")]
     profundidade = st.number_input("Profundidade da coleta (cm, opcional)", 0, 500, value=None, step=5)
+    with st.expander("Perfil com dois horizontes (opcional)"):
+        st.caption("Argila do A e do B (laboratório ou tato: arenosa ≈ 10%, média ≈ 25%, argilosa ≈ 45%, muito argilosa ≈ 70%). "
+                   "A relação textural B/A, com os limites do SiBCS para o B textural, separa Argissolos de Latossolos.")
+        argila_a = st.number_input("Argila do horizonte A (%)", 0.0, 100.0, value=None, step=1.0)
+        argila_b = st.number_input("Argila do horizonte B (%)", 0.0, 100.0, value=None, step=1.0)
+        transicao_abrupta = st.checkbox("A passagem do A para o B ocupa até 7,5 cm (transição abrupta)")
 
     with st.expander("Análise de laboratório (opcional)"):
         st.caption("Com V% e CTC a calagem usa os dados reais do seu solo.")
@@ -135,7 +141,8 @@ if arquivo is not None:
     rgb = reduzir(img)
     ref = ref_branco_em(rgb, bx, by) if usar_branco else None
     chave = hashlib.sha1(dados_arquivo + repr((area, ref, lat, lon, umidade, textura, horizonte, profundidade, k,
-                                                 usar_modelo, peso_modelo)).encode()).hexdigest()
+                                                 usar_modelo, peso_modelo, argila_a, argila_b,
+                                                 transicao_abrupta)).encode()).hexdigest()
 
     if analisar:
         try:
@@ -144,7 +151,8 @@ if arquivo is not None:
                 with st.spinner("Rodando o modelo TensorFlow…"):
                     probs = modelo_tf.probabilidades(rgb, img, area, ref, umidade, usar_cnn=disp["tensorflow"])
             res = analisar_pixels(rgb, lat, lon, umidade, textura, area, k, ref, probs, peso_modelo, bioma,
-                                  horizonte=horizonte, profundidade_cm=profundidade)
+                                  horizonte=horizonte, profundidade_cm=profundidade,
+                                  argila_a=argila_a, argila_b=argila_b, transicao_abrupta=transicao_abrupta)
             ss.resultado, ss.chave, ss.nome = res, chave, nome_amostra
             ss.cultura = res["culturas"][0]["nome"]
             ss.historico.insert(0, registro(res, nome_amostra, getattr(arquivo, "name", "camera.jpg"),
@@ -204,6 +212,11 @@ if "resultado" in ss:
                          f"da câmera · probabilidade entre {pct(inc['prob_intervalo'][0])} e "
                          f"{pct(inc['prob_intervalo'][1])} · valor úmido {br(mu['v'][0])}–{br(mu['v'][1])}, "
                          f"croma {br(mu['c'][0])}–{br(mu['c'][1])} (intervalo de 90%)")
+            conj = res.get("conjunto")
+            if conj:
+                (st.error if conj["abster"] else st.info)(conj["texto"])
+            if res.get("perfil"):
+                st.write(res["perfil"]["texto"])
             st.write(CLASSES[top["codigo"]]["descricao"])
             for a in res["alertas"]:
                 st.warning(a)

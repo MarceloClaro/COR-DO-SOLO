@@ -23,6 +23,8 @@ def main():
         "fichas": ler("munsell_fichas.json"),
         "classes": solos["classes"],
         "prioris": {k: v for k, v in solos["prioris_bioma"].items() if not k.startswith("_")},
+        "perfil_textural": solos["perfil_textural"],
+        "conformal": ler("conformal.json"),
         "culturas": ler("culturas.json")["culturas"],
         "biomas": biomas["biomas"],
         "fonte_biomas": biomas["fonte"],

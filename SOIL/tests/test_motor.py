@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 from geomaker_solo import analisar_pixels, detectar_bioma, recomendar
+from geomaker_solo.motor import conjunto_predicao, relacao_textural
 from geomaker_solo.caracteristicas import extrair_caracteristicas, prever_mlp
 from geomaker_solo.cor import munsell_de_lab, rgb_da_notacao, rgb_para_lab
 from geomaker_solo.dados import CLASSES, CULTURAS, FICHAS
@@ -167,6 +168,10 @@ def _casos():
                                                                horizonte="A", profundidade_cm=10), cultura="Milho"),
         dict(img=imagem_ficha("5YR 5/6", semente=7), opcoes=dict(lat=-15.8, lon=-47.9, umidade="seco", textura="media", area=0.7, k=4,
                                                               horizonte="B", profundidade_cm=80, ref_branco=[240, 236, 228]), cultura="Soja"),
+        dict(img=imagem_ficha("2.5YR 4/6", semente=8), opcoes=dict(lat=-22.9, lon=-47.1, umidade="umido", textura="argilosa", area=0.7, k=4,
+                                                               horizonte="B", argila_a=18, argila_b=42, transicao_abrupta=True), cultura="Milho"),
+        dict(img=imagem_ficha("2.5YR 3/6", semente=9), opcoes=dict(lat=-15.8, lon=-47.9, umidade="umido", textura="muito_argilosa", area=0.7, k=4,
+                                                               argila_a=55, argila_b=62), cultura="Soja"),
     ]
 
 
@@ -210,8 +215,109 @@ def test_paridade_python_javascript(tmp_path, usar_tf):
         assert [c["nome"] for c in res["culturas"]] == [c["nome"] for c in js["res"]["culturas"]]
         assert res["composicao"]["argila"]["est"] == pytest.approx(js["res"]["composicao"]["argila"]["est"], abs=tol * 100)
         assert res["pixels"] == js["res"]["pixels"]
+        assert (res["perfil"] is None) == (js["res"]["perfil"] is None)
+        if res["perfil"]:
+            for ch in ("relacao", "limite", "atende_b_textural", "mudanca_abrupta", "fatores"):
+                assert res["perfil"][ch] == pytest.approx(js["res"]["perfil"][ch]), ch
+        cp_, cj_ = res["conjunto"], js["res"]["conjunto"]
+        for ch in ("tipo", "classes", "ordem_comum", "abster"):
+            assert cp_[ch] == cj_[ch], ch
         assert rec["calagem"]["dose_t_ha"] == pytest.approx(js["rec"]["calagem"]["dose_t_ha"], abs=tol * 10)
         assert (rec["gessagem"] is None) == (js["rec"]["gessagem"] is None)
         assert np.allclose(x, js["caracteristicas"], atol=1e-6)
         for cls, p in mlp.items():
             assert p == pytest.approx(js["mlp"][cls], abs=1e-4)
+
+
+# --------------------------------------------------- perfil com dois horizontes --
+@pytest.mark.parametrize("a, b, limite, atende", [
+    (45, 70, 1.5, True),    # A com mais de 40% de argila: B/A > 1,5
+    (45, 67, 1.5, False),
+    (30, 50, 1.7, False),   # A com 15 a 40%: B/A > 1,7
+    (30, 52, 1.7, True),
+    (40, 69, 1.7, True),    # 40% ainda é a faixa de 15 a 40%
+    (15, 26, 1.7, True),
+    (10, 18, 1.8, False),   # A com menos de 15%: B/A > 1,8 (estrito)
+    (10, 19, 1.8, True),
+])
+def test_relacao_textural_pelos_limites_do_sibcs(a, b, limite, atende):
+    p = relacao_textural(a, b)
+    assert p["limite"] == limite
+    assert p["relacao"] == pytest.approx(b / a)
+    assert p["atende_b_textural"] is atende
+    assert p["mudanca_abrupta"] is None          # transição não informada
+    assert "Relação textural" in p["texto"]
+
+
+def test_mudanca_textural_abrupta_e_entradas_invalidas():
+    assert relacao_textural(10, 20, True)["mudanca_abrupta"] is True    # A < 20%: o B dobra
+    assert relacao_textural(10, 19, True)["mudanca_abrupta"] is False
+    assert relacao_textural(25, 45, True)["mudanca_abrupta"] is True    # A ≥ 20%: +20 pontos
+    assert relacao_textural(25, 44, True)["mudanca_abrupta"] is False
+    assert relacao_textural(10, 20, True)["fatores"]["SX"] > relacao_textural(10, 20)["fatores"]["SX"]
+    for a, b in ((None, 30), (20, None), (0, 30), ("", 30), ("x", 30), (20, 120)):
+        assert relacao_textural(a, b) is None
+
+
+def test_gradiente_textural_muda_a_classificacao():
+    img = imagem_ficha("2.5YR 4/6", semente=3)
+    op = dict(lat=-22.9, lon=-47.1, umidade="umido", textura="argilosa", simulacoes=50)
+    base = analisar_pixels(img, **op)
+    com_bt = analisar_pixels(img, **op, argila_a=18, argila_b=42)
+    sem_bt = analisar_pixels(img, **op, argila_a=45, argila_b=50)
+    p = lambda r, cods: sum(c["prob"] for c in r["classes"] if c["codigo"] in cods)  # noqa: E731
+    arg, lat = ("PV", "PVA", "PA"), ("LV", "LVA", "LA")
+    assert base["perfil"] is None
+    assert com_bt["perfil"]["atende_b_textural"] and not sem_bt["perfil"]["atende_b_textural"]
+    assert p(com_bt, arg) > p(base, arg) > p(sem_bt, arg)
+    assert p(com_bt, lat) < p(base, lat) < p(sem_bt, lat)
+    assert com_bt["entrada"]["argila_a"] == 18 and com_bt["entrada"]["argila_b"] == 42
+    assert any("Relação textural" in m for c in com_bt["classes"][:3] for m in c["motivos"])
+
+
+# ------------------------------------------- conjunto de predição e abstenção --
+CLASSES_TESTE = [{"codigo": c, "prob": p} for c, p in
+                 (("LV", 0.55), ("PV", 0.42), ("CX", 0.02), ("RQ", 0.01))]
+SEM_CALIBRACAO = {"alfa": 0.1, "qhat": None, "n_calibracao": 0}
+
+
+def _inc(*freqs):
+    return {"frequencia": [{"codigo": c, "freq": f} for c, f in freqs]}
+
+
+def test_conjunto_monte_carlo_quando_nao_calibrado():
+    c = conjunto_predicao(CLASSES_TESTE, _inc(("LV", 0.7), ("LVA", 0.25), ("PV", 0.05)), SEM_CALIBRACAO)
+    assert c["tipo"] == "monte_carlo" and c["cobertura_alvo"] == 0.9
+    assert c["classes"] == ["LV", "LVA"] and c["ordem_comum"] == "Latossolos" and not c["abster"]
+    assert "não calibrado" in c["texto"]
+    # três classes da mesma ordem: a ordem está definida, não há abstenção
+    c = conjunto_predicao(CLASSES_TESTE, _inc(("LV", 0.5), ("LVA", 0.3), ("LA", 0.15), ("PV", 0.05)), SEM_CALIBRACAO)
+    assert c["classes"] == ["LV", "LVA", "LA"] and c["ordem_comum"] == "Latossolos" and not c["abster"]
+    # 0,6 + 0,3 = 0,8999… em ponto flutuante: conta como 90%, o conjunto fecha em duas classes
+    c = conjunto_predicao(CLASSES_TESTE, _inc(("LV", 0.6), ("LVA", 0.3), ("PV", 0.1)), SEM_CALIBRACAO)
+    assert c["classes"] == ["LV", "LVA"]
+    # 0,6 + 0,25 < 0,9: entra a 3ª classe, de outra ordem → abstenção
+    c = conjunto_predicao(CLASSES_TESTE, _inc(("LV", 0.6), ("LVA", 0.25), ("PV", 0.1), ("RQ", 0.05)), SEM_CALIBRACAO)
+    assert c["classes"] == ["LV", "LVA", "PV"] and c["ordem_comum"] is None and c["abster"]
+    assert "descreva o perfil" in c["texto"]
+    assert conjunto_predicao(CLASSES_TESTE, None, SEM_CALIBRACAO) is None
+
+
+def test_conjunto_conformal_calibrado():
+    cal = {"alfa": 0.1, "qhat": 0.6, "n_calibracao": 120}
+    c = conjunto_predicao(CLASSES_TESTE, None, cal)
+    assert c["tipo"] == "conformal" and c["cobertura_alvo"] == pytest.approx(0.9)
+    assert c["classes"] == ["LV", "PV"] and not c["abster"] and c["n_calibracao"] == 120
+    assert "n = 120" in c["texto"]
+    tudo = conjunto_predicao(CLASSES_TESTE, None, dict(cal, qhat=1.0))       # limiar 0: todas as classes
+    assert tudo["classes"] == ["LV", "PV", "CX", "RQ"] and tudo["abster"]
+    vazio = conjunto_predicao(CLASSES_TESTE, None, dict(cal, qhat=0.2))      # ninguém chega a 0,8
+    assert vazio["classes"] == [] and vazio["abster"] and "atípica" in vazio["motivo"]
+
+
+def test_analise_traz_conjunto_de_predicao():
+    res = analisar_pixels(imagem_ficha("2.5YR 3/6", semente=1), lat=-15.8, lon=-47.9, umidade="umido", simulacoes=50)
+    c = res["conjunto"]
+    assert c["tipo"] == "monte_carlo"            # dados/conformal.json ainda sem calibração
+    assert c["classes"][0] == res["incerteza"]["frequencia"][0]["codigo"]
+    assert analisar_pixels(imagem_ficha("2.5YR 3/6", semente=1), simulacoes=0)["conjunto"] is None

@@ -381,6 +381,7 @@
           umidade: estado.umidade, textura: estado.textura || null, area: Number($("area").value) / 100,
           k: 4, ref_branco: $("usar-branco").checked ? estado.refBranco : null, tf: estado.tf,
           horizonte: estado.horizonte || null, profundidade_cm: num($("profundidade").value),
+          argila_a: num($("argila-a").value), argila_b: num($("argila-b").value), transicao_abrupta: $("transicao-abrupta").checked,
           simulacoes: Number($("simulacoes").value) || 1000 };
         var carac = caracteristicasSeguras(dadosImg.data, op);
         if (MODELO && carac) op.modelo_probs = GeoMotor.preverMLP(MODELO, carac, estado.tf);
@@ -476,6 +477,33 @@
       '<p class="dica">Ponto em ' + n1(e.lat, 5) + ", " + n1(e.lon, 5) + (r.bioma.nome ? " · bioma " + esc(r.bioma.nome) : "") + " (biomas do IBGE, 1:5.000.000).</p></section>";
   }
 
+  function blocoConjunto(r) {
+    var c = r.conjunto, h = "";
+    if (c) h += '<div class="conjunto' + (c.abster ? " abster" : "") + '"><p class="sub"><b>Conjunto de predição' + (c.abster ? " · abstenção" : "") +
+      "</b></p><p>" + esc(c.texto) + "</p></div>";
+    if (r.perfil) h += '<p class="dica"><b>Perfil:</b> ' + esc(r.perfil.texto) + "</p>";
+    return h;
+  }
+
+  function blocoONR(r) {
+    var e = r.entrada, h = '<section class="cartao" id="cartao-onr"><h2>Mapa do Registro de Imóveis (ONR)</h2>';
+    if (e.lat === null || e.lon === null) return h + '<p class="dica">Sem coordenadas não há como conferir o ponto no mapa do ONR.</p></section>';
+    var co = R.coordenadasONR(e.lat, e.lon);
+    return h + '<p class="sub">Antes de cavar, recomendar corretivo ou usar o laudo para crédito, confira o ponto no mapa público do ONR ' +
+      "(busca por Latitude e Longitude): <b>" + esc(co.decimal) + "</b> · " + esc(co.gms) + "</p>" +
+      '<div class="acoes"><button class="botao" id="abrir-onr">Copiar coordenadas e abrir o mapa do ONR</button></div>' +
+      '<details class="lab"><summary>O que conferir em cada camada</summary><div class="rolagem"><table class="tabela grade-tabela"><thead><tr>' +
+      "<th>Camada (fonte)</th><th>O que conferir</th><th>Por que importa</th></tr></thead><tbody>" +
+      R.CAMADAS_ONR.map(function (c) { return "<tr><td><b>" + esc(c[0]) + "</b></td><td>" + esc(c[1]) + "</td><td>" + esc(c[2]) + "</td></tr>"; }).join("") +
+      '</tbody></table></div><p class="dica">O ONR não responde pelas camadas de terceiros: confirme na fonte. A consulta não substitui a certidão de matrícula.</p></details></section>';
+  }
+
+  function abrirONR() {
+    var e = estado.resultado.entrada, txt = R.coordenadasONR(e.lat, e.lon).decimal;
+    try { if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () { /* sem área de transferência */ }); } catch (err) { /* idem */ }
+    abrirExterno(R.URL_ONR);
+  }
+
   function renderizar() {
     var r = estado.resultado, dom = r.grupos[0], top = r.classes[0], cl = D.classes[top.codigo], ix = P.indices(r), h = "";
     var medidaRot = r.entrada.umidade === "umido" ? "úmida (medida)" : "seca (medida)";
@@ -501,11 +529,13 @@
           '<div class="trilho"><span style="width:' + Math.max(2, 100 * c.prob) + '%"></span></div>' +
           '<ul class="motivos">' + c.motivos.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul></div>";
       }).join("") + "</div>" +
-      '<p class="dica">Outras possibilidades: ' + r.classes.slice(3, 7).map(function (c) { return esc(c.nome) + " " + pct(c.prob); }).join(" · ") + "</p></section>";
+      '<p class="dica">Outras possibilidades: ' + r.classes.slice(3, 7).map(function (c) { return esc(c.nome) + " " + pct(c.prob); }).join(" · ") + "</p>" +
+      blocoConjunto(r) + "</section>";
 
     h += blocoIndices(r, ix);
     h += blocoSensibilidade(estado.sensibilidade, top);
     h += blocoMapa(r);
+    h += blocoONR(r);
 
     var cp = r.composicao, q = r.quimica, ar = cp.argila.est, si = cp.silte.est, are = Math.max(0, 100 - ar - si);
     h += '<section class="cartao"><h2>Composição provável</h2>' +
@@ -699,6 +729,7 @@
       var op = { larg: img.width, alt: img.height, canais: 4, lat: numeroMeta(m, "lat"), lon: numeroMeta(m, "lon"),
         umidade: UMIDADES[umid] || $("lote-umidade").value, textura: TEXTURAS[tex] || $("lote-textura").value || null,
         area: 0.7, k: 4, horizonte: hor === "A" || hor === "B" ? hor : null, profundidade_cm: numeroMeta(m, "profundidade_cm"),
+        argila_a: numeroMeta(m, "argila_a"), argila_b: numeroMeta(m, "argila_b"),
         ref_branco: bx !== null && by !== null ? brancoEm(img, Math.round(bx), Math.round(by)) : null,
         simulacoes: Number($("lote-simulacoes").value) || 1000, tf: estado.tf };
       var carac = caracteristicasSeguras(img.data, op);
@@ -772,6 +803,9 @@
         ["Acurácia top-1", pct(c.acuracia_top1, 1) + " (IC 95% de Wilson: " + pct(c.ic95_top1[0], 1) + "–" + pct(c.ic95_top1[1], 1) + ")"],
         ["Acurácia top-3", pct(c.acuracia_top3, 1) + " (IC 95%: " + pct(c.ic95_top3[0], 1) + "–" + pct(c.ic95_top3[1], 1) + ")"],
         ["Kappa de Cohen", n1(c.kappa, 3) + " – concordância " + R.nivelKappa(c.kappa) + " (Landis e Koch)"],
+        ["Acurácia no 1º nível (ordem)", pct(c.acuracia_ordem, 1) + " (IC 95%: " + pct(c.ic95_ordem[0], 1) + "–" + pct(c.ic95_ordem[1], 1) + ")"],
+        ["Acurácia ponderada · kappa ponderado", pct(c.acuracia_ponderada, 1) + " · " + n1(c.kappa_ponderado, 3) + " (distância taxonômica do SiBCS)"],
+        ["Escore de Brier · ECE", n1(c.brier, 3) + " · " + n1(c.calibracao.ece, 3) + " (0 = probabilidades perfeitas)"],
         ["Estabilidade média: acertos × erros", pct(c.estabilidade_media_acertos) + " × " + pct(c.estabilidade_media_erros)]
       ]);
       h += '<h3>Matriz de confusão</h3><p class="dica">Linhas: referência; colunas: app.</p><div class="rolagem"><table class="tabela matriz"><thead><tr><th>ref. \\ app</th>' +
@@ -782,7 +816,7 @@
             return "<td" + (a === b && v ? ' class="diag"' : v ? ' class="fora"' : "") + ">" + v + "</td>";
           }).join("") + "</tr>";
         }).join("") + "</tbody></table></div>";
-      h += '<h3>Por classe</h3><div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Classe</th><th>n</th><th>Precisão</th><th>Revocação</th><th>F1</th></tr></thead><tbody>' +
+      h += '<h3>Por classe</h3><div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Classe</th><th>n</th><th>Precisão (exatidão do usuário)</th><th>Revocação (exatidão do produtor)</th><th>F1</th></tr></thead><tbody>' +
         c.rotulos.map(function (r) {
           var p = c.por_classe[r];
           return "<tr><td>" + esc(r) + "</td><td>" + p.n_ref + "</td><td>" + pct(p.precisao) + "</td><td>" + pct(p.revocacao) + "</td><td>" + n1(p.f1, 2) + "</td></tr>";
@@ -892,6 +926,7 @@
     }
     if (ev.target.id === "laudo-pdf" || ev.target.id === "laudo-pdf-2") baixarLaudo(ev.target);
     if (ev.target.id === "compartilhar") compartilhar("Laudo GeoMaker Solo", laudo());
+    if (ev.target.id === "abrir-onr") abrirONR();
     if (ev.target.id === "nova") { $("resultado").hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); }
   });
   ["lab-ph", "lab-v", "lab-t", "lab-argila", "lab-m", "prnt"].forEach(function (id) {

@@ -44,7 +44,10 @@ async function baixar(page, seletor, nome) {
   await page.fill("#obs", "Barranco, horizonte Bw");
   await page.fill("#lat", "-15,78");
   await page.fill("#lon", "-47,93");
-  await page.click("details.lab summary");
+  await page.click("details#perfil summary");
+  await page.fill("#argila-a", "18");
+  await page.fill("#argila-b", "42,5");
+  await page.click("details.lab:has(#classe-ref) summary");
   await page.selectOption("#classe-ref", "LV");
   await page.click("#analisar");
   out.dialogo_creditos_aberto = await page.evaluate(() => document.getElementById("creditos").open);
@@ -62,6 +65,10 @@ async function baixar(page, seletor, nome) {
   await page.waitForSelector("#resultado:not([hidden]) .classe-principal", { timeout: 60000 });
   out.saldo_apos_analise = await saldo(page);
   out.resultado_texto = await page.textContent("#resultado");
+  out.registro_perfil = await page.evaluate(() => {
+    const b = (JSON.parse(localStorage.getItem("geomaker_historico") || "[]")[0] || {}).registro || {};
+    return { argila_a: b.argila_a, argila_b: b.argila_b, relacao_textural: b.relacao_textural, conjunto_tipo: b.conjunto_tipo };
+  });
   out.mapa_resultado = await page.locator("#resultado svg.mapa path").count();
   out.ponto_no_mapa = await page.locator("#resultado svg.mapa .ponto").count();
   // consentimento para pesquisa: cartão discreto (não bloqueia o uso), escolha revogável no "Sobre"

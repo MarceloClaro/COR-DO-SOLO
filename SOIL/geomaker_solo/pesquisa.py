@@ -33,6 +33,7 @@ CAMPOS = [
     "umida_h_p05", "umida_h_p95", "umida_v_p05", "umida_v_p95", "umida_c_p05", "umida_c_p95",
     "argila_est", "silte_est", "areia_est", "mo_min", "mo_max", "ph_min", "ph_max",
     "v_pct_est", "ctc_t_est", "pixels_validos", "pixels_total",
+    "argila_a", "argila_b", "relacao_textural", "conjunto", "conjunto_tipo", "abstencao",
 ]
 
 
@@ -76,6 +77,14 @@ def registro(res, amostra="", arquivo="", sha="", extra=None):
         "v_pct_est": _r(q["v_pct"]["est"], 1), "ctc_t_est": _r(q["ctc_t"]["est"], 2),
         "pixels_validos": res["pixels"]["validos"], "pixels_total": res["pixels"]["total"],
     }
+    perfil, conj = res.get("perfil"), res.get("conjunto")
+    linha.update({
+        "argila_a": e.get("argila_a"), "argila_b": e.get("argila_b"),
+        "relacao_textural": _r(perfil["relacao"], 3) if perfil else None,
+        "conjunto": "|".join(conj["classes"]) if conj else None,
+        "conjunto_tipo": conj["tipo"] if conj else None,
+        "abstencao": conj["abster"] if conj else None,
+    })
     for ch in ("h", "v", "c"):
         faixa = inc["munsell_umida"][ch] if inc else (None, None)
         linha[f"umida_{ch}_p05"], linha[f"umida_{ch}_p95"] = _r(faixa[0], 3), _r(faixa[1], 3)
@@ -197,6 +206,81 @@ def kappa_cohen(ref, pred):
     return 1.0 if pe == 1 else (po - pe) / (1 - pe)
 
 
+def similaridade(a, b):
+    """Similaridade taxonômica pela hierarquia do SiBCS (Rossiter, Zeng & Zhang, 2017; Minasny & McBratney, 2007).
+
+    1 = mesma classe; 0,5 = mesma ordem (1º nível), outra subordem; 0 = ordens diferentes.
+    """
+    if a == b:
+        return 1.0
+    ca, cb = CLASSES.get(a), CLASSES.get(b)
+    return 0.5 if ca and cb and ca["ordem"] == cb["ordem"] else 0.0
+
+
+def kappa_ponderado(ref, pred, peso=similaridade):
+    """Kappa ponderado por concordância parcial (Cohen, 1968): pesos = similaridade entre as classes."""
+    n = len(ref)
+    if n == 0:
+        return None
+    rotulos = sorted(set(ref) | set(pred))
+    po = sum(peso(r, p) for r, p in zip(ref, pred)) / n
+    fr = {c: ref.count(c) / n for c in rotulos}
+    fp = {c: pred.count(c) / n for c in rotulos}
+    pe = 0.0
+    for a in rotulos:
+        for b in rotulos:
+            pe += peso(a, b) * fr[a] * fp[b]
+    return 1.0 if pe == 1 else (po - pe) / (1 - pe)
+
+
+def _numero(v):
+    if v is None or isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v) if math.isfinite(v) else None
+    s = str(v).strip().replace(",", ".")
+    if not s:
+        return None
+    try:
+        x = float(s)
+    except ValueError:
+        return None
+    return x if math.isfinite(x) else None
+
+
+def _brier(r, ref):
+    """Escore de Brier na partição {1ª, 2ª, 3ª classe, demais}: 0 = perfeito, 2 = pior."""
+    ps = [_numero(r.get(f"prob_{i}")) for i in (1, 2, 3)]
+    if any(p is None for p in ps):
+        return None
+    cs = [r.get(f"classe_{i}") for i in (1, 2, 3)]
+    resto = max(0.0, 1.0 - (ps[0] + ps[1] + ps[2]))
+    b = 0.0
+    for p, c in zip(ps, cs):
+        b += (p - (1.0 if c == ref else 0.0)) ** 2
+    return b + (resto - (0.0 if ref in cs else 1.0)) ** 2
+
+
+def calibracao(confiancas, acertos, faixas=10):
+    """Diagrama de confiabilidade e erro de calibração esperado (ECE; Guo et al., 2017)."""
+    caixas = [{"n": 0, "conf": 0.0, "acerto": 0.0} for _ in range(faixas)]
+    for c, a in zip(confiancas, acertos):
+        c = min(1.0, max(0.0, c))
+        cx = caixas[min(int(c * faixas), faixas - 1)]
+        cx["n"] += 1
+        cx["conf"] += c
+        cx["acerto"] += 1.0 if a else 0.0
+    n = sum(cx["n"] for cx in caixas)
+    out, ece = [], 0.0
+    for i, cx in enumerate(caixas):
+        conf = cx["conf"] / cx["n"] if cx["n"] else None
+        acc = cx["acerto"] / cx["n"] if cx["n"] else None
+        if cx["n"]:
+            ece += cx["n"] / n * abs(acc - conf)
+        out.append({"de": i / faixas, "ate": (i + 1) / faixas, "n": cx["n"], "confianca_media": conf, "acuracia": acc})
+    return {"ece": ece if n else None, "faixas": out}
+
+
 def _media(xs):
     xs = [x for x in xs if x is not None]
     return None if not xs else float(np.mean(xs))
@@ -237,6 +321,20 @@ def avaliar(registros):
             "estabilidade_media_acertos": _media([r.get("estabilidade") for r, rf in zip(com_ref, ref) if r["classe_1"] == rf]),
             "estabilidade_media_erros": _media([r.get("estabilidade") for r, rf in zip(com_ref, ref) if r["classe_1"] != rf]),
         }
+        # rigor pedológico: erro entre subordens da mesma ordem pesa menos que erro entre ordens
+        sim = [similaridade(rf, p) for rf, p in zip(ref, pred)]
+        a_ordem = sum(1 for s in sim if s >= 0.5)
+        briers = [b for b in (_brier(r, rf) for r, rf in zip(com_ref, ref)) if b is not None]
+        confs = [(_numero(r.get("prob_1")), r["classe_1"] == rf) for r, rf in zip(com_ref, ref)]
+        confs = [(c, a) for c, a in confs if c is not None]
+        out["classificacao"].update({
+            "similaridade": "hierarquia do SiBCS: 1 = mesma classe; 0,5 = mesma ordem; 0 = ordens diferentes",
+            "acuracia_ordem": a_ordem / n, "ic95_ordem": wilson(a_ordem, n),
+            "acuracia_ponderada": sum(sim) / n,
+            "kappa_ponderado": kappa_ponderado(ref, pred),
+            "brier": sum(briers) / len(briers) if briers else None, "n_brier": len(briers),
+            "calibracao": calibracao([c for c, _ in confs], [a for _, a in confs]),
+        })
     cor_out = {}
     for estado, col_ref, col_est in (("umida", "munsell_umida_ref", "munsell_umida"), ("seca", "munsell_seca_ref", "munsell_seca")):
         erros = []
@@ -296,6 +394,14 @@ def relatorio_markdown(metricas, titulo="Validação do GeoMaker Solo"):
               f"- Acurácia top-1: **{_pct(c['acuracia_top1'])}** (IC 95% Wilson: {_pct(lo1)}–{_pct(hi1)})",
               f"- Acurácia top-3: **{_pct(c['acuracia_top3'])}** (IC 95%: {_pct(lo3)}–{_pct(hi3)})",
               f"- Kappa de Cohen: **{_num(c['kappa'], 3)}**",
+              f"- Acurácia no 1º nível (ordem): **{_pct(c['acuracia_ordem'])}** "
+              f"(IC 95%: {_pct(c['ic95_ordem'][0])}–{_pct(c['ic95_ordem'][1])})",
+              f"- Acurácia ponderada pela distância taxonômica: **{_pct(c['acuracia_ponderada'])}**; "
+              f"Kappa ponderado: **{_num(c['kappa_ponderado'], 3)}** (similaridade pela hierarquia do SiBCS: 1 mesma classe, "
+              "0,5 mesma ordem, 0 ordens diferentes; Rossiter, Zeng & Zhang, 2017)",
+              f"- Escore de Brier (1ª, 2ª, 3ª classe e demais; 0 = perfeito, 2 = pior): **{_num(c['brier'], 3)}** "
+              f"(n = {c['n_brier']})",
+              f"- Erro de calibração esperado (ECE, 10 faixas de confiança): **{_num(c['calibracao']['ece'], 3)}**",
               f"- Estabilidade média (Monte Carlo) nos acertos: {_pct(c['estabilidade_media_acertos'])}; "
               f"nos erros: {_pct(c['estabilidade_media_erros'])}", "",
               "### Matriz de confusão (linhas = referência, colunas = app)", ""]
@@ -304,11 +410,23 @@ def relatorio_markdown(metricas, titulo="Validação do GeoMaker Solo"):
         L.append("|---|" + "---|" * len(rot))
         for r in rot:
             L.append(f"| **{r}** | " + " | ".join(str(c["matriz"][r][p]) for p in rot) + " |")
-        L += ["", "### Por classe", "", "| Classe | n (ref.) | Precisão | Revocação | F1 |", "|---|---|---|---|---|"]
+        L += ["", "### Por classe", "",
+              "| Classe | n (ref.) | Exatidão do usuário (precisão) | Exatidão do produtor (revocação) | F1 |",
+              "|---|---|---|---|---|"]
         for r in rot:
             pc = c["por_classe"][r]
             L.append(f"| {r} | {pc['n_ref']} | {_pct(pc['precisao'])} | {_pct(pc['revocacao'])} | {_num(pc['f1'], 2)} |")
-        L.append("")
+        faixas = [f for f in c["calibracao"]["faixas"] if f["n"]]
+        if faixas:
+            L += ["", "### Calibração (confiabilidade)", "",
+                  "Em cada faixa de probabilidade da 1ª classe, a acurácia observada deveria ser parecida com a confiança média.",
+                  "", "| Faixa de confiança | n | Confiança média | Acurácia |", "|---|---|---|---|"]
+            for f in faixas:
+                L.append(f"| {_pct(f['de'])}–{_pct(f['ate'])} | {f['n']} | {_pct(f['confianca_media'])} | {_pct(f['acuracia'])} |")
+        L += ["", "Exatidão do usuário: das amostras que o app chamou de X, quantas são X (erro de comissão = 1 − ela). "
+              "Exatidão do produtor: das amostras X de referência, quantas o app acertou (erro de omissão = 1 − ela). "
+              "Para estimar a acurácia sem viés, a validação deve usar amostragem probabilística, de preferência "
+              "aleatória estratificada (Brus, Kempen & Heuvelink, 2011).", ""]
     for estado, m in (metricas.get("cor") or {}).items():
         L += [f"## Cor Munsell ({'úmida' if estado == 'umida' else 'seca'}) × carta", "",
               f"- Amostras: {m['n']}",

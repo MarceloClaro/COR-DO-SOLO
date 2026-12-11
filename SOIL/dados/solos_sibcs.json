@@ -208,5 +208,12 @@
     "Mata Atlântica": {"PVA": 8, "LVA": 7, "CX": 7, "LV": 5, "PA": 5, "NV": 4, "LA": 4, "PV": 4, "GX": 4, "RL": 4, "E": 2, "RQ": 2, "O": 1, "M": 1, "FF": 1, "SX": 1},
     "Pampa":          {"SX": 8, "PV": 7, "M": 5, "RL": 5, "VX": 4, "GX": 4, "NV": 3, "LV": 3, "CX": 3, "PVA": 3, "RQ": 2, "O": 1, "LVA": 1, "FF": 0.5, "E": 0.5},
     "Pantanal":       {"SX": 8, "FF": 7, "GX": 7, "RQ": 5, "E": 3, "VX": 3, "PVA": 2, "CX": 2, "LV": 1, "LVA": 1, "PV": 1, "M": 1, "O": 1, "TC": 0.5, "RL": 0.5}
+  },
+  "perfil_textural": {
+    "_fonte": "SiBCS (Embrapa, 5ª ed., 2018), B textural: relação textural B/A (argila média do B ÷ argila média do A) maior que 1,5 quando o A tem mais de 40% de argila; maior que 1,7 quando tem 15–40%; maior que 1,8 quando tem menos de 15%. Mudança textural abrupta: com o A abaixo de 20% de argila, o B tem pelo menos o dobro; com o A em 20% ou mais, o B tem pelo menos 20 pontos a mais, numa transição de até 7,5 cm. Os fatores multiplicam a verossimilhança de cada classe; são heurísticos (B textural exclui o B latossólico e o B nítico; Argissolos ainda podem ter B textural por cerosidade sem o gradiente) e devem ser recalibrados com o metatreino.",
+    "limites": {"acima_de_40": 1.5, "de_15_a_40": 1.7, "abaixo_de_15": 1.8},
+    "fatores_atende": {"PV": 2.0, "PVA": 2.0, "PA": 2.0, "TC": 2.0, "SX": 1.5, "LV": 0.25, "LVA": 0.25, "LA": 0.25, "NV": 0.3, "RQ": 0.25, "RL": 0.5, "CX": 0.7},
+    "fatores_nao_atende": {"LV": 1.5, "LVA": 1.5, "LA": 1.5, "NV": 1.3, "PV": 0.5, "PVA": 0.5, "PA": 0.5, "TC": 0.5, "SX": 0.4},
+    "fatores_mudanca_abrupta": {"SX": 2.0}
   }
 }
