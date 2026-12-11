@@ -3,24 +3,23 @@
 Olhe bem para este punhado de terra.
 
 2
-00:00:04,801 --> 00:00:09,135
-Na cor dele está escrita uma história de
-milhares de anos: o ferro que oxidou,
+00:00:04,801 --> 00:00:08,024
+Na cor dele está escrita uma
+história de milhares de anos:
 
 3
-00:00:09,135 --> 00:00:11,802
-a água que passou, a
-matéria orgânica que ficou.
+00:00:08,024 --> 00:00:11,802
+o ferro que oxidou, a água que
+passou, a matéria orgânica que ficou.
 
 4
-00:00:12,222 --> 00:00:15,504
-Ler essa história sempre exigiu
-uma carta Munsell importada,
+00:00:12,222 --> 00:00:16,816
+Ler essa história sempre exigiu uma carta
+Munsell importada, um especialista ao lado
 
 5
-00:00:15,504 --> 00:00:18,840
-um especialista ao lado e semanas
-de espera pelo laboratório.
+00:00:16,816 --> 00:00:18,840
+e semanas de espera pelo laboratório.
 
 6
 00:00:19,340 --> 00:00:22,022
@@ -33,65 +32,62 @@ Hoje, quem precisa conhecer o
 solo esbarra em três barreiras.
 
 8
-00:00:28,101 --> 00:00:32,388
+00:00:28,101 --> 00:00:30,236
 O produtor corrige a terra no escuro:
-calcário demais é dinheiro enterrado;
 
 9
-00:00:32,388 --> 00:00:34,045
-de menos, é colheita perdida.
+00:00:30,236 --> 00:00:32,371
+calcário demais é dinheiro enterrado;
 
 10
-00:00:34,465 --> 00:00:36,945
-O professor ensina solos
-com fotos de livro,
+00:00:32,371 --> 00:00:34,045
+de menos, é colheita perdida.
 
 11
-00:00:36,945 --> 00:00:39,876
-porque falta instrumento
-para levar a turma a campo.
+00:00:34,465 --> 00:00:38,974
+O professor ensina solos com fotos de
+livro, porque falta instrumento para levar
 
 12
-00:00:40,296 --> 00:00:44,524
+00:00:38,974 --> 00:00:39,876
+a turma a campo.
+
+13
+00:00:40,296 --> 00:00:44,493
 E o pesquisador sabe que a leitura visual
 da cor muda com a luz e com o olhar de
 
-13
-00:00:44,524 --> 00:00:44,947
-quem lê,
-
 14
-00:00:44,947 --> 00:00:47,378
-e quase nunca vem com
-uma medida de incerteza.
+00:00:44,493 --> 00:00:47,378
+quem lê, e quase nunca vem
+com uma medida de incerteza.
 
 15
 00:00:48,777 --> 00:00:50,565
 Conheça o GeoMaker Solo.
 
 16
-00:00:51,565 --> 00:00:55,782
-Você fotografa a amostra, marca o
-ponto no GPS e informa a umidade,
+00:00:51,565 --> 00:00:56,915
+Você fotografa a amostra, marca o ponto no
+GPS e informa a umidade, a textura ao tato
 
 17
-00:00:55,782 --> 00:00:58,426
-a textura ao tato e o horizonte de coleta.
+00:00:56,915 --> 00:00:58,426
+e o horizonte de coleta.
 
 18
-00:00:58,846 --> 00:01:03,043
-Em segundos, o app devolve
-a cor Munsell, seca e úmida,
+00:00:58,846 --> 00:01:04,722
+Em segundos, o app devolve a cor Munsell,
+seca e úmida, a classe de solo mais
 
 19
-00:01:03,043 --> 00:01:07,545
-a classe de solo mais provável
-segundo o SiBCS, da Embrapa,
+00:01:04,722 --> 00:01:10,216
+provável segundo o SiBCS, da Embrapa,
+a composição esperada e a correção
 
 20
-00:01:07,545 --> 00:01:11,513
-a composição esperada e a
-correção para 22 culturas.
+00:01:10,216 --> 00:01:11,513
+para 22 culturas.
 
 21
 00:01:11,933 --> 00:01:16,490
@@ -108,42 +104,41 @@ no meio do campo.
 etapa do método pode ser auditada.
 
 24
-00:01:24,179 --> 00:01:29,045
-Para uma banca, o que importa é o
-rigor. Então, vamos abrir a caixa.
+00:01:24,179 --> 00:01:27,084
+Para uma banca, o que importa é o rigor.
 
 25
-00:01:29,645 --> 00:01:34,520
-A foto é recortada e corrigida pelo
-papel branco. Reflexos, sombras,
+00:01:27,084 --> 00:01:29,045
+Então, vamos abrir a caixa.
 
 26
-00:01:34,520 --> 00:01:37,889
-vegetação e fundo são
-descartados por máscaras.
+00:01:29,645 --> 00:01:33,158
+A foto é recortada e
+corrigida pelo papel branco.
 
 27
-00:01:38,309 --> 00:01:43,737
+00:01:33,158 --> 00:01:37,889
+Reflexos, sombras, vegetação e
+fundo são descartados por máscaras.
+
+28
+00:01:38,309 --> 00:01:43,701
 As cores restantes são agrupadas por
 k-médias no espaço Lab e comparadas a 404
 
-28
-00:01:43,737 --> 00:01:45,476
-fichas da carta de solos,
-
 29
-00:01:45,476 --> 00:01:48,886
-calculadas a partir da
-renotação oficial Munsell.
+00:01:43,701 --> 00:01:48,886
+fichas da carta de solos, calculadas
+a partir da renotação oficial Munsell.
 
 30
-00:01:49,306 --> 00:01:53,704
+00:01:49,306 --> 00:01:53,997
 A cor é convertida para o estado úmido,
-a referência do sistema brasileiro,
+a referência do sistema brasileiro, e os
 
 31
-00:01:53,704 --> 00:01:57,398
-e os critérios de cor são aplicados
+00:01:53,997 --> 00:01:57,398
+critérios de cor são aplicados
 ao horizonte B diagnóstico.
 
 32
@@ -157,255 +152,289 @@ e os mosqueados que denunciam
 Plintossolos e Gleissolos.
 
 34
-00:02:07,508 --> 00:02:10,931
-Agora, o diferencial: o app
-repete a análise cem vezes,
+00:02:07,508 --> 00:02:08,835
+Agora, o diferencial:
 
 35
-00:02:10,931 --> 00:02:15,660
-simulando o erro de cor de uma câmera
-de celular. É o método de Monte Carlo.
+00:02:08,835 --> 00:02:12,879
+o app repete a análise cem vezes,
+simulando o erro de cor de uma
 
 36
+00:02:12,879 --> 00:02:14,017
+câmera de celular.
+
+37
+00:02:14,017 --> 00:02:15,660
+É o método de Monte Carlo.
+
+38
 00:02:16,080 --> 00:02:23,301
 Quando a mesma classe vence em 97 de cada
 100 simulações, a estabilidade é de 97%.
 
-37
+39
 00:02:23,901 --> 00:02:28,033
 Se a classe oscila, o próprio
 app rebaixa a confiança e avisa.
 
-38
+40
 00:02:28,033 --> 00:02:31,832
 A incerteza deixa de ser
 escondida e passa a ser um dado.
 
-39
-00:02:33,232 --> 00:02:35,765
-Para validar com amostras de referência,
-
-40
-00:02:35,765 --> 00:02:40,072
-o modo lote calcula a acurácia com
-intervalo de confiança de Wilson,
-
 41
-00:02:40,072 --> 00:02:44,505
-o coeficiente kappa, a matriz de
-confusão e a diferença de cor ΔE2000.
+00:02:33,232 --> 00:02:38,615
+Para validar com amostras de referência, o
+modo lote calcula a acurácia com intervalo
 
 42
+00:02:38,615 --> 00:02:42,985
+de confiança de Wilson, o coeficiente
+kappa, a matriz de confusão e a
+
+43
+00:02:42,985 --> 00:02:44,505
+diferença de cor ΔE2000.
+
+44
 00:02:44,925 --> 00:02:50,113
 Cada resultado leva a impressão digital
 da foto, a versão do motor e a data.
 
-43
+45
 00:02:50,113 --> 00:02:55,643
 E 37 testes automáticos garantem que o
 site e o aplicativo dão o mesmo resultado.
 
-44
+46
 00:02:57,042 --> 00:02:59,677
 Como ele se compara ao
 que a pedologia já usa?
 
-45
+47
 00:03:00,177 --> 00:03:04,737
 A descrição do perfil com análise de
 laboratório segue como padrão-ouro:
 
-46
+48
 00:03:04,737 --> 00:03:09,233
 é definitiva, mas custa caro, exige
 um pedólogo e leva dias ou semanas.
 
-47
+49
 00:03:09,653 --> 00:03:13,702
 A carta Munsell é rápida, mas
 depende do observador e da luz.
 
-48
-00:03:13,702 --> 00:03:18,215
-Colorímetros e espectroscopia no
-infravermelho próximo são precisos,
-
-49
-00:03:18,215 --> 00:03:20,870
-mas pedem equipamento caro e calibração.
-
 50
-00:03:21,290 --> 00:03:26,239
-Mapas digitais, como o SoilGrids, cobrem
-o planeta em pixels de 250 metros,
+00:03:13,702 --> 00:03:18,481
+Colorímetros e espectroscopia no
+infravermelho próximo são precisos, mas
 
 51
-00:03:26,239 --> 00:03:29,208
-mas não falam da amostra
-que está na sua mão.
+00:03:18,481 --> 00:03:20,870
+pedem equipamento caro e calibração.
 
 52
-00:03:29,628 --> 00:03:34,364
-O GeoMaker Solo não substitui nenhum
-deles. Ele ocupa o espaço que faltava:
+00:03:21,290 --> 00:03:26,767
+Mapas digitais, como o SoilGrids, cobrem
+o planeta em pixels de 250 metros, mas não
 
 53
-00:03:34,364 --> 00:03:37,964
-uma triagem gratuita, imediata
-e com incerteza declarada,
+00:03:26,767 --> 00:03:29,208
+falam da amostra que está na sua mão.
 
 54
-00:03:37,964 --> 00:03:42,005
-que indica onde vale a pena investir
-o orçamento do laboratório.
+00:03:29,628 --> 00:03:32,357
+O GeoMaker Solo não
+substitui nenhum deles.
 
 55
+00:03:32,357 --> 00:03:34,325
+Ele ocupa o espaço que faltava:
+
+56
+00:03:34,325 --> 00:03:39,276
+uma triagem gratuita, imediata e com
+incerteza declarada, que indica onde vale
+
+57
+00:03:39,276 --> 00:03:42,005
+a pena investir o
+orçamento do laboratório.
+
+58
 00:03:43,406 --> 00:03:46,390
 É na sala de aula que esse
 impacto se multiplica.
 
-56
-00:03:46,890 --> 00:03:50,674
-Na pedologia, o estudante
-vê na prática a morfologia,
-
-57
-00:03:50,674 --> 00:03:55,528
-a cor como indicador de gênese e a
-lógica de classificação do SiBCS.
-
-58
-00:03:55,948 --> 00:03:59,254
-Na geografia, cada amostra
-vira um ponto no mapa,
-
 59
-00:03:59,254 --> 00:04:02,426
-cruzado com os biomas do
-IBGE e levado ao QGIS.
+00:03:46,890 --> 00:03:52,887
+Na pedologia, o estudante vê na prática a
+morfologia, a cor como indicador de gênese
 
 60
+00:03:52,887 --> 00:03:55,528
+e a lógica de classificação do SiBCS.
+
+61
+00:03:55,948 --> 00:04:01,279
+Na geografia, cada amostra vira um ponto
+no mapa, cruzado com os biomas do IBGE
+
+62
+00:04:01,279 --> 00:04:02,426
+e levado ao QGIS.
+
+63
 00:04:02,846 --> 00:04:07,722
 Na educação científica e ambiental, o
 estudante formula hipóteses, faz medições,
 
-61
-00:04:07,722 --> 00:04:12,781
-quantifica a incerteza e discute o uso
-responsável de corretivos e a conservação do
-
-62
-00:04:12,781 --> 00:04:13,086
-solo.
-
-63
-00:04:14,486 --> 00:04:18,933
-No ensino médio, o app atende
-habilidades da BNCC em Ciências Humanas,
-
 64
-00:04:18,933 --> 00:04:24,270
-Ciências da Natureza e Matemática: linguagem
-cartográfica, impactos da agropecuária,
+00:04:07,722 --> 00:04:11,867
+quantifica a incerteza e discute o
+uso responsável de corretivos e a
 
 65
-00:04:24,270 --> 00:04:28,209
-investigação científica e a ideia
-de que toda medida tem erro.
+00:04:11,867 --> 00:04:13,086
+conservação do solo.
 
 66
-00:04:28,629 --> 00:04:32,766
-Na licenciatura em Geografia,
-integra pedologia, geomorfologia,
+00:04:14,486 --> 00:04:19,720
+No ensino médio, o app atende habilidades
+da BNCC em Ciências Humanas, Ciências da
 
 67
-00:04:32,766 --> 00:04:36,969
-cartografia e geoprocessamento,
-estatística, educação ambiental,
+00:04:19,720 --> 00:04:21,124
+Natureza e Matemática:
 
 68
-00:04:36,969 --> 00:04:39,136
-estágio e extensão universitária.
+00:04:21,124 --> 00:04:26,039
+linguagem cartográfica, impactos da
+agropecuária, investigação científica e a
 
 69
-00:04:40,536 --> 00:04:44,415
-Uma sequência possível em quatro
-aulas: a turma coleta e fotografa;
+00:04:26,039 --> 00:04:28,209
+ideia de que toda medida tem erro.
 
 70
-00:04:44,415 --> 00:04:48,988
-compara com a carta; leva os pontos ao
-mapa; e debate o que a incerteza revela.
+00:04:28,629 --> 00:04:33,685
+Na licenciatura em Geografia, integra
+pedologia, geomorfologia, cartografia e
 
 71
+00:04:33,685 --> 00:04:37,626
+geoprocessamento, estatística,
+educação ambiental, estágio e
+
+72
+00:04:37,626 --> 00:04:39,136
+extensão universitária.
+
+73
+00:04:40,536 --> 00:04:42,841
+Uma sequência possível em quatro aulas:
+
+74
+00:04:42,841 --> 00:04:44,437
+a turma coleta e fotografa;
+
+75
+00:04:44,437 --> 00:04:45,619
+compara com a carta;
+
+76
+00:04:45,619 --> 00:04:46,978
+leva os pontos ao mapa;
+
+77
+00:04:46,978 --> 00:04:48,988
+e debate o que a incerteza revela.
+
+78
 00:04:50,388 --> 00:04:52,942
 E o caminho à frente já está traçado.
 
-72
-00:04:53,442 --> 00:04:58,275
-Primeiro, um banco de fotos rotuladas,
-com descrição de campo e laboratório,
-
-73
-00:04:58,275 --> 00:05:03,554
-pelo menos 30 por classe, para treinar o
-modelo TensorFlow e medir a acurácia real.
-
-74
-00:05:03,974 --> 00:05:07,696
-Segundo, calibração com cartão
-de cores ou cartão cinza,
-
-75
-00:05:07,696 --> 00:05:10,488
-para reduzir o ΔE e estreitar a incerteza.
-
-76
-00:05:10,908 --> 00:05:14,493
-Terceiro, a análise do perfil
-com os horizontes A, B e C,
-
-77
-00:05:14,493 --> 00:05:18,895
-que revela o gradiente textural e
-separa os Argissolos dos Latossolos.
-
-78
-00:05:19,315 --> 00:05:24,039
-E quarto, covariáveis de relevo,
-geologia e clima, com bases do IBGE,
-
 79
-00:05:24,039 --> 00:05:28,627
-do Serviço Geológico do Brasil e
-do SRTM, funcionando sem internet.
+00:04:53,442 --> 00:04:58,593
+Primeiro, um banco de fotos rotuladas,
+com descrição de campo e laboratório, pelo
 
 80
-00:05:29,047 --> 00:05:33,724
-Cada escola e cada laboratório que
-contribuir com amostras deixa o modelo mais
+00:04:58,593 --> 00:05:03,554
+menos 30 por classe, para treinar o
+modelo TensorFlow e medir a acurácia real.
 
 81
-00:05:33,724 --> 00:05:34,863
-preciso para todos.
+00:05:03,974 --> 00:05:09,026
+Segundo, calibração com cartão de cores
+ou cartão cinza, para reduzir o ΔE e
 
 82
-00:05:36,263 --> 00:05:41,482
-O convite é simples: hoje, fotografe
-um solo. Amanhã, compare com a carta.
+00:05:09,026 --> 00:05:10,488
+estreitar a incerteza.
 
 83
-00:05:41,482 --> 00:05:44,938
+00:05:10,908 --> 00:05:15,310
+Terceiro, a análise do perfil com
+os horizontes A, B e C, que revela o
+
+84
+00:05:15,310 --> 00:05:18,895
+gradiente textural e separa
+os Argissolos dos Latossolos.
+
+85
+00:05:19,315 --> 00:05:24,793
+E quarto, covariáveis de relevo, geologia
+e clima, com bases do IBGE, do Serviço
+
+86
+00:05:24,793 --> 00:05:28,627
+Geológico do Brasil e do SRTM,
+funcionando sem internet.
+
+87
+00:05:29,047 --> 00:05:33,424
+Cada escola e cada laboratório que
+contribuir com amostras deixa o modelo
+
+88
+00:05:33,424 --> 00:05:34,863
+mais preciso para todos.
+
+89
+00:05:36,263 --> 00:05:37,697
+O convite é simples:
+
+90
+00:05:37,697 --> 00:05:39,418
+hoje, fotografe um solo.
+
+91
+00:05:39,418 --> 00:05:41,425
+Amanhã, compare com a carta.
+
+92
+00:05:41,425 --> 00:05:44,938
 Na próxima aula, coloque
 a turma inteira no mapa.
 
-84
-00:05:45,638 --> 00:05:49,970
+93
+00:05:45,638 --> 00:05:47,841
 O solo que você pisa tem nome.
+
+94
+00:05:47,841 --> 00:05:49,970
 Descubra com o GeoMaker Solo.
 
-85
-00:05:51,270 --> 00:05:55,602
-Um projeto do professor Marcelo
-Claro. O link está na tela.
+95
+00:05:51,270 --> 00:05:54,108
+Um projeto do professor Marcelo Claro.
+
+96
+00:05:54,108 --> 00:05:55,602
+O link está na tela.
 
