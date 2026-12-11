@@ -9,6 +9,15 @@
  * O e-mail vai para o dono do script (Session.getEffectiveUser), então nenhum endereço fica
  * no código público. Para mandar a outro endereço, crie a propriedade do script EMAIL_DESTINO.
  *
+ * WhatsApp (opcional): o mesmo resumo vai, automaticamente, para o WhatsApp do autor
+ * (+55 88 98158-7145, o mesmo do app; a propriedade WHATSAPP_DESTINO troca o número). Fica
+ * desligado até você guardar uma chave nas propriedades do script, nunca no código:
+ *   - WhatsApp Cloud API (Meta, oficial): WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_MODELO
+ *     (modelo aprovado com cabeçalho de documento): chega o resumo com o CSV do dia anexado;
+ *   - CallMeBot (gratuito, uso pessoal, só para o próprio número): WHATSAPP_APIKEY; chega o
+ *     resumo em texto com o link da planilha.
+ * Depois de configurar, rode testarWhatsApp() no editor. Passo a passo em servidor/README.md.
+ *
  * Instalação: veja servidor/README.md (3 passos, conta Google gratuita). Não é preciso rodar
  * nada no editor: o primeiro acesso à URL /exec (ou o primeiro envio do celular) cria a
  * planilha, a pasta das miniaturas e o gatilho das 12 h.
@@ -17,6 +26,8 @@
 var ESQUEMA = 1;
 var MAX_REGISTROS = 500;
 var MAX_FOTO_BYTES = 300000;
+var WHATSAPP_PADRAO = '5588981587145';  // WhatsApp do autor, o mesmo do app
+var GRAPH_VERSAO = 'v26.0';             // versão da Graph API (Meta); a propriedade WHATSAPP_VERSAO_API troca
 var COLUNAS = ['recebido_ms', 'id', 'criado_em', 'aparelho', 'app_versao', 'origem', 'consentimento',
   'classe', 'nome', 'ordem', 'bioma', 'confianca', 'prob', 'estabilidade', 'prioridade_lab',
   'classe_ref', 'rotulo_confirmado', 'acerto', 'munsell_umida_ref', 'munsell_umida', 'latitude', 'longitude',
@@ -161,7 +172,92 @@ function tabela_(titulo, contagem) {
   }).join('') + '</table>';
 }
 
-/** Gatilho diário (12 h): e-mail com as análises recebidas desde o último resumo. */
+// ------------------------------------------------------------- WhatsApp --
+function whatsappDestino_() {
+  return String(propriedades_().getProperty('WHATSAPP_DESTINO') || WHATSAPP_PADRAO).replace(/\D/g, '');
+}
+function whatsappProvedor_() {
+  var p = propriedades_();
+  if (p.getProperty('WHATSAPP_TOKEN') && p.getProperty('WHATSAPP_PHONE_ID') && p.getProperty('WHATSAPP_MODELO')) return 'meta';
+  if (p.getProperty('WHATSAPP_APIKEY')) return 'callmebot';
+  return null;
+}
+function umaLinha_(s, max) {
+  s = String(s).replace(/\s+/g, ' ').trim();
+  return s.length > max ? s.slice(0, max - 1) + '…' : s;
+}
+function lista_(contagem, max) {
+  return Object.keys(contagem).sort(function (a, b) { return contagem[b] - contagem[a]; }).slice(0, max)
+    .map(function (k) { return k + ' ' + contagem[k]; }).join(', ');
+}
+function erroHttp_(r) {
+  var txt = r.getContentText(), msg = 'HTTP ' + r.getResponseCode();
+  try { var j = JSON.parse(txt); if (j && j.error) msg += ': ' + (j.error.message || JSON.stringify(j.error)); } catch (e) { msg += ': ' + txt.slice(0, 200); }
+  return new Error(msg);
+}
+
+/** CallMeBot: GET simples, texto até ~1000 caracteres, só para o número que ativou a chave. */
+function enviarCallMeBot_(texto) {
+  var url = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent('+' + whatsappDestino_()) +
+    '&text=' + encodeURIComponent(texto.slice(0, 1000)) + '&apikey=' + encodeURIComponent(propriedades_().getProperty('WHATSAPP_APIKEY'));
+  var r = UrlFetchApp.fetch(url, { method: 'get', muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw erroHttp_(r);
+}
+
+/** WhatsApp Cloud API: sobe o CSV (text/plain) e envia o modelo aprovado; o documento vai no cabeçalho. */
+function enviarMeta_(n, data, resumo, csvTexto, csvNome) {
+  var p = propriedades_();
+  var base = 'https://graph.facebook.com/' + (p.getProperty('WHATSAPP_VERSAO_API') || GRAPH_VERSAO) + '/' + p.getProperty('WHATSAPP_PHONE_ID');
+  var cab = { Authorization: 'Bearer ' + p.getProperty('WHATSAPP_TOKEN') };
+  var componentes = [];
+  if (p.getProperty('WHATSAPP_ANEXO') !== 'nao') {
+    var up = UrlFetchApp.fetch(base + '/media', { method: 'post', headers: cab, muteHttpExceptions: true,
+      payload: { messaging_product: 'whatsapp', type: 'text/plain', file: Utilities.newBlob(csvTexto, 'text/plain', csvNome) } });
+    if (up.getResponseCode() >= 300) throw erroHttp_(up);
+    var id = JSON.parse(up.getContentText()).id;
+    if (!id) throw new Error('upload do CSV sem id de mídia');
+    componentes.push({ type: 'header', parameters: [{ type: 'document', document: { id: id, filename: csvNome } }] });
+  }
+  // parâmetros de modelo não aceitam quebra de linha, tabulação nem mais de 4 espaços seguidos
+  componentes.push({ type: 'body', parameters: [String(n), data, umaLinha_(resumo, 900)].map(function (x) { return { type: 'text', text: x }; }) });
+  var corpo = { messaging_product: 'whatsapp', to: whatsappDestino_(), type: 'template',
+    template: { name: p.getProperty('WHATSAPP_MODELO'), language: { code: p.getProperty('WHATSAPP_IDIOMA') || 'pt_BR' }, components: componentes } };
+  var r = UrlFetchApp.fetch(base + '/messages', { method: 'post', headers: cab, contentType: 'application/json',
+    payload: JSON.stringify(corpo), muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw erroHttp_(r);
+}
+
+/** Envia o resumo ao WhatsApp, se configurado. Nunca lança erro: o e-mail segue de qualquer jeito. */
+function enviarWhatsApp_(info) {
+  var provedor = whatsappProvedor_();
+  if (!provedor || propriedades_().getProperty('WHATSAPP_DESLIGADO') === 'sim') return { ok: false, provedor: null, erro: 'não configurado' };
+  var estado = { quando: new Date().toISOString(), provedor: provedor, destino: '+' + whatsappDestino_() };
+  try {
+    if (provedor === 'meta') enviarMeta_(info.n, info.data, info.resumo, info.csv, info.csvNome);
+    else enviarCallMeBot_('*GeoMaker Solo – ' + info.n + ' análises novas (' + info.data + ')*\n' + info.resumo +
+      (info.planilha ? '\nPlanilha: ' + info.planilha : ''));
+    estado.ok = true;
+  } catch (e) {
+    estado.ok = false;
+    estado.erro = String(e && e.message ? e.message : e);
+  }
+  propriedades_().setProperty('WHATSAPP_ULTIMO', JSON.stringify(estado));
+  return estado;
+}
+
+/** Rode no editor depois de guardar as chaves: manda uma mensagem de teste e diz o que aconteceu. */
+function testarWhatsApp() {
+  if (!whatsappProvedor_()) {
+    return 'WhatsApp não configurado: guarde WHATSAPP_APIKEY (CallMeBot) ou WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e ' +
+      'WHATSAPP_MODELO (Meta) nas propriedades do script. Veja servidor/README.md.';
+  }
+  var data = Utilities.formatDate(new Date(), fuso_(), 'dd/MM/yyyy');
+  var r = enviarWhatsApp_({ n: 0, data: data, resumo: 'Mensagem de teste do servidor de coleta.', csv: 'teste\r\nok\r\n',
+    csvNome: 'geomaker_teste.csv', planilha: '' });
+  return r.ok ? 'Mensagem de teste enviada para ' + r.destino + ' (' + r.provedor + ').' : 'Falhou (' + r.provedor + '): ' + r.erro;
+}
+
+/** Gatilho diário (12 h): e-mail (e WhatsApp, se configurado) com as análises recebidas desde o último resumo. */
 function resumoDiario() {
   var props = propriedades_();
   var desde = Number(props.getProperty('ULTIMO_RESUMO') || 0);
@@ -188,19 +284,27 @@ function resumoDiario() {
       caracteristicas: JSON.parse(l[i.caracteristicas] || 'null'), foto_url: l[i.foto_url] || null,
       registro: JSON.parse(l[i.registro_json]) });
   }).join('\n') + '\n';
+  var dataArq = hoje.split('/').reverse().join('-'), csvTexto = csv_([cab].concat(novas));
+  var csvNome = 'geomaker_analises_' + dataArq + '.csv', urlPlanilha = planilha_().getUrl();
+  var zap = enviarWhatsApp_({ n: novas.length, data: hoje, csv: csvTexto, csvNome: csvNome, planilha: urlPlanilha,
+    resumo: Object.keys(aparelhos).length + ' aparelho(s); ' + rotulados + ' com rótulo confirmado; ' + prioritarias +
+      ' com prioridade de laboratório. Classes: ' + lista_(porClasse, 6) + '. Biomas: ' + lista_(porBioma, 6) + '.' });
   var corpo = '<h2>GeoMaker Solo – ' + novas.length + ' análises novas</h2>' +
     '<p>' + Object.keys(aparelhos).length + ' aparelho(s) · ' + rotulados + ' com rótulo confirmado (servem para o metatreino) · ' +
     prioritarias + ' sem rótulo e com prioridade alta para análise de laboratório.</p>' +
     tabela_('Por classe (SiBCS)', porClasse) + tabela_('Por bioma (IBGE)', porBioma) +
-    '<p>Planilha completa: <a href="' + planilha_().getUrl() + '">abrir</a>. Anexos: CSV (uma linha por análise) e JSONL (registro completo, para o metatreino).</p>' +
+    '<p>Planilha completa: <a href="' + urlPlanilha + '">abrir</a>. Anexos: CSV (uma linha por análise) e JSONL (registro completo, para o metatreino).</p>' +
+    '<p>WhatsApp: ' + (zap.ok ? 'resumo enviado para ' + esc_(zap.destino) + ' (' + zap.provedor + ')' :
+      zap.provedor ? 'falhou (' + esc_(zap.provedor) + ': ' + esc_(zap.erro) + '); rode testarWhatsApp() no editor' :
+        'não configurado (veja servidor/README.md)') + '.</p>' +
     '<p style="color:#777">Só treine com rótulos confirmados (classe_ref de perfil descrito ou laboratório), nunca com a previsão do próprio app.</p>';
   MailApp.sendEmail({
     to: props.getProperty('EMAIL_DESTINO') || Session.getEffectiveUser().getEmail(),
     subject: 'GeoMaker Solo – ' + novas.length + ' análises novas (' + hoje + ')',
     htmlBody: corpo,
     attachments: [
-      Utilities.newBlob(csv_([cab].concat(novas)), 'text/csv', 'geomaker_analises_' + hoje.split('/').reverse().join('-') + '.csv'),
-      Utilities.newBlob(jsonl, 'application/json', 'geomaker_metatreino_' + hoje.split('/').reverse().join('-') + '.jsonl')
+      Utilities.newBlob(csvTexto, 'text/csv', csvNome),
+      Utilities.newBlob(jsonl, 'application/json', 'geomaker_metatreino_' + dataArq + '.jsonl')
     ]
   });
   return novas.length;

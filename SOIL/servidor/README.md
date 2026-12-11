@@ -4,7 +4,8 @@ Recebe as análises que o APK envia todo dia às 12 h (só com o consentimento d
 
 - grava as análises numa planilha do Google, uma linha por análise, sem duplicar;
 - guarda a miniatura da foto no Drive, só no nível de consentimento "resultados e foto";
-- manda todo dia às 12 h um e-mail com o resumo e dois anexos, CSV e JSONL.
+- manda todo dia às 12 h um e-mail com o resumo e dois anexos, CSV e JSONL;
+- se você configurar, manda o mesmo resumo, automaticamente, para o WhatsApp do autor (+55 88 98158-7145). Pela API oficial da Meta, o CSV do dia vai anexado.
 
 Custa zero e usa só uma conta Google. O e-mail vai para o dono do script, então nenhum endereço fica no código.
 
@@ -12,6 +13,7 @@ Custa zero e usa só uma conta Google. O e-mail vai para o dono do script, entã
 celular (12 h, com internet)  ──POST JSON──▶  Web App /exec  ──▶  planilha "analises"
                                                     │                 miniaturas no Drive
                                      gatilho 12 h ──┴──▶  e-mail: resumo + CSV + JSONL
+                                                      └──▶  WhatsApp: resumo (+ CSV pela API da Meta)
 ```
 
 ## Instalar (3 passos, uns 3 minutos)
@@ -47,6 +49,62 @@ Opcional: em **Configurações do projeto → Propriedades do script**, você po
 
 Para atualizar o script sem trocar a URL, use **Implantar → Gerenciar implantações → editar (lápis) → Versão: nova versão**.
 
+## WhatsApp automático (opcional)
+
+O celular não pode mandar WhatsApp sozinho: o Android e o WhatsApp exigem que alguém toque em enviar. Por isso o envio automático sai daqui, do servidor, junto com o e-mail das 12 h.
+
+- **Destino padrão:** o WhatsApp do autor, `5588981587145`, o mesmo do app. Para outro número, crie a propriedade `WHATSAPP_DESTINO` (aceita `+55 (88) 98158-7145`).
+- **Desligado até você configurar.** As chaves ficam nas **Propriedades do script**, nunca no código nem no APK.
+- **Uma falha no WhatsApp não impede o e-mail.** O e-mail do dia diz se a mensagem saiu, e a propriedade `WHATSAPP_ULTIMO` guarda o último resultado.
+- **Escolha um dos dois caminhos abaixo.**
+
+### Caminho A – WhatsApp Cloud API (Meta, oficial): resumo + CSV anexado
+
+Precisa de uma conta Meta Business e de um número de WhatsApp Business. Esse número é o remetente e não pode ser o mesmo número pessoal que recebe.
+
+1. Em <https://developers.facebook.com>, crie um app do tipo **Empresa** e adicione o produto **WhatsApp**.
+2. Em **WhatsApp → Configuração da API**, anote o **ID do número de telefone** (Phone number ID).
+3. Crie um **token permanente**: Configurações da empresa → Usuários do sistema → gerar token com a permissão `whatsapp_business_messaging`.
+4. No **WhatsApp Manager → Modelos de mensagem**, crie um modelo e espere a aprovação:
+   - categoria **Utilidade**, idioma **Português (BR)**, nome por exemplo `resumo_geomaker`;
+   - **Cabeçalho:** Documento;
+   - **Corpo**, com 3 variáveis:
+
+     ```
+     GeoMaker Solo: {{1}} análises novas recebidas em {{2}}. {{3}} O CSV do dia está anexado.
+     ```
+
+   O modelo é necessário porque a empresa só pode iniciar conversa com um modelo aprovado. Mensagem livre só vale nas 24 h seguintes a uma mensagem sua para o número da empresa.
+5. Em **Configurações do projeto → Propriedades do script**, crie:
+
+| Propriedade | Valor |
+|---|---|
+| `WHATSAPP_TOKEN` | o token permanente |
+| `WHATSAPP_PHONE_ID` | o ID do número de telefone |
+| `WHATSAPP_MODELO` | o nome do modelo, ex.: `resumo_geomaker` |
+| `WHATSAPP_IDIOMA` | opcional; padrão `pt_BR` |
+| `WHATSAPP_ANEXO` | opcional; `nao` se o seu modelo não tiver cabeçalho de documento |
+| `WHATSAPP_VERSAO_API` | opcional; padrão `v26.0` |
+
+### Caminho B – CallMeBot: só o resumo em texto, gratuito
+
+Serviço de terceiros, gratuito, para uso pessoal. Só manda mensagens para o próprio número que pediu a chave.
+
+1. Siga as instruções de <https://www.callmebot.com> (WhatsApp API) **no celular que vai receber**: salvar o contato do bot e mandar a mensagem de ativação. A chave (`apikey`) chega por WhatsApp.
+2. Crie a propriedade `WHATSAPP_APIKEY` com essa chave.
+
+O texto leva as contagens por classe e bioma e o link da planilha. Ele passa pelos servidores da CallMeBot, e por isso não leva coordenadas nem o CSV. Sem anexo, o CSV continua chegando pelo e-mail.
+
+### Ativar e testar
+
+1. Depois de salvar as propriedades, abra o editor, escolha a função **`testarWhatsApp`** e clique em **Executar**.
+   - A primeira vez pede uma nova autorização: o script agora acessa um serviço externo.
+   - O resultado aparece no registro de execução: "Mensagem de teste enviada…" ou o erro da API.
+2. Se a mensagem não chegar a um número brasileiro antigo, teste `WHATSAPP_DESTINO` sem o 9 depois do DDD (`558881587145`). Algumas contas antigas foram registradas no WhatsApp assim.
+3. Para pausar sem apagar as chaves, crie `WHATSAPP_DESLIGADO` = `sim`.
+
+**Privacidade.** O CSV tem coordenadas e o código pseudônimo do aparelho. Pela API da Meta ele transita pelos servidores da Meta e fica no WhatsApp do celular que recebe. É o mesmo cuidado do e-mail: o celular do autor guarda dados da pesquisa. Se preferir não levar o CSV ao WhatsApp, use `WHATSAPP_ANEXO` = `nao` ou o caminho B.
+
 ## Sem servidor
 
 Se `endpoint` ficar vazio, às 12 h o celular mostra a notificação "N análises novas para a pesquisa". Ela abre o e-mail com um arquivo JSON anexado, endereçado ao `email_destino` de `coleta.json`. A pessoa só toca em enviar.
@@ -66,6 +124,7 @@ Esse arquivo serve direto para `ferramentas/preparar_metatreino.py`, como o JSON
 | Recurso | Limite | Efeito |
 |---|---|---|
 | Destinatários de e-mail por dia | 100 | Sobra: é 1 e-mail por dia |
+| Chamadas UrlFetch por dia | 20 mil | O WhatsApp usa 1 ou 2 por dia |
 | Tempo de gatilhos por dia | 90 min | O resumo diário leva segundos |
 | Tempo por execução | 6 min | Cada envio leva no máximo 500 análises |
 | Células por planilha | 10 milhões | Cerca de 380 mil análises com 26 colunas |
@@ -91,5 +150,5 @@ Fonte: [Quotas for Google Services](https://developers.google.com/apps-script/gu
 
 | Arquivo | O que é |
 |---|---|
-| `coleta_apps_script.gs` | O servidor: `doGet` e `doPost` (que se configuram no primeiro acesso), `configurar` e `resumoDiario` |
-| `../tests/js/apps_script.test.js` | Teste com os serviços do Google simulados: gatilho das 12 h, duplicatas, consentimento e e-mail |
+| `coleta_apps_script.gs` | O servidor: `doGet` e `doPost` (que se configuram no primeiro acesso), `configurar`, `resumoDiario` e `testarWhatsApp` |
+| `../tests/js/apps_script.test.js` | Teste com os serviços do Google simulados: gatilho das 12 h, duplicatas, consentimento, e-mail e WhatsApp (Meta e CallMeBot) |
