@@ -5,14 +5,16 @@
  * proveniência, mapa do ponto nos biomas do IBGE, cor Munsell, classe provável do
  * SiBCS, incerteza por Monte Carlo com índices estatísticos, análise de
  * sensibilidade, composição provável, aptidão de 22 culturas e a correção do solo
- * (calagem, gessagem, NPK e micronutrientes). O relatório de validação documenta o
+ * (calagem, gessagem, NPK e micronutrientes). Com internet, entram também o levantamento
+ * automático das camadas do ponto e os mapas de solos, geologia, relevo, declive e vegetação
+ * (web/territorio.js) e a mineralogia provável. O relatório de validação documenta o
  * desempenho do app num lote com classificação de referência.
  */
 (function (raiz, fabrica) {
   if (typeof module === "object" && module.exports) {
-    module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"));
-  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF);
-})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF) {
+    module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"), require("./territorio.js"));
+  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio);
+})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio) {
   "use strict";
 
   var MARCA = [0.604, 0.247, 0.078], TINTA = [0.13, 0.11, 0.1], CINZA = [0.42, 0.4, 0.38], CLARO = [0.96, 0.94, 0.91];
@@ -36,7 +38,20 @@
     "Brus, D. J.; Kempen, B.; Heuvelink, G. B. M. Sampling for validation of digital soil maps. European Journal of Soil Science, 62, 2011.",
     "Guo, C.; Pleiss, G.; Sun, Y.; Weinberger, K. Q. On calibration of modern neural networks. ICML, 2017.",
     "Angelopoulos, A. N.; Bates, S. Conformal prediction: a gentle introduction. Foundations and Trends in Machine Learning, 16, 2023.",
-    "ONR – Operador Nacional do Registro Eletrônico de Imóveis. Mapa do Registro de Imóveis (SIG-RI): mapa.onr.org.br."
+    "ONR – Operador Nacional do Registro Eletrônico de Imóveis. Mapa do Registro de Imóveis (SIG-RI): mapa.onr.org.br.",
+    "Ker, J. C. et al. (ed.). Pedologia: fundamentos. Viçosa: SBCS, 2012.",
+    "Melo, V. F.; Alleoni, L. R. F. (ed.). Química e mineralogia do solo. Viçosa: SBCS, 2009."
+  ];
+  var REFERENCIAS_TERRITORIO = [
+    "IBGE. Banco de Dados de Informações Ambientais (BDiA): pedologia, geologia, geomorfologia e vegetação, escala 1:250.000. geoservicos.ibge.gov.br.",
+    "Poggio, L. et al. SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. SOIL, 7, 2021.",
+    "Didan, K. MOD13Q1 MODIS/Terra Vegetation Indices 16-Day L3 Global 250 m, V061. NASA LP DAAC, 2021 (via ORNL DAAC e NASA GIBS).",
+    "Running, S. W.; Zhao, M. MOD17A3HGF MODIS/Terra Net Primary Production Gap-Filled Yearly L4 Global 500 m, V061. NASA LP DAAC, 2021.",
+    "IPCC. 2006 IPCC Guidelines for National Greenhouse Gas Inventories, vol. 4 (Agriculture, Forestry and Other Land Use).",
+    "Terrain Tiles (Mapzen, AWS Open Data Registry), a partir do SRTM e de outros modelos digitais de elevação.",
+    "Horn, B. K. P. Hill shading and the reflectance map. Proceedings of the IEEE, 69, 1981.",
+    "Weiss, A. Topographic position and landforms analysis. ESRI User Conference, 2001.",
+    "ANM (SIGMINE), SICAR, IBAMA (SIGEF e embargos), FUNAI, INCRA, ICMBio/CNUC, IPHAN e CECAV: camadas consultadas pelas coordenadas do ponto."
   ];
   var URL_ONR = "https://mapa.onr.org.br";
   /* Camadas do Mapa do Registro de Imóveis (ONR) que pesam numa coleta e numa recomendação de solo:
@@ -290,6 +305,137 @@
    * ctx: {res, cultura, analise, prnt, amostra, observacao, data (ISO), sha256, precisao_gps_m,
    *       sensibilidade (GeoPesquisa.sensibilidade), foto: {jpeg, largura, altura}, app (autor.json)}
    */
+  // -------------------------------------- levantamento automático do ponto --
+  /* ctx.territorio: { lev (GeoTerritorio.levantar), terreno, imagens: { id: { titulo, fonte, jpeg, largura, altura,
+   *   legenda: { jpeg, largura, altura } | null } } }. Sem ele o laudo sai como antes, só com o roteiro do ONR. */
+  function situacaoCamada(r) {
+    if (r.situacao !== "ok") return { t: "sem resposta", negrito: true, cor: AMBAR };
+    if (r.alerta) return { t: "atenção", negrito: true, cor: VERMELHO, fundo: [0.99, 0.9, 0.88] };
+    if (r.grupo === "Meio físico" || r.grupo === "Vegetação e biomassa") return { t: "dado", cor: CINZA };
+    return r.n ? { t: "consta", negrito: true } : { t: "nada", cor: VERDE };
+  }
+
+  function textoQuando(iso) { return iso ? dataLocal(iso) : "—"; }
+
+  /* Mapa à esquerda; título, legenda recortada, texto e fonte à direita. */
+  function mapaComTexto(d, doc, im, textos) {
+    var M = d.M, W = d.W, lado = 232, altIm = lado * im.altura / im.largura, x = M + lado + 14, w = W - lado - 14;
+    var leg = im.legenda, escL = leg ? Math.min(w / leg.largura, 0.75, 170 / leg.altura) : 0;
+    var linhas = [];
+    (textos || []).forEach(function (t) { linhas = linhas.concat(doc.quebrar(t, w, 8), [""]); });
+    var fonte = doc.quebrar("Fonte: " + im.fonte + ".", w, 6.8);
+    var altDir = 18 + (leg ? leg.altura * escL + 8 : 0) + linhas.length * 10.6 + fonte.length * 9;
+    d.garantir(Math.max(altIm, altDir) + 12);
+    var y = d.y, yy = y;
+    doc.imagemJPEG(im.jpeg, M, y, lado, altIm);
+    doc.retangulo(M, y, lado, altIm, { contorno: [0.62, 0.58, 0.54], espessura: 0.6 });
+    doc.texto(x, yy + 10, im.titulo, { tam: 10, negrito: true, cor: MARCA });
+    yy += 18;
+    if (leg) {
+      doc.imagemJPEG(leg.jpeg, x, yy, leg.largura * escL, leg.altura * escL);
+      yy += leg.altura * escL + 8;
+    }
+    linhas.forEach(function (l) { if (l) doc.texto(x, yy + 8, l, { tam: 8 }); yy += l ? 10.6 : 4; });
+    fonte.forEach(function (l) { doc.texto(x, yy + 7, l, { tam: 6.8, cor: CINZA }); yy += 9; });
+    d.y = Math.max(y + altIm, yy) + 12;
+  }
+
+  function secoesTerritorio(d, doc, tl, top) {
+    var M = d.M, W = d.W, lev = tl.lev, ims = tl.imagens || {}, mun = lev.municipio;
+    d.titulo("Levantamento automático das camadas no ponto", 200);
+    d.paragrafo("Consulta feita pelo app em " + textoQuando(lev.quando) + " nos serviços públicos e gratuitos que publicam as camadas do mapa do ONR " +
+      "e o meio físico (só as coordenadas saíram do aparelho)" + (mun ? ". Município: " + mun.nome + " – " + mun.uf + " (IBGE " + mun.ibge + ")" : "") +
+      ". " + Territorio.resumo(lev), { tam: 8.8 });
+    d.tabela([{ t: "Camada", w: 0.26 }, { t: "Situação", w: 0.12, a: "c" }, { t: "Resultado no ponto ou no raio indicado", w: 0.62 }],
+      lev.resultados.map(function (r) {
+        var sit = situacaoCamada(r);
+        return [{ t: r.camada, negrito: true, cor: r.alerta ? VERMELHO : TINTA }, sit, { t: r.texto, fundo: sit.fundo }];
+      }), { tam: 7.2 });
+    d.paragrafo("Os serviços oficiais mudam e podem estar desatualizados ou fora do ar. O levantamento orienta a vistoria e não substitui a certidão de " +
+      "matrícula, o mapa do ONR nem a consulta formal aos órgãos (INCRA, SICAR, IBAMA, IPHAN, ANM, FUNAI, ICMBio).", { tam: 7.6, cor: CINZA });
+
+    var cruz = Territorio.cruzarPedologia(lev.pedologia, top.codigo), sg = lev.soilgrids;
+    if (ims.pedologia || cruz || sg) {
+      d.titulo("Solos: mapa do IBGE e SoilGrids", 260);
+      var tx = [];
+      if (cruz) tx.push(cruz.texto);
+      if (lev.pedologia && lev.pedologia.textura !== "—") tx.push("Textura da unidade: " + lev.pedologia.textura + "; relevo: " + lev.pedologia.relevo + ".");
+      if (ims.pedologia) mapaComTexto(d, doc, ims.pedologia, tx);
+      else tx.forEach(function (t) { d.paragrafo(t); });
+      if (sg) d.paragrafo(sg.texto, { tam: 8.6 });
+    }
+
+    if (ims.geologia || lev.geologia) {
+      d.titulo("Geologia do ponto", 260);
+      var g = lev.geologia, gt = g ? ["Unidade " + g.unidade + " (" + g.sigla + "): " + (g.litos.join(", ") || "litologia não informada") +
+        ". Idade: " + g.tempo + "."] : [];
+      var geom = (lev.resultados.filter(function (r) { return r.id === "geomorfologia" && r.situacao === "ok" && r.n; })[0]);
+      if (geom) gt.push("Geomorfologia: " + geom.itens[0] + ".");
+      if (ims.geologia) mapaComTexto(d, doc, ims.geologia, gt);
+      else gt.forEach(function (t) { d.paragrafo(t); });
+    }
+
+    if (tl.terreno || ims.topografia) {
+      d.titulo("Relevo: mapa topográfico e mapa de declive", 330);
+      var t = tl.terreno, larg = (W - 12) / 2;
+      if (ims.topografia && ims.declive) {
+        d.garantir(larg + 40);
+        var y = d.y;
+        [ims.topografia, ims.declive].forEach(function (im, i) {
+          var x = M + i * (larg + 12);
+          doc.imagemJPEG(im.jpeg, x, y, larg, larg * im.altura / im.largura);
+          doc.retangulo(x, y, larg, larg * im.altura / im.largura, { contorno: [0.62, 0.58, 0.54], espessura: 0.6 });
+          doc.texto(x, y + larg + 11, im.titulo + (i === 0 ? " (cores pela altitude, sombreado e curvas de nível)" : " (classes de relevo do SiBCS)"), { tam: 7.8, negrito: true });
+        });
+        d.y = y + larg + 18;
+        var xs = M, relevo = Territorio.config().mapas.relevo;
+        relevo.forEach(function (c, i) {
+          var faixa = (i ? fmt(relevo[i - 1].ate, 0) : "0") + (c.ate === null ? "%+" : "–" + fmt(c.ate, 0) + "%");
+          doc.retangulo(xs, d.y, 10, 8, { preencher: rgb255(c.cor), contorno: [0.5, 0.5, 0.5], espessura: 0.3 });
+          doc.texto(xs + 13, d.y + 7, c.classe + " " + faixa, { tam: 6.8 });
+          xs += 14 + doc.largura(c.classe + " " + faixa, 6.8) + 10;
+        });
+        d.y += 16;
+      }
+      if (t) {
+        d.paragrafo(t.texto, { tam: 8.8 });
+        d.pares([
+          ["Altitude no ponto", fmt(t.altitude_m, 0) + " m (mínima " + fmt(t.min_m, 0) + " m, máxima " + fmt(t.max_m, 0) + " m na janela)"],
+          ["Declive", fmt(t.declive_ponto_pct, 1) + "% no ponto · " + fmt(t.declive_medio_pct, 1) + "% de média num raio de 500 m"],
+          ["Classe de relevo (SiBCS)", t.classe_relevo],
+          ["Orientação da vertente", t.orientacao],
+          ["Posição na paisagem", t.posicao + " · índice de posição topográfica " + fmt(t.tpi_m, 1) + " m"]
+        ], { tam: 8.2 });
+        d.paragrafo("Declive pelo método de Horn (1981) sobre o modelo digital de elevação (" + (ims.topografia ? ims.topografia.fonte : "Terrain Tiles") +
+          "). O pixel do modelo é de dezenas de metros: microrrelevo, voçorocas e terraços não aparecem. Confira na vistoria.", { tam: 7.6, cor: CINZA });
+      }
+    }
+
+    var bio = lev.biomassa;
+    if (ims.vegetacao || ims.ndvi || bio) {
+      d.titulo("Vegetação e biomassa", 260);
+      if (ims.vegetacao) mapaComTexto(d, doc, ims.vegetacao, bio && lev.resultados.some(function (r) { return r.id === "vegetacao" && r.n; }) ?
+        [lev.resultados.filter(function (r) { return r.id === "vegetacao"; })[0].texto] : []);
+      var tb = [];
+      if (bio && bio.ndvi) tb.push(bio.ndvi.texto);
+      if (bio && bio.npp) tb.push(bio.npp.texto);
+      if (ims.ndvi) mapaComTexto(d, doc, ims.ndvi, tb);
+      else tb.forEach(function (x) { d.paragrafo(x); });
+      d.paragrafo("NDVI e produção primária vêm de satélite (MODIS, pixels de 250 e 500 m) e misturam o que há no pixel. A biomassa anual é estimada pela " +
+        "produção primária líquida dividida pela fração de carbono da matéria seca (0,47; IPCC, 2006).", { tam: 7.6, cor: CINZA });
+    }
+  }
+
+  function secaoMineralogia(d, res, tl) {
+    var lev = tl ? tl.lev : {};
+    var m = Territorio.mineralogia(res.classes[0].codigo, lev.pedologia, lev.geologia, res.indice_avermelhamento.interpretacao);
+    if (!m) return;
+    d.titulo("Mineralogia provável", 120);
+    d.tabela([{ t: "Base da inferência", w: 0.3 }, { t: "Mineralogia provável", w: 0.7 }],
+      m.itens.map(function (i) { return [{ t: i.base, negrito: true }, i.texto]; }), { tam: 7.8 });
+    d.paragrafo(m.nota, { tam: 7.8, cor: CINZA });
+  }
+
   function laudoPDF(ctx) {
     var res = ctx.res, e = res.entrada, app = ctx.app || {}, ix = P.indices(res), inc = res.incerteza;
     var top = res.classes[0], dom = res.grupos[0], cp = res.composicao, q = res.quimica;
@@ -387,6 +533,12 @@
       d.paragrafo("O ONR não responde pelas camadas de terceiros: confirme na fonte (INCRA, SICAR, IBAMA, IPHAN, ANM, FUNAI, ICMBio). " +
         "A consulta não substitui a certidão de matrícula.", { tam: 7.8, cor: CINZA });
     } else d.paragrafo("Sem coordenadas não há como conferir o ponto no Mapa do Registro de Imóveis (mapa.onr.org.br). Registre o GPS na próxima coleta.");
+    var tl = ctx.territorio && ctx.territorio.lev && e.lat !== null ? ctx.territorio : null;
+    if (tl) secoesTerritorio(d, doc, tl, top);
+    else if (e.lat !== null && e.lon !== null) {
+      d.paragrafo("Levantamento automático das camadas e mapas de solos, geologia, relevo, declive e vegetação: não feito (sem internet ou desligado no app). " +
+        "Com internet, o app consulta os serviços públicos pelo ponto e os inclui neste laudo.", { tam: 7.8, cor: CINZA });
+    }
 
     // 3. cor
     d.titulo("Cor Munsell");
@@ -484,6 +636,7 @@
     d.y = Math.max(yTri + altTri + 12, yt) + 6;
     d.paragrafo("Faixas típicas das classes mais prováveis (média ponderada pela probabilidade), não medições" +
       (e.textura ? "; a argila segue a textura ao tato informada" : "") + ". Confirme com análise de laboratório.", { tam: 8, cor: CINZA });
+    secaoMineralogia(d, res, tl);
 
     // 8. aptidão
     d.titulo("Aptidão agrícola (" + res.culturas.length + " culturas)");
@@ -533,15 +686,17 @@
     d.paragrafo("É uma triagem por imagem. Profundidade, estrutura, mineralogia, contato lítico e atividade da argila não aparecem numa foto; por isso classes como " +
       "Neossolo Litólico, Cambissolo e Vertissolo pedem confirmação no campo. A classificação definitiva exige a descrição do perfil e a análise de laboratório. " +
       "As doses de corretivos e adubos servem para planejamento: a recomendação final segue a análise química do solo e o boletim de recomendação do seu estado.", { tam: 8.8 });
-    d.titulo("Referências", 60 + REFERENCIAS.length * 12);
-    d.itens(REFERENCIAS, { tam: 8 });
+    var refs = tl ? REFERENCIAS.concat(REFERENCIAS_TERRITORIO) : REFERENCIAS;
+    d.titulo("Referências", 60 + refs.length * 12);
+    d.itens(refs, { tam: 8 });
     d.garantir(60);
     d.y += 6;
     doc.linha(M, d.y, M + W, d.y, { cor: [0.85, 0.82, 0.78] });
     d.y += 4;
     d.paragrafo((app.app || "GeoMaker Solo") + " " + (app.versao || "") + " · " + (app.autor || "") + " · ORCID " + (app.orcid || "") +
       " · WhatsApp " + (app.whatsapp || "") + " · " + (app.site || ""), { tam: 8, negrito: true });
-    d.paragrafo("Projeto independente, sem vínculo com a Embrapa. Laudo gerado no aparelho, sem internet.", { tam: 7.5, cor: CINZA });
+    d.paragrafo("Projeto independente, sem vínculo com a Embrapa. " + (tl ? "Laudo gerado no aparelho; as camadas do ponto foram consultadas em serviços públicos em " +
+      textoQuando(tl.lev.quando) + " (só as coordenadas saíram do aparelho)." : "Laudo gerado no aparelho, sem internet."), { tam: 7.5, cor: CINZA });
 
     d.rodapes((app.app || "GeoMaker Solo") + " " + (app.versao || "") + " · motor " + res.versao_motor + " · triagem por imagem: não substitui a análise de laboratório");
     return doc.bytes();
@@ -584,6 +739,24 @@
     if (rec.gessagem) L.push("Gessagem: " + rec.gessagem.texto);
     L.push("NPK (kg/ha): N " + rec.npk.N + " · P2O5 " + rec.npk.P2O5 + " · K2O " + rec.npk.K2O);
     L.push("Micronutrientes: " + rec.micronutrientes.join(", "));
+    var mi = Territorio.mineralogia(res.classes[0].codigo, ctx.territorio && ctx.territorio.lev ? ctx.territorio.lev.pedologia : null,
+      ctx.territorio && ctx.territorio.lev ? ctx.territorio.lev.geologia : null, null);
+    if (mi) {
+      L.push("", "*Mineralogia provável*");
+      mi.itens.forEach(function (i) { L.push("- " + i.base + ": " + i.texto); });
+    }
+    var tl = ctx.territorio && ctx.territorio.lev && e.lat !== null ? ctx.territorio : null;
+    if (tl) {
+      var lev = tl.lev, cruz = Territorio.cruzarPedologia(lev.pedologia, res.classes[0].codigo);
+      L.push("", "*Levantamento automático do ponto* (" + textoQuando(lev.quando) + ")");
+      if (lev.municipio) L.push("Município: " + lev.municipio.nome + " – " + lev.municipio.uf + " (IBGE " + lev.municipio.ibge + ")");
+      L.push(Territorio.resumo(lev));
+      lev.resultados.filter(function (r) { return r.alerta; }).forEach(function (r) { L.push("- " + r.camada + ": " + r.texto); });
+      if (cruz) L.push("Solos: " + cruz.texto);
+      if (lev.soilgrids) L.push(lev.soilgrids.texto);
+      if (tl.terreno) L.push("Relevo: " + tl.terreno.texto);
+      if (lev.biomassa) L.push("Vegetação e biomassa: " + lev.biomassa.texto);
+    }
     if (e.lat !== null && e.lon !== null) {
       L.push("", "*Registro de imóveis (ONR)*");
       L.push("Confira o ponto em mapa.onr.org.br (busca por latitude e longitude: " + coordenadasONR(e.lat, e.lon).decimal +

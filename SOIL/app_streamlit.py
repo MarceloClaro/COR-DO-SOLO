@@ -20,6 +20,7 @@ from geomaker_solo.dados import CLASSES, FONTE_BIOMAS
 from geomaker_solo.imagem import abrir_imagem, reduzir, ref_branco_em
 from geomaker_solo.pesquisa import para_csv, para_geojson, registro, sha256
 from geomaker_solo import modelo_tf
+from geomaker_solo import territorio as territorio_auto
 from graficos import mapa_biomas
 
 st.set_page_config(page_title="GeoMaker Solo", page_icon="🌱", layout="wide")
@@ -193,6 +194,41 @@ else:
 5. Para cada cultura, o app indica a aptidão e a correção (calagem, gessagem, NPK e micronutrientes).
 """)
 
+# ------------------------------------------------- levantamento do território --
+def mostrar_territorio(lat, lon, codigo_app):
+    """Camadas do ponto em serviços públicos (alternativa automática ao mapa do ONR) e mapas do meio físico."""
+    st.markdown("#### Levantamento automático das camadas (internet)")
+    st.caption("Consulta ANM/SIGMINE, SICAR, IBAMA, IBGE (solos, geologia, geomorfologia e vegetação), SoilGrids, MODIS e o "
+               "relevo dos Terrain Tiles. Só as coordenadas saem do computador. Não substitui a certidão nem o mapa do ONR.")
+    chave = (round(lat, 6), round(lon, 6))
+    tl = ss.get("territorio")
+    if st.button("Levantar as camadas e os mapas do ponto", type="primary" if not tl else "secondary"):
+        with st.spinner("Consultando 21 camadas e montando os mapas…"):
+            lev = territorio_auto.levantar(lat, lon)
+            mapas = territorio_auto.mapas(lat, lon)
+        ss.territorio = tl = {"chave": chave, "lev": lev, "terreno": mapas["terreno"], "imagens": mapas["imagens"]}
+    if not tl or tl["chave"] != chave:
+        return
+    lev = tl["lev"]
+    (st.warning if lev["alertas"] else st.success)(territorio_auto.resumo(lev))
+    st.dataframe([{"Camada": ("⚠️ " if r["alerta"] else "") + r["camada"], "Resultado": r["texto"], "Fonte": r["fonte"]}
+                  for r in lev["resultados"]], hide_index=True, width="stretch")
+    cruz = territorio_auto.cruzar_pedologia(lev["pedologia"], codigo_app)
+    for rotulo, texto in (("Solos", cruz and cruz["texto"]), ("SoilGrids", (lev["soilgrids"] or {}).get("texto")),
+                          ("Relevo", (tl["terreno"] or {}).get("texto")), ("Vegetação e biomassa", (lev["biomassa"] or {}).get("texto"))):
+        if texto:
+            st.write(f"**{rotulo}:** {texto}")
+    ims = tl["imagens"]
+    ordem = [k for k in ("pedologia", "geologia", "topografia", "declive", "vegetacao", "ndvi") if k in ims]
+    for i in range(0, len(ordem), 3):
+        for col, k in zip(st.columns(3), ordem[i:i + 3]):
+            with col:
+                st.image(ims[k]["mapa"], caption=ims[k]["titulo"], width="stretch")
+                if ims[k]["legenda"] is not None:
+                    st.image(ims[k]["legenda"])
+                st.caption(ims[k]["fonte"])
+
+
 # ------------------------------------------------------------------ resultado --
 if "resultado" in ss:
     res = ss.resultado
@@ -332,9 +368,14 @@ if "resultado" in ss:
                                      hovertemplate="Amostra<br>%{y:.4f}, %{x:.4f}<extra></extra>"))
         st.plotly_chart(fig, width="stretch")
         st.caption(f"Limites: {FONTE_BIOMAS}. Funciona sem internet.")
+        if e["lat"] is not None:
+            mostrar_territorio(e["lat"], e["lon"], top["codigo"])
 
     with abas[5]:
-        laudo = gerar_laudo(res, ss.get("rec"), ss.get("nome", "amostra"))
+        tl = ss.get("territorio")
+        ent = res["entrada"]
+        tl = tl if tl and ent["lat"] is not None and tl["chave"] == (round(ent["lat"], 6), round(ent["lon"], 6)) else None
+        laudo = gerar_laudo(res, ss.get("rec"), ss.get("nome", "amostra"), tl)
         st.download_button("Baixar laudo (Markdown)", laudo, f"laudo_{ss.get('nome', 'amostra')}.md", "text/markdown")
         with st.expander("Ver laudo"):
             st.markdown(laudo)

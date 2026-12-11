@@ -1,0 +1,621 @@
+{
+  "_sobre": "Camadas públicas e gratuitas que o GeoMaker Solo consulta sozinho pelo ponto da amostra, como alternativa automática ao Mapa do Registro de Imóveis (ONR), que não tem API. Só as coordenadas saem do aparelho. Os endereços foram testados em 11/12/2026 com um ponto em Crateús (CE). Campos com nome ou CPF de pessoas nunca são pedidos.",
+  "verificado_em": "2026-12-11",
+  "tempo_limite_s": 20,
+  "fontes": [
+    {
+      "id": "municipio",
+      "camada": "Município",
+      "grupo": "Base cartográfica",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/estrutura_territorial/MapServer/2",
+      "raio_m": 0,
+      "campos": [
+        "NMMunicipio",
+        "SGEstado",
+        "CDMunicipio"
+      ],
+      "rotulo": "{NMMunicipio} – {SGEstado} (IBGE {CDMunicipio})",
+      "fonte": "Malha municipal do IBGE, via ANM/SIGMINE",
+      "atencao": false
+    },
+    {
+      "id": "area_urbana",
+      "camada": "Área urbana",
+      "grupo": "Base cartográfica",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/sociedade_cultura/MapServer/0",
+      "raio_m": 0,
+      "campos": [
+        "NMAreaUrbana",
+        "DSTipo"
+      ],
+      "rotulo": "{NMAreaUrbana} ({DSTipo})",
+      "fonte": "IBGE, via ANM/SIGMINE",
+      "atencao": true
+    },
+    {
+      "id": "car",
+      "camada": "Cadastro Ambiental Rural (CAR)",
+      "grupo": "Base cadastral",
+      "tipo": "wfs",
+      "url": "https://geoserver.car.gov.br/geoserver/sicar/ows",
+      "camada_wfs": "sicar:sicar_imoveis_{uf}",
+      "geometria": "geo_area_imovel",
+      "raio_m": 0,
+      "campos": [
+        "cod_imovel",
+        "area",
+        "status_imovel",
+        "m_fiscal"
+      ],
+      "rotulo": "{cod_imovel} · {area} ha · {m_fiscal} módulos fiscais · cadastro {status_imovel}",
+      "fonte": "SICAR (Serviço Florestal Brasileiro)",
+      "atencao": false,
+      "valores": {
+        "status_imovel": {
+          "AT": "ativo",
+          "PE": "pendente",
+          "SU": "suspenso",
+          "CA": "cancelado"
+        }
+      }
+    },
+    {
+      "id": "sigef",
+      "camada": "Imóvel certificado (SIGEF/INCRA)",
+      "grupo": "Base cadastral",
+      "tipo": "arcgis",
+      "url": "https://pamgia.ibama.gov.br/server/rest/services/01_Publicacoes_Bases/lim_imovel_sigef_publico_a/FeatureServer/10",
+      "raio_m": 0,
+      "campos": [
+        "parcela_co",
+        "registro_m",
+        "situacao_i"
+      ],
+      "rotulo": "parcela {parcela_co} · matrícula {registro_m} · {situacao_i}",
+      "fonte": "SIGEF/INCRA, via IBAMA (PAMGIA)",
+      "atencao": false
+    },
+    {
+      "id": "imoveis_publicos",
+      "camada": "Imóvel público certificado",
+      "grupo": "Base cadastral",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/planejamento_cadastro/MapServer/1",
+      "raio_m": 0,
+      "campos": [
+        "NMImovelCertificado",
+        "NRCertificacao"
+      ],
+      "rotulo": "{NMImovelCertificado} (certificação {NRCertificacao})",
+      "fonte": "INCRA, via ANM/SIGMINE",
+      "atencao": true
+    },
+    {
+      "id": "assentamentos",
+      "camada": "Assentamento da reforma agrária",
+      "grupo": "Base cadastral",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/planejamento_cadastro/MapServer/0",
+      "raio_m": 0,
+      "campos": [
+        "NMAssentamento",
+        "CDSipra"
+      ],
+      "rotulo": "{NMAssentamento} (SIPRA {CDSipra})",
+      "fonte": "INCRA, via ANM/SIGMINE",
+      "atencao": true
+    },
+    {
+      "id": "terras_indigenas",
+      "camada": "Terras indígenas",
+      "grupo": "Áreas protegidas",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/sociedade_cultura/MapServer/2",
+      "raio_m": 10000,
+      "campos": [
+        "NMTerraIndigena",
+        "DSSituacao"
+      ],
+      "rotulo": "{NMTerraIndigena} ({DSSituacao})",
+      "fonte": "FUNAI, via ANM/SIGMINE",
+      "atencao": true
+    },
+    {
+      "id": "quilombolas",
+      "camada": "Territórios quilombolas",
+      "grupo": "Áreas protegidas",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/sociedade_cultura/MapServer/3",
+      "raio_m": 10000,
+      "campos": [
+        "NMTerritorioQuilombola",
+        "DSProcesso"
+      ],
+      "rotulo": "{NMTerritorioQuilombola} (processo {DSProcesso})",
+      "fonte": "INCRA, via ANM/SIGMINE",
+      "atencao": true
+    },
+    {
+      "id": "ucs",
+      "camada": "Unidades de conservação",
+      "grupo": "Áreas protegidas",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/protecao_conservacao_natureza/MapServer/0",
+      "raio_m": 10000,
+      "campos": [
+        "NMUnidadeConservacao",
+        "TPUnidadeConservacao",
+        "DSDominio"
+      ],
+      "rotulo": "{NMUnidadeConservacao} ({TPUnidadeConservacao}, {DSDominio})",
+      "fonte": "CNUC/MMA, via ANM/SIGMINE",
+      "atencao": true
+    },
+    {
+      "id": "sitios_arqueologicos",
+      "camada": "Sítios arqueológicos",
+      "grupo": "Patrimônio",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/sociedade_cultura/MapServer/1",
+      "raio_m": 5000,
+      "campos": [
+        "NMSitioArqueologico",
+        "CDSitioArqueologico"
+      ],
+      "rotulo": "{NMSitioArqueologico} ({CDSitioArqueologico})",
+      "fonte": "IPHAN, via ANM/SIGMINE",
+      "atencao": true
+    },
+    {
+      "id": "cavernas",
+      "camada": "Cavernas",
+      "grupo": "Patrimônio",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/geociencias/MapServer/0",
+      "raio_m": 1000,
+      "campos": [
+        "NMCaverna",
+        "NRRegistro"
+      ],
+      "rotulo": "{NMCaverna} (registro {NRRegistro})",
+      "fonte": "CECAV/ICMBio, via ANM/SIGMINE",
+      "atencao": true
+    },
+    {
+      "id": "embargos",
+      "camada": "Áreas embargadas (IBAMA)",
+      "grupo": "Restrições",
+      "tipo": "arcgis",
+      "url": "https://pamgia.ibama.gov.br/server/rest/services/01_Publicacoes_Bases/adm_embargos_ibama_a/FeatureServer/0",
+      "raio_m": 0,
+      "campos": [
+        "num_tad",
+        "serie_tad",
+        "municipio",
+        "tipo_area",
+        "qtd_area_embargada"
+      ],
+      "rotulo": "termo {num_tad}-{serie_tad} · {municipio} · {tipo_area} · {qtd_area_embargada} ha",
+      "fonte": "IBAMA (PAMGIA)",
+      "atencao": true
+    },
+    {
+      "id": "mineracao",
+      "camada": "Processos minerários",
+      "grupo": "Restrições",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/dados_anm/MapServer/0",
+      "raio_m": 0,
+      "campos": [
+        "PROCESSO",
+        "FASE",
+        "SUBS"
+      ],
+      "rotulo": "{PROCESSO} · {FASE} · {SUBS}",
+      "fonte": "ANM/SIGMINE",
+      "atencao": true
+    },
+    {
+      "id": "areas_militares",
+      "camada": "Áreas militares",
+      "grupo": "Restrições",
+      "tipo": "arcgis",
+      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/informacao_militar/MapServer/0",
+      "raio_m": 0,
+      "campos": [
+        "NMAreaMilitar"
+      ],
+      "rotulo": "{NMAreaMilitar}",
+      "fonte": "Ministério da Defesa, via ANM/SIGMINE",
+      "atencao": true
+    },
+    {
+      "id": "geologia",
+      "camada": "Geologia (material de origem)",
+      "grupo": "Meio físico",
+      "tipo": "wfs",
+      "url": "https://geoservicos.ibge.gov.br/geoserver/wfs",
+      "raio_m": 0,
+      "campos": [
+        "nm_unidade",
+        "letra_simb",
+        "nm_lito1",
+        "nm_lito2",
+        "nm_lito3",
+        "nm_lito4",
+        "nm_tempo_g"
+      ],
+      "rotulo": "{nm_unidade} ({letra_simb}): {nm_lito1}",
+      "fonte": "IBGE, Base Contínua de Geologia (BDiA)",
+      "atencao": false,
+      "camada_wfs": "BDIA:geol_area",
+      "geometria": "geom"
+    },
+    {
+      "id": "geomorfologia",
+      "camada": "Geomorfologia (relevo regional)",
+      "grupo": "Meio físico",
+      "tipo": "wfs",
+      "url": "https://geoservicos.ibge.gov.br/geoserver/wfs",
+      "camada_wfs": "BDIA:geom_area",
+      "geometria": "geom",
+      "raio_m": 0,
+      "campos": [
+        "nm_unidade",
+        "nm_regiao",
+        "forma",
+        "aprof_inci",
+        "dens_dren"
+      ],
+      "rotulo": "{nm_unidade} ({nm_regiao}) · forma {forma} · aprofundamento {aprof_inci} · drenagem {dens_dren}",
+      "fonte": "IBGE, Base Contínua de Geomorfologia (BDiA)",
+      "atencao": false
+    },
+    {
+      "id": "pedologia",
+      "camada": "Mapa de solos (IBGE 1:250.000)",
+      "grupo": "Meio físico",
+      "tipo": "wfs",
+      "url": "https://geoservicos.ibge.gov.br/geoserver/wfs",
+      "camada_wfs": "BDIA:pedo_area",
+      "geometria": "geom",
+      "raio_m": 0,
+      "campos": [
+        "legenda",
+        "ordem",
+        "textura",
+        "relevo",
+        "componente",
+        "component1",
+        "component2",
+        "component3"
+      ],
+      "rotulo": "{legenda}",
+      "fonte": "IBGE, Base Contínua de Pedologia (BDiA)",
+      "atencao": false
+    },
+    {
+      "id": "soilgrids",
+      "camada": "Propriedades do solo (SoilGrids 250 m)",
+      "grupo": "Meio físico",
+      "tipo": "soilgrids",
+      "url": "https://rest.isric.org/soilgrids/v2.0/properties/query",
+      "raio_m": 0,
+      "campos": [
+        "clay",
+        "phh2o",
+        "soc"
+      ],
+      "profundidades": [
+        "0-5cm",
+        "5-15cm",
+        "15-30cm",
+        "30-60cm",
+        "60-100cm"
+      ],
+      "rotulo": "",
+      "fonte": "ISRIC SoilGrids 2.0 (serviço beta)",
+      "atencao": false
+    },
+    {
+      "id": "vegetacao",
+      "camada": "Vegetação e uso (IBGE)",
+      "grupo": "Vegetação e biomassa",
+      "tipo": "wfs",
+      "url": "https://geoservicos.ibge.gov.br/geoserver/wfs",
+      "camada_wfs": "BDIA:vege_area",
+      "geometria": "geom",
+      "raio_m": 0,
+      "campos": [
+        "legenda",
+        "nm_pretet"
+      ],
+      "rotulo": "{legenda} · vegetação original: {nm_pretet}",
+      "fonte": "IBGE, Base Contínua de Vegetação (BDiA)",
+      "atencao": false
+    },
+    {
+      "id": "ndvi",
+      "camada": "Índice de vegetação (NDVI, MODIS 250 m)",
+      "grupo": "Vegetação e biomassa",
+      "tipo": "modis",
+      "url": "https://modis.ornl.gov/rst/api/v1/MOD13Q1/subset",
+      "banda": "250m_16_days_NDVI",
+      "escala": 0.0001,
+      "validos": [
+        -2000,
+        10000
+      ],
+      "janela_dias": 150,
+      "raio_m": 0,
+      "campos": [],
+      "rotulo": "",
+      "fonte": "NASA MODIS MOD13Q1, via ORNL DAAC",
+      "atencao": false,
+      "tempo_limite_s": 60
+    },
+    {
+      "id": "npp",
+      "camada": "Produção primária líquida (MODIS 500 m)",
+      "grupo": "Vegetação e biomassa",
+      "tipo": "modis",
+      "url": "https://modis.ornl.gov/rst/api/v1/MOD17A3HGF/subset",
+      "banda": "Npp_500m",
+      "escala": 0.0001,
+      "validos": [
+        0,
+        32700
+      ],
+      "anos": 4,
+      "raio_m": 0,
+      "campos": [],
+      "rotulo": "",
+      "fonte": "NASA MODIS MOD17A3HGF, via ORNL DAAC",
+      "atencao": false,
+      "tempo_limite_s": 60
+    }
+  ],
+  "hosts": [
+    "geo.anm.gov.br",
+    "pamgia.ibama.gov.br",
+    "geoserver.car.gov.br",
+    "geoservicos.ibge.gov.br",
+    "rest.isric.org",
+    "modis.ornl.gov",
+    "s3.amazonaws.com",
+    "gibs.earthdata.nasa.gov"
+  ],
+  "mapas": {
+    "janela_graus": 0.1,
+    "tamanho_px": 512,
+    "wms": [
+      {
+        "id": "pedologia",
+        "titulo": "Mapa de solos",
+        "fonte": "IBGE, Base Contínua de Pedologia 1:250.000 (camada BDIA:gpc_pedo)",
+        "url": "https://geoservicos.ibge.gov.br/geoserver/wms",
+        "camada": "BDIA:gpc_pedo",
+        "legenda": true
+      },
+      {
+        "id": "geologia",
+        "titulo": "Mapa geológico",
+        "fonte": "IBGE, Base Contínua de Geologia 1:250.000 (camada BDIA:gpc_geol)",
+        "url": "https://geoservicos.ibge.gov.br/geoserver/wms",
+        "camada": "BDIA:gpc_geol",
+        "legenda": true
+      },
+      {
+        "id": "vegetacao",
+        "titulo": "Mapa de vegetação e uso",
+        "fonte": "IBGE, Base Contínua de Vegetação 1:250.000 (camada BDIA:gpc_vege)",
+        "url": "https://geoservicos.ibge.gov.br/geoserver/wms",
+        "camada": "BDIA:gpc_vege",
+        "legenda": true
+      },
+      {
+        "id": "ndvi",
+        "titulo": "Índice de vegetação (NDVI)",
+        "fonte": "NASA GIBS, MODIS Terra NDVI 250 m, composição de 16 dias mais recente; verde = mais vegetação, marrom = solo exposto ou vegetação seca",
+        "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi",
+        "camada": "MODIS_Terra_L3_NDVI_16Day",
+        "legenda": false
+      }
+    ],
+    "terreno": {
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+      "z": 12,
+      "raio_m": 3000,
+      "raio_media_m": 500,
+      "fonte": "Terrain Tiles (Mapzen, AWS Open Data), a partir do SRTM e de outros modelos digitais de elevação; pixel de cerca de 38 m"
+    },
+    "relevo": [
+      {
+        "ate": 3,
+        "classe": "plano",
+        "cor": [
+          214,
+          232,
+          190
+        ]
+      },
+      {
+        "ate": 8,
+        "classe": "suave ondulado",
+        "cor": [
+          168,
+          210,
+          120
+        ]
+      },
+      {
+        "ate": 20,
+        "classe": "ondulado",
+        "cor": [
+          242,
+          214,
+          99
+        ]
+      },
+      {
+        "ate": 45,
+        "classe": "forte ondulado",
+        "cor": [
+          240,
+          150,
+          60
+        ]
+      },
+      {
+        "ate": 75,
+        "classe": "montanhoso",
+        "cor": [
+          214,
+          80,
+          50
+        ]
+      },
+      {
+        "ate": null,
+        "classe": "escarpado",
+        "cor": [
+          130,
+          30,
+          40
+        ]
+      }
+    ],
+    "_relevo": "Classes de relevo pela declividade (Santos et al., Manual de descrição e coleta de solo no campo, 7. ed., SBCS, 2015).",
+    "hipsometria": [
+      [
+        0,
+        [
+          70,
+          130,
+          80
+        ]
+      ],
+      [
+        0.25,
+        [
+          150,
+          185,
+          95
+        ]
+      ],
+      [
+        0.5,
+        [
+          235,
+          220,
+          140
+        ]
+      ],
+      [
+        0.75,
+        [
+          200,
+          140,
+          80
+        ]
+      ],
+      [
+        1,
+        [
+          150,
+          100,
+          80
+        ]
+      ]
+    ]
+  },
+  "mineralogia": {
+    "_fontes": "Ker, J. C. et al. (ed.) Pedologia: fundamentos. Viçosa: SBCS, 2012; Melo, V. F.; Alleoni, L. R. F. (ed.) Química e mineralogia do solo. Viçosa: SBCS, 2009; Embrapa, SiBCS, 5. ed., 2018.",
+    "classes": {
+      "LV": "caulinita e óxidos de ferro e alumínio (hematita, goethita, gibbsita); argila de atividade baixa. A hematita dá a cor vermelha",
+      "LVA": "caulinita, goethita, hematita e gibbsita; argila de atividade baixa",
+      "LA": "caulinita e goethita (cor amarela), pouca hematita, gibbsita comum; argila de atividade baixa",
+      "PV": "caulinita no B textural, com hematita; argila em geral de atividade baixa (alta em parte dos eutróficos do semiárido)",
+      "PVA": "caulinita, goethita e hematita; argila em geral de atividade baixa",
+      "PA": "caulinita e goethita; argila de atividade baixa",
+      "NV": "caulinita e muita hematita (rochas básicas), às vezes magnetita e maghemita, que um ímã atrai; argila de atividade baixa",
+      "RQ": "quartzo (mais de 85% de areia), quase sem argila; reserva mineral muito baixa",
+      "RL": "minerais primários da rocha (feldspatos, micas, anfibólios) ainda presentes; mineralogia herdada da rocha",
+      "CX": "caulinita com minerais primários intemperizáveis (feldspatos, micas) e, às vezes, ilita e vermiculita; intemperismo incipiente",
+      "TC": "argila de atividade alta (esmectita e ilita) com caulinita; reserva de bases alta",
+      "FF": "caulinita e óxidos de ferro segregados na plintita (mosqueados de hematita e goethita)",
+      "GX": "caulinita ou esmectita, conforme o sedimento; ferro reduzido (cores cinzentas) pelo excesso de água",
+      "SX": "esmectita no B plânico (argila de atividade alta), às vezes com sódio trocável alto; horizonte A arenoso, de quartzo",
+      "VX": "esmectita (argila 2:1 expansiva) dominante: fendas na seca e superfícies de fricção",
+      "M": "esmectita e vermiculita com caulinita; carbonatos (calcita) comuns; argila de atividade alta",
+      "E": "quartzo e complexos organometálicos de alumínio e ferro no horizonte espódico",
+      "O": "material orgânico (turfa) com pouca fração mineral"
+    },
+    "rochas": [
+      {
+        "padrao": "GRANIT|GNAISS|MIGMATIT|GRANODIORIT|TONALIT|SIENIT|CHARNOCKIT|PEGMATIT",
+        "minerais": "quartzo, feldspatos (potássico e plagioclásio) e micas (biotita, muscovita)",
+        "solo": "feldspatos e biotita se alteram em caulinita, e em esmectita onde a drenagem é lenta, como no semiárido; o quartzo fica na areia"
+      },
+      {
+        "padrao": "BASALT|DIABAS|GABRO|ANFIBOLIT|BASIC|ULTRAMAFIC",
+        "minerais": "plagioclásio, piroxênios, olivina e magnetita",
+        "solo": "solos argilosos com muito óxido de ferro (hematita, magnetita e maghemita), como Nitossolos e Latossolos Vermelhos férricos"
+      },
+      {
+        "padrao": "ARENIT|QUARTZIT|CONGLOMERAD",
+        "minerais": "quartzo dominante",
+        "solo": "solos arenosos e pobres, como Neossolos Quartzarênicos e Latossolos ou Argissolos de textura média"
+      },
+      {
+        "padrao": "CALCARI|MARMORE|DOLOMIT|CARBONAT",
+        "minerais": "calcita e dolomita",
+        "solo": "solos ricos em cálcio e magnésio, com argila de atividade alta (Chernossolos, Cambissolos eutróficos, Vertissolos)"
+      },
+      {
+        "padrao": "XISTO|FILIT|ARDOSIA",
+        "minerais": "micas (muscovita, biotita, clorita) e quartzo",
+        "solo": "solos siltosos com mica, ilita e caulinita, como Cambissolos e Argissolos"
+      },
+      {
+        "padrao": "FOLHELH|ARGILIT|SILTIT|PELIT|LAMIT|RITMIT",
+        "minerais": "argilominerais (ilita, esmectita, caulinita) e quartzo fino",
+        "solo": "solos argilosos ou siltosos; com esmectita, há risco de expansão e contração"
+      },
+      {
+        "padrao": "LATERIT|CANGA|FERRUGIN|ITABIRIT",
+        "minerais": "óxidos de ferro (hematita, goethita, magnetita) e quartzo",
+        "solo": "solos concrecionários e Plintossolos Pétricos, com muito ferro"
+      },
+      {
+        "padrao": "ALUVI|COLUVI|SEDIMENT|AREIA|ARGILA|CASCALH|DEPOSITO",
+        "minerais": "sedimentos de composição variada (quartzo, argilominerais, matéria orgânica)",
+        "solo": "Neossolos Flúvicos, Gleissolos e Planossolos nas várzeas; a mineralogia depende da área-fonte"
+      }
+    ]
+  },
+  "biomassa": {
+    "fracao_carbono": 0.47,
+    "_fracao_carbono": "IPCC (2006), Guidelines for National Greenhouse Gas Inventories, vol. 4, cap. 4: fração de carbono da matéria seca.",
+    "ndvi": [
+      {
+        "ate": 0.2,
+        "texto": "solo exposto ou vegetação muito rala"
+      },
+      {
+        "ate": 0.4,
+        "texto": "vegetação rala ou seca"
+      },
+      {
+        "ate": 0.6,
+        "texto": "vegetação moderada"
+      },
+      {
+        "ate": null,
+        "texto": "vegetação densa"
+      }
+    ]
+  }
+}

@@ -4,15 +4,17 @@
 
   var D = window.GEO_DADOS, MODELO = window.GEO_MODELO || null, A = D.autor;
   var P = window.GeoPesquisa, R = window.GeoRelatorio, C = window.GeoCreditos, Mapa = window.GeoMapa, Coleta = window.GeoColeta;
+  var Territorio = window.GeoTerritorio;
   GeoMotor.iniciar(D);
   Mapa.iniciar(D);
+  Territorio.iniciar(D, GeoMotor);
 
   var $ = function (id) { return document.getElementById(id); };
   var estado = {
     imagem: null, refBranco: null, posBranco: null, umidade: "seco", textura: "", horizonte: "", precisaoGPS: null,
     resultado: null, cultura: null, tf: null, backend: "sem TensorFlow.js",
     arquivo: "", sha256: "", foto: null, miniatura: null, sensibilidade: null, dataAnalise: null, amostra: "", observacao: "",
-    gpsDaAnalise: null, registro: null
+    gpsDaAnalise: null, registro: null, territorio: null
   };
   var MAX_ANALISE = 160, LADO_FOTO_LAUDO = 640, LADO_MINIATURA = 160, MAX_HISTORICO = 300;
   var ANDROID = !!(window.GeoAndroid && GeoAndroid.registrarAnalise);
@@ -495,7 +497,145 @@
       '<details class="lab"><summary>O que conferir em cada camada</summary><div class="rolagem"><table class="tabela grade-tabela"><thead><tr>' +
       "<th>Camada (fonte)</th><th>O que conferir</th><th>Por que importa</th></tr></thead><tbody>" +
       R.CAMADAS_ONR.map(function (c) { return "<tr><td><b>" + esc(c[0]) + "</b></td><td>" + esc(c[1]) + "</td><td>" + esc(c[2]) + "</td></tr>"; }).join("") +
-      '</tbody></table></div><p class="dica">O ONR não responde pelas camadas de terceiros: confirme na fonte. A consulta não substitui a certidão de matrícula.</p></details></section>';
+      '</tbody></table></div><p class="dica">O ONR não responde pelas camadas de terceiros: confirme na fonte. A consulta não substitui a certidão de matrícula.</p></details>' +
+      '<h3>Levantamento automático das camadas (internet)</h3>' +
+      '<label class="interruptor"><input type="checkbox" id="territorio-auto"' + (territorioAuto() ? " checked" : "") + "> Consultar sozinho quando houver internet</label>" +
+      '<p class="dica">Só as coordenadas saem do aparelho, para serviços públicos e gratuitos (ANM, SICAR, IBAMA, IBGE, ISRIC, NASA e AWS). ' +
+      "O resultado e os mapas de solos, geologia, relevo, declive e vegetação entram no laudo.</p>" +
+      '<div id="territorio">' + htmlTerritorio() + "</div></section>";
+  }
+
+  // ------------------------------------------- levantamento do território --
+  var CHAVE_AUTO = "geomaker_territorio_auto";
+  function territorioAuto() { return lerJSON(CHAVE_AUTO, true) !== false; }
+  function chavePonto(e) { return e.lat.toFixed(6) + "," + e.lon.toFixed(6); }
+  function territorioAtual() {
+    var r = estado.resultado, t = estado.territorio;
+    if (!r || r.entrada.lat === null || r.entrada.lon === null || !t || t.chave !== chavePonto(r.entrada)) return null;
+    return t;
+  }
+
+  function decodificarImagem(blob) {
+    var abrir = window.createImageBitmap ? createImageBitmap(blob) : new Promise(function (ok, falha) {
+      var url = URL.createObjectURL(blob), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); ok(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); falha(new Error("imagem inválida")); };
+      img.src = url;
+    });
+    return abrir.then(function (bmp) {
+      var cv = document.createElement("canvas");
+      cv.width = bmp.width; cv.height = bmp.height;
+      var cx = cv.getContext("2d", { willReadFrequently: true });
+      cx.drawImage(bmp, 0, 0);
+      if (bmp.close) bmp.close();
+      return { largura: cv.width, altura: cv.height, pixels: cx.getImageData(0, 0, cv.width, cv.height).data };
+    });
+  }
+
+  /* Imagem RGBA → JPEG (bytes para o PDF e data URL para a tela), com recorte, escala e marcador do ponto. */
+  function jpegDe(img, op) {
+    op = op || {};
+    var r = op.recorte || { x: 0, y: 0, largura: img.largura, altura: img.altura };
+    var src = document.createElement("canvas");
+    src.width = img.largura; src.height = img.altura;
+    src.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(img.pixels), img.largura, img.altura), 0, 0);
+    var esc = op.lado ? op.lado / Math.max(r.largura, r.altura) : 1, cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(r.largura * esc)); cv.height = Math.max(1, Math.round(r.altura * esc));
+    var cx = cv.getContext("2d");
+    cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+    cx.imageSmoothingEnabled = op.suave !== false;
+    cx.drawImage(src, r.x, r.y, r.largura, r.altura, 0, 0, cv.width, cv.height);
+    if (op.marcador === "circulo") {
+      var c = [cv.width / 2, cv.height / 2], raio = Math.max(6, cv.width / 70);
+      cx.lineWidth = 4; cx.strokeStyle = "#fff"; cx.beginPath(); cx.arc(c[0], c[1], raio, 0, 2 * Math.PI); cx.stroke();
+      cx.lineWidth = 2; cx.strokeStyle = "#c80000"; cx.beginPath(); cx.arc(c[0], c[1], raio, 0, 2 * Math.PI); cx.stroke();
+    }
+    var url = cv.toDataURL("image/jpeg", 0.85);
+    return { jpeg: deBase64(url.slice(url.indexOf(",") + 1)), largura: cv.width, altura: cv.height, url: url };
+  }
+
+  function prepararImagens(m) {
+    var out = {};
+    Object.keys(m.imagens).forEach(function (k) {
+      var im = m.imagens[k];
+      try {
+        var terreno = k === "topografia" || k === "declive";
+        var mapa = jpegDe(im.mapa, { lado: terreno ? 480 : 0, suave: k !== "declive", marcador: im.marcador });
+        var leg = im.legenda ? jpegDe(im.legenda.origem, { recorte: im.legenda }) : null;
+        out[k] = { titulo: im.titulo, fonte: im.fonte, jpeg: mapa.jpeg, largura: mapa.largura, altura: mapa.altura, url: mapa.url,
+          legenda: leg ? { jpeg: leg.jpeg, largura: leg.largura, altura: leg.altura, url: leg.url } : null };
+      } catch (e) { /* imagem que o navegador não converte fica de fora */ }
+    });
+    return out;
+  }
+
+  function levantarTerritorio(manual) {
+    var r = estado.resultado;
+    if (!r || r.entrada.lat === null || r.entrada.lon === null) return;
+    var e = r.entrada, chave = chavePonto(e), t = estado.territorio;
+    if (t && t.chave === chave && (t.situacao === "consultando" || (t.situacao === "pronto" && !manual))) { atualizarTerritorio(); return; }
+    if (navigator.onLine === false) {
+      estado.territorio = { chave: chave, situacao: "sem_internet" };
+      atualizarTerritorio();
+      return;
+    }
+    var atual = { chave: chave, situacao: "consultando", inicio: Date.now() };
+    estado.territorio = atual;
+    atualizarTerritorio();
+    // as camadas aparecem assim que chegam; os mapas (mais pesados) vêm depois
+    var camadas = Territorio.levantar(e.lat, e.lon).then(function (lev) {
+      if (estado.territorio !== atual) return;  // o ponto mudou no meio da consulta
+      atual.lev = lev;
+      if (atual.situacao === "consultando") { atual.situacao = "mapas"; atualizarTerritorio(); }
+    });
+    var mapas = Territorio.mapas(e.lat, e.lon, { decodificar: decodificarImagem }).then(function (m) {
+      if (estado.territorio !== atual) return;
+      atual.terreno = m.terreno;
+      atual.imagens = prepararImagens(m);
+    });
+    Promise.all([camadas, mapas]).then(function () {
+      if (estado.territorio !== atual) return;
+      var nada = atual.lev.falhas === atual.lev.resultados.length && !Object.keys(atual.imagens || {}).length;
+      atual.situacao = nada ? "falhou" : "pronto";
+      atualizarTerritorio();
+    }).catch(function (err) {
+      if (estado.territorio !== atual) return;
+      atual.situacao = "falhou"; atual.erro = err && err.message;
+      atualizarTerritorio();
+    });
+  }
+
+  function atualizarTerritorio() { var el = $("territorio"); if (el) el.innerHTML = htmlTerritorio(); }
+
+  function htmlTerritorio() {
+    var r = estado.resultado, t = territorioAtual();
+    if (!r || r.entrada.lat === null || r.entrada.lon === null) return "";
+    var botao = '<div class="acoes"><button class="botao" id="territorio-levantar">' + (t && t.situacao === "pronto" ? "Consultar de novo" : "Levantar agora") + "</button></div>";
+    if (!t) return '<p class="dica">Levantamento ainda não feito.</p>' + botao;
+    if (t.situacao === "consultando") return '<p class="sub" role="status">Consultando ' + Territorio.fontes().length + " camadas e montando os mapas…</p>";
+    if (t.situacao === "sem_internet") return '<p class="alerta">Sem internet agora. O laudo sai sem o levantamento; tente de novo quando houver sinal.</p>' + botao;
+    if (t.situacao === "falhou") return '<p class="alerta">Nenhum serviço respondeu' + (t.erro ? " (" + esc(t.erro) + ")" : "") + ". Confira no mapa do ONR.</p>" + botao;
+    var lev = t.lev, ims = t.imagens || {}, top = r.classes[0], cruz = Territorio.cruzarPedologia(lev.pedologia, top.codigo);
+    var h = t.situacao === "mapas" ? '<p class="sub" role="status">Camadas prontas; montando os mapas de solos, geologia, relevo e vegetação…</p>' : "";
+    h += '<p class="sub"><b>' + esc(Territorio.resumo(lev)) + "</b>" + (lev.municipio ? " · " + esc(lev.municipio.nome + " – " + lev.municipio.uf) : "") + "</p>";
+    h += '<div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Camada</th><th>Resultado</th></tr></thead><tbody>' +
+      lev.resultados.map(function (x) {
+        var cls = x.situacao !== "ok" ? ' class="camada-falhou"' : x.alerta ? ' class="camada-alerta"' : "";
+        return "<tr" + cls + "><td><b>" + esc(x.camada) + "</b></td><td>" + esc(x.texto) + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+    if (cruz) h += '<p class="dica"><b>Solos:</b> ' + esc(cruz.texto) + "</p>";
+    if (t.terreno) h += '<p class="dica"><b>Relevo:</b> ' + esc(t.terreno.texto) + "</p>";
+    if (lev.biomassa) h += '<p class="dica"><b>Vegetação e biomassa:</b> ' + esc(lev.biomassa.texto) + "</p>";
+    var ordem = ["pedologia", "geologia", "topografia", "declive", "vegetacao", "ndvi"].filter(function (k) { return ims[k]; });
+    if (ordem.length) {
+      h += '<div class="mapas-territorio">' + ordem.map(function (k) {
+        var im = ims[k];
+        return '<figure><img src="' + im.url + '" alt="' + esc(im.titulo) + ' em torno do ponto"><figcaption>' + esc(im.titulo) + "</figcaption>" +
+          (im.legenda ? '<img class="legenda" src="' + im.legenda.url + '" alt="Legenda do ' + esc(im.titulo.toLowerCase()) + '">' : "") + "</figure>";
+      }).join("") + "</div>";
+    }
+    return h + '<p class="dica">Consulta de ' + esc(new Date(lev.quando).toLocaleString("pt-BR")) + ". Serviços oficiais podem estar desatualizados: " +
+      "o levantamento orienta a vistoria e não substitui a certidão nem o mapa do ONR.</p>" + (t.situacao === "pronto" ? botao : "");
   }
 
   function abrirONR() {
@@ -572,6 +712,7 @@
 
     var sec = $("resultado"); sec.innerHTML = h + cartaoConsentimento(); sec.hidden = false;
     renderizarCorrecao();
+    if (territorioAuto() && r.entrada.lat !== null && r.entrada.lon !== null) levantarTerritorio(false);
   }
 
   function renderizarCorrecao() {
@@ -594,7 +735,8 @@
   function contextoLaudo() {
     return { res: estado.resultado, cultura: estado.cultura, analise: analiseLab(), prnt: num($("prnt").value) || 80,
       amostra: estado.amostra, observacao: estado.observacao, data: estado.dataAnalise, sha256: estado.sha256,
-      precisao_gps_m: estado.gpsDaAnalise, sensibilidade: estado.sensibilidade, foto: estado.foto, app: A };
+      precisao_gps_m: estado.gpsDaAnalise, sensibilidade: estado.sensibilidade, foto: estado.foto, app: A,
+      territorio: (function () { var t = territorioAtual(); return t && t.lev ? t : null; })() };
   }
   function laudo() { return R.laudoTexto(contextoLaudo()); }
   function baixarLaudo(bt) {
@@ -927,12 +1069,18 @@
     if (ev.target.id === "laudo-pdf" || ev.target.id === "laudo-pdf-2") baixarLaudo(ev.target);
     if (ev.target.id === "compartilhar") compartilhar("Laudo GeoMaker Solo", laudo());
     if (ev.target.id === "abrir-onr") abrirONR();
+    if (ev.target.id === "territorio-levantar") levantarTerritorio(true);
     if (ev.target.id === "nova") { $("resultado").hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); }
   });
   ["lab-ph", "lab-v", "lab-t", "lab-argila", "lab-m", "prnt"].forEach(function (id) {
     $(id).addEventListener("change", function () { if (estado.resultado) renderizarCorrecao(); });
   });
 
+  $("resultado").addEventListener("change", function (ev) {
+    if (ev.target.id !== "territorio-auto") return;
+    gravarJSON(CHAVE_AUTO, ev.target.checked);
+    if (ev.target.checked) levantarTerritorio(false);
+  });
   $("resultado").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-consentimento]");
     if (b) definirConsentimento(b.getAttribute("data-consentimento"));

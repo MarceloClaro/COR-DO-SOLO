@@ -30,6 +30,21 @@ e.casos.forEach((c, i) => {
   fs.writeFileSync(path.join(saida, `laudo_${i}.pdf`), pdf);
   fs.writeFileSync(path.join(saida, `laudo_${i}.txt`), R.laudoTexto(ctx));
   laudos.push({ classe: res.classes[0].nome, bytes: pdf.length, nome: R.nomeArquivo("laudo", c.amostra, DATA, "pdf") });
+  if (c.territorio) {
+    // o mesmo laudo com o levantamento automático do ponto e os mapas (como o app monta com internet)
+    const jpeg = (b64) => new Uint8Array(Buffer.from(b64, "base64"));
+    const imagens = {};
+    Object.keys(c.territorio.imagens).forEach((k) => {
+      const im = c.territorio.imagens[k];
+      imagens[k] = { titulo: im.titulo, fonte: im.fonte, jpeg: jpeg(im.jpeg_b64), largura: im.largura, altura: im.altura,
+        legenda: im.legenda ? { jpeg: jpeg(im.legenda.jpeg_b64), largura: im.legenda.largura, altura: im.legenda.altura } : null };
+    });
+    const ctxT = Object.assign({}, ctx, { territorio: { lev: c.territorio.lev, terreno: c.territorio.terreno, imagens } });
+    const pdfT = R.laudoPDF(ctxT);
+    fs.writeFileSync(path.join(saida, `laudo_${i}_territorio.pdf`), pdfT);
+    fs.writeFileSync(path.join(saida, `laudo_${i}_territorio.txt`), R.laudoTexto(ctxT));
+    laudos[laudos.length - 1].bytes_territorio = pdfT.length;
+  }
 });
 
 const lote = registros.slice(1);

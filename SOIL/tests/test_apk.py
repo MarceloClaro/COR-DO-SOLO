@@ -162,6 +162,40 @@ def test_validacao_e_registro_iguais_ao_app_streamlit(tmp_path):
 
 
 # ------------------------------------------------------------ relatórios --
+def _territorio_de_teste():
+    """Levantamento do ponto de teste (respostas gravadas) e mapas sintéticos, como o app monta com internet."""
+    import datetime
+    import math
+    from geomaker_solo import territorio as T
+    resp = json.loads((SOIL / "tests" / "territorio" / "respostas.json").read_text(encoding="utf-8"))
+    urls = {c["url"]: c["id"] for c in T.consultas(-5.26, -40.78, "CE", datetime.date(2026, 12, 11))}
+    lev = T.levantar(-5.26, -40.78, buscar=lambda u, lim: resp[urls[u]], hoje=datetime.date(2026, 12, 11))
+    lev["quando"] = "2026-12-11T10:05:00Z"
+
+    def b64(im):
+        buf = io.BytesIO()
+        im.convert("RGB").save(buf, "JPEG", quality=80)
+        return base64.b64encode(buf.getvalue()).decode()
+    imagens = {}
+    for m, cor in zip(T.MAPAS["wms"], [(240, 128, 128), (120, 180, 220), (230, 200, 60), (110, 170, 80)]):
+        mapa = Image.new("RGB", (512, 512), cor)
+        imagens[m["id"]] = {"titulo": m["titulo"], "fonte": m["fonte"], "jpeg_b64": b64(mapa), "largura": 512, "altura": 512}
+        if m["legenda"]:
+            leg = Image.open(SOIL / "tests" / "territorio" / "legenda_pedologia.png").convert("RGBA")
+            px = list(leg.tobytes())
+            y0 = T.inicio_ultima_secao(px, *leg.size)
+            corte = leg.crop((0, y0, T.largura_util(px, leg.size[0], leg.size[1], y0), leg.size[1]))
+            imagens[m["id"]]["legenda"] = {"jpeg_b64": b64(corte), "largura": corte.size[0], "altura": corte.size[1]}
+    lado = 61
+    geo = {"lado": lado, "mpp": 38.0, "c": 30}
+    grade = [320 + 0.05 * 38 * j + 25 * math.sin(i / 9) for i in range(lado) for j in range(lado)]
+    terreno = T.terreno(grade, geo)
+    for modo, titulo in (("topografia", "Mapa topográfico"), ("declive", "Mapa de declive")):
+        im = Image.frombytes("RGBA", (lado, lado), bytes(T.imagem_terreno(grade, geo, modo))).resize((300, 300))
+        imagens[modo] = {"titulo": titulo, "fonte": T.MAPAS["terreno"]["fonte"], "jpeg_b64": b64(im), "largura": 300, "altura": 300}
+    return {"lev": lev, "terreno": terreno, "imagens": imagens}
+
+
 @precisa_node
 def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     img = abrir_imagem(str(REPO / "imagens" / "solo3.jpg"))
@@ -173,7 +207,8 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
               "amostra": "Quixadá P3-Bi", "observacao": "Barranco de estrada, 80 cm", "arquivo": "solo3.jpg",
               "sha256": sha256((REPO / "imagens" / "solo3.jpg").read_bytes()), "precisao_gps_m": 7,
               "cultura": "Caju", "analise": {"v_pct": 38, "ctc_t": 5.1, "ph": 5.3, "m_pct": 25, "argila": 22},
-              "foto": {"jpeg_b64": base64.b64encode(jpeg).decode(), "largura": fw, "altura": fh}}]
+              "foto": {"jpeg_b64": base64.b64encode(jpeg).decode(), "largura": fw, "altura": fh},
+              "territorio": _territorio_de_teste()}]
     for i, (arq, notacao, umid, tex, lat, lon, ref, mref) in enumerate(LOTE):
         r = _foto(notacao, semente=i)
         casos.append({"rgb": r.reshape(-1).tolist(), "larg": r.shape[1], "alt": r.shape[0],
@@ -201,6 +236,26 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     assert "Neossolo Litólico" in txt2 and "Calagem" in txt2, "pdftotext lê o mesmo PDF"
     assert len(leitor.pages[0].images) == 1, "a foto da amostra vai no laudo"
     assert resumo["laudos"][0]["bytes"] < 1_500_000
+    assert "Mineralogia provável" in txt and "difratometria" in txt, "mineralogia sai mesmo sem internet"
+    assert "Levantamento automático das camadas e mapas" in txt and "não feito" in txt
+
+    # o mesmo laudo com o levantamento automático do ponto e os mapas do meio físico
+    leitor, txt, txt2 = _texto_pdf(tmp_path / "laudo_0_territorio.pdf")
+    for trecho in ("Levantamento automático das camadas no ponto", "Crateús – CE (IBGE 2304103)", "QUEIMADAS", "atenção",
+                   "MINÉRIO DE COBRE", "cadastro ativo", "Solos: mapa do IBGE e SoilGrids", "Mapa de solos",
+                   "Argissolo Vermelho Eutrófico", "inclusões", "SoilGrids", "Geologia do ponto", "gnaisse",
+                   "Depressão Sertaneja", "Relevo: mapa topográfico e mapa de declive", "Mapa topográfico", "Mapa de declive",
+                   "suave ondulado", "Posição na paisagem", "Vegetação e biomassa", "NDVI médio", "matéria seca",
+                   "Mineralogia provável", "feldspatos", "Poggio", "Horn", "IPCC", "só as coordenadas"):
+        assert trecho in txt, trecho
+    assert "Levantamento automático" in txt2
+    assert (tmp_path / "laudo_0_territorio.pdf").read_bytes().count(b"/Subtype /Image") == 1 + 4 + 3 + 2, \
+        "foto, 4 mapas WMS, 3 legendas e 2 mapas de relevo"
+    assert resumo["laudos"][0]["bytes_territorio"] < 2_500_000
+    zap_t = (tmp_path / "laudo_0_territorio.txt").read_text(encoding="utf-8")
+    for trecho in ("*Levantamento automático do ponto*", "Atenção: Territórios quilombolas (1); Processos minerários (1).",
+                   "Relevo: Altitude", "*Mineralogia provável*", "NDVI médio"):
+        assert trecho in zap_t, trecho
 
     # texto para WhatsApp
     zap = (tmp_path / "laudo_0.txt").read_text(encoding="utf-8")
@@ -246,6 +301,12 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
         (pasta / "lote" / arq).write_bytes(_png(_foto(notacao, semente=i)))
         meta.append(f"{arq};{arq[:-4]};{str(lat).replace('.', ',')};{str(lon).replace('.', ',')};{umid};{tex};B;70;{ref};{mref}")
     (pasta / "metadados.csv").write_text("\n".join(meta) + "\n", encoding="utf-8")
+    # imagens dos serviços simulados do levantamento: mapa WMS e tile de relevo (plano que sobe 3 m por pixel para leste)
+    Image.new("RGB", (512, 512), (240, 128, 128)).save(pasta / "mapa.png")
+    alt = np.zeros((256, 256, 3), np.uint8)
+    e = 32768 + 300 + 3 * np.arange(256)[None, :].repeat(256, 0)
+    alt[..., 0], alt[..., 1] = e // 256, e % 256
+    Image.fromarray(alt).save(pasta / "tile.png")
     pequena = _png(_foto("5YR 4/6", forma=(60, 80)))
     for i in range(16):
         (pasta / "muitas" / f"m{i:02d}.png").write_bytes(pequena)
@@ -281,10 +342,21 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert out["registro_perfil"]["relacao_textural"] == pytest.approx(42.5 / 18, abs=1e-3)
     assert out["registro_perfil"]["conjunto_tipo"] == "monte_carlo"
     assert out["mudar_cultura_nao_cobra"] == 14
-    # laudo completo em PDF
+    # levantamento automático: só os serviços públicos listados, e o resultado aparece no cartão do ONR
+    from geomaker_solo.dados import TERRITORIO
+    assert set(out["hosts_externos"]) <= set(TERRITORIO["hosts"]) and "geo.anm.gov.br" in out["hosts_externos"]
+    for trecho in ("Atenção: Territórios quilombolas (1); Processos minerários (1).", "QUEIMADAS", "Crateús", "Relevo:",
+                   "Vegetação e biomassa:", "Mapa de declive"):
+        assert trecho in out["territorio_texto"], trecho
+    assert out["territorio_mapas"] == 6 and out["territorio_alertas"] == 2
+    # laudo completo em PDF, com o levantamento e os mapas
     assert out["laudo"]["nome"].endswith(".pdf") and "P01-Bw" in out["laudo"]["nome"]
     _, txt, _ = _texto_pdf(out["laudo"]["arquivo"])
     assert "P01-Bw" in txt and "Correção do solo" in txt and "Mapa" in txt
+    for trecho in ("Levantamento automático das camadas no ponto", "Mapa de solos", "Mapa topográfico", "Mapa de declive",
+                   "Vegetação e biomassa", "Mineralogia provável"):
+        assert trecho in txt, trecho
+    assert pathlib.Path(out["laudo"]["arquivo"]).read_bytes().count(b"/Subtype /Image") >= 1 + 6 + 3
     # chave seguinte soma ao saldo (cumulativo)
     assert out["chave_5_depois"]["saldo"] == 29
     # lote com planilha: 3 fotos, 3 créditos, validação, mapa e exportações
@@ -357,7 +429,7 @@ def test_apk_publicado_e_versao_coerente():
 def test_paginas_do_app_carregam_os_modulos_novos():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     ordem = [m.group(1) for m in re.finditer(r'<script src="([^"]+)"', html)]
-    assert ordem == ["vendor/tf.min.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js", "pdf.js",
-                     "relatorio.js", "creditos.js", "coleta.js", "app.js"]
+    assert ordem == ["vendor/tf.min.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js",
+                     "territorio.js", "pdf.js", "relatorio.js", "creditos.js", "coleta.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq

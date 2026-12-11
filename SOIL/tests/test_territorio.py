@@ -1,0 +1,414 @@
+"""Levantamento automático do território (geomaker_solo/territorio.py e web/territorio.js).
+
+As respostas reais dos serviços no ponto de teste (Crateús, CE: -5,26, -40,78) foram gravadas em
+tests/territorio/respostas.json em 11/12/2026; os testes não usam a internet.
+
+    cd SOIL && python -m pytest -q tests/test_territorio.py
+"""
+import datetime
+import json
+import math
+import pathlib
+import re
+import shutil
+import subprocess
+import urllib.parse
+
+import pytest
+from PIL import Image
+
+from geomaker_solo import territorio as T
+from geomaker_solo.dados import TERRITORIO
+
+SOIL = pathlib.Path(__file__).resolve().parents[1]
+FIX = SOIL / "tests" / "territorio"
+RESP = json.loads((FIX / "respostas.json").read_text(encoding="utf-8"))
+HOJE = datetime.date(2026, 12, 11)
+LAT, LON = -5.26, -40.78
+NODE = shutil.which("node")
+
+# Campos que identificam pessoas: nunca podem ser pedidos aos serviços
+PESSOAIS = {"nome_embargado", "cpf_cnpj_embargado", "cpf", "cnpj", "NOME", "nome", "titular", "TITULAR", "nome_proprietario"}
+
+
+def _buscar_fixo(uf_esperada="CE"):
+    urls = {c["url"]: c["id"] for c in T.consultas(LAT, LON, uf_esperada, HOJE)}
+    pedidas = []
+
+    def buscar(url, limite):
+        pedidas.append((urls.get(url), limite))
+        if url not in urls:
+            raise AssertionError("URL inesperada: " + url)
+        return RESP[urls[url]]
+    return buscar, pedidas
+
+
+# ----------------------------------------------------------------- formatação --
+def test_fmt_arredonda_meio_para_longe_do_zero_e_usa_virgula():
+    assert T.fmt(2.25, 1) == "2,3"
+    assert T.fmt(-2.25, 1) == "-2,3"
+    assert T.fmt(82.0, 1) == "82"
+    assert T.fmt(0.04, 1) == "0"
+    assert T.fmt(-0.04, 1) == "0"
+    assert T.fmt(1.5, 2) == "1,5"
+    assert T.fmt(1234.5678, 2) == "1234,57"
+    assert T.texto_valor(None) == "—"
+    assert T.texto_valor(True) == "—"
+    assert T.texto_valor(2304103) == "2304103"
+    assert T.texto_valor(2.0) == "2"
+    assert T.texto_valor(163.8851) == "163,9"
+    assert T.texto_valor("  a \n b ") == "a b"
+    assert T.texto_valor("   ") == "—"
+
+
+# -------------------------------------------------------------------- consultas --
+def test_todas_as_fontes_tem_host_liberado_e_nao_pedem_dados_pessoais():
+    hosts = set(TERRITORIO["hosts"])
+    urls = [c["url"] for c in T.consultas(LAT, LON, "CE", HOJE)]
+    urls += [T.url_mapa(m, LAT, LON) for m in T.MAPAS["wms"]] + [t["url"] for t in T.tiles_terreno(LAT, LON)["tiles"]]
+    for u in urls:
+        assert u.startswith("https://"), u
+        assert urllib.parse.urlsplit(u).hostname in hosts, u
+        assert "outFields=%2A" not in u and "outFields=*" not in u
+    for f in T.FONTES:
+        assert not PESSOAIS & set(f["campos"]), f["id"]
+        assert set(re.findall(r"\{(\w+)\}", f["rotulo"])) <= set(f["campos"]), f["id"]
+    assert len({f["id"] for f in T.FONTES}) == len(T.FONTES)
+
+
+def test_apk_e_pagina_liberam_exatamente_os_hosts_do_levantamento():
+    java = (SOIL / "android" / "app" / "src" / "main" / "java" / "org" / "geomaker" / "solo" / "MainActivity.java").read_text(encoding="utf-8")
+    bloco = re.search(r"HOSTS_TERRITORIO = new java\.util\.HashSet<>\(java\.util\.Arrays\.asList\(([^;]*)\)\);", java).group(1)
+    assert set(re.findall(r'"([^"]+)"', bloco)) == set(TERRITORIO["hosts"])
+    assert 'return vazio(403, "Forbidden")' in java, "o resto da internet continua bloqueado"
+    html = (SOIL / "web" / "index.html").read_text(encoding="utf-8")
+    csp = re.search(r'Content-Security-Policy" content="([^"]+)"', html).group(1)
+    conectar = next(p for p in csp.split(";") if p.strip().startswith("connect-src")).split()[1:]
+    assert {urllib.parse.urlsplit(h).hostname for h in conectar if h.startswith("https://")} == set(TERRITORIO["hosts"])
+    assert html.index("territorio.js") < html.index("relatorio.js") < html.index("app.js")
+
+
+def test_url_arcgis_com_e_sem_raio():
+    quil = T.url_fonte(T.POR_ID["quilombolas"], LAT, LON)
+    assert "/query?geometry=-40.780000%2C-5.260000&" in quil
+    assert "distance=10000&units=esriSRUnit_Meter" in quil and quil.endswith("returnGeometry=false&f=json")
+    mun = T.url_fonte(T.POR_ID["municipio"], LAT, LON)
+    assert "distance=" not in mun and "outFields=NMMunicipio%2CSGEstado%2CCDMunicipio" in mun
+
+
+def test_car_precisa_da_uf_e_usa_a_camada_do_estado():
+    assert T.url_fonte(T.POR_ID["car"], LAT, LON) is None
+    u = T.url_fonte(T.POR_ID["car"], LAT, LON, "CE")
+    assert "typeName=sicar%3Asicar_imoveis_ce&" in u
+    assert "cql_filter=INTERSECTS(geo_area_imovel%2CPOINT(-40.780000%20-5.260000))" in u
+
+
+def test_url_modis_usa_janela_recente_e_anos_completos():
+    ndvi = T.url_fonte(T.POR_ID["ndvi"], LAT, LON, hoje=HOJE)
+    # 11/12/2026 é o dia 345; 150 dias antes, 14/07/2026 (dia 195)
+    assert "startDate=A2026195&endDate=A2026345" in ndvi
+    assert "band=250m_16_days_NDVI" in ndvi and "kmAboveBelow=0&kmLeftRight=0" in ndvi
+    npp = T.url_fonte(T.POR_ID["npp"], LAT, LON, hoje=HOJE)
+    assert "startDate=A2022001&endDate=A2026001" in npp
+
+
+def test_url_soilgrids_pede_argila_ph_carbono_ate_1_metro():
+    u = T.url_fonte(T.POR_ID["soilgrids"], LAT, LON)
+    assert u.startswith("https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-40.780000&lat=-5.260000")
+    for p in ("property=clay", "property=phh2o", "property=soc", "depth=0-5cm", "depth=60-100cm", "value=mean"):
+        assert p in u
+
+
+# --------------------------------------------------------------- interpretação --
+def test_interpreta_as_respostas_reais_do_ponto_de_teste():
+    r = {i: T.interpretar(i, RESP[i]) for i in RESP}
+    assert all(x["situacao"] == "ok" for x in r.values())
+    assert r["municipio"]["dados"] == {"nome": "Crateús", "uf": "CE", "ibge": "2304103"}
+    assert r["car"]["texto"].endswith("163,9 ha · 2 módulos fiscais · cadastro ativo.")
+    assert r["quilombolas"]["alerta"] and r["quilombolas"]["texto"].startswith("1 num raio de 10 km: QUEIMADAS")
+    assert r["mineracao"]["alerta"] and "MINÉRIO DE COBRE" in r["mineracao"]["texto"]
+    assert r["embargos"]["texto"] == "Nada no ponto." and not r["embargos"]["alerta"]
+    assert r["terras_indigenas"]["texto"] == "Nada num raio de 10 km."
+    ped = r["pedologia"]["dados"]
+    assert ped["simbolo"] == "PVe" and ped["codigo"] == "PV" and ped["componentes"] == ["PV", "LVA", "SX"]
+    assert ped["ordem"] == "ARGISSOLO"
+    geo = r["geologia"]["dados"]
+    assert geo["litos"][0] == "gnaisse" and geo["sigla"] == "NP2NP3(G)tsq"
+    sg = r["soilgrids"]["dados"]
+    assert 20 < sg["argila_a"] < 30 and 30 < sg["argila_b"] < 40 and sg["relacao"] == pytest.approx(sg["argila_b"] / sg["argila_a"])
+    assert sg["atende_b_textural"] is False and "não sugere B textural" in r["soilgrids"]["texto"]
+    nd = r["ndvi"]["dados"]
+    assert nd["n"] == 7 and 0.26 < nd["min"] <= nd["media"] <= nd["max"] < 0.38 and nd["classe"] == "vegetação rala ou seca"
+    npp = r["npp"]["dados"]
+    assert npp["anos"] == ["2022", "2023", "2024", "2025"]
+    assert npp["ms_t_ha_ano"] == pytest.approx(npp["media_kgc_m2"] * 10 / 0.47)
+
+
+def test_lista_longa_e_limitada_a_cinco_itens():
+    f = T.POR_ID["ucs"]
+    resp = {"features": [{"attributes": {"NMUnidadeConservacao": f"UC {i}", "TPUnidadeConservacao": "APA", "DSDominio": "estadual"}}
+                         for i in range(8)]}
+    r = T.interpretar("ucs", resp)
+    assert r["n"] == 8 and len(r["itens"]) == 5 and r["texto"].endswith("UC 4 (APA, estadual) e mais 3.")
+    assert r["alerta"] and f["atencao"]
+
+
+def test_erros_viram_falha_sem_excecao():
+    assert T.interpretar("ucs", {"error": {"code": 500, "message": "Erro\n interno"}})["texto"] == \
+        "Sem resposta do serviço (Erro interno). Confira no mapa do ONR."
+    assert T.interpretar("ucs", [])["situacao"] == "falhou"
+    assert T.interpretar("ucs", {"x": 1})["situacao"] == "falhou"
+    assert T.interpretar("soilgrids", {"properties": {"layers": []}})["situacao"] == "falhou"
+    so_nulos = {"subset": [{"calendar_date": "2026-01-01", "data": [-3000]}]}
+    assert T.interpretar("ndvi", so_nulos)["texto"].startswith("Sem resposta do serviço (sem dados no pixel)")
+
+
+def test_levantar_consulta_o_car_com_a_uf_do_municipio_e_nunca_falha():
+    buscar, pedidas = _buscar_fixo()
+    lev = T.levantar(LAT, LON, buscar=buscar, hoje=HOJE)
+    assert [r["id"] for r in lev["resultados"]] == [f["id"] for f in T.FONTES]
+    assert lev["falhas"] == 0 and lev["alertas"] == 2
+    assert lev["municipio"]["uf"] == "CE" and lev["pedologia"]["codigo"] == "PV"
+    assert dict(pedidas)["ndvi"] == 60 and dict(pedidas)["municipio"] == TERRITORIO["tempo_limite_s"]
+    assert T.resumo(lev) == "Atenção: Territórios quilombolas (1); Processos minerários (1)."
+    assert "NDVI médio" in lev["biomassa"]["texto"] and "Agropecuária" in lev["biomassa"]["texto"]
+
+    def fora_do_ar(url, limite):
+        raise TimeoutError("sem rede")
+    lev = T.levantar(LAT, LON, buscar=fora_do_ar, hoje=HOJE)
+    assert lev["falhas"] == len(T.FONTES) and lev["alertas"] == 0
+    car = next(r for r in lev["resultados"] if r["id"] == "car")
+    assert "UF do ponto desconhecida" in car["texto"]
+    assert T.resumo(lev).endswith(f"{len(T.FONTES)} serviço(s) sem resposta: confira no mapa do ONR.")
+
+
+# --------------------------------------------------------- cruzamento e inferência --
+def test_cruzamento_com_o_mapa_de_solos():
+    ped = T.interpretar("pedologia", RESP["pedologia"])["dados"]
+    assert T.cruzar_pedologia(ped, "PV")["concordancia"] == "classe"
+    assert T.cruzar_pedologia(ped, "LVA")["concordancia"] == "componente"
+    assert T.cruzar_pedologia(ped, "PVA")["concordancia"] == "ordem"
+    c = T.cruzar_pedologia(ped, "RQ")
+    assert c["concordancia"] == "diverge" and "inclusões" in c["texto"] and "(associação com LVA, SX)" in c["texto"]
+    urbana = T.unidade_pedologica({"legenda": "Área Urbana"})
+    assert T.cruzar_pedologia(urbana, "PV")["concordancia"] == "sem_solo"
+    assert T.cruzar_pedologia(None, "PV") is None
+
+
+def test_mineralogia_junta_cor_classe_mapa_e_rocha():
+    ped = T.interpretar("pedologia", RESP["pedologia"])["dados"]
+    geo = T.interpretar("geologia", RESP["geologia"])["dados"]
+    m = T.mineralogia("LVA", ped, geo, "Hematita domina.")
+    bases = [i["base"] for i in m["itens"]]
+    assert bases[0].startswith("Cor da amostra") and bases[1] == "Classe indicada pelo app (LVA)"
+    assert bases[2] == "Unidade do mapa do IBGE (PVe)" and bases[3].startswith("Rocha de origem: gnaisse")
+    assert "feldspatos" in m["itens"][3]["texto"] and "difratometria" in m["nota"]
+    # a mesma classe no app e no mapa não se repete
+    assert len(T.mineralogia("PV", ped, None)["itens"]) == 1
+    sem_regra = T.mineralogia("XX", None, {"litos": ["rocha desconhecida"]})
+    assert "não tem regra" in sem_regra["itens"][0]["texto"]
+    assert T.mineralogia("XX", None, None) is None
+    for r in T.MINERALOGIA["rochas"]:
+        re.compile(r["padrao"])
+    for cod in T.MINERALOGIA["classes"]:
+        assert cod in T.CLASSES
+
+
+# ------------------------------------------------------------------------ terreno --
+def _geo(lado=41, mpp=30.0):
+    return {"lado": lado, "mpp": mpp, "c": lado // 2}
+
+
+def _plano(geo, leste=0.0, norte=0.0, base=300.0):
+    """Altitude de um plano: sobe `leste` m/m para leste e `norte` m/m para norte (linha 0 é o norte)."""
+    lado, mpp = geo["lado"], geo["mpp"]
+    return [base + leste * j * mpp + norte * (lado - 1 - i) * mpp for i in range(lado) for j in range(lado)]
+
+
+def test_declive_de_um_plano_inclinado():
+    geo = _geo()
+    t = T.terreno(_plano(geo, leste=0.05), geo)
+    assert t["declive_ponto_pct"] == pytest.approx(5.0) and t["declive_medio_pct"] == pytest.approx(5.0)
+    assert t["classe_relevo"] == "suave ondulado" and t["orientacao"] == "vertente voltada para oeste"
+    assert t["tpi_m"] == pytest.approx(0, abs=1e-9) and t["posicao"] == "encosta"
+    t = T.terreno(_plano(geo, norte=0.3), geo)
+    assert t["declive_ponto_pct"] == pytest.approx(30.0) and t["classe_relevo"] == "forte ondulado"
+    assert t["orientacao"] == "vertente voltada para sul"
+    t = T.terreno(_plano(geo), geo)
+    assert t["declive_ponto_pct"] == 0 and t["classe_relevo"] == "plano" and t["posicao"] == "área plana"
+    assert t["orientacao"].startswith("sem orientação")
+
+
+def test_topo_e_baixada_pela_posicao_topografica():
+    geo = _geo()
+    c, lado, mpp = geo["c"], geo["lado"], geo["mpp"]
+    cone = [500 - 0.2 * mpp * math.hypot(i - c, j - c) for i in range(lado) for j in range(lado)]
+    assert T.terreno(cone, geo)["posicao"].startswith("topo")
+    vale = [300 + 0.2 * mpp * math.hypot(i - c, j - c) for i in range(lado) for j in range(lado)]
+    t = T.terreno(vale, geo)
+    assert t["posicao"].startswith("baixada") and "Gleissolos" in t["texto"]
+
+
+def test_classes_de_relevo_e_curvas_de_nivel():
+    assert [T.classe_relevo(x)["classe"] for x in (0, 2.99, 3, 8, 19.9, 45, 75, 200)] == \
+        ["plano", "plano", "suave ondulado", "ondulado", "ondulado", "montanhoso", "escarpado", "escarpado"]
+    assert [T.intervalo_curvas(a) for a in (0, 10, 60, 145, 1000, 10000)] == [1, 1, 5, 20, 100, 500]
+
+
+def test_geometria_dos_tiles_cobre_a_janela():
+    geo = T.tiles_terreno(LAT, LON)
+    assert geo["z"] == 12 and geo["lado"] % 2 == 1 and 30 < geo["mpp"] < 40
+    assert geo["lado"] * geo["mpp"] >= 2 * T.MAPAS["terreno"]["raio_m"]
+    cobertos = {(t["x"], t["y"]) for t in geo["tiles"]}
+    for gx in (geo["x0"], geo["x0"] + geo["lado"] - 1):
+        for gy in (geo["y0"], geo["y0"] + geo["lado"] - 1):
+            assert (gx // 256, gy // 256) in cobertos
+    assert geo["tiles"][0]["url"].startswith("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/")
+
+
+def test_grade_decodifica_terrarium():
+    geo = {"x0": 250, "y0": 250, "lado": 12, "c": 6, "mpp": 30.0}
+    tiles = {}
+    for tx in (0, 1):
+        for ty in (0, 1):
+            px = bytearray(256 * 256 * 4)
+            for k in range(256 * 256):
+                e = 300 + tx * 10 + ty * 100 + (k % 256) / 256 + 0.5     # altitude conhecida por tile
+                v = e + 32768
+                r, g = divmod(int(v), 256)
+                px[4 * k:4 * k + 4] = bytes([r, g, int(round((v - int(v)) * 256)), 255])
+            tiles[f"{tx}/{ty}"] = bytes(px)
+    g = T.grade_terreno(geo, tiles)
+    assert len(g) == 144
+    assert g[0] == pytest.approx(300 + 250 / 256 + 0.5, abs=1 / 256)        # tile 0/0, x = 250
+    assert g[11] == pytest.approx(310 + 5 / 256 + 0.5, abs=1 / 256)          # tile 1/0, x = 261 → 5
+    assert g[-1] == pytest.approx(410 + 5 / 256 + 0.5, abs=1 / 256)          # tile 1/1
+    assert T.grade_terreno(geo, {"0/0": tiles["0/0"]}) is None
+
+
+def test_imagens_do_terreno_marcam_o_ponto():
+    geo = _geo(31)
+    grade = _plano(geo, leste=0.12)
+    for modo in ("topografia", "declive"):
+        px = T.imagem_terreno(grade, geo, modo)
+        assert len(px) == 31 * 31 * 4
+        c = (15 * 31 + 15) * 4
+        assert px[c:c + 4] == [200, 0, 0, 255]
+    dec = T.imagem_terreno(grade, geo, "declive")
+    k = (2 * 31 + 2) * 4                     # longe da borda, onde o gradiente repete a última linha
+    assert dec[k:k + 3] == T.classe_relevo(12)["cor"]
+
+
+# --------------------------------------------------------------------------- mapas --
+def test_urls_dos_mapas_wms_e_legenda():
+    m = T.MAPAS["wms"][0]
+    u = T.url_mapa(m, LAT, LON)
+    assert "LAYERS=BDIA%3Agpc_pedo" in u and "WIDTH=512&HEIGHT=512" in u and "FORMAT=image%2Fpng" in u
+    bbox = urllib.parse.parse_qs(urllib.parse.urlsplit(u).query)["BBOX"][0].split(",")
+    x1, y1, x2, y2 = map(float, bbox)
+    assert y2 - y1 == pytest.approx(0.2) and (x2 - x1) * math.cos(math.radians(LAT)) == pytest.approx(0.2, abs=1e-5)
+    assert "REQUEST=GetLegendGraphic" in T.url_legenda(m, LAT, LON)
+
+
+def test_recorta_so_a_ultima_secao_da_legenda():
+    im = Image.open(FIX / "legenda_pedologia.png").convert("RGBA")
+    px, (larg, alt) = list(im.tobytes()), im.size
+    y0 = T.inicio_ultima_secao(px, larg, alt)
+    assert 0 < y0 < alt
+    # na seção recortada há quatro classes: Argissolo Vermelho, Planossolo Háplico, Área Urbana e água
+    blocos, dentro = 0, False                # quadradinhos de cor na coluna x = 6
+    for y in range(y0, alt):
+        i = (y * larg + 6) * 4
+        tinta = min(px[i:i + 3]) <= 245
+        blocos += tinta and not dentro
+        dentro = tinta
+    assert blocos == 4
+    assert 100 < T.largura_util(px, larg, alt, y0) <= larg
+    assert T.inicio_ultima_secao([255] * (40 * 40 * 4), 40, 40) == -1
+
+
+# ------------------------------------------------------------- paridade com o JS --
+@pytest.mark.skipif(NODE is None, reason="Node.js não instalado")
+def test_paridade_python_javascript(tmp_path):
+    pontos = [{"lat": LAT, "lon": LON, "uf": "CE"}, {"lat": -15.7801, "lon": -47.9292, "uf": None},
+              {"lat": -29.123456, "lon": -51.000001, "uf": "RS"}]
+    numeros = [0, 0.05, 0.15, 1.005, 2.5, -2.5, 12.345, 163.8851, 1e6 + 0.45, -0.004]
+    valores = [None, True, 0, 7, 2.0, 1.25, " x  y ", "", 2304103, -3.75]
+    ped = T.interpretar("pedologia", RESP["pedologia"])["dados"]
+    geo = T.interpretar("geologia", RESP["geologia"])["dados"]
+    extremos = [["ucs", {"error": {"message": "falhou\tfeio"}}], ["ucs", {"error": "texto"}], ["ucs", {"features": None}],
+                ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [40000]}]}],
+                ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [5000]}]}],
+                ["soilgrids", {"properties": {"layers": [{"name": "phh2o", "unit_measure": {"d_factor": 10},
+                                                          "depths": [{"label": l, "values": {"mean": 55}} for l in ("0-5cm", "5-15cm", "15-30cm")]}]}}],
+                ["ucs", {"features": [{"attributes": {"NMUnidadeConservacao": f"UC {i}", "TPUnidadeConservacao": None,
+                                                      "DSDominio": 1.5}} for i in range(7)]}]]
+    cruzar = [[ped, c] for c in ("PV", "LVA", "PVA", "RQ", "LV")] + [[T.unidade_pedologica({"legenda": "Área Urbana"}), "PV"]]
+    mineral = [["LVA", ped, geo, "Hematita."], ["PV", ped, None, None], ["XX", None, {"litos": ["basalto", "diabásio"]}, None],
+               ["XX", None, None, None]]
+    grades = []
+    for lado, f in ((21, lambda i, j: 300 + 7 * math.sin(i / 3) * math.cos(j / 4) + 0.37 * j),
+                    (25, lambda i, j: 500 - 1.3 * math.hypot(i - 12, j - 12)),
+                    (15, lambda i, j: 100.0)):
+        g = {"lado": lado, "mpp": 31.7, "c": lado // 2}
+        grades.append({"geo": g, "grade": [f(i, j) for i in range(lado) for j in range(lado)]})
+    im = Image.open(FIX / "legenda_pedologia.png").convert("RGBA")
+    entrada = {"hoje": "2026-12-11", "pontos": pontos, "numeros": numeros, "valores": valores, "respostas": RESP,
+               "extremos": extremos, "cruzar": cruzar, "mineralogia": mineral, "grades": grades,
+               "legenda": {"px": list(im.tobytes()), "larg": im.size[0], "alt": im.size[1]}}
+    arq = tmp_path / "entrada.json"
+    arq.write_text(json.dumps(entrada, ensure_ascii=False), encoding="utf-8")
+    r = subprocess.run([NODE, str(SOIL / "tests" / "territorio_paridade.js"), str(arq)], capture_output=True, text=True,
+                       timeout=120, cwd=SOIL)
+    assert r.returncode == 0, r.stderr[-3000:]
+    js = json.loads(r.stdout)
+
+    assert js["fmt"] == [[T.fmt(x, 0), T.fmt(x, 1), T.fmt(x, 2)] for x in numeros]
+    assert js["texto_valor"] == [T.texto_valor(v) for v in valores]
+    assert js["consultas"] == [T.consultas(p["lat"], p["lon"], p["uf"], HOJE) for p in pontos]
+    assert js["mapas"] == [[[T.url_mapa(m, p["lat"], p["lon"]), T.url_legenda(m, p["lat"], p["lon"])] for m in T.MAPAS["wms"]]
+                           for p in pontos]
+    py_int = [T.interpretar(i, RESP[i]) for i in RESP]
+    assert _aprox(js["interpretar"], py_int)
+    assert _aprox(js["extremos"], [T.interpretar(i, x) for i, x in extremos])
+    assert js["cruzar"] == [T.cruzar_pedologia(u, c) for u, c in cruzar]
+    assert js["mineralogia"] == [T.mineralogia(*m) for m in mineral]
+    for gj, g in zip(js["terreno"], grades):
+        assert _aprox(gj["terreno"], T.terreno(g["grade"], g["geo"]))
+        assert gj["topografia"] == T.imagem_terreno(g["grade"], g["geo"], "topografia")
+        assert gj["declive"] == T.imagem_terreno(g["grade"], g["geo"], "declive")
+    assert _aprox(js["tiles"], [T.tiles_terreno(p["lat"], p["lon"]) for p in pontos])
+    y0 = T.inicio_ultima_secao(entrada["legenda"]["px"], im.size[0], im.size[1])
+    assert js["legenda"] == y0 and js["largura_legenda"] == T.largura_util(entrada["legenda"]["px"], im.size[0], im.size[1], y0)
+    lev = T.montar(LAT, LON, py_int, "2026-12-11T12:00:00Z")
+    assert _aprox(js["montar"], lev)
+    assert js["resumo"] == T.resumo(lev)
+
+
+def _aprox(a, b, tol=1e-9):
+    """Igualdade estrutural; números com tolerância relativa (log, tan e atan2 podem diferir no último bit)."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_aprox(a[k], b[k], tol) for k in a)
+    if isinstance(a, list) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_aprox(x, y, tol) for x, y in zip(a, b))
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool):
+        return math.isclose(a, b, rel_tol=tol, abs_tol=tol)
+    if a != b:
+        print("diferente:", repr(a)[:300], "!=", repr(b)[:300])
+    return a == b
+
+
+def test_laudo_markdown_traz_mineralogia_e_levantamento():
+    from geomaker_solo import analisar_pixels, gerar_laudo
+    import numpy as np
+    rgb = np.full((40, 50, 3), (150, 70, 40), np.uint8)
+    res = analisar_pixels(rgb, LAT, LON, "seco", "media", simulacoes=50)
+    sem = gerar_laudo(res)
+    assert "## Mineralogia provável" in sem and "difratometria" in sem and "## Levantamento automático" not in sem
+    buscar, _ = _buscar_fixo()
+    lev = T.levantar(LAT, LON, buscar=buscar, hoje=HOJE)
+    geo = _geo()
+    md = gerar_laudo(res, territorio={"lev": lev, "terreno": T.terreno(_plano(geo, leste=0.05), geo)})
+    for trecho in ("## Levantamento automático do ponto", "Crateús – CE (IBGE 2304103)", "| **Territórios quilombolas** |",
+                   "Rocha de origem: gnaisse", "**Relevo:** Altitude", "**Vegetação e biomassa:**", "mapa.onr.org.br"):
+        assert trecho in md, trecho
