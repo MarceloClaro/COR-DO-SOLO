@@ -8,7 +8,7 @@
 [![Site no GitHub Pages](https://img.shields.io/badge/Site-app_%2B_v%C3%ADdeo-A84E1C?logo=github&logoColor=white)](https://marceloclaro.github.io/COR-DO-SOLO/)
 [![Abrir no Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://geomaker-solo.streamlit.app)
 &nbsp;
-[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.1.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.1.0.apk)
+[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.2.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.2.0.apk)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](SOIL/requirements.txt)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras_%7C_TF.js-FF6F00?logo=tensorflow&logoColor=white)](SOIL/treinar_modelo.py)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0001--8996--2887-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0001-8996-2887)
@@ -20,7 +20,7 @@
 **[Abrir o app no navegador](https://marceloclaro.github.io/COR-DO-SOLO/app/)** ·
 **[Vídeo para a banca (6 min, narrado)](https://marceloclaro.github.io/COR-DO-SOLO/video/)** ·
 **[Versão Streamlit](https://geomaker-solo.streamlit.app)** ·
-**[Baixar o APK (0,6 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.1.0.apk)** ·
+**[Baixar o APK (0,6 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.2.0.apk)** ·
 **[Documentação técnica](SOIL/README.md)** ·
 **[Roteiro de aprendizagem](docs/ROTEIRO_DE_APRENDIZAGEM.md)**
 
@@ -36,11 +36,13 @@ Com uma foto da amostra, o ponto de coleta e o estado de umidade, o GeoMaker Sol
 |---|---|
 | **Cor Munsell** seca e úmida | CIELAB → 404 fichas da carta de solos (renotação oficial), com matiz, valor e croma contínuos |
 | **Classe SiBCS mais provável** e alternativas | 18 classes, com o motivo de cada uma: cor úmida, textura, bioma do IBGE, mosqueado e modelo TensorFlow, se houver |
-| **Incerteza da classe** | Monte Carlo com 100 simulações do erro de cor da câmera: estabilidade, intervalo da probabilidade e faixa Munsell de 90% |
+| **Incerteza da classe** | Monte Carlo do erro de cor da câmera (de 100 a 2000 simulações; 1000 no APK): estabilidade com IC 95% de Wilson, entropia, margem entre as duas primeiras classes, faixa Munsell de 90% e sensibilidade às entradas |
 | **Composição provável** | Argila, silte, areia, matéria orgânica, pH, V%, CTC e m%, ponderados pelas classes prováveis |
 | **Aptidão de 22 culturas** | O menor entre a aptidão do solo e a do clima do bioma |
 | **Correção por cultura** | Calagem por saturação por bases (ou pelos dados de laboratório), gessagem, NPK e micronutrientes |
+| **Laudo completo em PDF** | Foto, ponto no mapa dos biomas do IBGE, cor, classe, índices estatísticos, composição, aptidão e correção por cultura, com referências |
 | **Registro científico** | Hash SHA-256 da foto, versão do motor, parâmetros e data UTC; exportação CSV e GeoJSON |
+| **Banco de pesquisa** | Cada análise fica guardada e classificada no aparelho; com o consentimento da pessoa, segue todo dia às 12 h para a planilha do projeto e alimenta o metatreino |
 
 > [!IMPORTANT]
 > É uma **triagem**. Profundidade, estrutura, mineralogia e o contato lítico não aparecem numa foto.
@@ -52,8 +54,9 @@ Com uma foto da amostra, o ponto de coleta e o estado de umidade, o GeoMaker Sol
 | | App Streamlit | APK Android |
 |---|---|---|
 | Onde roda | Navegador: [geomaker-solo.streamlit.app](https://geomaker-solo.streamlit.app) | Celular, **100% offline** (modo avião), ou no navegador em [marceloclaro.github.io/COR-DO-SOLO/app](https://marceloclaro.github.io/COR-DO-SOLO/app/) |
-| Para quê | Laudo completo, mapa dos biomas, **lote e validação** para pesquisa | Coleta no campo com câmera e GPS |
-| Exporta | Laudo, CSV, GeoJSON, relatório de validação (Markdown) | Laudo pelo WhatsApp, CSV e GeoJSON do histórico |
+| Para quê | Laudo completo, mapa dos biomas, **lote e validação** para pesquisa | Coleta no campo com câmera e GPS, laudo completo, mapa dos biomas, **lote e validação** |
+| Exporta | Laudo, CSV, GeoJSON, relatório de validação (Markdown) | Laudo em PDF, CSV, GeoJSON, relatório de validação em PDF e banco de análises (JSONL) |
+| Uso | Livre | Por créditos: cada chave fornecida pelo autor libera 15 análises, e os créditos se acumulam |
 | TensorFlow | Keras: treino de MLP e CNN (MobileNetV2) | TensorFlow.js: k-means em CIELAB e MLP treinada |
 
 Os dois usam o mesmo algoritmo, portado para Python e JavaScript. Os testes de paridade conferem que ambos dão **o mesmo resultado**, inclusive na simulação de Monte Carlo, que usa a mesma semente.
@@ -70,7 +73,7 @@ flowchart LR
     D --> E["Munsell<br/>404 fichas + IDW"]
     E --> F["Seca ↔ úmida<br/>(SiBCS usa a úmida)"]
     F --> G["Pontuação SiBCS<br/>× textura × bioma IBGE<br/>× mosqueado × modelo TF"]
-    G --> H["Monte Carlo<br/>100 simulações"]
+    G --> H["Monte Carlo<br/>100 a 2000 simulações"]
     H --> I["Classe + incerteza<br/>composição<br/>correção por cultura"]
 ```
 
@@ -78,7 +81,7 @@ flowchart LR
 2. **Umidade.** Os critérios de cor do SiBCS valem para a cor **úmida**: matiz 2,5YR ou mais vermelho é Vermelho; 7,5YR ou mais amarelo é Amarelo. A amostra seca é convertida (fica 1 a 2 unidades de valor mais clara, conforme a textura).
 3. **Horizonte.** Os critérios de cor se referem ao **horizonte B diagnóstico**. Se a amostra é do horizonte A, escurecido pela matéria orgânica, o app dá menos peso ao valor e ao croma e avisa o usuário.
 4. **Classe.** A compatibilidade de cor de cada classe é combinada com a textura ao tato, a frequência da classe no bioma do ponto (polígonos oficiais do IBGE, 1:5.000.000), os mosqueados (Plintossolos e Gleissolos) e, quando existe, um modelo TensorFlow treinado com fotos rotuladas.
-5. **Incerteza.** A cor medida recebe 100 vezes um ruído típico de câmera de celular: σ = 1,5 unidade CIELAB com papel branco e 2,5 sem ele. Saem a **estabilidade** (fração das simulações em que a mesma classe fica em 1º lugar), o intervalo de 90% da probabilidade e a faixa Munsell. Com estabilidade abaixo de 50%, a confiança é rebaixada para "baixa" automaticamente.
+5. **Incerteza.** A cor medida recebe centenas de vezes (100 no Streamlit; 1000 no APK, até 2000) um ruído típico de câmera de celular: σ = 1,5 unidade CIELAB com papel branco e 2,5 sem ele. Saem a **estabilidade** (fração das simulações em que a mesma classe fica em 1º lugar), o intervalo de 90% da probabilidade e a faixa Munsell. Com estabilidade abaixo de 50%, a confiança é rebaixada para "baixa" automaticamente.
 6. **Correção.** Calagem por saturação por bases, `NC (t/ha) = T × (V2 − V1) / PRNT × (prof/20)`, com o V2 de cada cultura. A gessagem é `50 × argila` (anuais) ou `75 × argila` (perenes) quando a saturação por alumínio passa de 20%.
 
 Desempenho medido em CPU, com a foto reduzida: 30–50 ms por amostra sem simulação e 50–70 ms com as 100 simulações.
@@ -104,6 +107,21 @@ python avaliar.py --fotos campanha_2026/ --metadados campanha_2026/metadados.csv
 A planilha de metadados (modelo em [`SOIL/exemplos/metadados_modelo.csv`](SOIL/exemplos/metadados_modelo.csv)) aceita, por foto: coordenadas, umidade, textura, horizonte, profundidade, posição do papel branco, `classe_ref`, `munsell_umida_ref` e `munsell_seca_ref`. Separador `,` ou `;` e decimal com vírgula ou ponto.
 
 Cada linha exportada traz **proveniência**: SHA-256 da foto, versão do motor, parâmetros e data UTC. Assim o resultado pode ser reproduzido e auditado. O GeoJSON (WGS 84) abre direto no QGIS.
+
+## Banco de pesquisa e metatreino
+
+Cada análise, sozinha ou do lote, vira um registro classificado: classe e ordem do SiBCS, bioma, confiança, estabilidade, rótulo de referência (quando existe) e prioridade de laboratório. O registro fica no aparelho (IndexedDB no app e SQLite no Android) e pode ser exportado a qualquer momento.
+
+Na primeira análise o app pergunta se a pessoa quer contribuir com a pesquisa (LGPD, consentimento específico e revogável): **resultados e foto reduzida**, **só resultados** ou **não enviar**. Com consentimento, o APK envia todo dia às 12 h, quando houver internet, os registros novos para uma planilha do Google (Apps Script), que manda ao pesquisador um e-mail diário com CSV e JSONL. Sem servidor configurado, o celular avisa às 12 h e abre o e-mail com o arquivo anexado.
+
+O metatreino usa **só rótulos confirmados** (perfil descrito ou laboratório), nunca a previsão do próprio app. A divisão treino/teste é por blocos de aparelho e de espaço, e a análise sem rótulo mais incerta vai primeiro para o laboratório:
+
+```bash
+cd SOIL
+python ferramentas/preparar_metatreino.py banco.jsonl planilha.csv --saida metatreino
+```
+
+Detalhes, mitigações e referências em [`docs/COLETA_E_METATREINO.md`](docs/COLETA_E_METATREINO.md); instalação do servidor em [`SOIL/servidor/README.md`](SOIL/servidor/README.md).
 
 ## Protocolo de campo recomendado
 
@@ -132,7 +150,7 @@ streamlit run app_streamlit.py
 
 **Publicar no Streamlit Community Cloud:** em [share.streamlit.io](https://share.streamlit.io/deploy?repository=MarceloClaro/COR-DO-SOLO&branch=master&mainModule=SOIL/app_streamlit.py), escolha o arquivo principal `SOIL/app_streamlit.py`, Python 3.12 e o subdomínio `geomaker-solo`.
 
-**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.1.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo.
+**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.2.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo.
 
 **Testes** (inclui a paridade Python × JavaScript, que requer Node.js):
 
@@ -161,7 +179,7 @@ cd SOIL && pip install -r requirements-ferramentas.txt && pytest
 @software{claro_geomaker_solo_2026,
   author  = {Claro, Marcelo},
   title   = {GeoMaker Solo: triagem de solos por imagem segundo os critérios de cor do SiBCS},
-  version = {1.1.0},
+  version = {1.2.0},
   year    = {2026},
   url     = {https://github.com/MarceloClaro/COR-DO-SOLO}
 }

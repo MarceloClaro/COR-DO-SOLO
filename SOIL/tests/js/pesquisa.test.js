@@ -1,0 +1,168 @@
+/* Estatística e registro de pesquisa do app offline (porte de geomaker_solo/pesquisa.py). */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { iniciar, imagemFicha } = require("./_iniciar");
+
+const { D, motor, pesquisa: P } = iniciar();
+const perto = (a, b, tol = 1e-4) => assert.ok(Math.abs(a - b) <= tol, `${a} ≉ ${b}`);
+
+test("CIEDE2000 bate com os valores de referência de Sharma, Wu e Dalal (2005)", () => {
+  const casos = [
+    [[50, 2.6772, -79.7751], [50, 0, -82.7485], 2.0425],
+    [[50, 0, 0], [50, -1, 2], 2.3669],
+    [[50, 2.5, 0], [73, 25, -18], 27.1492],
+    [[60.2574, -34.0099, 36.2677], [60.4626, -34.1751, 39.4387], 1.2644],
+    [[22.7233, 20.0904, -46.694], [23.0331, 14.973, -42.5619], 2.0373],
+  ];
+  for (const [a, b, esperado] of casos) {
+    perto(P.deltaE2000(a, b), esperado);
+    perto(P.deltaE2000(b, a), esperado);
+  }
+});
+
+test("intervalo de Wilson e kappa de Cohen", () => {
+  const [lo, hi] = P.wilson(5, 10);
+  perto(lo, 0.2366, 1e-3);
+  perto(hi, 0.7634, 1e-3);
+  assert.deepEqual(P.wilson(0, 0), [null, null]);
+  const [l1, h1] = P.wilson(100, 100);
+  assert.ok(l1 > 0.96 && h1 > 0.9999999 && h1 <= 1);
+  perto(P.kappaCohen([..."AABB"], [..."AABB"]), 1);
+  perto(P.kappaCohen([..."AABB"], [..."ABAB"]), 0);
+  assert.equal(P.kappaCohen([], []), null);
+});
+
+test("lê notações Munsell digitadas no campo", () => {
+  const m = P.lerMunsell("2,5yr 3/6");
+  assert.deepEqual([m.h, m.v, m.c, m.notacao], [2.5, 3, 6, "2.5YR 3/6"]);
+  assert.equal(P.lerMunsell("10R 4/6").h, 0);
+  assert.equal(P.lerMunsell("5Y 6/3").h, 15);
+  const n = P.lerMunsell("N 5/");
+  assert.equal(n.h, null);
+  assert.equal(n.v, 5);
+  assert.equal(P.lerMunsell(""), null);
+  assert.equal(P.lerMunsell(null), null);
+  assert.throws(() => P.lerMunsell("abc"), /não reconhecida/);
+  assert.equal(P.matizNumerico("5YR"), 5);
+  assert.equal(P.matizNumerico("GLEY1"), null);
+});
+
+test("SHA-256 da foto", () => {
+  const b = (s) => new TextEncoder().encode(s);
+  assert.equal(P.sha256(b("")), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+  assert.equal(P.sha256(b("abc")), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  const longo = new Uint8Array(1000).map((_, i) => i % 251);
+  assert.equal(P.sha256(longo).length, 64);
+  assert.notEqual(P.sha256(longo), P.sha256(longo.slice(1)));
+});
+
+test("planilha de metadados aceita vírgula, ponto e vírgula, tabulação, BOM e decimal com vírgula", () => {
+  const a = P.linhasCSV("﻿arquivo;amostra;lat;lon\r\nP1.jpg;P-1;-15,78;-47,93\r\n\r\nP2.jpg;\"P;2\";;\r\n");
+  assert.deepEqual(a, [{ arquivo: "P1.jpg", amostra: "P-1", lat: "-15,78", lon: "-47,93" },
+    { arquivo: "P2.jpg", amostra: "P;2", lat: "", lon: "" }]);
+  const b = P.linhasCSV("arquivo,classe_ref\nx.png,LV\n");
+  assert.deepEqual(b, [{ arquivo: "x.png", classe_ref: "LV" }]);
+  const c = P.linhasCSV("arquivo\tlat\nx.png\t-3.1\n");
+  assert.deepEqual(c, [{ arquivo: "x.png", lat: "-3.1" }]);
+  assert.equal(P.numero("-15,78"), -15.78);
+  assert.equal(P.numero(" "), null);
+});
+
+function analisar(notacao, op) {
+  const img = imagemFicha(D, notacao);
+  return motor.analisarPixels(img.rgb, Object.assign({ larg: img.larg, alt: img.alt, canais: 4 }, op));
+}
+
+test("registro de pesquisa tem as mesmas colunas do app Streamlit, CSV e GeoJSON", () => {
+  const res = analisar("2.5YR 3/6", { lat: -15.78, lon: -47.93, umidade: "umido", textura: "argilosa", horizonte: "B", profundidade_cm: 80 });
+  const r = P.registro(res, { amostra: "P1", arquivo: "p1.png", sha256: "ab".repeat(32), data_hora_utc: "2026-12-11T10:00:00+00:00",
+    precisao_gps_m: 6, extra: { classe_ref: "LV", observacao: "barranco, 80 cm" } });
+  assert.deepEqual(Object.keys(r).slice(0, P.CAMPOS.length), P.CAMPOS);
+  assert.equal(r.classe_1, res.classes[0].codigo);
+  assert.equal(r.horizonte, "B");
+  assert.equal(r.precisao_gps_m, 6);
+  assert.equal(r.classe_ref, "LV");
+  assert.ok(r.estabilidade > 0 && r.estabilidade <= 1);
+  assert.ok(r.n_simulacoes === 100);
+  const r2 = P.registro(analisar("10YR 5/4", { umidade: "seco", simulacoes: 0 }), { amostra: "P2" });
+  assert.equal(r2.estabilidade, null);
+  assert.equal(r2.latitude, null);
+
+  const csv = P.paraCSV([r, r2]).split("\r\n");
+  const cab = csv[0].split(",");
+  assert.deepEqual(cab.slice(0, P.CAMPOS.length), P.CAMPOS);
+  assert.ok(cab.includes("classe_ref") && cab.includes("observacao"));
+  assert.equal(csv.length, 4, "cabeçalho, 2 linhas e a quebra final");
+  assert.ok(csv[1].includes('"barranco, 80 cm"'), "campo com vírgula vai entre aspas");
+  const gj = P.paraGeoJSON([r, r2]);
+  assert.equal(gj.type, "FeatureCollection");
+  assert.equal(gj.features.length, 1, "só amostras com coordenadas");
+  assert.deepEqual(gj.features[0].geometry.coordinates, [-47.93, -15.78]);
+  assert.equal(gj.features[0].properties.latitude, undefined);
+});
+
+test("índices de rigor da classificação", () => {
+  const res = analisar("2.5YR 3/6", { lat: -15.78, lon: -47.93, umidade: "umido", textura: "argilosa", simulacoes: 1000 });
+  const ix = P.indices(res);
+  assert.equal(ix.n_simulacoes, 1000);
+  assert.ok(ix.ic95_estabilidade[0] <= ix.estabilidade && ix.estabilidade <= ix.ic95_estabilidade[1]);
+  perto(ix.margem, res.classes[0].prob - res.classes[1].prob, 1e-12);
+  assert.ok(ix.entropia >= 0 && ix.entropia <= 1);
+  assert.ok(ix.classes_efetivas >= 1 && ix.classes_efetivas <= res.classes.length);
+  assert.ok(ix.delta_e2000_ficha >= 0 && ix.delta_e2000_ficha < 15);
+  assert.ok(ix.pixels_validos > 0.9);
+  assert.equal(ix.semente, 12345);
+  assert.ok(Array.isArray(ix.frequencia) && ix.frequencia.length >= 1);
+  // sem simulação, os índices de Monte Carlo ficam vazios mas o resto existe
+  const sem = P.indices(analisar("2.5YR 3/6", { umidade: "umido", simulacoes: 0 }));
+  assert.equal(sem.estabilidade, null);
+  assert.deepEqual(sem.ic95_estabilidade, [null, null]);
+  assert.ok(sem.entropia >= 0);
+});
+
+test("análise de sensibilidade refaz a classificação com cada textura e com k = 3, 4 e 5", () => {
+  const img = imagemFicha(D, "2.5YR 3/6");
+  const op = { larg: img.larg, alt: img.alt, canais: 4, lat: -15.78, lon: -47.93, umidade: "umido", textura: "argilosa", k: 4 };
+  const base = motor.analisarPixels(img.rgb, Object.assign({}, op, { simulacoes: 0 }));
+  const s = P.sensibilidade(img.rgb, op, base.classes[0].codigo);
+  assert.deepEqual(s.cenarios.map((c) => c.cenario), ["Textura arenosa", "Textura média", "Textura argilosa", "Textura muito argilosa",
+    "3 cores (k-means)", "4 cores (k-means)", "5 cores (k-means)"]);
+  s.cenarios.forEach((c) => { assert.ok(c.codigo && c.nome && c.prob > 0 && c.prob <= 1); assert.equal(typeof c.igual, "boolean"); });
+  const arg = s.cenarios.find((c) => c.cenario === "Textura argilosa");
+  assert.equal(arg.codigo, base.classes[0].codigo);
+  assert.equal(arg.igual, true);
+  perto(s.concordancia, s.cenarios.filter((c) => c.igual).length / s.cenarios.length, 1e-12);
+});
+
+test("validação: acurácia, Wilson, kappa, matriz e métricas por classe", () => {
+  const reg = (c1, c2, c3, ref, est) => ({ classe_1: c1, classe_2: c2, classe_3: c3, classe_ref: ref, estabilidade: est });
+  const m = P.avaliar([reg("LV", "LA", "PV", "LV", 0.9), reg("LV", "PV", "LA", "lv", 0.8), reg("PV", "LV", "LA", "LV", 0.4),
+    reg("RQ", "LA", "PV", "RQ", 1.0), { classe_1: "LV", classe_2: "LA", classe_3: "PV" }]);
+  assert.equal(m.n_amostras, 5);
+  const c = m.classificacao;
+  assert.equal(c.n, 4);
+  perto(c.acuracia_top1, 0.75);
+  perto(c.acuracia_top3, 1);
+  assert.deepEqual(c.rotulos, ["LV", "PV", "RQ"], "na ordem das classes do SiBCS");
+  assert.equal(c.matriz.LV.PV, 1);
+  assert.equal(c.matriz.LV.LV, 2);
+  perto(c.por_classe.LV.revocacao, 2 / 3);
+  perto(c.por_classe.LV.precisao, 1);
+  perto(c.estabilidade_media_acertos, 0.9);
+  perto(c.estabilidade_media_erros, 0.4);
+  assert.ok(c.kappa > 0 && c.kappa < 1);
+  const [lo, hi] = c.ic95_top1;
+  assert.ok(lo < 0.75 && hi > 0.75);
+  assert.equal(P.avaliar([]).classificacao, undefined);
+});
+
+test("validação da cor Munsell contra a carta, com ΔE2000 só no mesmo estado de umidade", () => {
+  const res = analisar("2.5YR 3/6", { lat: -15.78, lon: -47.93, umidade: "umido", textura: "argilosa" });
+  const r = P.registro(res, { amostra: "A", extra: { munsell_umida_ref: "2.5YR 3/6", munsell_seca_ref: "2.5YR 4/6" } });
+  const m = P.avaliar([r, Object.assign({}, r, { amostra: "B", munsell_umida_ref: "5YR4-6" })]);
+  assert.equal(m.cor.umida.n, 1);
+  assert.equal(m.cor.umida.acerto_pagina_matiz, 1);
+  assert.ok(m.cor.umida.delta_e2000_medio < 6);
+  assert.equal(m.cor.seca.delta_e2000_medio, null, "foto úmida não tem ΔE da cor seca");
+  assert.deepEqual(m.referencias_invalidas, [["B", "munsell_umida_ref", "5YR4-6"]]);
+});

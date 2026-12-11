@@ -36,6 +36,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -190,3 +191,61 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   .botoes-foto, .linha { grid-template-columns: 1fr; }
   .cores { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 }
+
+/* ---------- créditos, abas, lote e mapas (v1.2) ---------- */
+.selo-creditos {
+  display: grid; justify-items: center; line-height: 1.05; min-width: 58px; min-height: 44px; padding: 4px 10px;
+  border-radius: 12px; border: 1px solid var(--acento); background: var(--acento-suave); color: var(--acento); cursor: pointer;
+}
+.selo-creditos span { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.selo-creditos small { font-size: .66rem; font-weight: 600; }
+.selo-creditos.zerado { border-color: var(--baixa); color: var(--baixa); background: var(--superficie); }
+.saldo-grande { font-size: 1.1rem; }
+.saldo-grande span { font-size: 2rem; font-weight: 800; color: var(--acento); font-variant-numeric: tabular-nums; }
+.msg-chave { min-height: 1.4em; font-weight: 600; }
+.msg-chave.ok { color: var(--alta); }
+.msg-chave.erro { color: var(--baixa); }
+
+.abas {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 720px; margin: 0 auto; padding: 10px 16px 0;
+  background: var(--fundo);
+}
+.abas button {
+  min-height: 44px; border: 1px solid var(--linha); border-bottom-width: 3px; border-radius: 12px 12px 0 0;
+  background: var(--superficie-2); font-weight: 700; cursor: pointer; color: var(--suave);
+}
+.abas button[aria-selected=true] { background: var(--superficie); color: var(--acento); border-bottom-color: var(--acento); }
+.painel { display: grid; gap: 16px; min-width: 0; }
+.painel[hidden] { display: none; }
+
+.campo select, .campo textarea {
+  width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--linha); background: var(--superficie-2); color: var(--tinta); font: inherit; font-size: 1rem;
+}
+.campo textarea { resize: vertical; }
+
+.figura-mapa { margin: 0; display: grid; gap: 8px; }
+svg.mapa { width: 100%; height: auto; max-height: 420px; background: color-mix(in srgb, var(--superficie-2) 70%, #d8e9f3); border-radius: 10px; border: 1px solid var(--linha); }
+svg.mapa .bioma { stroke: #fff; stroke-width: .08; opacity: .9; }
+svg.mapa .ponto { stroke: #fff; stroke-width: .15; }
+.legenda-mapa { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: var(--suave); }
+.legenda-mapa i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.legenda-mapa i.redondo { border-radius: 50%; }
+
+.rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.grade-tabela th, .matriz th { text-align: left; font-size: .78rem; color: var(--suave); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+.grade-tabela td { padding: 7px 6px 7px 0; font-size: .85rem; }
+.grade-tabela td:last-child { text-align: left; }
+.tabela td.sim { color: var(--alta); font-weight: 700; }
+.tabela td.nao { color: var(--baixa); font-weight: 700; }
+.matriz td, .matriz th { text-align: center; padding: 6px 4px; min-width: 38px; }
+.matriz td { border: 1px solid var(--linha); font-variant-numeric: tabular-nums; }
+.matriz td.diag { background: color-mix(in srgb, var(--alta) 22%, transparent); font-weight: 800; }
+.matriz td.fora { background: color-mix(in srgb, var(--baixa) 18%, transparent); font-weight: 700; }
+.matriz td:last-child { text-align: center; }
+#lote-resultado, #lote-metricas { display: grid; gap: 16px; }
+.progresso { display: grid; gap: 6px; }
+.progresso progress { width: 100%; height: 12px; accent-color: var(--acento); }
+.mini-cor { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
+#mapa-historico:empty { display: none; }
+.consentimento { border-color: var(--alta); background: color-mix(in srgb, var(--alta) 7%, var(--superficie)); }
