@@ -29,7 +29,8 @@ e.casos.forEach((c, i) => {
   const pdf = R.laudoPDF(ctx);
   fs.writeFileSync(path.join(saida, `laudo_${i}.pdf`), pdf);
   fs.writeFileSync(path.join(saida, `laudo_${i}.txt`), R.laudoTexto(ctx));
-  laudos.push({ classe: res.classes[0].nome, bytes: pdf.length, nome: R.nomeArquivo("laudo", c.amostra, DATA, "pdf") });
+  laudos.push({ classe: res.classes[0].nome, bytes: pdf.length, nome: R.nomeArquivo("laudo", c.amostra, DATA, "pdf"),
+    codigo: R.codigoLaudo(ctx), classe_sibcs: R.nomeSiBCS(res.classes[0]) });
   if (c.territorio) {
     // o mesmo laudo com o levantamento automático do ponto e os mapas (como o app monta com internet)
     const jpeg = (b64) => new Uint8Array(Buffer.from(b64, "base64"));
@@ -55,4 +56,6 @@ fs.writeFileSync(path.join(saida, "validacao.md"), R.validacaoMarkdown(ctxVal));
 fs.writeFileSync(path.join(saida, "metricas.json"), JSON.stringify(metricas));
 fs.writeFileSync(path.join(saida, "lote.csv"), P.paraCSV(registros));
 fs.writeFileSync(path.join(saida, "lote.geojson"), JSON.stringify(P.paraGeoJSON(registros)));
-process.stdout.write(JSON.stringify({ laudos, n: registros.length }));
+// todas as referências que um laudo pode trazer: o teste confere que cada uma só aparece quando foi citada
+const referencias = R.referencias({ app: D.autor, data: DATA, territorio: true }).map((r) => ({ chave: r.chave, texto: r.partes.join("") }));
+process.stdout.write(JSON.stringify({ laudos, n: registros.length, referencias }));

@@ -141,11 +141,11 @@
     // grade de latitude e longitude a cada 10°
     for (var lon = -70; lon <= -40; lon += 10) {
       var a = p2(lon, LAT[0]);
-      doc.texto(a[0], oy + lh + 8, Math.abs(lon) + "°O", { tam: 6, cor: [0.4, 0.4, 0.4], alinhar: "centro" });
+      doc.texto(a[0], oy + lh + 8, Math.abs(lon) + "° W", { tam: 7, cor: [0.4, 0.4, 0.4], alinhar: "centro" });
     }
     for (var lat = 0; lat >= -30; lat -= 10) {
       var b = p2(LON[0], lat);
-      doc.texto(ox - 2, b[1] + 2, (lat === 0 ? "0°" : Math.abs(lat) + "°S"), { tam: 6, cor: [0.4, 0.4, 0.4], alinhar: "direita" });
+      doc.texto(ox - 2, b[1] + 2, (lat === 0 ? "0°" : Math.abs(lat) + "° S"), { tam: 7, cor: [0.4, 0.4, 0.4], alinhar: "direita" });
     }
     var raio = opcoes.raio || (pontos.length > 20 ? 2.2 : 3.4);
     pontos.filter(valido).forEach(function (p) {
@@ -154,7 +154,7 @@
       doc.circulo(q[0], q[1], raio, { preencher: cor });
       if (p.rotulo && opcoes.rotulos !== false) doc.texto(q[0] + raio + 3, q[1] + 2.5, p.rotulo, { tam: 7, negrito: true, cor: [0.1, 0.1, 0.1] });
     });
-    return { x: ox, y: oy, largura: lw, altura: lh };
+    return { x: ox, y: oy, largura: lw, altura: lh, ptPorGrau: esc_ };  // pontos por grau de latitude
   }
 
   /* Legenda dos biomas no PDF; devolve a altura usada. */

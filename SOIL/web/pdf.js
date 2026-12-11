@@ -1,8 +1,8 @@
 /*
  * GeoMaker Solo – gerador de PDF sem dependências e sem internet.
  *
- * Escreve PDF 1.4 com as fontes padrão (Helvetica, Helvetica-Bold e Symbol, que todo
- * leitor de PDF tem), texto acentuado em WinAnsi, retângulos, linhas, círculos,
+ * Escreve PDF 1.4 com as fontes padrão (Helvetica normal, negrito e itálico, e Symbol, que todo
+ * leitor de PDF tem), texto acentuado em WinAnsi, texto justificado, retângulos, linhas, círculos,
  * polígonos (o mapa dos biomas) e fotos JPEG. Coordenadas em pontos (1/72"),
  * com origem no canto superior esquerdo da página A4.
  * As larguras dos caracteres são as métricas AFM oficiais da Adobe.
@@ -146,7 +146,8 @@
       largura: function (s, tam, negrito) { return larguraTexto(s, tam, negrito); },
       quebrar: function (s, largura, tam, negrito) { return quebrarTexto(s, largura, tam, negrito); },
 
-      /* y = linha de base do texto, medida do topo da página */
+      /* y = linha de base do texto, medida do topo da página.
+         o: {tam, negrito, italico, cor, alinhar: 'centro'|'direita', entrePalavras: pontos a mais em cada espaço (texto justificado)} */
       texto: function (x, y, s, o) {
         o = o || {};
         var tam = o.tam || 10, negrito = !!o.negrito, ts = trechos(s, negrito);
@@ -156,11 +157,12 @@
         w = w * tam / 1000;
         if (o.alinhar === "centro") x -= w / 2;
         else if (o.alinhar === "direita") x -= w;
-        var c = "BT " + cor(o.cor || [0.13, 0.11, 0.1]) + " rg 1 0 0 1 " + num(x) + " " + num(Y(y)) + " Tm ";
+        var fonte = o.italico ? (negrito ? "F5" : "F4") : (negrito ? "F2" : "F1"), tw = o.entrePalavras || 0;
+        var c = "BT " + cor(o.cor || [0.13, 0.11, 0.1]) + " rg 1 0 0 1 " + num(x) + " " + num(Y(y)) + " Tm " + (tw ? num(tw) + " Tw " : "");
         ts.forEach(function (t) {
-          c += "/" + (t.fonte === "S" ? "F3" : negrito ? "F2" : "F1") + " " + num(tam) + " Tf " + literal(t.bytes) + " Tj ";
+          c += "/" + (t.fonte === "S" ? "F3" : fonte) + " " + num(tam) + " Tf " + literal(t.bytes) + " Tj ";
         });
-        cmd(c + "ET");
+        cmd(c + (tw ? "0 Tw " : "") + "ET");
         return w;
       },
       retangulo: function (x, y, w, h, o) {
@@ -206,10 +208,13 @@
         function reservar() { nObj++; objs.push(null); return nObj; }
         function definir(n, corpo) { objs[n - 1] = corpo; }
 
-        var catalogo = reservar(), arvore = reservar(), f1 = reservar(), f2 = reservar(), f3 = reservar();
+        var catalogo = reservar(), arvore = reservar(), f1 = reservar(), f2 = reservar(), f3 = reservar(), f4 = reservar(), f5 = reservar();
         definir(f1, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
         definir(f2, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
         definir(f3, "<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>");
+        // itálicos: mesmas larguras das fontes retas
+        definir(f4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
+        definir(f5, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>");
         var xobjs = imagens.map(function (im) {
           var n = reservar(), esp = im.dim.componentes === 1 ? "/DeviceGray" : "/DeviceRGB";
           definir(n, { dic: "<< /Type /XObject /Subtype /Image /Width " + im.dim.largura + " /Height " + im.dim.altura +
@@ -224,13 +229,13 @@
           return pg + " 0 R";
         });
         definir(arvore, "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + kids.length +
-          " /Resources << /Font << /F1 " + f1 + " 0 R /F2 " + f2 + " 0 R /F3 " + f3 + " 0 R >>" +
+          " /Resources << /Font << /F1 " + f1 + " 0 R /F2 " + f2 + " 0 R /F3 " + f3 + " 0 R /F4 " + f4 + " 0 R /F5 " + f5 + " 0 R >>" +
           (xobjs.length ? " /XObject << " + xobjs.join(" ") + " >>" : "") + " /ProcSet [/PDF /Text /ImageC] >> >>");
         definir(catalogo, "<< /Type /Catalog /Pages " + arvore + " 0 R >>");
         var info = reservar(), agora = meta.data ? new Date(meta.data) : new Date(), d = agora.toISOString();
         var dataPDF = "D:" + d.slice(0, 4) + d.slice(5, 7) + d.slice(8, 10) + d.slice(11, 13) + d.slice(14, 16) + d.slice(17, 19) + "Z";
         definir(info, "<< " + (meta.titulo ? "/Title " + utf16(meta.titulo) + " " : "") + (meta.autor ? "/Author " + utf16(meta.autor) + " " : "") +
-          (meta.assunto ? "/Subject " + utf16(meta.assunto) + " " : "") + "/Creator " + utf16(meta.criador || "GeoMaker Solo") +
+          (meta.assunto ? "/Subject " + utf16(meta.assunto) + " " : "") + (meta.palavras ? "/Keywords " + utf16(meta.palavras) + " " : "") + "/Creator " + utf16(meta.criador || "GeoMaker Solo") +
           " /Producer " + utf16("GeoMaker Solo (gerador de PDF offline)") + " /CreationDate (" + dataPDF + ") >>");
 
         escrever("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
