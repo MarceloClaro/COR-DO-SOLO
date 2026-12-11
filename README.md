@@ -5,6 +5,7 @@
 **Triagem de solos por imagem segundo os critérios de cor do SiBCS (Embrapa).**
 **Funciona no navegador e no celular sem internet, e foi feito para o campo, a sala de aula e a pesquisa em pedologia.**
 
+[![Site no GitHub Pages](https://img.shields.io/badge/Site-app_%2B_v%C3%ADdeo-A84E1C?logo=github&logoColor=white)](https://marceloclaro.github.io/COR-DO-SOLO/)
 [![Abrir no Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://geomaker-solo.streamlit.app)
 &nbsp;
 [![APK Android offline](https://img.shields.io/badge/APK_Android-v1.1.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.1.0.apk)
@@ -16,7 +17,9 @@
 
 <sub>Demonstração em 20 s · <a href="docs/demo.mp4">versão em vídeo (MP4, alta qualidade)</a></sub>
 
-**[Abrir o app online](https://geomaker-solo.streamlit.app)** ·
+**[Abrir o app no navegador](https://marceloclaro.github.io/COR-DO-SOLO/app/)** ·
+**[Vídeo para a banca (6 min, narrado)](https://marceloclaro.github.io/COR-DO-SOLO/video/)** ·
+**[Versão Streamlit](https://geomaker-solo.streamlit.app)** ·
 **[Baixar o APK (0,6 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.1.0.apk)** ·
 **[Documentação técnica](SOIL/README.md)** ·
 **[Roteiro de aprendizagem](docs/ROTEIRO_DE_APRENDIZAGEM.md)**
@@ -48,7 +51,7 @@ Com uma foto da amostra, o ponto de coleta e o estado de umidade, o GeoMaker Sol
 
 | | App Streamlit | APK Android |
 |---|---|---|
-| Onde roda | Navegador: [geomaker-solo.streamlit.app](https://geomaker-solo.streamlit.app) | Celular, **100% offline** (modo avião) |
+| Onde roda | Navegador: [geomaker-solo.streamlit.app](https://geomaker-solo.streamlit.app) | Celular, **100% offline** (modo avião), ou no navegador em [marceloclaro.github.io/COR-DO-SOLO/app](https://marceloclaro.github.io/COR-DO-SOLO/app/) |
 | Para quê | Laudo completo, mapa dos biomas, **lote e validação** para pesquisa | Coleta no campo com câmera e GPS |
 | Exporta | Laudo, CSV, GeoJSON, relatório de validação (Markdown) | Laudo pelo WhatsApp, CSV e GeoJSON do histórico |
 | TensorFlow | Keras: treino de MLP e CNN (MobileNetV2) | TensorFlow.js: k-means em CIELAB e MLP treinada |
@@ -114,7 +117,9 @@ Cada linha exportada traz **proveniência**: SHA-256 da foto, versão do motor, 
 
 ## Começo rápido
 
-**App online:** <https://geomaker-solo.streamlit.app>
+**Site (GitHub Pages):** <https://marceloclaro.github.io/COR-DO-SOLO/>. Inclui o app offline em [`/app`](https://marceloclaro.github.io/COR-DO-SOLO/app/) e o vídeo de apresentação em [`/video`](https://marceloclaro.github.io/COR-DO-SOLO/video/), com roteiro, comparação de métodos, alinhamento à BNCC e próximos passos. A publicação é automática, pelo workflow `.github/workflows/pages.yml`.
+
+**App Streamlit:** <https://geomaker-solo.streamlit.app>
 
 **Rodar localmente:**
 
