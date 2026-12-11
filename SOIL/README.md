@@ -21,7 +21,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 | | App Android offline (APK) | App Streamlit |
 |---|---|---|
 | Onde roda | No celular, **sem internet** | Computador ou servidor (Streamlit Cloud) |
-| Arquivo | `dist/geomaker-solo-v1.3.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
+| Arquivo | `dist/geomaker-solo-v1.3.1.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
 | TensorFlow | TensorFlow.js (agrupamento de cores e modelo MLP treinado) | TensorFlow/Keras (treino, MLP e CNN MobileNetV2) |
 | Foto | Câmera ou galeria; GPS do celular; **lote de fotos com validação** | Upload ou webcam; **lote de fotos com validação** |
 | Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL | Laudo, CSV, GeoJSON, relatório Markdown |
@@ -34,12 +34,15 @@ Há duas formas de usar, com o mesmo motor de análise:
 
 ## Instalar o APK no celular
 
-1. Copie `dist/geomaker-solo-v1.3.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
+1. Copie `dist/geomaker-solo-v1.3.1.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
 2. Abra o arquivo. Se o Android pedir, permita **"instalar apps desconhecidos"** para o app que abriu o arquivo (Arquivos, Chrome, WhatsApp…).
 3. O Play Protect pode avisar que o app é de desenvolvedor desconhecido. Toque em **Mais detalhes → Instalar mesmo assim**.
 4. Abra o **GeoMaker Solo**. Ele funciona sem internet: a foto, o GPS, a análise e o histórico ficam no aparelho.
 
-Requer Android 7.0 ou mais novo. O pacote é `org.geomaker.solo` (cerca de 0,6 MB).
+Requer Android 7.0 ou mais novo. O pacote é `org.geomaker.solo` (cerca de 0,7 MB).
+
+**Já tem uma versão anterior?** Instale a nova **por cima** (sem desinstalar): as análises, os créditos e as escolhas ficam guardados.
+Quem estava com a 1.3.0 fechando ao abrir no Android 14, 15 ou 16 volta a abrir o app normalmente com a 1.3.1.
 
 ### Como fotografar
 - Use luz natural difusa, sem sombra e sem flash. Deixe a amostra ocupar o centro da foto.
@@ -95,6 +98,29 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - erro de matiz, valor e croma em relação à carta;
   - ΔE2000 entre a cor medida e a ficha de referência (só quando a foto e a referência estão no mesmo estado de umidade).
 
+### Novidades da versão 1.3.1 (correção no Android 14+, laudo nas normas e uso mais simples)
+
+- **Correção: o app fechava ao abrir no Android 14, 15 e 16.**
+  - Causa: desde o Android 14 o sistema recusa (com `SecurityException`) agendar um envio "quando houver internet" se o app não declarar a permissão `ACCESS_NETWORK_STATE`. A 1.3.0 não declarava, e passava a fechar em toda abertura **depois** que a pessoa autorizava o envio dos dados para a pesquisa.
+  - A 1.3.1 declara a permissão e trata qualquer recusa do sistema no agendamento: o envio é acessório e nunca mais impede o app de abrir.
+  - Reproduzido e conferido num emulador com Android 14: a 1.3.0 fecha ao abrir; a 1.3.1 instalada por cima abre, mantém os dados e agenda o envio.
+  - **Proteção nova: queda do WebView.** Se o processo do sistema que desenha a tela (WebView) falhar ou for encerrado por falta de memória, o Android fecha o app inteiro quando o app não trata o aviso, e a 1.3.0 não tratava. A 1.3.1 troca a WebView, reabre a tela com um aviso e passa ao **modo seguro** (sem TensorFlow.js nem GPU; o cálculo roda em JavaScript puro, com o mesmo resultado). Em "Sobre" dá para voltar ao modo normal. Conferido no emulador com Android 14, onde o WebView do próprio sistema falha a cada minuto e meio até com uma página em branco (defeito do emulador, não do app): a 1.3.0 fechava sozinha e a 1.3.1 continuou aberta depois de 8 falhas seguidas.
+  - Se o componente WebView do sistema estiver desativado, em atualização ou falhando repetidamente, o app explica o que fazer em vez de fechar.
+  - O app abre mais rápido: o TensorFlow.js (1,4 MB) passou a ser carregado depois que a tela já está em uso.
+- **Laudo em PDF no formato de relatório técnico**, conferido contra as normas:
+  - **ABNT NBR 10719** (relatório técnico): folha de rosto, resumo com palavras-chave (NBR 6028), sumário (NBR 6027), seções numeradas (NBR 6024), referências e formulário de identificação; margens de 3 cm (esquerda e superior) e 2 cm (direita e inferior), fonte 12 no texto e 10 em tabelas, fontes, notas e paginação; páginas numeradas a partir da primeira página textual.
+  - **ABNT NBR 10520 e NBR 6023**: citações autor-data no texto e lista de referências em ordem alfabética, só com o que foi citado.
+  - **IBGE, Normas de apresentação tabular**: "Tabela N – título" acima, "Fonte:" e "Nota:" abaixo, tabelas abertas nas laterais, quadros para texto, sinais convencionais ("..." dado não disponível, ".." não se aplica) e "(continua)/(conclusão)" quando a tabela muda de página; mapas com norte, escala gráfica e sistema geodésico.
+  - **Embrapa (SiBCS)**: classes em maiúsculas com o símbolo, como em "LATOSSOLO VERMELHO (LV)", granulometria em g/kg e indicação de confirmar em laboratório (Teixeira et al., 2017).
+  - Cada laudo tem um código (`GMS-LT-AAAAMMDD-xxxxxxxx`) e traz o autor e o ORCID na folha de rosto, no rodapé de todas as páginas e no formulário de identificação.
+  - O laudo em Markdown do app Streamlit segue as mesmas regras de autoria, nomenclatura, unidades, citações e referências.
+- **Autoria sempre visível.** "Prof. Marcelo Claro" aparece no cabeçalho fixo do app; o ORCID fica logo abaixo, no rodapé, no resultado, no laudo e no texto compartilhado pelo WhatsApp.
+- **Uso mais simples no celular:**
+  - o resultado abre logo abaixo do cabeçalho, com **atalhos** para cada seção (Classificação, Estatística, Mapa, ONR e território, Composição, Culturas);
+  - uma **barra fixa no pé da tela** deixa "Laudo (PDF)", "Compartilhar" e "Seções" sempre à mão;
+  - no levantamento do território, cada camada ocupa a largura toda (nome em cima, resultado embaixo), sem partir palavras;
+  - se algo falhar, aparece um **aviso com o que houve** e um botão para avisar o autor pelo WhatsApp, em vez de uma tela em branco.
+
 ### Novidades da versão 1.3.0 (rigor para pedólogos e engenheiros)
 
 - **Métricas que respeitam a taxonomia.** Errar Latossolo Vermelho por Latossolo Vermelho-Amarelo não é o mesmo que errar por Neossolo Quartzarênico.
@@ -134,7 +160,7 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
 
 - **Monte Carlo** com 100, 500, 1000 (padrão) ou 2000 simulações, semente fixa.
 - **Índices**: estabilidade com IC 95% de Wilson, intervalo de 90% da probabilidade, entropia normalizada, número efetivo de classes, margem entre a 1ª e a 2ª classe, ΔE2000 até a ficha Munsell e **sensibilidade** da classe a umidade, textura, horizonte e balanço de branco.
-- **Laudo completo em PDF**: foto, mapa do ponto nos biomas do IBGE, cor, classe, índices, composição, aptidão de culturas e correções, com referências.
+- **Laudo completo em PDF**, no formato de relatório técnico (ABNT NBR 10719, tabelas pelo IBGE, nomenclatura do SiBCS): foto, mapa do ponto nos biomas do IBGE, cor, classe, índices, composição, aptidão de culturas e correções, com citações e referências.
 - **Lote e validação** no celular: várias fotos e a planilha de metadados; relatório de validação em PDF com acurácia, IC de Wilson, kappa, matriz de confusão, métricas por classe e ΔE2000; exporta CSV e GeoJSON.
 - **Banco de pesquisa** e envio diário às 12 h, com consentimento (veja abaixo).
 

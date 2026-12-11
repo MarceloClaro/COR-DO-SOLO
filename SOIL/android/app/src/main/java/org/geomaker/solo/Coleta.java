@@ -118,24 +118,49 @@ final class Coleta {
         return ultimo < marco;
     }
 
-    /** Despertador diário (janela de 20 min a partir das 12 h; não exige permissão de alarme exato). */
+    /**
+     * Despertador diário (janela de 20 min a partir das 12 h; não exige permissão de alarme exato).
+     * O envio para a pesquisa é acessório: uma recusa do sistema ao agendar nunca derruba o app.
+     */
     static void agendar(Context c) {
-        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
-        PendingIntent pi = PendingIntent.getBroadcast(c, 0, new Intent(c, ReceptorColeta.class).setAction(ACAO_ALARME),
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        am.setWindow(AlarmManager.RTC_WAKEUP, proximoHorario(System.currentTimeMillis(), hora(c)), 20 * 60 * 1000L, pi);
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            PendingIntent pi = PendingIntent.getBroadcast(c, 0, new Intent(c, ReceptorColeta.class).setAction(ACAO_ALARME),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            am.setWindow(AlarmManager.RTC_WAKEUP, proximoHorario(System.currentTimeMillis(), hora(c)), 20 * 60 * 1000L, pi);
+        } catch (RuntimeException e) {
+            // sem despertador: o envio fica para a próxima abertura do app
+        }
     }
 
-    /** Pede ao sistema para rodar o envio assim que houver internet. */
-    static void agendarTrabalho(Context c) {
-        JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-        if (js == null) return;
-        js.schedule(new JobInfo.Builder(ID_TRABALHO, new ComponentName(c, ServicoColeta.class))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setBackoffCriteria(30 * 60 * 1000L, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
-                .setPersisted(true)
-                .build());
+    /**
+     * Pede ao sistema para rodar o envio assim que houver internet. Devolve false se o sistema recusar.
+     * Android 14+ (API 34): trabalho que exige rede pede a permissão ACCESS_NETWORK_STATE no manifesto;
+     * sem ela, JobScheduler.schedule lança SecurityException (era o que fechava o app ao abrir).
+     */
+    static boolean agendarTrabalho(Context c) {
+        try {
+            JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (js == null) return false;
+            return js.schedule(new JobInfo.Builder(ID_TRABALHO, new ComponentName(c, ServicoColeta.class))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setBackoffCriteria(30 * 60 * 1000L, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
+                    .setPersisted(true)
+                    .build()) == JobScheduler.RESULT_SUCCESS;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Na abertura do app: despertador do dia e, com o envio autorizado, o envio que ficou atrasado. */
+    static void iniciar(Context c) {
+        try {
+            agendar(c);
+            if (autorizado(c) && devoEnviar(c)) agendarTrabalho(c);
+        } catch (RuntimeException e) {
+            // o app abre mesmo que o envio para a pesquisa não possa ser agendado
+        }
     }
 
     // ---------------------------------------------------------------- envio --
@@ -195,8 +220,8 @@ final class Coleta {
             }
             prefs(c).edit().putLong("ultimo_envio", System.currentTimeMillis()).apply();
             return true;
-        } catch (IOException | JSONException e) {
-            return false;
+        } catch (IOException | JSONException | RuntimeException e) {
+            return false;  // roda fora da tela: qualquer falha vira "tenta de novo depois", nunca fecha o app
         } finally {
             banco.close();
         }

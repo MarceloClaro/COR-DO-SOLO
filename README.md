@@ -8,7 +8,7 @@
 [![Site no GitHub Pages](https://img.shields.io/badge/Site-app_%2B_v%C3%ADdeo-A84E1C?logo=github&logoColor=white)](https://marceloclaro.github.io/COR-DO-SOLO/)
 [![Abrir no Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://geomaker-solo.streamlit.app)
 &nbsp;
-[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.3.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.3.0.apk)
+[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.3.1_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.3.1.apk)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](SOIL/requirements.txt)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras_%7C_TF.js-FF6F00?logo=tensorflow&logoColor=white)](SOIL/treinar_modelo.py)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0001--8996--2887-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0001-8996-2887)
@@ -20,7 +20,7 @@
 **[Abrir o app no navegador](https://marceloclaro.github.io/COR-DO-SOLO/app/)** ·
 **[Vídeo para a banca (6 min, narrado)](https://marceloclaro.github.io/COR-DO-SOLO/video/)** ·
 **[Versão Streamlit](https://geomaker-solo.streamlit.app)** ·
-**[Baixar o APK (0,6 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.3.0.apk)** ·
+**[Baixar o APK (0,7 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.3.1.apk)** ·
 **[Documentação técnica](SOIL/README.md)** ·
 **[Roteiro de aprendizagem](docs/ROTEIRO_DE_APRENDIZAGEM.md)**
 
@@ -42,7 +42,7 @@ Com uma foto da amostra, o ponto de coleta e o estado de umidade, o GeoMaker Sol
 | **Composição provável** | Argila, silte, areia, matéria orgânica, pH, V%, CTC e m%, ponderados pelas classes prováveis |
 | **Aptidão de 22 culturas** | O menor entre a aptidão do solo e a do clima do bioma |
 | **Correção por cultura** | Calagem por saturação por bases (ou pelos dados de laboratório), gessagem, NPK e micronutrientes |
-| **Laudo completo em PDF** | Foto, ponto no mapa dos biomas do IBGE, cor, classe, índices estatísticos, composição, aptidão e correção por cultura, com referências |
+| **Laudo completo em PDF** | Relatório técnico no formato da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, citações e referências), tabelas e mapas pelas normas do IBGE e nomenclatura do SiBCS (Embrapa). Traz foto, ponto no mapa dos biomas, cor, classe, índices estatísticos, composição, aptidão e correção por cultura, com o autor e o ORCID em todas as páginas |
 | **Mapa do Registro de Imóveis (ONR)** | Coordenadas prontas para colar em [mapa.onr.org.br](https://mapa.onr.org.br) e as camadas a conferir (CAR, APP, SIGEF, TI, UC, embargos, sítios arqueológicos, mineração). Guia completo: [`docs/MAPA_ONR_CAMADAS.md`](docs/MAPA_ONR_CAMADAS.md) |
 | **Levantamento automático do ponto** (com internet) | 21 camadas públicas e gratuitas, as mesmas do ONR, consultadas direto nos órgãos: ANM/SIGMINE, SICAR, IBAMA, IBGE BDiA, SoilGrids, MODIS e Terrain Tiles. Só as coordenadas saem do aparelho. Detalhes: [`docs/MAPA_ONR_CAMADAS.md`](docs/MAPA_ONR_CAMADAS.md#6-alternativas-gratuitas-com-consulta-automática) |
 | **Mapas no laudo** | Solos do IBGE (com cruzamento com a classe do app), geologia, topográfico com curvas de nível, declive com as classes de relevo do SiBCS, vegetação e NDVI |
@@ -158,7 +158,7 @@ streamlit run app_streamlit.py
 
 **Publicar no Streamlit Community Cloud:** em [share.streamlit.io](https://share.streamlit.io/deploy?repository=MarceloClaro/COR-DO-SOLO&branch=master&mainModule=SOIL/app_streamlit.py), escolha o arquivo principal `SOIL/app_streamlit.py`, Python 3.12 e o subdomínio `geomaker-solo`.
 
-**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.3.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo.
+**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.3.1.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo. A versão 1.3.1 corrige o fechamento ao abrir no Android 14, 15 e 16: instale por cima da anterior, sem desinstalar, que as análises e os créditos ficam guardados.
 
 **Testes** (inclui a paridade Python × JavaScript, que requer Node.js):
 
@@ -188,7 +188,7 @@ cd SOIL && pip install -r requirements-ferramentas.txt && pytest
 @software{claro_geomaker_solo_2026,
   author  = {Claro, Marcelo},
   title   = {GeoMaker Solo: triagem de solos por imagem segundo os critérios de cor do SiBCS},
-  version = {1.3.0},
+  version = {1.3.1},
   year    = {2026},
   url     = {https://github.com/MarceloClaro/COR-DO-SOLO}
 }

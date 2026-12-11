@@ -19,7 +19,7 @@
     </svg>
     <div class="marca">
       <h1>GeoMaker Solo</h1>
-      <p>Triagem de solos por imagem · critérios SiBCS</p>
+      <p>Prof. Marcelo Claro</p>
     </div>
     <button class="selo-creditos" id="abrir-creditos" aria-label="Créditos de análise">
       <span id="saldo-creditos">0</span><small>análises</small>
@@ -31,6 +31,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
     </button>
   </header>
+
+  <p class="autoria" id="autoria">Triagem de solos por imagem · critérios SiBCS<br>
+    Autor: <b>Prof. Marcelo Claro</b> · ORCID <a href="https://orcid.org/0000-0001-8996-2887" data-externo>0000-0001-8996-2887</a></p>
 
   <nav class="abas" role="tablist" aria-label="Modo de trabalho">
     <button role="tab" id="aba-amostra" aria-selected="true" aria-controls="painel-amostra">Amostra</button>
@@ -229,6 +232,13 @@
    </div>
   </main>
 
+  <footer class="rodape" id="rodape">
+    <p><b id="rodape-versao">GeoMaker Solo</b> · método e aplicativo de <b>Prof. Marcelo Claro</b> ·
+      ORCID <a href="https://orcid.org/0000-0001-8996-2887" data-externo>0000-0001-8996-2887</a></p>
+    <p>Triagem por imagem: não substitui a descrição do perfil no campo nem a análise de laboratório.
+      Projeto independente, sem vínculo com a Embrapa.</p>
+  </footer>
+
   <!-- Créditos -->
   <dialog id="creditos" aria-labelledby="t-creditos">
     <div class="dialogo">
@@ -278,7 +288,7 @@
       <h3>Como funciona</h3>
       <p>A foto é recortada no centro, o fundo branco, os reflexos, as sombras e a vegetação são descartados e as cores do solo são agrupadas (k-means em CIELAB, com TensorFlow.js). Cada cor é comparada às fichas da carta Munsell de solos. A cor é convertida para o estado úmido, que é a referência dos critérios de cor do SiBCS. Em seguida o app combina cor, textura ao tato, horizonte coletado e o bioma do ponto (limites oficiais do IBGE) para estimar a classe de solo mais provável.</p>
       <p>A incerteza é medida simulando de 100 a 2000 vezes (padrão: 1000) o erro típico de cor de uma câmera de celular (Monte Carlo com semente fixa, resultado reproduzível): a <b>estabilidade</b> é a fração das simulações em que a mesma classe fica em primeiro lugar, com intervalo de confiança de 95% (Wilson). O app também mostra a entropia das probabilidades, a margem entre a 1ª e a 2ª classe, o ΔE2000 entre a cor medida e a ficha Munsell e uma análise de sensibilidade (a classificação é refeita com cada textura e com 3, 4 e 5 cores).</p>
-      <p>O <b>laudo em PDF</b> reúne foto, mapa do bioma, cor Munsell, classificação com motivos, índices estatísticos, sensibilidade, composição provável, aptidão de 22 culturas e a correção do solo (calagem, gessagem, NPK e micronutrientes). O modo <b>Lote e validação</b> processa várias fotos com uma planilha de referência e calcula acurácia, kappa de Cohen, matriz de confusão, precisão, revocação e F1.</p>
+      <p>O <b>laudo em PDF</b> segue a estrutura de relatório técnico da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, referências e formulário de identificação), as normas de apresentação tabular do IBGE (tabelas, quadros, fontes e sinais convencionais) e a nomenclatura do SiBCS (Embrapa). Reúne foto, mapas, cor Munsell, classificação com motivos, índices estatísticos, sensibilidade, composição provável, aptidão de 22 culturas e a correção do solo (calagem, gessagem, NPK e micronutrientes). O modo <b>Lote e validação</b> processa várias fotos com uma planilha de referência e calcula acurácia, kappa de Cohen, matriz de confusão, precisão, revocação e F1.</p>
       <p>Tudo funciona sem internet. Só os links de contato precisam de conexão.</p>
       <h3>Limites</h3>
       <p>É uma <b>triagem</b>. Classes como Neossolo Litólico, Cambissolo e Vertissolo dependem de profundidade, estrutura e mineralogia, que uma foto não mostra. A classificação definitiva exige a descrição do perfil no campo e análise de laboratório. As doses de corretivos e adubos são estimativas para planejamento.</p>
@@ -298,6 +308,7 @@
       </div>
       <h3>Situação técnica</h3>
       <ul id="estado-tecnico" class="estado"></ul>
+      <div class="acoes"><button class="botao" id="sair-modo-seguro" hidden>Voltar ao modo normal (com GPU)</button></div>
       <h3>Referências</h3>
       <ul class="refs">
         <li>Embrapa. Sistema Brasileiro de Classificação de Solos (SiBCS), 5ª ed., 2018.</li>
@@ -306,13 +317,15 @@
         <li>Munsell Soil Color Charts; dados de renotação Munsell (colour-science).</li>
         <li>Torrent, J. et al. Quantitative relationships between soil color and hematite content. Soil Science, 1983.</li>
         <li>Sousa, D. M. G.; Lobato, E. Cerrado: correção do solo e adubação. Embrapa, 2004.</li>
+        <li>ABNT. NBR 10719: relatório técnico e/ou científico; NBR 6023: referências; NBR 10520: citações; NBR 6028: resumo.</li>
+        <li>IBGE. Normas de apresentação tabular, 3ª ed., 1993.</li>
       </ul>
       <p class="versao" id="versao"></p>
       <div class="acoes"><button class="botao primario" data-fechar>Fechar</button></div>
     </div>
   </dialog>
 
-  <script src="vendor/tf.min.js"></script>
+  <script src="erros.js"></script>
   <script src="dados.js"></script>
   <script src="modelo.js"></script>
   <script src="motor.js"></script>

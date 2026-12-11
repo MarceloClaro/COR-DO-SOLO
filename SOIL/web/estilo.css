@@ -14,6 +14,7 @@
   --inapta: #6f6a66;
   --sombra: 0 1px 2px rgba(60, 40, 20, .06), 0 4px 16px rgba(60, 40, 20, .06);
   --raio: 14px;
+  --altura-topo: calc(72px + env(safe-area-inset-top));  /* cabeçalho fixo + folga, para rolar até uma seção */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -56,10 +57,19 @@ button, input, select { font: inherit; color: inherit; }
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--linha);
 }
-.logo { width: 40px; height: 40px; flex: none; }
+.logo { width: 36px; height: 36px; flex: none; }
 .marca { flex: 1; min-width: 0; }
-.marca h1 { font-size: 1.15rem; letter-spacing: -.01em; }
-.marca p { margin: 0; font-size: .8rem; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.marca h1 { font-size: 1.05rem; letter-spacing: -.01em; white-space: nowrap; }
+.marca p { margin: 0; font-size: .78rem; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* autoria: nome no cabeçalho fixo; ORCID logo abaixo e no rodapé */
+.autoria { max-width: 720px; margin: 0 auto; padding: 8px 16px 0; font-size: .8rem; line-height: 1.45; color: var(--suave); }
+.autoria b, .rodape b { color: var(--tinta); }
+.autoria a, .rodape a { color: var(--acento); white-space: nowrap; }
+.rodape {
+  max-width: 720px; margin: 0 auto; padding: 4px 16px 20px; font-size: .8rem; line-height: 1.45;
+  color: var(--suave); text-align: center;
+}
+.rodape p { margin: 0 0 4px; }
 .botao-icone {
   width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linha);
   background: var(--superficie); display: grid; place-items: center; cursor: pointer;
@@ -132,7 +142,30 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
 .erro { margin: 0; color: var(--baixa); font-weight: 600; }
 
 /* ---------- resultado ---------- */
-#resultado { display: grid; gap: 16px; }
+/* bloco (e não grade) para a barra de ações poder ficar presa ao pé da tela (position: sticky) */
+#resultado { display: block; min-width: 0; scroll-margin-top: var(--altura-topo); }
+#resultado > * + * { margin-top: 16px; }
+#resultado .cartao[id], .atalhos { scroll-margin-top: var(--altura-topo); }
+.atalhos {
+  display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  padding: 2px 0; max-width: 100%;
+}
+.atalhos::-webkit-scrollbar { display: none; }
+.atalhos button {
+  flex: none; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--linha);
+  background: var(--superficie); color: var(--tinta); font-size: .88rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.atalhos button:active { background: var(--acento-suave); }
+.barra-resultado {
+  position: sticky; bottom: 0; z-index: 4;
+  display: flex; gap: 8px; margin-left: -16px; margin-right: -16px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--fundo) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--linha);
+}
+.barra-resultado .botao { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 10px; font-size: .92rem; }
+.barra-resultado .botao.primario { flex: 1.3 1 0; }
 .resumo { border-color: var(--acento); }
 .classe-principal { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .sub { color: var(--suave); font-size: .9rem; margin: 0; }
@@ -265,4 +298,15 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 .mapas-territorio img.legenda { width: auto; max-width: 100%; border: 0; border-radius: 0; margin-top: 4px; background: #fff; }
 .mapas-territorio figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; }
 #territorio { min-width: 0; display: grid; gap: 10px; }
-#territorio td { overflow-wrap: anywhere; }
+#territorio td { overflow-wrap: break-word; }
+/* tela estreita: cada camada ocupa a largura toda (nome em cima, resultado embaixo), sem partir palavras */
+@media (max-width: 560px) {
+  #territorio .grade-tabela thead { display: none; }
+  #territorio .grade-tabela, #territorio .grade-tabela tbody, #territorio .grade-tabela tr { display: block; width: 100%; }
+  #territorio .grade-tabela tr { padding: 8px 0 8px 8px; border-bottom: 1px solid var(--linha); border-left: 4px solid transparent; }
+  #territorio .grade-tabela td { display: block; padding: 0; border: 0; }
+  #territorio .grade-tabela td + td { margin-top: 2px; font-weight: 400; }
+  #territorio tr.camada-alerta { background: var(--acento-suave); border-left-color: var(--baixa); }
+  #territorio tr.camada-alerta td { background: none; }
+  #territorio tr.camada-alerta td:first-child { border-left: 0; }
+}

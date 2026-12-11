@@ -412,3 +412,39 @@ def test_laudo_markdown_traz_mineralogia_e_levantamento():
     for trecho in ("## Levantamento automático do ponto", "Crateús – CE (IBGE 2304103)", "| **Territórios quilombolas** |",
                    "Rocha de origem: gnaisse", "**Relevo:** Altitude", "**Vegetação e biomassa:**", "mapa.onr.org.br"):
         assert trecho in md, trecho
+
+
+def test_laudo_markdown_identifica_o_autor_e_segue_embrapa_ibge_e_abnt():
+    """As mesmas regras do laudo em PDF do app: autor e ORCID no topo, nomenclatura do SiBCS (Embrapa), granulometria em
+    g/kg, coordenadas com o sistema geodésico (IBGE), citações autor-data e referências no formato da ABNT (NBR 6023)."""
+    from geomaker_solo import AUTOR, analisar_pixels, gerar_laudo, recomendar
+    import numpy as np
+    rgb = np.full((40, 50, 3), (150, 70, 40), np.uint8)
+    res = analisar_pixels(rgb, LAT, LON, "seco", "media", simulacoes=50)
+    md = gerar_laudo(res, recomendar(res, res["culturas"][0]["nome"]), "P01-Bw", data=datetime.datetime(2026, 12, 11, 9, 30))
+    linhas = md.split("\n")
+    assert linhas[0] == "# Laudo de triagem de solo – GeoMaker Solo"
+    assert linhas[1] == ("**Autor do método e do aplicativo:** Prof. Marcelo Claro · "
+                         "ORCID [0000-0001-8996-2887](https://orcid.org/0000-0001-8996-2887)")
+    assert f"*Gerado em 11/12/2026 09:30 · {AUTOR['app']} {AUTOR['versao']} · motor " in linhas[2]
+    # Embrapa (SiBCS): classe em maiúsculas com o símbolo; granulometria e matéria orgânica em g/kg; confirmação em laboratório
+    top = res["classes"][0]
+    assert f"- **{top['nome'].upper()} ({top['codigo']})** – " in md and f"**{top['nome']} (" not in md
+    assert re.search(r"- Argila: \d+ g/kg \(faixa \d+–\d+ g/kg\)", md) and re.search(r"- Silte: \d+ g/kg · Areia: \d+ g/kg", md)
+    assert re.search(r"- Matéria orgânica: \d+–\d+ g/kg", md)
+    assert "(Santos *et al.*, 2018)" in md and "(Teixeira *et al.*, 2017)" in md
+    assert "Projeto independente, sem vínculo com a Embrapa." in md
+    # IBGE: coordenadas em graus decimais e em graus, minutos e segundos, com hemisfério e sistema geodésico
+    assert "- Coordenadas: -5,26000°, -40,78000° (5°15'36,0\" S, 40°46'48,0\" W; WGS 84" in md
+    # ABNT: como citar e referências em ordem alfabética, título em destaque e "et al." em itálico
+    assert "## Como citar" in md
+    assert ("CLARO, M. **GeoMaker Solo**: triagem de solos por imagem segundo os critérios de cor do SiBCS. "
+            f"Versão {AUTOR['versao']}. GeoMaker, 2026.") in md and "Acesso em: 11 dez. 2026." in md
+    refs = md.split("## Referências\n")[1].split("\n---")[0].strip().split("\n\n")
+    assert refs == sorted(refs, key=lambda r: r.replace("*", "").upper()) and len(refs) >= 5
+    assert "SANTOS, H. G. dos *et al.* **Sistema Brasileiro de Classificação de Solos**. 5. ed. rev. e ampl. Brasília, DF: Embrapa, 2018." in refs
+    assert any(r.startswith("SOUSA, D. M. G. de; LOBATO, E. (ed.). **Cerrado**") for r in refs), "a correção cita a sua fonte"
+    sem_correcao = gerar_laudo(res)
+    assert "SOUSA, D. M. G." not in sem_correcao, "só entra na lista o que o texto citou"
+    assert linhas[-1] == f"{AUTOR['app']} · {AUTOR['autor']} · ORCID {AUTOR['orcid']} · WhatsApp {AUTOR['whatsapp']}"
+

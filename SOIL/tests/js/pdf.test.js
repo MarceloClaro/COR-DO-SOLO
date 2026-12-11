@@ -79,3 +79,21 @@ test("desenha o mapa dos biomas no PDF com o ponto da amostra", () => {
   assert.ok(preenchimentos >= 6, "um polígono preenchido por bioma");
   assert.ok(s.length < 400000, "mapa simplificado para o PDF ficar leve");
 });
+
+test("escreve itálico, texto justificado e palavras-chave nos metadados", () => {
+  const d = GeoPDF.documento({ titulo: "Teste", palavras: "solos; SiBCS" });
+  d.pagina();
+  d.texto(85, 100, "et al.", { tam: 12, italico: true });
+  d.texto(85, 120, "In:", { tam: 12, italico: true, negrito: true });
+  d.texto(85, 140, "linha justificada do parágrafo", { tam: 12, entrePalavras: 2.5 });
+  d.texto(85, 160, "linha comum", { tam: 12 });
+  const s = latin1(d.bytes());
+  assert.match(s, /\/BaseFont \/Helvetica-Oblique /);
+  assert.match(s, /\/BaseFont \/Helvetica-BoldOblique /);
+  assert.match(s, /\/F4 12 Tf \(et al\.\) Tj/);
+  assert.match(s, /\/F5 12 Tf \(In:\) Tj/);
+  assert.match(s, /2\.5 Tw \/F1 12 Tf \(linha justificada do par.grafo\) Tj 0 Tw ET/, "o espaço extra vale só para aquela linha");
+  assert.ok(!/Tw \/F1 12 Tf \(linha comum\)/.test(s));
+  assert.match(s, /\/Keywords <FEFF/);
+  assert.equal(d.largura("et al.", 12), GeoPDF.larguraTexto("et al.", 12), "o itálico tem as mesmas larguras");
+});
