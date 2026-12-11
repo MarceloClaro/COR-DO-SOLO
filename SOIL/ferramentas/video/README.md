@@ -21,9 +21,10 @@ Rode os comandos dentro desta pasta. Cada script lê as saídas do anterior.
 | 6 | `python montar.py render` | `video.mp4`: renderização em 4 processos |
 | 7 | `python montar.py master` | `saida/GeoMaker_Solo_banca.mp4` (alta qualidade, com legendas) |
 | 8 | `python montar.py web 27` | `saida/GeoMaker_Solo_banca_web.mp4` (cerca de 10 MB) e `saida/capa.jpg` |
-| 9 | `python pagina.py` | `site/video/index.html`, com o MP4, a capa e as legendas copiados para lá |
+| 9 | `python montar.py legendas` | `saida/legendas_pt-BR.srt` e `.vtt` (só as legendas, sem renderizar de novo) |
+| 10 | `python pagina.py` | `site/video/index.html`, com o MP4, a capa e as legendas copiados para lá |
 
-O texto falado, as legendas e a técnica de persuasão ou aprendizagem de cada cena ficam em `roteiro.py`. As cenas ficam em `cenas.py`. Para ver um quadro isolado, use `python cenas.py 105`, que grava o quadro de 1 min 45 s em `amostras/`.
+O texto falado, as legendas e a técnica de persuasão ou aprendizagem de cada cena ficam em `roteiro.py`. A quebra das legendas fica em `legendas.py`: no máximo 2 linhas de 42 caracteres, quebra em fim de frase, depois em vírgula e por último entre palavras, sem sobras curtas, e tempo de cada bloco proporcional ao texto. As cenas ficam em `cenas.py`. Para ver um quadro isolado, use `python cenas.py 105`, que grava o quadro de 1 min 45 s em `amostras/`.
 
 ## Requisitos
 
@@ -35,10 +36,24 @@ O texto falado, as legendas e a técnica de persuasão ou aprendizagem de cada c
 
 ## Publicação
 
-O workflow `.github/workflows/pages.yml` monta o site a cada push no `master` que altere `site/` ou `SOIL/web/`:
-- `site/` vira a raiz do site;
-- `SOIL/web/` vira `app/`.
+O workflow `.github/workflows/pages.yml` roda a cada push no `master` que altere o site, o app, o motor ou estes scripts. Ele faz três coisas, nesta ordem:
+1. Roda `pytest tests/test_site.py tests/test_video.py`. Se algum teste falhar, nada é publicado.
+2. Monta o site com `python SOIL/ferramentas/montar_site.py _site`: `site/` vira a raiz e `SOIL/web/` vira `app/`.
+3. Publica `_site/` no GitHub Pages.
 
-Depois o workflow publica tudo no GitHub Pages.
+Para ver o site como ficará publicado, rode na raiz do repositório:
+
+```bash
+python SOIL/ferramentas/montar_site.py _site
+python -m http.server -d _site
+```
+
+## Testes
+
+Rode em `SOIL/` com `python -m pytest -q tests/test_site.py tests/test_video.py`. Os testes conferem:
+- **Legendas:** limites de linha e de leitura (no máximo 20 caracteres por segundo, cada legenda com pelo menos 0,8 s), as mesmas falas no SRT e no VTT, e o arredondamento dos tempos.
+- **Site:** arquivos obrigatórios, links internos, `lang`, `title`, `viewport` e `alt` em cada página, um capítulo por cena e o tamanho do MP4.
+- **Números do vídeo:** os números citados batem com o motor, que é rodado de novo em `imagens/solo3.jpg`.
+- **Navegador:** com Node e Playwright instalados, as três páginas abrem no Chromium em tela de computador e de celular, sem erro de JavaScript, sem link quebrado e sem rolagem lateral, e o vídeo toca com legendas.
 
 A tela de validação do vídeo usa imagens sintéticas, e o vídeo avisa isso na própria tela. A acurácia em campo ainda depende do banco de fotos rotuladas, o passo 1 dos próximos passos.

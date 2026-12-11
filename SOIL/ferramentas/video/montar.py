@@ -7,10 +7,11 @@
 import json
 import multiprocessing as mp
 import pathlib
-import re
 import subprocess
 import sys
 import time
+
+import legendas as leg
 
 AQUI = pathlib.Path(__file__).resolve().parent
 TL = json.loads((AQUI / "timeline.json").read_text())
@@ -54,62 +55,11 @@ def render():
     print(f"render: {N} quadros em {time.time() - t0:.0f} s")
 
 
-def _ts(s, sep=","):
-    h, r = divmod(s, 3600)
-    m, r = divmod(r, 60)
-    return f"{int(h):02d}:{int(m):02d}:{int(r):02d}{sep}{int(round((r - int(r)) * 1000)):03d}"
-
-
-def _partes(texto, limite=84):
-    """Divide a legenda em blocos de até ~84 caracteres (duas linhas), em pontuação quando possível."""
-    if len(texto) <= limite:
-        return [texto]
-    pedacos = re.split(r"(?<=[.:;?!,])\s+", texto)
-    blocos, atual = [], ""
-    for p in pedacos:
-        if atual and len(atual) + 1 + len(p) > limite:
-            blocos.append(atual)
-            atual = p
-        else:
-            atual = (atual + " " + p).strip()
-    if atual:
-        blocos.append(atual)
-    final = []
-    for b in blocos:
-        while len(b) > limite:
-            corte = b.rfind(" ", 0, limite)
-            final.append(b[:corte])
-            b = b[corte + 1:]
-        final.append(b)
-    return final
-
-
-def _duas_linhas(texto, largura=42):
-    if len(texto) <= largura:
-        return texto
-    meio = len(texto) // 2
-    esq, dir_ = texto.rfind(" ", 0, meio + 1), texto.find(" ", meio)
-    corte = esq if dir_ < 0 or (esq >= 0 and meio - esq <= dir_ - meio) else dir_
-    return texto[:corte] + "\n" + texto[corte + 1:]
-
-
 def legendas():
-    cues = []
-    for c in TL["cenas"]:
-        for f in c["falas"]:
-            ini, fim = c["ini"] + f["ini"], c["ini"] + f["fim"]
-            blocos = _partes(f["legenda"])
-            tot = sum(len(b) for b in blocos)
-            t = ini
-            for b in blocos:
-                d = (fim - ini) * len(b) / tot
-                cues.append((t, t + d, _duas_linhas(b)))
-                t += d
-    srt = "".join(f"{i + 1}\n{_ts(a)} --> {_ts(b)}\n{txt}\n\n" for i, (a, b, txt) in enumerate(cues))
-    vtt = "WEBVTT\n\n" + "".join(f"{_ts(a, '.')} --> {_ts(b, '.')}\n{txt}\n\n" for a, b, txt in cues)
+    cues = leg.cues_da_timeline(TL)
     SAIDA.mkdir(exist_ok=True)
-    (SAIDA / "legendas_pt-BR.srt").write_text(srt)
-    (SAIDA / "legendas_pt-BR.vtt").write_text(vtt)
+    (SAIDA / "legendas_pt-BR.srt").write_text(leg.srt(cues), encoding="utf-8")
+    (SAIDA / "legendas_pt-BR.vtt").write_text(leg.vtt(cues), encoding="utf-8")
     return SAIDA / "legendas_pt-BR.srt"
 
 
