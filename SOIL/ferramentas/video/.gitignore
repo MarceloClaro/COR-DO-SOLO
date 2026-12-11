@@ -1,0 +1,14 @@
+# Saídas geradas pelos scripts (regeráveis)
+__pycache__/
+tts/
+telas/
+voz/
+audio/
+seg/
+saida/
+amostras/
+video.mp4
+render.log
+dados_mc.json
+duracoes.json
+timeline.json
