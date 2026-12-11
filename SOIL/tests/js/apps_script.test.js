@@ -182,3 +182,21 @@ test("o resumo diário vai por e-mail para o dono do script, com CSV e JSONL ane
   g.ctx.resumoDiario();
   assert.equal(g.emails[1].to, "pesquisa@exemplo.org");
 });
+
+test("sem rodar configurar(): o primeiro acesso à URL /exec monta planilha, pasta e gatilho, uma vez só", () => {
+  const g = googleFalso();
+  const r = JSON.parse(g.ctx.doGet({}).texto);
+  assert.deepEqual([r.ok, r.configurado], [true, true]);
+  assert.ok(g.props.PLANILHA_ID && g.props.PASTA_ID);
+  assert.equal(g.gatilhos.length, 1);
+  assert.deepEqual([g.gatilhos[0].funcao, g.gatilhos[0].hora], ["resumoDiario", 12]);
+  assert.ok(!JSON.stringify(r).includes("docs.google.com"), "a resposta pública não revela a planilha");
+  g.ctx.doGet({});
+  assert.equal(g.gatilhos.length, 1, "o segundo acesso não duplica o gatilho");
+  assert.equal(Object.keys(g.planilhas).length, 1, "nem a planilha");
+  // o primeiro envio do celular, sem ninguém ter aberto a URL antes, também monta tudo
+  const g2 = googleFalso();
+  assert.equal(post(g2, JSON.stringify(envio("completo"))).novos, 2);
+  assert.equal(g2.gatilhos.length, 1);
+  assert.equal(g2.arquivos.length, 2);
+});
