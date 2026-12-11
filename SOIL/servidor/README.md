@@ -56,7 +56,18 @@ O celular não pode mandar WhatsApp sozinho: o Android e o WhatsApp exigem que a
 - **Destino padrão:** o WhatsApp do autor, `5588981587145`, o mesmo do app. Para outro número, crie a propriedade `WHATSAPP_DESTINO` (aceita `+55 (88) 98158-7145`).
 - **Desligado até você configurar.** As chaves ficam nas **Propriedades do script**, nunca no código nem no APK.
 - **Uma falha no WhatsApp não impede o e-mail.** O e-mail do dia diz se a mensagem saiu, e a propriedade `WHATSAPP_ULTIMO` guarda o último resultado.
-- **Escolha um dos dois caminhos abaixo.**
+- **Escolha um dos caminhos abaixo.** Se houver chaves de mais de um, vale a ordem Meta → Green-API → CallMeBot. O Telegram é um canal à parte e pode ir junto.
+
+### Qual escolher (opções gratuitas, conferidas em 11/12/2026)
+
+| Caminho | Custo | CSV anexado | Oficial | Observações |
+|---|---|---|---|---|
+| **C – Green-API**, plano Developer | grátis, sem prazo | sim | não | Liga um número de WhatsApp pelo QR code, como o WhatsApp Web. Conversa com até 3 contatos por mês. Há risco de bloqueio do número. |
+| **B – CallMeBot** | grátis | não, só o texto e o link da planilha | não | Só manda para o próprio número que ativou a chave. |
+| **D – Telegram** (bot) | grátis | sim, até 50 MB | sim | Não é WhatsApp, mas é a via oficial e gratuita com anexo. Vai junto com o WhatsApp e o e-mail. |
+| **A – Meta (WhatsApp Cloud API)** | pago por mensagem de modelo | sim | sim | Desde 1º/10/2026 há 1.000 mensagens de serviço grátis por mês, mas o resumo diário é iniciado pela empresa e usa modelo, que a Meta cobra. Exige forma de pagamento. |
+
+Para quem quer o CSV no WhatsApp sem pagar, a recomendação é o **caminho C (Green-API)** com um número de WhatsApp reserva como remetente (um chip barato ou um número fixo com WhatsApp Business). Em segundo lugar, o **B (CallMeBot)**. O Telegram (D) é a alternativa oficial.
 
 ### Caminho A – WhatsApp Cloud API (Meta, oficial): resumo + CSV anexado
 
@@ -95,6 +106,37 @@ Serviço de terceiros, gratuito, para uso pessoal. Só manda mensagens para o pr
 
 O texto leva as contagens por classe e bioma e o link da planilha. Ele passa pelos servidores da CallMeBot, e por isso não leva coordenadas nem o CSV. Sem anexo, o CSV continua chegando pelo e-mail.
 
+### Caminho C – Green-API: resumo + CSV anexado, plano gratuito
+
+API não oficial que usa um número de WhatsApp comum, ligado como aparelho conectado, igual ao WhatsApp Web. O plano **Developer** é gratuito e não expira. Ele manda mensagens e arquivos sem limite de quantidade, mas só conversa com 3 contatos por mês, o que basta para o resumo diário.
+
+1. Crie a conta em <https://green-api.com> e uma instância no plano **Developer**.
+2. No painel da instância, leia o **QR code** com o WhatsApp do número que vai **mandar** o resumo (Aparelhos conectados → Conectar um aparelho).
+   - Use um número reserva. Mandar do próprio número do autor para ele mesmo cai na conversa "Você" e pode não gerar notificação.
+3. Copie do painel o `idInstance`, o `apiTokenInstance` e o `apiUrl`, por exemplo `https://7103.api.greenapi.com`.
+4. Crie as propriedades do script:
+
+| Propriedade | Valor |
+|---|---|
+| `GREENAPI_ID` | o `idInstance` |
+| `GREENAPI_TOKEN` | o `apiTokenInstance` |
+| `GREENAPI_URL` | o `apiUrl` do painel. O padrão é `https://api.green-api.com`. |
+| `GREENAPI_MEDIA_URL` | Opcional. O `mediaUrl` do painel. O padrão é o `apiUrl` com `media` no lugar de `api`. |
+| `WHATSAPP_ANEXO` | Opcional. Com `nao`, vai só o texto. |
+
+O CSV vai pelo `sendFileByUpload`, com o resumo na legenda (até 1.024 caracteres). Se o arquivo for recusado, o script manda o texto pelo `sendMessage` e anota o aviso em `WHATSAPP_ULTIMO`.
+
+**Cuidados.** O WhatsApp não autoriza esse tipo de integração, e o número ligado pode ser bloqueado. O CSV passa pelos servidores da Green-API. Para dados sensíveis, prefira `WHATSAPP_ANEXO` = `nao`. Nesse caso vai só o texto, e o CSV continua no e-mail.
+
+### Caminho D – Telegram: CSV como documento, oficial e gratuito
+
+1. No Telegram, abra o **@BotFather**, mande `/newbot` e guarde o **token** que ele devolve.
+2. Mande qualquer mensagem para o seu bot. Depois abra no navegador `https://api.telegram.org/bot<TOKEN>/getUpdates` e anote o número em `"chat":{"id": ...}`.
+3. Crie as propriedades `TELEGRAM_TOKEN` e `TELEGRAM_CHAT_ID`.
+4. No editor, execute **`testarTelegram`**.
+
+O CSV vai pelo `sendDocument` (até 50 MB), com o resumo na legenda. O resultado fica em `TELEGRAM_ULTIMO`, e o e-mail do dia diz se a mensagem saiu.
+
 ### Ativar e testar
 
 1. Depois de salvar as propriedades, abra o editor, escolha a função **`testarWhatsApp`** e clique em **Executar**.
@@ -124,7 +166,7 @@ Esse arquivo serve direto para `ferramentas/preparar_metatreino.py`, como o JSON
 | Recurso | Limite | Efeito |
 |---|---|---|
 | Destinatários de e-mail por dia | 100 | Sobra: é 1 e-mail por dia |
-| Chamadas UrlFetch por dia | 20 mil | O WhatsApp usa 1 ou 2 por dia |
+| Chamadas UrlFetch por dia | 20 mil | O WhatsApp e o Telegram usam 1 a 3 por dia |
 | Tempo de gatilhos por dia | 90 min | O resumo diário leva segundos |
 | Tempo por execução | 6 min | Cada envio leva no máximo 500 análises |
 | Células por planilha | 10 milhões | Cerca de 380 mil análises com 26 colunas |

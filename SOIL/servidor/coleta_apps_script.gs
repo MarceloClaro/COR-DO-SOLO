@@ -12,11 +12,17 @@
  * WhatsApp (opcional): o mesmo resumo vai, automaticamente, para o WhatsApp do autor
  * (+55 88 98158-7145, o mesmo do app; a propriedade WHATSAPP_DESTINO troca o número). Fica
  * desligado até você guardar uma chave nas propriedades do script, nunca no código:
- *   - WhatsApp Cloud API (Meta, oficial): WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_MODELO
- *     (modelo aprovado com cabeçalho de documento): chega o resumo com o CSV do dia anexado;
+ *   - WhatsApp Cloud API (Meta, oficial; mensagens de modelo são pagas): WHATSAPP_TOKEN,
+ *     WHATSAPP_PHONE_ID e WHATSAPP_MODELO (modelo aprovado com cabeçalho de documento);
+ *   - Green-API (plano Developer gratuito, não oficial, liga um número pelo QR code):
+ *     GREENAPI_ID, GREENAPI_TOKEN e, se o painel mostrar outro host, GREENAPI_URL; chega o
+ *     resumo com o CSV do dia anexado;
  *   - CallMeBot (gratuito, uso pessoal, só para o próprio número): WHATSAPP_APIKEY; chega o
  *     resumo em texto com o link da planilha.
- * Depois de configurar, rode testarWhatsApp() no editor. Passo a passo em servidor/README.md.
+ * Telegram (opcional, oficial e gratuito): TELEGRAM_TOKEN (do @BotFather) e TELEGRAM_CHAT_ID;
+ * chega o CSV do dia como documento, junto com o WhatsApp e o e-mail.
+ * Depois de configurar, rode testarWhatsApp() ou testarTelegram() no editor. Passo a passo em
+ * servidor/README.md.
  *
  * Instalação: veja servidor/README.md (3 passos, conta Google gratuita). Não é preciso rodar
  * nada no editor: o primeiro acesso à URL /exec (ou o primeiro envio do celular) cria a
@@ -179,6 +185,7 @@ function whatsappDestino_() {
 function whatsappProvedor_() {
   var p = propriedades_();
   if (p.getProperty('WHATSAPP_TOKEN') && p.getProperty('WHATSAPP_PHONE_ID') && p.getProperty('WHATSAPP_MODELO')) return 'meta';
+  if (p.getProperty('GREENAPI_ID') && p.getProperty('GREENAPI_TOKEN')) return 'greenapi';
   if (p.getProperty('WHATSAPP_APIKEY')) return 'callmebot';
   return null;
 }
@@ -192,7 +199,10 @@ function lista_(contagem, max) {
 }
 function erroHttp_(r) {
   var txt = r.getContentText(), msg = 'HTTP ' + r.getResponseCode();
-  try { var j = JSON.parse(txt); if (j && j.error) msg += ': ' + (j.error.message || JSON.stringify(j.error)); } catch (e) { msg += ': ' + txt.slice(0, 200); }
+  try {
+    var j = JSON.parse(txt), m = j && (j.error ? (j.error.message || JSON.stringify(j.error)) : j.description || j.message);
+    if (m) msg += ': ' + m;
+  } catch (e) { msg += ': ' + txt.slice(0, 200); }
   return new Error(msg);
 }
 
@@ -202,6 +212,26 @@ function enviarCallMeBot_(texto) {
     '&text=' + encodeURIComponent(texto.slice(0, 1000)) + '&apikey=' + encodeURIComponent(propriedades_().getProperty('WHATSAPP_APIKEY'));
   var r = UrlFetchApp.fetch(url, { method: 'get', muteHttpExceptions: true });
   if (r.getResponseCode() >= 300) throw erroHttp_(r);
+}
+
+/** Green-API: o CSV vai pelo sendFileByUpload (host de mídia) com o resumo na legenda; sem anexo, ou se o
+ *  arquivo falhar, o texto vai pelo sendMessage. Devolve um aviso quando o anexo ficou de fora. */
+function enviarGreenApi_(info, texto) {
+  var p = propriedades_(), id = p.getProperty('GREENAPI_ID'), token = p.getProperty('GREENAPI_TOKEN');
+  var api = String(p.getProperty('GREENAPI_URL') || 'https://api.green-api.com').replace(/\/+$/, '');
+  var midia = String(p.getProperty('GREENAPI_MEDIA_URL') || api.replace(/^(https:\/\/(?:[\w-]+\.)?)api\./, '$1media.')).replace(/\/+$/, '');
+  var chat = whatsappDestino_() + '@c.us', aviso = '';
+  if (p.getProperty('WHATSAPP_ANEXO') !== 'nao') {
+    var r = UrlFetchApp.fetch(midia + '/waInstance' + id + '/sendFileByUpload/' + token, { method: 'post', muteHttpExceptions: true,
+      payload: { chatId: chat, file: Utilities.newBlob(info.csv, 'text/csv', info.csvNome), fileName: info.csvNome, caption: umaLinha_(texto, 1024) } });
+    if (r.getResponseCode() < 300) return '';
+    aviso = 'anexo recusado (' + erroHttp_(r).message + '); foi só o texto';
+  }
+  var t = UrlFetchApp.fetch(api + '/waInstance' + id + '/sendMessage/' + token, { method: 'post', contentType: 'application/json',
+    payload: JSON.stringify({ chatId: chat, message: (texto + (info.planilha ? '\nPlanilha: ' + info.planilha : '')).slice(0, 20000) }),
+    muteHttpExceptions: true });
+  if (t.getResponseCode() >= 300) throw erroHttp_(t);
+  return aviso;
 }
 
 /** WhatsApp Cloud API: sobe o CSV (text/plain) e envia o modelo aprovado; o documento vai no cabeçalho. */
@@ -232,10 +262,11 @@ function enviarWhatsApp_(info) {
   var provedor = whatsappProvedor_();
   if (!provedor || propriedades_().getProperty('WHATSAPP_DESLIGADO') === 'sim') return { ok: false, provedor: null, erro: 'não configurado' };
   var estado = { quando: new Date().toISOString(), provedor: provedor, destino: '+' + whatsappDestino_() };
+  var titulo = '*GeoMaker Solo – ' + info.n + ' análises novas (' + info.data + ')*\n' + info.resumo;
   try {
     if (provedor === 'meta') enviarMeta_(info.n, info.data, info.resumo, info.csv, info.csvNome);
-    else enviarCallMeBot_('*GeoMaker Solo – ' + info.n + ' análises novas (' + info.data + ')*\n' + info.resumo +
-      (info.planilha ? '\nPlanilha: ' + info.planilha : ''));
+    else if (provedor === 'greenapi') { var aviso = enviarGreenApi_(info, titulo); if (aviso) estado.aviso = aviso; }
+    else enviarCallMeBot_(titulo + (info.planilha ? '\nPlanilha: ' + info.planilha : ''));
     estado.ok = true;
   } catch (e) {
     estado.ok = false;
@@ -245,11 +276,40 @@ function enviarWhatsApp_(info) {
   return estado;
 }
 
+/** Telegram (Bot API, gratuito): o CSV do dia vai como documento, com o resumo na legenda. Nunca lança erro. */
+function enviarTelegram_(info) {
+  var p = propriedades_(), token = p.getProperty('TELEGRAM_TOKEN'), chat = p.getProperty('TELEGRAM_CHAT_ID');
+  if (!token || !chat) return { ok: false, configurado: false, erro: 'não configurado' };
+  var estado = { quando: new Date().toISOString(), configurado: true };
+  try {
+    var legenda = umaLinha_('GeoMaker Solo – ' + info.n + ' análises novas (' + info.data + '). ' + info.resumo +
+      (info.planilha ? ' Planilha: ' + info.planilha : ''), 1024);
+    var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendDocument', { method: 'post', muteHttpExceptions: true,
+      payload: { chat_id: String(chat), caption: legenda, document: Utilities.newBlob(info.csv, 'text/csv', info.csvNome) } });
+    if (r.getResponseCode() >= 300) throw erroHttp_(r);
+    estado.ok = true;
+  } catch (e) {
+    estado.ok = false;
+    estado.erro = String(e && e.message ? e.message : e);
+  }
+  p.setProperty('TELEGRAM_ULTIMO', JSON.stringify(estado));
+  return estado;
+}
+
+/** Rode no editor depois de guardar TELEGRAM_TOKEN e TELEGRAM_CHAT_ID. */
+function testarTelegram() {
+  var data = Utilities.formatDate(new Date(), fuso_(), 'dd/MM/yyyy');
+  var r = enviarTelegram_({ n: 0, data: data, resumo: 'Mensagem de teste do servidor de coleta.', csv: 'teste\r\nok\r\n',
+    csvNome: 'geomaker_teste.csv', planilha: '' });
+  if (!r.configurado) return 'Telegram não configurado: guarde TELEGRAM_TOKEN (do @BotFather) e TELEGRAM_CHAT_ID nas propriedades do script. Veja servidor/README.md.';
+  return r.ok ? 'Mensagem de teste enviada ao Telegram.' : 'Falhou (Telegram): ' + r.erro;
+}
+
 /** Rode no editor depois de guardar as chaves: manda uma mensagem de teste e diz o que aconteceu. */
 function testarWhatsApp() {
   if (!whatsappProvedor_()) {
-    return 'WhatsApp não configurado: guarde WHATSAPP_APIKEY (CallMeBot) ou WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e ' +
-      'WHATSAPP_MODELO (Meta) nas propriedades do script. Veja servidor/README.md.';
+    return 'WhatsApp não configurado: guarde WHATSAPP_APIKEY (CallMeBot), GREENAPI_ID e GREENAPI_TOKEN (Green-API) ou ' +
+      'WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_MODELO (Meta) nas propriedades do script. Veja servidor/README.md.';
   }
   var data = Utilities.formatDate(new Date(), fuso_(), 'dd/MM/yyyy');
   var r = enviarWhatsApp_({ n: 0, data: data, resumo: 'Mensagem de teste do servidor de coleta.', csv: 'teste\r\nok\r\n',
@@ -289,6 +349,9 @@ function resumoDiario() {
   var zap = enviarWhatsApp_({ n: novas.length, data: hoje, csv: csvTexto, csvNome: csvNome, planilha: urlPlanilha,
     resumo: Object.keys(aparelhos).length + ' aparelho(s); ' + rotulados + ' com rótulo confirmado; ' + prioritarias +
       ' com prioridade de laboratório. Classes: ' + lista_(porClasse, 6) + '. Biomas: ' + lista_(porBioma, 6) + '.' });
+  var tg = enviarTelegram_({ n: novas.length, data: hoje, csv: csvTexto, csvNome: csvNome, planilha: urlPlanilha,
+    resumo: Object.keys(aparelhos).length + ' aparelho(s); ' + rotulados + ' com rótulo confirmado. Classes: ' + lista_(porClasse, 6) +
+      '. Biomas: ' + lista_(porBioma, 6) + '.' });
   var corpo = '<h2>GeoMaker Solo – ' + novas.length + ' análises novas</h2>' +
     '<p>' + Object.keys(aparelhos).length + ' aparelho(s) · ' + rotulados + ' com rótulo confirmado (servem para o metatreino) · ' +
     prioritarias + ' sem rótulo e com prioridade alta para análise de laboratório.</p>' +
@@ -297,6 +360,7 @@ function resumoDiario() {
     '<p>WhatsApp: ' + (zap.ok ? 'resumo enviado para ' + esc_(zap.destino) + ' (' + zap.provedor + ')' :
       zap.provedor ? 'falhou (' + esc_(zap.provedor) + ': ' + esc_(zap.erro) + '); rode testarWhatsApp() no editor' :
         'não configurado (veja servidor/README.md)') + '.</p>' +
+    (tg.configurado ? '<p>Telegram: ' + (tg.ok ? 'resumo enviado com o CSV' : 'falhou (' + esc_(tg.erro) + '); rode testarTelegram() no editor') + '.</p>' : '') +
     '<p style="color:#777">Só treine com rótulos confirmados (classe_ref de perfil descrito ou laboratório), nunca com a previsão do próprio app.</p>';
   MailApp.sendEmail({
     to: props.getProperty('EMAIL_DESTINO') || Session.getEffectiveUser().getEmail(),
