@@ -5,7 +5,7 @@ Uso:
 
 metadados.csv (todas as colunas são opcionais, exceto `arquivo`):
     arquivo, amostra, lat, lon, umidade (seco|umido), textura (arenosa|media|argilosa|muito_argilosa),
-    horizonte (A|B), profundidade_cm, ref_branco_x, ref_branco_y (posição relativa 0–1 do papel branco),
+    horizonte (A|B), profundidade_cm, argila_a, argila_b (% de argila dos horizontes A e B), ref_branco_x, ref_branco_y (posição relativa 0–1 do papel branco),
     classe_ref (código do SiBCS: LV, PVA...), munsell_umida_ref, munsell_seca_ref (ex.: 5YR 4/6)
 
 Sem metadados, processa todas as fotos da pasta com os valores padrão dos argumentos.
@@ -59,7 +59,8 @@ def processar(fotos, linhas, padrao, area, k, progresso=None):
                 rgb, lat, lon, m.get("umidade") or padrao.get("umidade", "seco"),
                 m.get("textura") or padrao.get("textura"), area, k, ref,
                 horizonte=(m.get("horizonte") or padrao.get("horizonte") or "").upper() or None,
-                profundidade_cm=numero(m.get("profundidade_cm")))
+                profundidade_cm=numero(m.get("profundidade_cm")),
+                argila_a=numero(m.get("argila_a")), argila_b=numero(m.get("argila_b")))
             extra = {c: m.get(c) for c in ("classe_ref", "munsell_umida_ref", "munsell_seca_ref", "observacao") if m.get(c)}
             registros.append(registro(res, m.get("amostra") or pathlib.Path(m["arquivo"]).stem, m["arquivo"],
                                       sha256(dados), extra))

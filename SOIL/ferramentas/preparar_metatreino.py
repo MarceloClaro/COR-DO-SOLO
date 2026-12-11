@@ -10,7 +10,8 @@ Saídas (na pasta --saida):
                             treino/teste e as 23 características de cor que a rede do app usa;
   fila_laboratorio.csv      análises sem rótulo, das mais às menos valiosas para o laboratório;
   RELATORIO_METATREINO.md   resumo, desempenho do app atual, predição conformal e referências;
-  resumo.json               os números do relatório, para comparar rodadas.
+  resumo.json               os números do relatório, para comparar rodadas;
+  conformal.json            α e q̂ para o app: copie para dados/ e rode ferramentas/sincronizar_web.py.
 
 Regras que evitam os erros mais comuns em dados de ciência cidadã:
   * o rótulo é sempre a classe de referência (perfil descrito ou laboratório), nunca a
@@ -422,6 +423,8 @@ def relatorio(info):
         "mesmas que a rede MLP do app usa) e avalie só nas linhas `teste`.",
         "2. Recalibre o conformal com um conjunto que o novo modelo não viu.",
         "3. Leve o modelo ao app (`ferramentas/sincronizar_web.py`) e gere o APK de novo.",
+        "4. Copie `conformal.json` para `SOIL/dados/` e rode `ferramentas/sincronizar_web.py`: o laudo passa a mostrar "
+        "o conjunto conformal calibrado, com cobertura garantida, no lugar do conjunto Monte Carlo.",
         "",
         "## Referências",
         "",
@@ -510,6 +513,20 @@ def main(argv=None):
     (saida / "RELATORIO_METATREINO.md").write_text(
         relatorio(dict(resumo, _rotulados=rot, _fila=fila)), encoding="utf-8")
     (saida / "resumo.json").write_text(json.dumps(_finito(resumo), ensure_ascii=False, indent=2), encoding="utf-8")
+    c = resumo["conformal"]
+    conformal = {
+        "_sobre": "Predição conformal do GeoMaker Solo. Copie para SOIL/dados/conformal.json e rode "
+                  "ferramentas/sincronizar_web.py; qhat = null mantém o conjunto Monte Carlo (não calibrado).",
+        "alfa": args.alfa,
+        "qhat": None if math.isinf(qhat) else qhat,
+        "n_calibracao": len(treino),
+        "fonte": (f"preparar_metatreino.py · {len(treino)} análises de calibração, "
+                  f"{len({r['aparelho'] for r in treino if r['aparelho']})} aparelho(s) · cobertura no teste "
+                  + ("—" if c["cobertura"] is None else f"{100 * c['cobertura']:.1f}%".replace(".", ","))
+                  + f" (n = {len(teste)})"),
+        "gerado_em": resumo["gerado_em"],
+    }
+    (saida / "conformal.json").write_text(json.dumps(conformal, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{len(rot)} análises rotuladas ({len(treino)} treino / {len(teste)} teste), "
           f"{len(sem)} sem rótulo. Relatório: {saida / 'RELATORIO_METATREINO.md'}")
     return resumo

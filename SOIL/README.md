@@ -21,7 +21,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 | | App Android offline (APK) | App Streamlit |
 |---|---|---|
 | Onde roda | No celular, **sem internet** | Computador ou servidor (Streamlit Cloud) |
-| Arquivo | `dist/geomaker-solo-v1.2.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
+| Arquivo | `dist/geomaker-solo-v1.3.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
 | TensorFlow | TensorFlow.js (agrupamento de cores e modelo MLP treinado) | TensorFlow/Keras (treino, MLP e CNN MobileNetV2) |
 | Foto | Câmera ou galeria; GPS do celular; **lote de fotos com validação** | Upload ou webcam; **lote de fotos com validação** |
 | Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL | Laudo, CSV, GeoJSON, relatório Markdown |
@@ -34,7 +34,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 
 ## Instalar o APK no celular
 
-1. Copie `dist/geomaker-solo-v1.2.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
+1. Copie `dist/geomaker-solo-v1.3.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
 2. Abra o arquivo. Se o Android pedir, permita **"instalar apps desconhecidos"** para o app que abriu o arquivo (Arquivos, Chrome, WhatsApp…).
 3. O Play Protect pode avisar que o app é de desenvolvedor desconhecido. Toque em **Mais detalhes → Instalar mesmo assim**.
 4. Abra o **GeoMaker Solo**. Ele funciona sem internet: a foto, o GPS, a análise e o histórico ficam no aparelho.
@@ -94,6 +94,41 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - kappa de Cohen, matriz de confusão e precisão, revocação e F1 por classe;
   - erro de matiz, valor e croma em relação à carta;
   - ΔE2000 entre a cor medida e a ficha de referência (só quando a foto e a referência estão no mesmo estado de umidade).
+
+### Novidades da versão 1.3.0 (rigor para pedólogos e engenheiros)
+
+- **Métricas que respeitam a taxonomia.** Errar Latossolo Vermelho por Latossolo Vermelho-Amarelo não é o mesmo que errar por Neossolo Quartzarênico.
+  - A validação pondera os acertos pela hierarquia do SiBCS: 1 para a mesma classe, 0,5 para a mesma ordem, 0 para outra ordem.
+  - Ela mostra a acurácia no 1º nível (ordem), a acurácia ponderada e o **kappa ponderado**.
+  - Também mostra o **escore de Brier** e o **erro de calibração esperado (ECE)**, com a tabela de confiabilidade.
+  - Por classe, aparecem a **exatidão do usuário** (precisão) e a **do produtor** (revocação), no vocabulário de Brus, Kempen & Heuvelink (2011).
+- **Conjunto de predição com abstenção.** Em vez de só a "classe mais provável", o laudo dá o conjunto de classes que cobre 90%.
+  - Com `dados/conformal.json` calibrado por `preparar_metatreino.py`, a cobertura de 90% é garantida (predição conformal).
+  - Antes da calibração, o conjunto vem do Monte Carlo e o laudo diz que **não está calibrado**.
+  - Quando o conjunto mistura ordens diferentes, o app **se abstém**: pede a descrição do perfil ou a análise de laboratório em vez de arriscar um nome.
+- **Perfil com dois horizontes (opcional).** Com a argila do horizonte A e a do B, o app calcula a **relação textural B/A** com os limites do SiBCS (1,5 / 1,7 / 1,8, conforme a argila do A).
+  - Ela também verifica a **mudança textural abrupta**.
+  - Isso separa Argissolos (B textural) de Latossolos (B latossólico) e destaca Planossolos.
+  - A relação entra na pontuação e no Monte Carlo, e o motivo aparece no laudo.
+- **Mapa do Registro de Imóveis (ONR).** O laudo e o app trazem as coordenadas prontas para colar em [mapa.onr.org.br](https://mapa.onr.org.br) e a lista das camadas a conferir: CAR, APP, SIGEF/INCRA, terras indígenas, UC, embargos, sítios arqueológicos e mineração.
+  - O guia completo, camada por camada, está em [`../docs/MAPA_ONR_CAMADAS.md`](../docs/MAPA_ONR_CAMADAS.md).
+- **Levantamento automático das camadas do ponto (com internet).** O app consulta sozinho 21 camadas públicas e gratuitas, as mesmas que o ONR mostra, direto nos órgãos.
+  - Fontes: ANM/SIGMINE, SICAR, IBAMA/PAMGIA, IBGE BDiA, ISRIC SoilGrids, NASA MODIS e Terrain Tiles.
+  - Camadas: CAR, SIGEF, assentamentos, terras indígenas, quilombolas, UC, sítios arqueológicos, cavernas, embargos, mineração, áreas militares, geologia, geomorfologia, solos, vegetação, NDVI e produção primária.
+  - Só as coordenadas saem do aparelho. Nomes e CPF/CNPJ nunca são pedidos.
+  - Pode ser desligado no cartão do ONR. No Streamlit fica na aba *Mapa*.
+  - Lista e endereços: [`dados/territorio.json`](dados/territorio.json). Detalhes e limites: [`../docs/MAPA_ONR_CAMADAS.md`](../docs/MAPA_ONR_CAMADAS.md#6-alternativas-gratuitas-com-consulta-automática).
+- **Mapas no laudo:**
+  - **solos** do IBGE, com a legenda e o cruzamento com a classe do app;
+  - **geologia**;
+  - **topográfico** (altitude, sombreado e curvas de nível);
+  - **declive**, com as classes de relevo do SiBCS, a orientação e a posição na paisagem;
+  - **vegetação** e NDVI.
+- **Mineralogia provável** no laudo: caulinita, gibbsita, hematita, goethita e minerais 2:1, pela cor, pela classe e pela rocha de origem (Ker, 2012; Melo e Alleoni, 2009).
+- **Biomassa produzida por ano** (t de matéria seca/ha), pela produção primária do MODIS e a fração de carbono do IPCC.
+- **Resumo diário também no WhatsApp e no Telegram**, enviado pelo servidor (Apps Script).
+  - Há caminhos gratuitos: Green-API (manda o arquivo), CallMeBot (só texto) e bot do Telegram (oficial).
+  - O envio fica desligado até você configurar a chave: veja [`servidor/README.md`](servidor/README.md#whatsapp-automático-opcional).
 
 ### Novidades da versão 1.2.0 (APK e app no navegador)
 
@@ -250,7 +285,8 @@ Os testes conferem:
 - as métricas de pesquisa: CIEDE2000 com os valores de referência de Sharma et al. (2005), Wilson, kappa, leitura de notações Munsell, CSV, GeoJSON e lote de ponta a ponta;
 - que o motor JavaScript do APK dá o **mesmo resultado** do motor Python, inclusive na incerteza. Requer Node.js;
 - os créditos, o laudo e o relatório de validação em PDF (lidos por pypdf e pdftotext), o lote e o banco de pesquisa no navegador (Playwright);
-- o servidor Apps Script com os serviços do Google simulados: gatilho das 12 h, duplicatas, consentimento e e-mail;
+- o levantamento automático das camadas com respostas reais gravadas: endereços, leitura de cada camada, falhas sem internet, terreno (declive, relevo, curvas) e mapas, com paridade Python × JavaScript;
+- o servidor Apps Script com os serviços do Google simulados: gatilho das 12 h, duplicatas, consentimento, e-mail, WhatsApp e Telegram;
 - a preparação do metatreino: formatos de entrada, rótulos, divisão em blocos sem vazamento, conformal e fila de laboratório.
 
 ## Referências
@@ -262,6 +298,13 @@ Os testes conferem:
 - Torrent, J. et al. Quantitative relationships between soil color and hematite content. *Soil Science*, 1983.
 - Sharma, G.; Wu, W.; Dalal, E. N. The CIEDE2000 color-difference formula. *Color Research & Application*, 2005.
 - Sousa, D. M. G.; Lobato, E. *Cerrado: correção do solo e adubação*. Embrapa, 2004.
+- Ker, J. C. et al. (ed.). *Pedologia: fundamentos*. SBCS, 2012.
+- Melo, V. F.; Alleoni, L. R. F. (ed.). *Química e mineralogia do solo*. SBCS, 2009.
+- IBGE. *Banco de Dados de Informações Ambientais (BDiA)*, 1:250.000.
+- Poggio, L. et al. SoilGrids 2.0. *SOIL*, 7, 2021.
+- Didan, K. MOD13Q1 v061; Running, S.; Zhao, M. MOD17A3HGF v061. NASA LP DAAC, 2021.
+- Horn, B. K. P. Hill shading and the reflectance map. *Proceedings of the IEEE*, 1981.
+- IPCC. *2006 Guidelines for National Greenhouse Gas Inventories*, vol. 4.
 
 Bibliotecas incluídas: TensorFlow.js 4.22.0 (Apache 2.0).
 GeoMaker Solo é um projeto independente e não tem vínculo com a Embrapa; segue os critérios publicados no SiBCS.

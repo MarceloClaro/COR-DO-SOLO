@@ -171,6 +171,9 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
 .correcao { background: var(--superficie-2); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
 .destaque { font-size: 1.25rem; font-weight: 800; color: var(--acento); }
 .alerta { border-left: 4px solid var(--media); padding: 8px 12px; background: var(--superficie-2); border-radius: 8px; font-size: .9rem; }
+.conjunto { border-left: 4px solid var(--alta, #1f8a4c); padding: 8px 12px; background: var(--superficie-2); border-radius: 8px; margin-top: 12px; font-size: .9rem; }
+.conjunto p { margin: 2px 0; }
+.conjunto.abster { border-left-color: var(--baixa, #b3261e); }
 .acoes { display: flex; flex-wrap: wrap; gap: 10px; }
 .acoes > * { flex: 1 1 160px; }
 
@@ -249,3 +252,17 @@ svg.mapa .ponto { stroke: #fff; stroke-width: .15; }
 .mini-cor { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
 #mapa-historico:empty { display: none; }
 .consentimento { border-color: var(--alta); background: color-mix(in srgb, var(--alta) 7%, var(--superficie)); }
+
+/* levantamento automático do território */
+.interruptor { display: flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 600; }
+.interruptor input { width: 20px; height: 20px; accent-color: var(--acento); }
+tr.camada-alerta td { background: var(--acento-suave); }
+tr.camada-alerta td:first-child { border-left: 4px solid var(--baixa); }
+tr.camada-falhou td { color: var(--suave); font-style: italic; }
+.mapas-territorio { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+.mapas-territorio figure { margin: 0; }
+.mapas-territorio img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--linha); }
+.mapas-territorio img.legenda { width: auto; max-width: 100%; border: 0; border-radius: 0; margin-top: 4px; background: #fff; }
+.mapas-territorio figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; }
+#territorio { min-width: 0; display: grid; gap: 10px; }
+#territorio td { overflow-wrap: anywhere; }

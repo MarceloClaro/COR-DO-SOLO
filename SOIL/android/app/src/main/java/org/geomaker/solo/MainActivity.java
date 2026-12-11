@@ -49,6 +49,11 @@ public class MainActivity extends Activity {
 
     static final String HOST = "appassets.androidplatform.net";
     static final String INICIO = "https://" + HOST + "/index.html";
+    /* Serviços públicos do levantamento automático do território (dados/territorio.json, "hosts").
+     * Só as coordenadas do ponto vão nessas consultas; qualquer outro endereço continua bloqueado. */
+    static final java.util.Set<String> HOSTS_TERRITORIO = new java.util.HashSet<>(java.util.Arrays.asList(
+            "geo.anm.gov.br", "pamgia.ibama.gov.br", "geoserver.car.gov.br", "geoservicos.ibge.gov.br",
+            "rest.isric.org", "modis.ornl.gov", "s3.amazonaws.com", "gibs.earthdata.nasa.gov"));
     private static final int PEDIDO_ARQUIVO = 1;
     private static final int PEDIDO_LOCAL = 2;
     private static final int PEDIDO_SALVAR = 3;
@@ -193,7 +198,10 @@ public class MainActivity extends Activity {
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
             Uri u = req.getUrl();
             if (!HOST.equals(u.getHost())) {
-                return vazio(403, "Forbidden");  // nada sai para a internet
+                if ("https".equals(u.getScheme()) && HOSTS_TERRITORIO.contains(u.getHost())) {
+                    return null;  // levantamento do território: a WebView busca direto, com CORS
+                }
+                return vazio(403, "Forbidden");  // nada mais sai para a internet
             }
             String caminho = u.getPath();
             if (caminho == null || caminho.equals("/")) caminho = "/index.html";

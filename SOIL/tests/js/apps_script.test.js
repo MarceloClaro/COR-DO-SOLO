@@ -12,7 +12,8 @@ const C = require(path.join(WEB, "coleta.js"));
 const CODIGO = fs.readFileSync(path.join(RAIZ, "servidor", "coleta_apps_script.gs"), "utf8");
 
 function googleFalso(agora) {
-  const g = { emails: [], gatilhos: [], arquivos: [], props: {}, planilhas: {}, agora: agora || new Date("2026-12-11T15:00:00Z") };
+  const g = { emails: [], gatilhos: [], arquivos: [], props: {}, planilhas: {}, agora: agora || new Date("2026-12-11T15:00:00Z"),
+    requisicoes: [], responder: () => ({ codigo: 200, corpo: "{}" }) };
   function aba(nome) {
     const linhas = [];
     return {
@@ -67,6 +68,14 @@ function googleFalso(agora) {
       createTextOutput: (s) => ({ texto: s, setMimeType(t) { this.tipo = t; return this; } }),
     },
     MailApp: { sendEmail: (m) => { g.emails.push(m); }, getRemainingDailyQuota: () => 100 },
+    UrlFetchApp: {
+      fetch: (url, op) => {
+        op = op || {};
+        g.requisicoes.push({ url, op });
+        const r = g.responder(url, op);
+        return { getResponseCode: () => r.codigo, getContentText: () => r.corpo };
+      },
+    },
     Session: { getEffectiveUser: () => ({ getEmail: () => "dono@exemplo.org" }), getScriptTimeZone: () => "America/Fortaleza" },
     Utilities: {
       newBlob: (dados, tipo, nome) => ({ dados, tipo, nome, getDataAsString: () => (typeof dados === "string" ? dados : Buffer.from(dados).toString("utf8")) }),
@@ -199,4 +208,169 @@ test("sem rodar configurar(): o primeiro acesso à URL /exec monta planilha, pas
   assert.equal(post(g2, JSON.stringify(envio("completo"))).novos, 2);
   assert.equal(g2.gatilhos.length, 1);
   assert.equal(g2.arquivos.length, 2);
+});
+
+
+// ------------------------------------------------------------ WhatsApp --
+function comAnalises(props) {
+  const g = googleFalso();
+  Object.assign(g.props, props || {});
+  g.ctx.configurar();
+  post(g, JSON.stringify(envio("resultados")));
+  return g;
+}
+
+test("sem chave de WhatsApp configurada, o resumo vai só por e-mail", () => {
+  const g = comAnalises();
+  g.ctx.resumoDiario();
+  assert.equal(g.emails.length, 1);
+  assert.equal(g.requisicoes.length, 0);
+  assert.match(g.ctx.testarWhatsApp(), /não configurado/);
+});
+
+test("CallMeBot: o resumo do dia chega ao WhatsApp do autor por padrão (+55 88 98158-7145)", () => {
+  const g = comAnalises({ WHATSAPP_APIKEY: "123456" });
+  assert.equal(g.ctx.resumoDiario(), 2);
+  assert.equal(g.emails.length, 1, "o e-mail continua indo");
+  assert.equal(g.requisicoes.length, 1);
+  const u = new URL(g.requisicoes[0].url);
+  assert.equal(u.origin + u.pathname, "https://api.callmebot.com/whatsapp.php");
+  assert.equal(u.searchParams.get("phone"), "+5588981587145");
+  assert.equal(u.searchParams.get("apikey"), "123456");
+  const txt = u.searchParams.get("text");
+  assert.match(txt, /2 análises novas/);
+  assert.match(txt, /Cerrado/);
+  assert.match(txt, /docs\.google\.com\/spreadsheets/);
+  assert.ok(txt.length < 1500);
+  assert.equal(JSON.parse(g.props.WHATSAPP_ULTIMO).ok, true);
+  g.ctx.resumoDiario();
+  assert.equal(g.requisicoes.length, 1, "sem novidade, sem mensagem");
+});
+
+test("WhatsApp Cloud API (Meta): sobe o CSV do dia e envia o modelo aprovado com o documento no cabeçalho", () => {
+  const g = comAnalises({ WHATSAPP_TOKEN: "EAAtoken", WHATSAPP_PHONE_ID: "1098765", WHATSAPP_MODELO: "resumo_geomaker",
+    WHATSAPP_DESTINO: "+55 (11) 99999-0000" });
+  g.responder = (url) => (url.endsWith("/media") ? { codigo: 200, corpo: '{"id":"MID42"}' } : { codigo: 200, corpo: '{"messages":[{"id":"wamid.1"}]}' });
+  g.ctx.resumoDiario();
+  assert.equal(g.emails.length, 1);
+  assert.equal(g.requisicoes.length, 2);
+  const [up, msg] = g.requisicoes;
+  assert.match(up.url, /^https:\/\/graph\.facebook\.com\/v\d+\.\d+\/1098765\/media$/);
+  assert.equal(up.op.method, "post");
+  assert.equal(up.op.headers.Authorization, "Bearer EAAtoken");
+  assert.equal(up.op.payload.messaging_product, "whatsapp");
+  assert.equal(up.op.payload.type, "text/plain");
+  assert.match(up.op.payload.file.nome, /^geomaker_analises_.*\.csv$/);
+  assert.equal(up.op.payload.file.getDataAsString().trim().split("\n").length, 3);
+  assert.match(msg.url, /\/1098765\/messages$/);
+  const corpo = JSON.parse(msg.op.payload);
+  assert.equal(corpo.to, "5511999990000");
+  assert.equal(corpo.type, "template");
+  assert.equal(corpo.template.name, "resumo_geomaker");
+  assert.equal(corpo.template.language.code, "pt_BR");
+  const [cab, texto] = corpo.template.components;
+  assert.deepEqual(cab.parameters[0].document, { id: "MID42", filename: up.op.payload.file.nome });
+  const params = texto.parameters.map((x) => x.text);
+  assert.equal(params[0], "2");
+  assert.match(params[1], /^\d\d\/\d\d\/\d{4}$/);
+  assert.match(params[2], /Cerrado/);
+  params.forEach((x) => assert.ok(!/[\n\t]| {5}/.test(x), "parâmetro de modelo sem quebra de linha"));
+  assert.equal(JSON.parse(g.props.WHATSAPP_ULTIMO).provedor, "meta");
+});
+
+test("falha no WhatsApp não derruba o e-mail e fica registrada", () => {
+  const g = comAnalises({ WHATSAPP_TOKEN: "x", WHATSAPP_PHONE_ID: "1", WHATSAPP_MODELO: "m" });
+  g.responder = () => ({ codigo: 400, corpo: '{"error":{"message":"Template name does not exist","code":132001}}' });
+  assert.equal(g.ctx.resumoDiario(), 2);
+  assert.equal(g.emails.length, 1);
+  const ult = JSON.parse(g.props.WHATSAPP_ULTIMO);
+  assert.equal(ult.ok, false);
+  assert.match(ult.erro, /Template name does not exist/);
+  assert.match(g.emails[0].htmlBody, /WhatsApp/);
+  // testarWhatsApp devolve o erro legível para quem está configurando no editor
+  assert.match(g.ctx.testarWhatsApp(), /Template name does not exist/);
+});
+
+test("WHATSAPP_ANEXO = nao: modelo sem cabeçalho, só o texto", () => {
+  const g = comAnalises({ WHATSAPP_TOKEN: "x", WHATSAPP_PHONE_ID: "1", WHATSAPP_MODELO: "m", WHATSAPP_ANEXO: "nao" });
+  g.ctx.resumoDiario();
+  assert.equal(g.requisicoes.length, 1);
+  const corpo = JSON.parse(g.requisicoes[0].op.payload);
+  assert.deepEqual(corpo.template.components.map((c) => c.type), ["body"]);
+});
+
+test("Green-API (plano Developer gratuito): o CSV do dia chega ao WhatsApp com o resumo na legenda", () => {
+  const g = comAnalises({ GREENAPI_ID: "7103123456", GREENAPI_TOKEN: "tok123", GREENAPI_URL: "https://7103.api.greenapi.com" });
+  g.responder = () => ({ codigo: 200, corpo: '{"idMessage":"3EB0C7","urlFile":"https://x/y.csv"}' });
+  assert.equal(g.ctx.resumoDiario(), 2);
+  assert.equal(g.emails.length, 1, "o e-mail continua indo");
+  assert.equal(g.requisicoes.length, 1);
+  const r = g.requisicoes[0];
+  assert.equal(r.url, "https://7103.media.greenapi.com/waInstance7103123456/sendFileByUpload/tok123");
+  assert.equal(r.op.method, "post");
+  assert.equal(r.op.payload.chatId, "5588981587145@c.us");
+  assert.match(r.op.payload.fileName, /^geomaker_analises_.*\.csv$/);
+  assert.equal(r.op.payload.file.getDataAsString().trim().split("\n").length, 3);
+  assert.match(r.op.payload.caption, /2 análises novas/);
+  assert.match(r.op.payload.caption, /Cerrado/);
+  assert.ok(r.op.payload.caption.length <= 1024);
+  const ult = JSON.parse(g.props.WHATSAPP_ULTIMO);
+  assert.equal(ult.ok, true);
+  assert.equal(ult.provedor, "greenapi");
+  assert.match(g.emails[0].htmlBody, /greenapi/);
+});
+
+test("Green-API: sem anexo (ou se o arquivo falhar) vai o texto pelo sendMessage", () => {
+  const g = comAnalises({ GREENAPI_ID: "1101", GREENAPI_TOKEN: "t" });
+  g.responder = (url) => (url.includes("sendFileByUpload") ? { codigo: 400, corpo: '{"message":"failed to upload file"}' } : { codigo: 200, corpo: '{"idMessage":"A1"}' });
+  g.ctx.resumoDiario();
+  assert.equal(g.requisicoes.length, 2);
+  assert.equal(g.requisicoes[0].url, "https://media.green-api.com/waInstance1101/sendFileByUpload/t");
+  const txt = g.requisicoes[1];
+  assert.equal(txt.url, "https://api.green-api.com/waInstance1101/sendMessage/t");
+  assert.equal(txt.op.contentType, "application/json");
+  const corpo = JSON.parse(txt.op.payload);
+  assert.equal(corpo.chatId, "5588981587145@c.us");
+  assert.match(corpo.message, /2 análises novas[\s\S]*docs\.google\.com\/spreadsheets/);
+  const ult = JSON.parse(g.props.WHATSAPP_ULTIMO);
+  assert.equal(ult.ok, true);
+  assert.match(ult.aviso, /anexo/);
+
+  const s = comAnalises({ GREENAPI_ID: "1101", GREENAPI_TOKEN: "t", WHATSAPP_ANEXO: "nao" });
+  s.ctx.resumoDiario();
+  assert.deepEqual(s.requisicoes.map((x) => x.url), ["https://api.green-api.com/waInstance1101/sendMessage/t"]);
+});
+
+test("Meta tem prioridade sobre Green-API e CallMeBot quando há mais de uma chave", () => {
+  const g = comAnalises({ WHATSAPP_APIKEY: "1", GREENAPI_ID: "2", GREENAPI_TOKEN: "3" });
+  g.ctx.resumoDiario();
+  assert.equal(JSON.parse(g.props.WHATSAPP_ULTIMO).provedor, "greenapi");
+  const m = comAnalises({ WHATSAPP_APIKEY: "1", GREENAPI_ID: "2", GREENAPI_TOKEN: "3", WHATSAPP_TOKEN: "x", WHATSAPP_PHONE_ID: "1", WHATSAPP_MODELO: "m" });
+  m.responder = (url) => (url.endsWith("/media") ? { codigo: 200, corpo: '{"id":"M"}' } : { codigo: 200, corpo: "{}" });
+  m.ctx.resumoDiario();
+  assert.equal(JSON.parse(m.props.WHATSAPP_ULTIMO).provedor, "meta");
+});
+
+test("Telegram (bot gratuito, oficial): o CSV do dia vai como documento, além do WhatsApp e do e-mail", () => {
+  const g = comAnalises({ TELEGRAM_TOKEN: "123:ABC", TELEGRAM_CHAT_ID: "987654", WHATSAPP_APIKEY: "55" });
+  g.responder = () => ({ codigo: 200, corpo: '{"ok":true}' });
+  g.ctx.resumoDiario();
+  assert.equal(g.emails.length, 1);
+  const tg = g.requisicoes.find((r) => r.url.startsWith("https://api.telegram.org/"));
+  assert.equal(tg.url, "https://api.telegram.org/bot123:ABC/sendDocument");
+  assert.equal(tg.op.payload.chat_id, "987654");
+  assert.match(tg.op.payload.document.nome, /\.csv$/);
+  assert.match(tg.op.payload.caption, /2 análises novas/);
+  assert.ok(tg.op.payload.caption.length <= 1024);
+  assert.ok(g.requisicoes.some((r) => r.url.startsWith("https://api.callmebot.com/")), "o WhatsApp também vai");
+  assert.equal(JSON.parse(g.props.TELEGRAM_ULTIMO).ok, true);
+  assert.match(g.emails[0].htmlBody, /Telegram: resumo enviado/);
+  assert.match(g.ctx.testarTelegram(), /enviada/);
+
+  const f = comAnalises({ TELEGRAM_TOKEN: "1:x", TELEGRAM_CHAT_ID: "2" });
+  f.responder = () => ({ codigo: 400, corpo: '{"ok":false,"description":"Bad Request: chat not found"}' });
+  assert.equal(f.ctx.resumoDiario(), 2);
+  assert.equal(f.emails.length, 1, "falha no Telegram não derruba o e-mail");
+  assert.match(JSON.parse(f.props.TELEGRAM_ULTIMO).erro, /chat not found/);
+  assert.match(comAnalises().ctx.testarTelegram(), /não configurado/);
 });

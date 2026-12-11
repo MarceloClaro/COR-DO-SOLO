@@ -15,7 +15,9 @@ function dados() {
   Object.keys(solos.prioris_bioma).forEach((k) => { if (!k.startsWith("_")) prioris[k] = solos.prioris_bioma[k]; });
   return {
     autor: ler("autor.json"), fichas: ler("munsell_fichas.json"), classes: solos.classes, prioris,
+    perfil_textural: solos.perfil_textural, conformal: ler("conformal.json"),
     culturas: ler("culturas.json").culturas, biomas: biomas.biomas, fonte_biomas: biomas.fonte,
+    territorio: ler("territorio.json"),
   };
 }
 
@@ -27,8 +29,10 @@ function iniciar() {
   motor.iniciar(D);
   const mapa = require(path.join(WEB, "mapa.js"));
   mapa.iniciar(D);
+  const territorio = require(path.join(WEB, "territorio.js"));
+  territorio.iniciar(D, motor);
   pronto = {
-    D, motor, mapa,
+    D, motor, mapa, territorio,
     pesquisa: require(path.join(WEB, "pesquisa.js")),
     pdf: require(path.join(WEB, "pdf.js")),
     relatorio: require(path.join(WEB, "relatorio.js")),

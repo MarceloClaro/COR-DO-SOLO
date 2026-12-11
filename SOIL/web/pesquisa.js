@@ -26,7 +26,8 @@
     "confianca", "estabilidade", "prob_1_p05", "prob_1_p95",
     "umida_h_p05", "umida_h_p95", "umida_v_p05", "umida_v_p95", "umida_c_p05", "umida_c_p95",
     "argila_est", "silte_est", "areia_est", "mo_min", "mo_max", "ph_min", "ph_max",
-    "v_pct_est", "ctc_t_est", "pixels_validos", "pixels_total"
+    "v_pct_est", "ctc_t_est", "pixels_validos", "pixels_total",
+    "argila_a", "argila_b", "relacao_textural", "conjunto", "conjunto_tipo", "abstencao"
   ];
   var ROTULO_TEXTURA = { arenosa: "arenosa", media: "média", argilosa: "argilosa", muito_argilosa: "muito argilosa" };
 
@@ -78,6 +79,68 @@
       pe += (a / n) * (b / n);
     });
     return pe === 1 ? 1 : (po - pe) / (1 - pe);
+  }
+
+  /* Similaridade taxonômica pela hierarquia do SiBCS: 1 mesma classe; 0,5 mesma ordem; 0 ordens diferentes
+   * (Rossiter, Zeng e Zhang, 2017; Minasny e McBratney, 2007). */
+  function similaridade(a, b) {
+    if (a === b) return 1;
+    var cl = M.dados() ? M.dados().classes : {}, ca = cl[a], cb = cl[b];
+    return ca && cb && ca.ordem === cb.ordem ? 0.5 : 0;
+  }
+
+  /* Kappa ponderado por concordância parcial (Cohen, 1968): pesos = similaridade entre as classes. */
+  function kappaPonderado(ref, pred, peso) {
+    peso = peso || similaridade;
+    var n = ref.length;
+    if (!n) return null;
+    var rot = {}, po = 0, pe = 0, fr = {}, fp = {};
+    ref.concat(pred).forEach(function (c) { rot[c] = 1; });
+    var rotulos = Object.keys(rot).sort();
+    for (var i = 0; i < n; i++) po += peso(ref[i], pred[i]);
+    po /= n;
+    rotulos.forEach(function (c) {
+      fr[c] = ref.filter(function (x) { return x === c; }).length / n;
+      fp[c] = pred.filter(function (x) { return x === c; }).length / n;
+    });
+    rotulos.forEach(function (a) { rotulos.forEach(function (b) { pe += peso(a, b) * fr[a] * fp[b]; }); });
+    return pe === 1 ? 1 : (po - pe) / (1 - pe);
+  }
+
+  function numeroOuNulo(v) {
+    if (v === null || v === undefined || typeof v === "boolean") return null;
+    var s = String(v).trim().replace(",", ".");
+    if (!s) return null;
+    var x = Number(s);
+    return isFinite(x) ? x : null;
+  }
+
+  /* Escore de Brier na partição {1ª, 2ª, 3ª classe, demais}: 0 = perfeito, 2 = pior. */
+  function brier(x, ref) {
+    var ps = [numeroOuNulo(x.prob_1), numeroOuNulo(x.prob_2), numeroOuNulo(x.prob_3)];
+    if (ps.indexOf(null) >= 0) return null;
+    var cs = [x.classe_1, x.classe_2, x.classe_3], resto = Math.max(0, 1 - (ps[0] + ps[1] + ps[2])), b = 0;
+    for (var i = 0; i < 3; i++) b += Math.pow(ps[i] - (cs[i] === ref ? 1 : 0), 2);
+    return b + Math.pow(resto - (cs.indexOf(ref) >= 0 ? 0 : 1), 2);
+  }
+
+  /* Diagrama de confiabilidade e erro de calibração esperado (ECE; Guo et al., 2017). */
+  function calibracao(confiancas, acertos, faixas) {
+    faixas = faixas || 10;
+    var caixas = [], i;
+    for (i = 0; i < faixas; i++) caixas.push({ n: 0, conf: 0, acerto: 0 });
+    confiancas.forEach(function (c, j) {
+      c = Math.min(1, Math.max(0, c));
+      var cx = caixas[Math.min(Math.floor(c * faixas), faixas - 1)];
+      cx.n++; cx.conf += c; cx.acerto += acertos[j] ? 1 : 0;
+    });
+    var n = caixas.reduce(function (s, cx) { return s + cx.n; }, 0), ece = 0;
+    var out = caixas.map(function (cx, k) {
+      var conf = cx.n ? cx.conf / cx.n : null, acc = cx.n ? cx.acerto / cx.n : null;
+      if (cx.n) ece += cx.n / n * Math.abs(acc - conf);
+      return { de: k / faixas, ate: (k + 1) / faixas, n: cx.n, confianca_media: conf, acuracia: acc };
+    });
+    return { ece: n ? ece : null, faixas: out };
   }
 
   /* Diferença de cor CIEDE2000 (Sharma, Wu e Dalal, 2005). */
@@ -246,6 +309,12 @@
       v_pct_est: r(q.v_pct.est, 1), ctc_t_est: r(q.ctc_t.est, 2),
       pixels_validos: res.pixels.validos, pixels_total: res.pixels.total
     });
+    var perfil = res.perfil || null, conj = res.conjunto || null;
+    Object.assign(L, {
+      argila_a: e.argila_a === undefined ? null : e.argila_a, argila_b: e.argila_b === undefined ? null : e.argila_b,
+      relacao_textural: perfil ? r(perfil.relacao, 3) : null,
+      conjunto: conj ? conj.classes.join("|") : null, conjunto_tipo: conj ? conj.tipo : null, abstencao: conj ? conj.abster : null
+    });
     var o = {};
     CAMPOS.forEach(function (c) { o[c] = L[c] === undefined ? null : L[c]; });
     // colunas de rigor (só no app offline; vêm depois das colunas comuns)
@@ -365,6 +434,23 @@
         estabilidade_media_acertos: media(comRef.filter(function (x, i) { return x.classe_1 === ref[i]; }).map(function (x) { return x.estabilidade; })),
         estabilidade_media_erros: media(comRef.filter(function (x, i) { return x.classe_1 !== ref[i]; }).map(function (x) { return x.estabilidade; }))
       };
+      // rigor pedológico: erro entre subordens da mesma ordem pesa menos que erro entre ordens
+      var sim = ref.map(function (rf, i) { return similaridade(rf, pred[i]); }), aOrdem = 0, somaSim = 0;
+      sim.forEach(function (s) { if (s >= 0.5) aOrdem++; somaSim += s; });
+      var briers = [], confs = [], acertos = [];
+      comRef.forEach(function (x, i) {
+        var b = brier(x, ref[i]);
+        if (b !== null) briers.push(b);
+        var c = numeroOuNulo(x.prob_1);
+        if (c !== null) { confs.push(c); acertos.push(x.classe_1 === ref[i]); }
+      });
+      Object.assign(out.classificacao, {
+        similaridade: "hierarquia do SiBCS: 1 = mesma classe; 0,5 = mesma ordem; 0 = ordens diferentes",
+        acuracia_ordem: aOrdem / n, ic95_ordem: wilson(aOrdem, n), acuracia_ponderada: somaSim / n,
+        kappa_ponderado: kappaPonderado(ref, pred),
+        brier: briers.length ? briers.reduce(function (a, b) { return a + b; }, 0) / briers.length : null, n_brier: briers.length,
+        calibracao: calibracao(confs, acertos)
+      });
     }
     var cor = {};
     [["umida", "munsell_umida_ref", "munsell_umida"], ["seca", "munsell_seca_ref", "munsell_seca"]].forEach(function (t) {
@@ -409,6 +495,7 @@
 
   return {
     CAMPOS: CAMPOS, ROTULO_TEXTURA: ROTULO_TEXTURA, numero: numero, wilson: wilson, kappaCohen: kappaCohen,
+    similaridade: similaridade, kappaPonderado: kappaPonderado, calibracao: calibracao,
     deltaE2000: deltaE2000, matizNumerico: matizNumerico, lerMunsell: lerMunsell, sha256: sha256,
     linhasCSV: linhasCSV, registro: registro, paraCSV: paraCSV, paraGeoJSON: paraGeoJSON,
     indices: indices, sensibilidade: sensibilidade, avaliar: avaliar, media: media, mediana: mediana

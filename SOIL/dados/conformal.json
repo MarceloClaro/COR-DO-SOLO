@@ -1,0 +1,8 @@
+{
+  "_sobre": "Predição conformal (split conformal; Angelopoulos & Bates, 2023). Gerado por ferramentas/preparar_metatreino.py (conformal.json na pasta de saída): copie para dados/ e rode ferramentas/sincronizar_web.py. Com qhat = null o app ainda não foi calibrado e mostra o conjunto Monte Carlo, sem garantia de cobertura.",
+  "alfa": 0.1,
+  "qhat": null,
+  "n_calibracao": 0,
+  "fonte": "não calibrado: aguardando análises com classe confirmada (ferramentas/preparar_metatreino.py)",
+  "gerado_em": null
+}

@@ -8,7 +8,7 @@
 [![Site no GitHub Pages](https://img.shields.io/badge/Site-app_%2B_v%C3%ADdeo-A84E1C?logo=github&logoColor=white)](https://marceloclaro.github.io/COR-DO-SOLO/)
 [![Abrir no Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://geomaker-solo.streamlit.app)
 &nbsp;
-[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.2.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.2.0.apk)
+[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.3.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.3.0.apk)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](SOIL/requirements.txt)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras_%7C_TF.js-FF6F00?logo=tensorflow&logoColor=white)](SOIL/treinar_modelo.py)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0001--8996--2887-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0001-8996-2887)
@@ -20,7 +20,7 @@
 **[Abrir o app no navegador](https://marceloclaro.github.io/COR-DO-SOLO/app/)** ·
 **[Vídeo para a banca (6 min, narrado)](https://marceloclaro.github.io/COR-DO-SOLO/video/)** ·
 **[Versão Streamlit](https://geomaker-solo.streamlit.app)** ·
-**[Baixar o APK (0,6 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.2.0.apk)** ·
+**[Baixar o APK (0,6 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.3.0.apk)** ·
 **[Documentação técnica](SOIL/README.md)** ·
 **[Roteiro de aprendizagem](docs/ROTEIRO_DE_APRENDIZAGEM.md)**
 
@@ -37,10 +37,16 @@ Com uma foto da amostra, o ponto de coleta e o estado de umidade, o GeoMaker Sol
 | **Cor Munsell** seca e úmida | CIELAB → 404 fichas da carta de solos (renotação oficial), com matiz, valor e croma contínuos |
 | **Classe SiBCS mais provável** e alternativas | 18 classes, com o motivo de cada uma: cor úmida, textura, bioma do IBGE, mosqueado e modelo TensorFlow, se houver |
 | **Incerteza da classe** | Monte Carlo do erro de cor da câmera (de 100 a 2000 simulações; 1000 no APK): estabilidade com IC 95% de Wilson, entropia, margem entre as duas primeiras classes, faixa Munsell de 90% e sensibilidade às entradas |
+| **Conjunto de predição com abstenção** | Classes que cobrem 90%: conformal quando calibrado com dados rotulados, Monte Carlo antes disso (e o laudo avisa). Se o conjunto mistura ordens do SiBCS, o app se abstém e pede perfil ou laboratório |
+| **Perfil com dois horizontes** (opcional) | Relação textural B/A com os limites do SiBCS e mudança textural abrupta: separa Argissolo de Latossolo e destaca Planossolo |
 | **Composição provável** | Argila, silte, areia, matéria orgânica, pH, V%, CTC e m%, ponderados pelas classes prováveis |
 | **Aptidão de 22 culturas** | O menor entre a aptidão do solo e a do clima do bioma |
 | **Correção por cultura** | Calagem por saturação por bases (ou pelos dados de laboratório), gessagem, NPK e micronutrientes |
 | **Laudo completo em PDF** | Foto, ponto no mapa dos biomas do IBGE, cor, classe, índices estatísticos, composição, aptidão e correção por cultura, com referências |
+| **Mapa do Registro de Imóveis (ONR)** | Coordenadas prontas para colar em [mapa.onr.org.br](https://mapa.onr.org.br) e as camadas a conferir (CAR, APP, SIGEF, TI, UC, embargos, sítios arqueológicos, mineração). Guia completo: [`docs/MAPA_ONR_CAMADAS.md`](docs/MAPA_ONR_CAMADAS.md) |
+| **Levantamento automático do ponto** (com internet) | 21 camadas públicas e gratuitas, as mesmas do ONR, consultadas direto nos órgãos: ANM/SIGMINE, SICAR, IBAMA, IBGE BDiA, SoilGrids, MODIS e Terrain Tiles. Só as coordenadas saem do aparelho. Detalhes: [`docs/MAPA_ONR_CAMADAS.md`](docs/MAPA_ONR_CAMADAS.md#6-alternativas-gratuitas-com-consulta-automática) |
+| **Mapas no laudo** | Solos do IBGE (com cruzamento com a classe do app), geologia, topográfico com curvas de nível, declive com as classes de relevo do SiBCS, vegetação e NDVI |
+| **Mineralogia e biomassa** | Minerais prováveis (caulinita, gibbsita, hematita, goethita, 2:1) pela cor, classe e rocha; biomassa produzida por ano pela produção primária do MODIS |
 | **Registro científico** | Hash SHA-256 da foto, versão do motor, parâmetros e data UTC; exportação CSV e GeoJSON |
 | **Banco de pesquisa** | Cada análise fica guardada e classificada no aparelho; com o consentimento da pessoa, segue todo dia às 12 h para a planilha do projeto e alimenta o metatreino |
 
@@ -99,7 +105,9 @@ python avaliar.py --fotos campanha_2026/ --metadados campanha_2026/metadados.csv
 |---|---|
 | Acurácia top-1 e top-3 com **IC 95% de Wilson** | Desempenho com intervalo honesto para amostras pequenas |
 | **Kappa de Cohen** | Concordância além do acaso |
-| Matriz de confusão; precisão, revocação e F1 por classe | Quais classes o app confunde |
+| Acurácia no 1º nível (ordem), **acurácia ponderada** e **kappa ponderado** pela distância taxonômica | Errar dentro da mesma ordem do SiBCS pesa menos que errar de ordem (Rossiter et al., 2017) |
+| **Escore de Brier** e **erro de calibração esperado (ECE)** com tabela de confiabilidade | Se "80% de confiança" acerta de fato 80% das vezes |
+| Matriz de confusão; exatidão do usuário (precisão), do produtor (revocação) e F1 por classe | Quais classes o app confunde |
 | Erro de matiz (em páginas da carta), valor e croma | Exatidão da leitura Munsell |
 | **ΔE2000** (CIEDE2000) entre a cor medida e a ficha de referência | Diferença de cor perceptual, padrão em colorimetria |
 | Estabilidade média dos acertos × dos erros | Se a incerteza calculada separa bons e maus resultados |
@@ -112,7 +120,7 @@ Cada linha exportada traz **proveniência**: SHA-256 da foto, versão do motor, 
 
 Cada análise, sozinha ou do lote, vira um registro classificado: classe e ordem do SiBCS, bioma, confiança, estabilidade, rótulo de referência (quando existe) e prioridade de laboratório. O registro fica no aparelho (IndexedDB no app e SQLite no Android) e pode ser exportado a qualquer momento.
 
-Na primeira análise o app pergunta se a pessoa quer contribuir com a pesquisa (LGPD, consentimento específico e revogável): **resultados e foto reduzida**, **só resultados** ou **não enviar**. Com consentimento, o APK envia todo dia às 12 h, quando houver internet, os registros novos para uma planilha do Google (Apps Script), que manda ao pesquisador um e-mail diário com CSV e JSONL. Sem servidor configurado, o celular avisa às 12 h e abre o e-mail com o arquivo anexado.
+Na primeira análise o app pergunta se a pessoa quer contribuir com a pesquisa (LGPD, consentimento específico e revogável): **resultados e foto reduzida**, **só resultados** ou **não enviar**. Com consentimento, o APK envia todo dia às 12 h, quando houver internet, os registros novos para uma planilha do Google (Apps Script), que manda ao pesquisador um e-mail diário com CSV e JSONL e, se configurado, um resumo no WhatsApp. Sem servidor configurado, o celular avisa às 12 h e abre o e-mail com o arquivo anexado.
 
 O metatreino usa **só rótulos confirmados** (perfil descrito ou laboratório), nunca a previsão do próprio app. A divisão treino/teste é por blocos de aparelho e de espaço, e a análise sem rótulo mais incerta vai primeiro para o laboratório:
 
@@ -150,7 +158,7 @@ streamlit run app_streamlit.py
 
 **Publicar no Streamlit Community Cloud:** em [share.streamlit.io](https://share.streamlit.io/deploy?repository=MarceloClaro/COR-DO-SOLO&branch=master&mainModule=SOIL/app_streamlit.py), escolha o arquivo principal `SOIL/app_streamlit.py`, Python 3.12 e o subdomínio `geomaker-solo`.
 
-**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.2.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo.
+**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.3.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo.
 
 **Testes** (inclui a paridade Python × JavaScript, que requer Node.js):
 
@@ -170,8 +178,9 @@ cd SOIL && pip install -r requirements-ferramentas.txt && pytest
 |---|---|---|
 | Conjunto de fotos rotuladas (descrição de campo + laboratório) | Campanhas de coleta; 30 ou mais fotos por classe | Treinar e validar o modelo TensorFlow; medir a acurácia real com IC 95% |
 | Calibração colorimétrica com cartão de cores (ColorChecker ou cartão cinza) | Cartão de referência na foto | Matriz de correção por câmera; ΔE2000 menor e incerteza mais estreita |
-| Análise do perfil com vários horizontes | Fotos de A, B e C do mesmo ponto | Gradiente textural e cor por horizonte, que separam Argissolos de Latossolos |
-| Covariáveis ambientais (relevo, geologia, clima) | Bases do IBGE, CPRM e SRTM offline | Prior espacial mais fino que o bioma |
+| Análise do perfil com vários horizontes | Fotos de A, B e C do mesmo ponto | Cor por horizonte. A relação textural B/A já entra quando se informa a argila dos dois horizontes |
+| Calibrar o conjunto conformal | Análises com rótulo confirmado; com α = 0,1 são ao menos 9, e o conjunto fica mais estreito quanto mais houver | Cobertura de 90% garantida, em vez da estimativa do Monte Carlo |
+| Covariáveis ambientais (relevo, geologia, clima) como prior da classe | O levantamento automático já traz solos, geologia, relevo e vegetação do ponto para o laudo; falta usá-los na pontuação e ter cópia offline | Prior espacial mais fino que o bioma |
 
 ## Como citar
 
@@ -179,7 +188,7 @@ cd SOIL && pip install -r requirements-ferramentas.txt && pytest
 @software{claro_geomaker_solo_2026,
   author  = {Claro, Marcelo},
   title   = {GeoMaker Solo: triagem de solos por imagem segundo os critérios de cor do SiBCS},
-  version = {1.2.0},
+  version = {1.3.0},
   year    = {2026},
   url     = {https://github.com/MarceloClaro/COR-DO-SOLO}
 }
@@ -202,6 +211,15 @@ ORCID [0000-0001-8996-2887](https://orcid.org/0000-0001-8996-2887) · WhatsApp [
 - Sousa, D. M. G.; Lobato, E. *Cerrado: correção do solo e adubação*. 2. ed. Brasília: Embrapa, 2004.
 - Wilson, E. B. Probable inference, the law of succession, and statistical inference. *JASA*, 22(158), 1927.
 - Cohen, J. A coefficient of agreement for nominal scales. *Educational and Psychological Measurement*, 20(1), 1960.
+- Rossiter, D. G.; Zeng, R.; Zhang, G.-L. Accounting for taxonomic distance in accuracy assessment of soil class predictions. *Geoderma*, 292, 2017.
+- Brus, D. J.; Kempen, B.; Heuvelink, G. B. M. Sampling for validation of digital soil maps. *European Journal of Soil Science*, 62, 2011.
+- Angelopoulos, A. N.; Bates, S. Conformal prediction: a gentle introduction. *Foundations and Trends in Machine Learning*, 16, 2023.
+- ONR – Operador Nacional do Registro Eletrônico de Imóveis. *Mapa do Registro de Imóveis*: <https://mapa.onr.org.br>.
+- IBGE. *Banco de Dados de Informações Ambientais (BDiA)*: <https://bdiaweb.ibge.gov.br>.
+- Poggio, L. et al. SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. *SOIL*, 7, 2021.
+- Running, S.; Zhao, M. *MOD17A3HGF MODIS/Terra Net Primary Production Gap-Filled Yearly L4 500 m*, v061. NASA LP DAAC, 2021.
+- Horn, B. K. P. Hill shading and the reflectance map. *Proceedings of the IEEE*, 69(1), 1981.
+- Ker, J. C. et al. (ed.). *Pedologia: fundamentos*. Viçosa: SBCS, 2012.
 
 <sub>GeoMaker Solo é um projeto independente, sem vínculo com a Embrapa; segue os critérios publicados no SiBCS. Inclui TensorFlow.js 4.22.0 (Apache 2.0).
 O material didático original deste repositório, sobre a cor do solo pela carta de Munsell com IA, está em <a href="docs/ROTEIRO_DE_APRENDIZAGEM.md">docs/ROTEIRO_DE_APRENDIZAGEM.md</a>.</sub>

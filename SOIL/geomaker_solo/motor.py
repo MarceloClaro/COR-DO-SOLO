@@ -12,9 +12,9 @@ import numpy as np
 
 from . import cor
 from .biomas import detectar_bioma
-from .dados import CLASSES, CULTURAS, PRIORIS
+from .dados import CLASSES, CONFORMAL, CULTURAS, PERFIL_TEXTURAL, PRIORIS
 
-VERSAO_MOTOR = "1.1.0"
+VERSAO_MOTOR = "1.2.0"
 MAX_PONTOS = 12000
 SIGMA = {"h": 1.25, "v": 0.6, "c": 1.0}
 # Horizonte A (superficial): a matéria orgânica escurece a cor (valor e croma menores);
@@ -26,6 +26,7 @@ HORIZONTES = ("A", "B")
 SIGMA_LAB = {"com_branco": 1.5, "sem_branco": 2.5}
 N_SIMULACOES = 100
 SEMENTE = 12345
+ALVO_MC = 0.9  # fração das simulações que o conjunto Monte Carlo (não calibrado) precisa reunir
 TEXTURAS = ("arenosa", "media", "argilosa", "muito_argilosa")
 ARGILA_TEXTURA = {"arenosa": (2, 15, 8), "media": (15, 35, 25),
                   "argilosa": (35, 60, 47), "muito_argilosa": (60, 85, 70)}
@@ -166,8 +167,11 @@ def _umida_hvc(m, estado, textura):
             "c": m["c"] + cor.DELTA_CROMA if m["c"] >= 1 else m["c"]}
 
 
-def _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma):
-    """Pontuação (não normalizada) de cada classe. grupos_umida: lista de (proporção, cor úmida)."""
+def _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma, fator_perfil=None):
+    """Pontuação (não normalizada) de cada classe. grupos_umida: lista de (proporção, cor úmida).
+
+    fator_perfil: fatores da relação textural B/A por classe (relacao_textural()), ou None.
+    """
     pontos = {}
     for codigo, cl in CLASSES.items():
         l_cor = sum(prop * pertinencia_cor(cl["cor"], um, sigma) for prop, um in grupos_umida) + 0.01
@@ -181,12 +185,14 @@ def _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_model
         if modelo_probs:  # classe fora do treino recebe peso neutro (1/n)
             pm = modelo_probs.get(codigo, 1.0 / len(modelo_probs))
             p *= (pm + 0.01) ** peso_modelo
+        if fator_perfil:
+            p *= fator_perfil.get(codigo, 1.0)
         pontos[codigo] = p
     return pontos
 
 
 def _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma,
-               sigma_lab, topo, n=N_SIMULACOES, semente=SEMENTE):
+               sigma_lab, topo, n=N_SIMULACOES, semente=SEMENTE, fator_perfil=None):
     """Propaga o erro de medição da cor (ruído gaussiano em CIELAB) até a classificação."""
     rng = Aleatorio(semente)
     vencedoras, prob_topo, hs, vs, cs = {}, [], [], [], []
@@ -195,7 +201,7 @@ def _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_m
         for g in grupos:
             lab = [g["lab"][j] + sigma_lab * rng.normal() for j in range(3)]
             grupos_umida.append((g["prop"], _umida_hvc(cor.munsell_de_lab(lab), estado, textura)))
-        pts = _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma)
+        pts = _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma, fator_perfil)
         soma = sum(pts.values())
         venc = max(pts, key=lambda c: (pts[c], -list(CLASSES).index(c)))
         vencedoras[venc] = vencedoras.get(venc, 0) + 1
@@ -211,6 +217,115 @@ def _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_m
             "frequencia": [{"codigo": c, "freq": f} for c, f in freq],
             "prob_intervalo": faixa(prob_topo),
             "munsell_umida": {"h": faixa(hs), "v": faixa(vs), "c": faixa(cs)}}
+
+
+def _dec(x, casas):
+    return f"{x:.{casas}f}".replace(".", ",")
+
+
+def _numero(x):
+    if x is None or isinstance(x, bool):
+        return None
+    try:
+        v = float(str(x).strip().replace(",", "."))
+    except ValueError:
+        return None
+    return v if math.isfinite(v) else None
+
+
+def relacao_textural(argila_a, argila_b, transicao_abrupta=False, regras=None):
+    """Gradiente textural entre os horizontes A e B pelos critérios do SiBCS.
+
+    argila_a, argila_b: teor de argila (%) do A e do B (laboratório ou estimativa ao tato).
+    transicao_abrupta: a passagem do A (ou E) para o B ocupa até 7,5 cm.
+    Devolve None sem os dois teores; senão a relação B/A, o limite do SiBCS para a argila do A,
+    se atende ao B textural, se há mudança textural abrupta e o fator de cada classe.
+    """
+    regras = regras or PERFIL_TEXTURAL
+    a, b = _numero(argila_a), _numero(argila_b)
+    if a is None or b is None or not (0 < a <= 100 and 0 < b <= 100):
+        return None
+    lim = regras["limites"]
+    if a > 40:
+        limite, faixa = lim["acima_de_40"], "mais de 40%"
+    elif a >= 15:
+        limite, faixa = lim["de_15_a_40"], "15 a 40%"
+    else:
+        limite, faixa = lim["abaixo_de_15"], "menos de 15%"
+    rt = b / a
+    atende = rt > limite
+    abrupta = None
+    if transicao_abrupta:
+        abrupta = b >= 2 * a if a < 20 else b - a >= 20
+    fatores = dict(regras["fatores_atende" if atende else "fatores_nao_atende"])
+    if abrupta:
+        for c, f in regras["fatores_mudanca_abrupta"].items():
+            fatores[c] = fatores.get(c, 1.0) * f
+    texto = (f"Relação textural B/A = {_dec(rt, 2)} (argila {_dec(a, 0)}% no A e {_dec(b, 0)}% no B); o SiBCS pede mais de "
+             f"{_dec(limite, 1)} quando o A tem {faixa} de argila: "
+             + ("atende ao B textural, o que favorece Argissolos, Luvissolos e Planossolos e desfavorece Latossolos e Nitossolos."
+                if atende else
+                "não atende ao B textural pelo gradiente, o que favorece Latossolos e Nitossolos (Argissolos ainda são "
+                "possíveis se houver cerosidade)."))
+    if abrupta:
+        texto += " Mudança textural abrupta: favorece Planossolos."
+    elif abrupta is False:
+        texto += " Transição curta, mas sem o salto de argila da mudança textural abrupta."
+    return {"argila_a": a, "argila_b": b, "relacao": rt, "limite": limite, "atende_b_textural": atende,
+            "mudanca_abrupta": abrupta, "fatores": fatores, "texto": texto}
+
+
+def conjunto_predicao(classes, incerteza, conformal=None):
+    """Conjunto de classes que deve conter a verdadeira, ou a abstenção.
+
+    Calibrado (conformal["qhat"] numérico): split conformal, entram as classes com p ≥ 1 − q̂ e a
+    cobertura de 1 − α vale em média (Angelopoulos & Bates, 2023). Sem calibração: as classes que
+    mais venceram no Monte Carlo até reunir 90% das simulações, sem garantia de cobertura.
+    O app se abstém quando o conjunto fica vazio ou tem mais de duas classes de ordens diferentes.
+    """
+    conformal = CONFORMAL if conformal is None else conformal
+    qhat = conformal.get("qhat")
+    if qhat is not None:
+        limiar = 1 - qhat
+        membros = [c["codigo"] for c in classes if limiar <= 0 or c["prob"] >= limiar]
+        tipo, cobertura = "conformal", 1 - conformal["alfa"]
+    elif incerteza:
+        membros, acumulado = [], 0.0
+        for f in incerteza["frequencia"]:
+            membros.append(f["codigo"])
+            acumulado += f["freq"]
+            if acumulado >= ALVO_MC - 1e-9:
+                break
+        tipo, cobertura = "monte_carlo", ALVO_MC
+    else:
+        return None
+    ordens = sorted({CLASSES[c]["ordem"] for c in membros if c in CLASSES})
+    ordem = ordens[0] if len(ordens) == 1 and all(c in CLASSES for c in membros) else None
+    if not membros:
+        motivo = "nenhuma classe chega ao limiar calibrado (amostra atípica para os dados de calibração)"
+    elif len(membros) > 2 and ordem is None:
+        motivo = f"o conjunto tem {len(membros)} classes de ordens diferentes"
+    else:
+        motivo = None
+    lista = ", ".join(membros) if membros else "nenhuma classe"
+    if tipo == "conformal":
+        texto = (f"Conjunto conformal calibrado (cobertura de {_dec(100 * cobertura, 0)}%, "
+                 f"n = {conformal.get('n_calibracao', 0)} análises com classe confirmada): {lista}.")
+    else:
+        texto = (f"Conjunto Monte Carlo (não calibrado): {lista} reúne(m) {_dec(100 * ALVO_MC, 0)}% das simulações; "
+                 "sem garantia estatística de cobertura até a calibração com amostras de referência.")
+    if motivo:
+        texto += (f" Abstenção: não identificável só pela imagem com a confiança exigida ({motivo}); "
+                  "descreva o perfil (horizontes A e B, textura, estrutura, cerosidade) ou envie amostra ao laboratório.")
+    elif len(membros) == 1:
+        texto += " Classe única: identificação firme para esta foto."
+    elif ordem:
+        texto += f" Todas são {ordem}: a ordem (1º nível do SiBCS) está definida; o 2º nível, não."
+    else:
+        texto += " Duas classes possíveis: confirme no campo qual delas."
+    return {"tipo": tipo, "cobertura_alvo": cobertura, "classes": membros, "ordem_comum": ordem,
+            "abster": motivo is not None, "motivo": motivo, "texto": texto,
+            "qhat": qhat, "n_calibracao": conformal.get("n_calibracao") if tipo == "conformal" else None}
 
 
 def _faixa_ponderada(probs, chave_grupo, chave):
@@ -287,16 +402,20 @@ def aptidao_cultura(attrs, cult, bioma, textura_usuario=None):
 
 def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=0.7,
                     k=4, ref_branco=None, modelo_probs=None, peso_modelo=1.0, bioma=None,
-                    horizonte=None, profundidade_cm=None, simulacoes=N_SIMULACOES):
+                    horizonte=None, profundidade_cm=None, simulacoes=N_SIMULACOES,
+                    argila_a=None, argila_b=None, transicao_abrupta=False):
     """Analisa uma imagem (array H x W x 3, 0-255) e retorna o resultado completo.
 
     horizonte: 'A' (superficial), 'B' (subsuperficial, o usado pelo SiBCS) ou None.
     profundidade_cm: profundidade da coleta (só registro). simulacoes: 0 desliga a incerteza.
+    argila_a, argila_b, transicao_abrupta: perfil com dois horizontes (relacao_textural()).
     """
     textura = textura if textura in TEXTURAS else None
     estado = "umido" if umidade == "umido" else "seco"
     horizonte = horizonte if horizonte in HORIZONTES else None
     sigma = SIGMA_HORIZONTE_A if horizonte == "A" else SIGMA
+    perfil = relacao_textural(argila_a, argila_b, bool(transicao_abrupta))
+    fator_perfil = perfil["fatores"] if perfil else None
     if bioma is None:
         bioma = detectar_bioma(lat, lon)
     alertas = []
@@ -333,7 +452,7 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
     bnome = bioma["nome"]
     prioris = PRIORIS.get(bnome) if bnome else None
     pts = _pontuar([(g["prop"], g["umida"]) for g in grupos], textura, prioris, mosqueado,
-                   modelo_probs, peso_modelo, sigma)
+                   modelo_probs, peso_modelo, sigma, fator_perfil)
     soma = sum(pts.values())
     probs = {c: p / soma for c, p in pts.items()}
     ranking = sorted(probs, key=lambda c: -probs[c])
@@ -359,6 +478,12 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
                                        + ("compatível" if lt >= 0.6 else "pouco compatível"))
             if mosqueado and codigo in ("FF", "GX"):
                 item["motivos"].append("Cores variegadas (mosqueados) detectadas na imagem")
+            fp = fator_perfil.get(codigo, 1.0) if fator_perfil else 1.0
+            if fp != 1.0:
+                item["motivos"].append(f"Relação textural B/A {_dec(perfil['relacao'], 2)} "
+                                       + ("(gradiente de B textural)" if perfil["atende_b_textural"] else "(sem gradiente de B textural)")
+                                       + (" e mudança textural abrupta" if perfil["mudanca_abrupta"] else "")
+                                       + (": favorece a classe" if fp > 1 else ": desfavorece a classe"))
             if modelo_probs:
                 item["motivos"].append(f"Modelo treinado (TensorFlow): {100 * modelo_probs[codigo]:.0f}%"
                                        if codigo in modelo_probs else "Modelo treinado: classe sem fotos de treino")
@@ -375,7 +500,7 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
     if simulacoes:
         sigma_lab = SIGMA_LAB["com_branco" if ref_branco is not None else "sem_branco"]
         incerteza = _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_modelo,
-                               sigma, sigma_lab, ranking[0], n=simulacoes)
+                               sigma, sigma_lab, ranking[0], n=simulacoes, fator_perfil=fator_perfil)
         est = incerteza["estabilidade"]
         if est < 0.5:
             confianca = "baixa"
@@ -431,6 +556,9 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
         "versao_motor": VERSAO_MOTOR,
         "entrada": {"lat": lat, "lon": lon, "umidade": estado, "textura": textura,
                     "horizonte": horizonte, "profundidade_cm": profundidade_cm,
+                    "argila_a": perfil["argila_a"] if perfil else None,
+                    "argila_b": perfil["argila_b"] if perfil else None,
+                    "transicao_abrupta": bool(transicao_abrupta) if perfil else None,
                     "area": area, "k": k, "balanco_branco": ref_branco is not None,
                     "modelo_treinado": bool(modelo_probs)},
         "bioma": bioma,
@@ -442,6 +570,8 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
         "classes": classes,
         "confianca": confianca,
         "incerteza": incerteza,
+        "conjunto": conjunto_predicao(classes, incerteza),
+        "perfil": perfil,
         "composicao": composicao,
         "quimica": quimica,
         "culturas": culturas,

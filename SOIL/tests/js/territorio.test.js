@@ -1,0 +1,109 @@
+/* Levantamento automático do território no app (web/territorio.js), sem internet:
+ * as respostas reais do ponto de teste ficam em tests/territorio/respostas.json. */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const { iniciar, RAIZ } = require("./_iniciar");
+
+const { territorio: T } = iniciar();
+const RESP = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "respostas.json"), "utf8"));
+const LAT = -5.26, LON = -40.78, HOJE = "2026-12-11";
+
+function buscarFixo(pedidas) {
+  const porUrl = {};
+  T.consultas(LAT, LON, "CE", HOJE).forEach((c) => { porUrl[c.url] = c.id; });
+  return (url, limite) => {
+    pedidas.push([porUrl[url], limite]);
+    if (!porUrl[url]) return Promise.reject(new Error("URL inesperada: " + url));
+    return new Promise((ok) => setTimeout(() => ok(RESP[porUrl[url]]), porUrl[url] === "municipio" ? 15 : 1));
+  };
+}
+
+test("levanta as camadas no ponto e consulta o CAR depois de saber a UF", async () => {
+  const pedidas = [];
+  const lev = await T.levantar(LAT, LON, { buscar: buscarFixo(pedidas), hoje: HOJE, agora: "2026-12-11T12:00:00Z" });
+  assert.deepEqual(lev.resultados.map((r) => r.id), T.fontes().map((f) => f.id));
+  assert.equal(lev.falhas, 0);
+  assert.equal(lev.alertas, 2);
+  assert.equal(lev.quando, "2026-12-11T12:00:00Z");
+  assert.equal(pedidas[pedidas.length - 1][0], "car", "o CAR espera o município");
+  assert.equal(lev.municipio.nome, "Crateús");
+  assert.equal(lev.pedologia.codigo, "PV");
+  assert.equal(T.resumo(lev), "Atenção: Territórios quilombolas (1); Processos minerários (1).");
+  assert.match(lev.biomassa.texto, /NDVI médio 0,3 .*matéria seca/);
+  assert.equal(new Map(pedidas).get("ndvi"), 60);
+});
+
+test("serviço fora do ar vira linha 'falhou' e o levantamento termina", async () => {
+  const erro = () => Promise.reject(Object.assign(new Error("x"), { name: "AbortError" }));
+  const lev = await T.levantar(LAT, LON, { buscar: erro, hoje: HOJE });
+  assert.equal(lev.falhas, T.fontes().length);
+  assert.match(lev.resultados[0].texto, /^Sem resposta do serviço \(AbortError\)/);
+  assert.match(lev.resultados.find((r) => r.id === "car").texto, /UF do ponto desconhecida/);
+  const lancaNaHora = () => { throw new Error("síncrono"); };
+  const lev2 = await T.levantar(LAT, LON, { buscar: lancaNaHora, hoje: HOJE });
+  assert.equal(lev2.falhas, T.fontes().length);
+});
+
+test("só pede hosts liberados no APK e nunca campos com nome ou CPF", () => {
+  const hosts = new Set(T.hosts());
+  const urls = T.consultas(LAT, LON, "CE", HOJE).map((c) => c.url)
+    .concat(T.config().mapas.wms.map((m) => T.urlMapa(m, LAT, LON)))
+    .concat(T.tilesTerreno(LAT, LON).tiles.map((t) => t.url));
+  urls.forEach((u) => assert.ok(hosts.has(new URL(u).hostname), u));
+  const proibidos = /nome_embargado|cpf|cnpj|^NOME$|titular/i;
+  T.fontes().forEach((f) => f.campos.forEach((c) => assert.ok(!proibidos.test(c), f.id + ": " + c)));
+});
+
+/* Imagem RGBA sintética com uma cor só. */
+function imagem(larg, alt, cor) {
+  const px = new Uint8ClampedArray(larg * alt * 4);
+  for (let i = 0; i < larg * alt; i++) px.set(cor.concat(255), 4 * i);
+  return { largura: larg, altura: alt, pixels: px };
+}
+
+/* Tile Terrarium de um plano que sobe para leste. */
+function tilePlano(tx) {
+  const px = new Uint8ClampedArray(256 * 256 * 4);
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const e = 300 + 2 * (tx * 256 + x - 405000) + 32768, k = 4 * (y * 256 + x);
+      px[k] = Math.floor(e / 256); px[k + 1] = Math.floor(e) % 256; px[k + 2] = 0; px[k + 3] = 255;
+    }
+  }
+  return { largura: 256, altura: 256, pixels: px };
+}
+
+test("monta os mapas do laudo, com legenda recortada e relevo", async () => {
+  const legenda = imagem(40, 60, [255, 255, 255]);
+  // quadradinho vazio (início da última seção) em y = 20, e uma classe colorida logo abaixo
+  for (let k = 0; k < 9; k++) {
+    for (const x of [2, 10]) legenda.pixels.set([0, 0, 0, 255], 4 * ((20 + k) * 40 + x));
+    for (let x = 2; x < 11; x++) { legenda.pixels.set([0, 0, 0, 255], 4 * (20 * 40 + x)); legenda.pixels.set([0, 0, 0, 255], 4 * (28 * 40 + x)); }
+    for (let x = 2; x < 11; x++) legenda.pixels.set([200, 50, 50, 255], 4 * ((33 + k) * 40 + x));
+  }
+  const vistos = [];
+  const baixar = (url) => { vistos.push(url); return Promise.resolve(url); };
+  const decodificar = (url) => {
+    if (url.indexOf("GetLegendGraphic") >= 0) return Promise.resolve(legenda);
+    if (url.indexOf("terrarium") >= 0) return Promise.resolve(tilePlano(Number(url.split("/").slice(-2)[0])));
+    if (url.indexOf("gibs") >= 0) return Promise.reject(new Error("fora do ar"));
+    return Promise.resolve(imagem(512, 512, [120, 180, 90]));
+  };
+  const m = await T.mapas(LAT, LON, { baixar, decodificar });
+  assert.deepEqual(Object.keys(m.imagens).sort(), ["declive", "geologia", "pedologia", "topografia", "vegetacao"]);
+  const leg = m.imagens.pedologia.legenda;
+  assert.equal(leg.y, 31);
+  assert.equal(leg.altura, 60 - 31);
+  assert.equal(leg.largura, 14);
+  assert.equal(m.imagens.pedologia.marcador, "circulo");
+  const geo = T.tilesTerreno(LAT, LON);
+  assert.equal(m.imagens.topografia.mapa.largura, geo.lado);
+  assert.equal(m.imagens.declive.marcador, "cruz");
+  // o plano sobe 2 m por pixel (cerca de 38 m): declive de 2/38 ≈ 5,3%
+  assert.ok(Math.abs(m.terreno.declive_ponto_pct - 200 / geo.mpp) < 1e-9);
+  assert.equal(m.terreno.classe_relevo, "suave ondulado");
+  assert.equal(m.terreno.orientacao, "vertente voltada para oeste");
+  assert.ok(vistos.some((u) => u.indexOf("gibs") >= 0), "tentou o NDVI, que ficou de fora por erro");
+});

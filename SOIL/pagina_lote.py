@@ -119,6 +119,15 @@ O mesmo processamento roda no terminal: `python avaliar.py --fotos pasta/ --meta
         m3.metric("Acurácia top-3", _pct(cls["acuracia_top3"]),
                   help=f"IC 95% (Wilson): {_pct(cls['ic95_top3'][0])}–{_pct(cls['ic95_top3'][1])}")
         m4.metric("Kappa de Cohen", "—" if cls["kappa"] is None else f"{cls['kappa']:.3f}".replace(".", ","))
+        n1, n2, n3, n4 = st.columns(4)
+        n1.metric("Acurácia na ordem (1º nível)", _pct(cls["acuracia_ordem"]),
+                  help=f"IC 95% (Wilson): {_pct(cls['ic95_ordem'][0])}–{_pct(cls['ic95_ordem'][1])}")
+        n2.metric("Kappa ponderado", "—" if cls["kappa_ponderado"] is None else f"{cls['kappa_ponderado']:.3f}".replace(".", ","),
+                  help="Crédito parcial ao erro dentro da mesma ordem do SiBCS (Rossiter, Zeng & Zhang, 2017).")
+        n3.metric("Escore de Brier", "—" if cls["brier"] is None else f"{cls['brier']:.3f}".replace(".", ","),
+                  help="1ª, 2ª, 3ª classe e demais: 0 = perfeito, 2 = pior.")
+        n4.metric("ECE (calibração)", "—" if cls["calibracao"]["ece"] is None else f"{cls['calibracao']['ece']:.3f}".replace(".", ","),
+                  help="Diferença média entre a probabilidade dada pelo app e a acurácia observada (10 faixas).")
         rot = cls["rotulos"]
         z = [[cls["matriz"][r][p] for p in rot] for r in rot]
         fig = go.Figure(go.Heatmap(z=z, x=rot, y=rot, colorscale=[[0, "#faf7f2"], [1, "#9a3f14"]], showscale=False,
@@ -128,7 +137,8 @@ O mesmo processamento roda no terminal: `python avaliar.py --fotos pasta/ --meta
                           xaxis=dict(title="Classe do app", side="top"), yaxis=dict(title="Referência", autorange="reversed"))
         st.plotly_chart(fig, width="stretch")
         st.dataframe([{"Classe": c, "Nome": CLASSES.get(c, {}).get("nome", c), "n (ref.)": v["n_ref"],
-                       "Precisão": _pct(v["precisao"]), "Revocação": _pct(v["revocacao"]),
+                       "Precisão (exatidão do usuário)": _pct(v["precisao"]),
+                       "Revocação (exatidão do produtor)": _pct(v["revocacao"]),
                        "F1": "—" if v["f1"] is None else f"{v['f1']:.2f}"}
                       for c, v in cls["por_classe"].items()], hide_index=True, width="stretch")
     for estado, m in (met.get("cor") or {}).items():

@@ -1,0 +1,798 @@
+{
+ "sigef": {
+  "objectIdFieldName": "objectid",
+  "globalIdFieldName": "",
+  "geometryType": "esriGeometryPolygon",
+  "spatialReference": {
+   "wkid": 4674,
+   "latestWkid": 4674
+  },
+  "features": []
+ },
+ "assentamentos": {
+  "displayFieldName": "NMAssentamento",
+  "fieldAliases": {
+   "NMAssentamento": "Nome",
+   "CDSipra": "Código Sipra"
+  },
+  "fields": [
+   {
+    "name": "NMAssentamento",
+    "type": "esriFieldTypeString",
+    "alias": "Nome",
+    "length": 255
+   },
+   {
+    "name": "CDSipra",
+    "type": "esriFieldTypeString",
+    "alias": "Código Sipra",
+    "length": 50
+   }
+  ],
+  "features": []
+ },
+ "ucs": {
+  "displayFieldName": "NMUnidadeConservacao",
+  "fieldAliases": {
+   "NMUnidadeConservacao": "Nome",
+   "TPUnidadeConservacao": "Tipo",
+   "DSDominio": "Domínio"
+  },
+  "fields": [
+   {
+    "name": "NMUnidadeConservacao",
+    "type": "esriFieldTypeString",
+    "alias": "Nome",
+    "length": 255
+   },
+   {
+    "name": "TPUnidadeConservacao",
+    "type": "esriFieldTypeString",
+    "alias": "Tipo",
+    "length": 50
+   },
+   {
+    "name": "DSDominio",
+    "type": "esriFieldTypeString",
+    "alias": "Domínio",
+    "length": 50
+   }
+  ],
+  "features": []
+ },
+ "quilombolas": {
+  "displayFieldName": "NMTerritorioQuilombola",
+  "fieldAliases": {
+   "NMTerritorioQuilombola": "Nome",
+   "DSProcesso": "Processo INCRA"
+  },
+  "fields": [
+   {
+    "name": "NMTerritorioQuilombola",
+    "type": "esriFieldTypeString",
+    "alias": "Nome",
+    "length": 50
+   },
+   {
+    "name": "DSProcesso",
+    "type": "esriFieldTypeString",
+    "alias": "Processo INCRA",
+    "length": 50
+   }
+  ],
+  "features": [
+   {
+    "attributes": {
+     "NMTerritorioQuilombola": "QUEIMADAS",
+     "DSProcesso": "54130.003559/2005-58"
+    }
+   }
+  ]
+ },
+ "area_urbana": {
+  "displayFieldName": "NMAreaUrbana",
+  "fieldAliases": {
+   "NMAreaUrbana": "Nome",
+   "DSTipo": "Tipo"
+  },
+  "fields": [
+   {
+    "name": "NMAreaUrbana",
+    "type": "esriFieldTypeString",
+    "alias": "Nome",
+    "length": 250
+   },
+   {
+    "name": "DSTipo",
+    "type": "esriFieldTypeString",
+    "alias": "Tipo",
+    "length": 100
+   }
+  ],
+  "features": []
+ },
+ "municipio": {
+  "displayFieldName": "NMMunicipio",
+  "fieldAliases": {
+   "NMMunicipio": "Nome",
+   "SGEstado": "UF",
+   "CDMunicipio": "Geocódigo"
+  },
+  "fields": [
+   {
+    "name": "NMMunicipio",
+    "type": "esriFieldTypeString",
+    "alias": "Nome",
+    "length": 60
+   },
+   {
+    "name": "SGEstado",
+    "type": "esriFieldTypeString",
+    "alias": "UF",
+    "length": 2
+   },
+   {
+    "name": "CDMunicipio",
+    "type": "esriFieldTypeString",
+    "alias": "Geocódigo",
+    "length": 7
+   }
+  ],
+  "features": [
+   {
+    "attributes": {
+     "NMMunicipio": "Crateús",
+     "SGEstado": "CE",
+     "CDMunicipio": "2304103"
+    }
+   }
+  ]
+ },
+ "terras_indigenas": {
+  "displayFieldName": "NMTerraIndigena",
+  "fieldAliases": {
+   "NMTerraIndigena": "Nome",
+   "DSSituacao": "Situação"
+  },
+  "fields": [
+   {
+    "name": "NMTerraIndigena",
+    "type": "esriFieldTypeString",
+    "alias": "Nome",
+    "length": 255
+   },
+   {
+    "name": "DSSituacao",
+    "type": "esriFieldTypeString",
+    "alias": "Situação",
+    "length": 100
+   }
+  ],
+  "features": []
+ },
+ "imoveis_publicos": {
+  "displayFieldName": "NMImovelCertificado",
+  "fieldAliases": {
+   "NMImovelCertificado": "Nome",
+   "NRCertificacao": "Número da certificação"
+  },
+  "fields": [
+   {
+    "name": "NMImovelCertificado",
+    "type": "esriFieldTypeString",
+    "alias": "Nome",
+    "length": 255
+   },
+   {
+    "name": "NRCertificacao",
+    "type": "esriFieldTypeString",
+    "alias": "Número da certificação",
+    "length": 15
+   }
+  ],
+  "features": []
+ },
+ "embargos": {
+  "objectIdFieldName": "objectid",
+  "globalIdFieldName": "",
+  "geometryType": "esriGeometryPolygon",
+  "spatialReference": {
+   "wkid": 4674,
+   "latestWkid": 4674
+  },
+  "features": []
+ },
+ "areas_militares": {
+  "displayFieldName": "NMAreaMilitar",
+  "fieldAliases": {
+   "NMAreaMilitar": "Nome"
+  },
+  "fields": [
+   {
+    "name": "NMAreaMilitar",
+    "type": "esriFieldTypeString",
+    "alias": "Nome",
+    "length": 255
+   }
+  ],
+  "features": []
+ },
+ "sitios_arqueologicos": {
+  "displayFieldName": "NMSitioArqueologico",
+  "fieldAliases": {
+   "NMSitioArqueologico": "Nome",
+   "CDSitioArqueologico": "Código"
+  },
+  "fields": [
+   {
+    "name": "NMSitioArqueologico",
+    "type": "esriFieldTypeString",
+    "alias": "Nome",
+    "length": 255
+   },
+   {
+    "name": "CDSitioArqueologico",
+    "type": "esriFieldTypeString",
+    "alias": "Código",
+    "length": 50
+   }
+  ],
+  "features": []
+ },
+ "cavernas": {
+  "displayFieldName": "NMCaverna",
+  "fieldAliases": {
+   "NMCaverna": "Nome",
+   "NRRegistro": "Registro"
+  },
+  "fields": [
+   {
+    "name": "NMCaverna",
+    "type": "esriFieldTypeString",
+    "alias": "Nome",
+    "length": 255
+   },
+   {
+    "name": "NRRegistro",
+    "type": "esriFieldTypeString",
+    "alias": "Registro",
+    "length": 50
+   }
+  ],
+  "features": []
+ },
+ "mineracao": {
+  "displayFieldName": "PROCESSO",
+  "fieldAliases": {
+   "PROCESSO": "Processo",
+   "FASE": "Fase",
+   "SUBS": "Substância"
+  },
+  "fields": [
+   {
+    "name": "PROCESSO",
+    "type": "esriFieldTypeString",
+    "alias": "Processo",
+    "length": 11
+   },
+   {
+    "name": "FASE",
+    "type": "esriFieldTypeString",
+    "alias": "Fase",
+    "length": 40
+   },
+   {
+    "name": "SUBS",
+    "type": "esriFieldTypeString",
+    "alias": "Substância",
+    "length": 30
+   }
+  ],
+  "features": [
+   {
+    "attributes": {
+     "PROCESSO": "800500/2012",
+     "FASE": "DISPONIBILIDADE",
+     "SUBS": "MINÉRIO DE COBRE"
+    }
+   }
+  ]
+ },
+ "geologia": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "geol_area.60654",
+    "geometry": null,
+    "properties": {
+     "id1": 799001,
+     "nm_unidade": "Tamboril-Santa Quitéria",
+     "letra_simb": "NP2NP3(G)tsq",
+     "nm_lito1": "gnaisse",
+     "nm_lito2": "calcissilicática",
+     "nm_lito3": null,
+     "nm_lito4": null,
+     "nm_tempo_g": "Proterozoico Neoproterozoica Criogeniano"
+    },
+    "bbox": [
+     -40.8186775,
+     -5.48797539,
+     -40.6642089,
+     -5.24480424
+    ]
+   }
+  ],
+  "totalFeatures": 1,
+  "numberMatched": 1,
+  "numberReturned": 1,
+  "timeStamp": "2026-12-11T18:08:58.750Z",
+  "crs": null
+ },
+ "pedologia": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "pedo_area.31637",
+    "geometry": null,
+    "properties": {
+     "id1": 63629,
+     "legenda": "PVe - Argissolo Vermelho Eutrófico",
+     "ordem": "ARGISSOLO",
+     "textura": "média/argilosa",
+     "relevo": "plano e suave \nondulado",
+     "componente": "D ARGISSOLO VERMELHO Eutrófico típico média/argilosa A  moderado plano e suave  ondulado + S LATOSSOLO VERMELHO-AMARELO Eutrófico típico média A  moderado plano e suave  ondulado + S PLANOSSOLO HÁPLICO Eutrófico arênico, solódico arenosa/argilosa e ",
+     "component1": "arenosa/média A  moderado plano e suave  ondulado",
+     "component2": null,
+     "component3": null
+    },
+    "bbox": [
+     -40.8755365,
+     -5.45527796,
+     -40.65086655,
+     -5.16816575
+    ]
+   }
+  ],
+  "totalFeatures": 1,
+  "numberMatched": 1,
+  "numberReturned": 1,
+  "timeStamp": "2026-12-11T18:08:58.827Z",
+  "crs": null
+ },
+ "geomorfologia": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "geom_area.93624",
+    "geometry": null,
+    "properties": {
+     "id1": 1533195,
+     "nm_regiao": "Depressão Sertaneja",
+     "nm_unidade": "Depressão Sertaneja Setentrional",
+     "forma": "topo tabular",
+     "dens_dren": "média",
+     "aprof_inci": "muito fraco : até 50m"
+    },
+    "bbox": [
+     -41.05088068,
+     -5.99119714,
+     -40.08650167,
+     -4.25106821
+    ]
+   }
+  ],
+  "totalFeatures": 1,
+  "numberMatched": 1,
+  "numberReturned": 1,
+  "timeStamp": "2026-12-11T18:08:58.948Z",
+  "crs": null
+ },
+ "vegetacao": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "vege_area.51105",
+    "geometry": null,
+    "properties": {
+     "id1": 921385,
+     "nm_pretet": "Contato Savana/Savana-Estépica",
+     "legenda": "4Ag - Agropecuária"
+    },
+    "bbox": [
+     -41.19995429,
+     -6.39608833,
+     -40.25573062,
+     -5.00972025
+    ]
+   }
+  ],
+  "totalFeatures": 1,
+  "numberMatched": 1,
+  "numberReturned": 1,
+  "timeStamp": "2026-12-11T18:08:59.125Z",
+  "crs": null
+ },
+ "car": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "sicar_imoveis_ce.2310817",
+    "geometry": null,
+    "properties": {
+     "cod_imovel": "CE-2304103-E3D86FADDA3F40E49546F0A108BBC5A2",
+     "status_imovel": "AT",
+     "dat_criacao": "2016-03-30T17:51:28.663Z",
+     "area": 163.8851,
+     "uf": "CE",
+     "municipio": "Crateús",
+     "cod_municipio_ibge": 2304103,
+     "m_fiscal": 2.0486,
+     "tipo_imovel": "IRU"
+    }
+   }
+  ],
+  "totalFeatures": 1,
+  "numberMatched": 1,
+  "numberReturned": 1,
+  "timeStamp": "2026-12-11T18:08:59.853Z",
+  "crs": null
+ },
+ "ndvi": {
+  "xllcorner": "-4515445.75",
+  "yllcorner": "-584932.34",
+  "cellsize": 231.656358264,
+  "nrows": 1,
+  "ncols": 1,
+  "band": "250m_16_days_NDVI",
+  "units": "NDVI ratio - No units",
+  "scale": "0.0001",
+  "latitude": -5.26,
+  "longitude": -40.78,
+  "header": "https://modisrest.ornl.gov/rst/api/v1/MOD13Q1/subset?latitude=-5.260000&longitude=-40.780000&band=250m_16_days_NDVI&startDate=A2026195&endDate=A2026345&kmAboveBelow=0&kmLeftRight=0",
+  "subset": [
+   {
+    "modis_date": "A2026209",
+    "calendar_date": "2026-07-28",
+    "band": "250m_16_days_NDVI",
+    "tile": "h13v09",
+    "proc_date": "2026228234541",
+    "data": [
+     3731
+    ]
+   },
+   {
+    "modis_date": "A2026225",
+    "calendar_date": "2026-08-13",
+    "band": "250m_16_days_NDVI",
+    "tile": "h13v09",
+    "proc_date": "2026243093227",
+    "data": [
+     3101
+    ]
+   },
+   {
+    "modis_date": "A2026241",
+    "calendar_date": "2026-08-29",
+    "band": "250m_16_days_NDVI",
+    "tile": "h13v09",
+    "proc_date": "2026257234334",
+    "data": [
+     3203
+    ]
+   },
+   {
+    "modis_date": "A2026257",
+    "calendar_date": "2026-09-14",
+    "band": "250m_16_days_NDVI",
+    "tile": "h13v09",
+    "proc_date": "2026277222242",
+    "data": [
+     2920
+    ]
+   },
+   {
+    "modis_date": "A2026273",
+    "calendar_date": "2026-09-30",
+    "band": "250m_16_days_NDVI",
+    "tile": "h13v09",
+    "proc_date": "2026289234830",
+    "data": [
+     2860
+    ]
+   },
+   {
+    "modis_date": "A2026289",
+    "calendar_date": "2026-10-16",
+    "band": "250m_16_days_NDVI",
+    "tile": "h13v09",
+    "proc_date": "2026307130456",
+    "data": [
+     2669
+    ]
+   },
+   {
+    "modis_date": "A2026305",
+    "calendar_date": "2026-11-01",
+    "band": "250m_16_days_NDVI",
+    "tile": "h13v09",
+    "proc_date": "2026323165200",
+    "data": [
+     2764
+    ]
+   }
+  ]
+ },
+ "soilgrids": {
+  "type": "Feature",
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    -40.78,
+    -5.26
+   ]
+  },
+  "properties": {
+   "layers": [
+    {
+     "name": "clay",
+     "unit_measure": {
+      "d_factor": 10,
+      "mapped_units": "g/kg",
+      "target_units": "%",
+      "uncertainty_unit": ""
+     },
+     "depths": [
+      {
+       "range": {
+        "top_depth": 0,
+        "bottom_depth": 5,
+        "unit_depth": "cm"
+       },
+       "label": "0-5cm",
+       "values": {
+        "mean": 180
+       }
+      },
+      {
+       "range": {
+        "top_depth": 5,
+        "bottom_depth": 15,
+        "unit_depth": "cm"
+       },
+       "label": "5-15cm",
+       "values": {
+        "mean": 196
+       }
+      },
+      {
+       "range": {
+        "top_depth": 15,
+        "bottom_depth": 30,
+        "unit_depth": "cm"
+       },
+       "label": "15-30cm",
+       "values": {
+        "mean": 289
+       }
+      },
+      {
+       "range": {
+        "top_depth": 30,
+        "bottom_depth": 60,
+        "unit_depth": "cm"
+       },
+       "label": "30-60cm",
+       "values": {
+        "mean": 370
+       }
+      },
+      {
+       "range": {
+        "top_depth": 60,
+        "bottom_depth": 100,
+        "unit_depth": "cm"
+       },
+       "label": "60-100cm",
+       "values": {
+        "mean": 354
+       }
+      }
+     ]
+    },
+    {
+     "name": "phh2o",
+     "unit_measure": {
+      "d_factor": 10,
+      "mapped_units": "pH*10",
+      "target_units": "-",
+      "uncertainty_unit": ""
+     },
+     "depths": [
+      {
+       "range": {
+        "top_depth": 0,
+        "bottom_depth": 5,
+        "unit_depth": "cm"
+       },
+       "label": "0-5cm",
+       "values": {
+        "mean": 60
+       }
+      },
+      {
+       "range": {
+        "top_depth": 5,
+        "bottom_depth": 15,
+        "unit_depth": "cm"
+       },
+       "label": "5-15cm",
+       "values": {
+        "mean": 60
+       }
+      },
+      {
+       "range": {
+        "top_depth": 15,
+        "bottom_depth": 30,
+        "unit_depth": "cm"
+       },
+       "label": "15-30cm",
+       "values": {
+        "mean": 60
+       }
+      },
+      {
+       "range": {
+        "top_depth": 30,
+        "bottom_depth": 60,
+        "unit_depth": "cm"
+       },
+       "label": "30-60cm",
+       "values": {
+        "mean": 60
+       }
+      },
+      {
+       "range": {
+        "top_depth": 60,
+        "bottom_depth": 100,
+        "unit_depth": "cm"
+       },
+       "label": "60-100cm",
+       "values": {
+        "mean": 60
+       }
+      }
+     ]
+    },
+    {
+     "name": "soc",
+     "unit_measure": {
+      "d_factor": 10,
+      "mapped_units": "dg/kg",
+      "target_units": "g/kg",
+      "uncertainty_unit": ""
+     },
+     "depths": [
+      {
+       "range": {
+        "top_depth": 0,
+        "bottom_depth": 5,
+        "unit_depth": "cm"
+       },
+       "label": "0-5cm",
+       "values": {
+        "mean": 121
+       }
+      },
+      {
+       "range": {
+        "top_depth": 5,
+        "bottom_depth": 15,
+        "unit_depth": "cm"
+       },
+       "label": "5-15cm",
+       "values": {
+        "mean": 87
+       }
+      },
+      {
+       "range": {
+        "top_depth": 15,
+        "bottom_depth": 30,
+        "unit_depth": "cm"
+       },
+       "label": "15-30cm",
+       "values": {
+        "mean": 75
+       }
+      },
+      {
+       "range": {
+        "top_depth": 30,
+        "bottom_depth": 60,
+        "unit_depth": "cm"
+       },
+       "label": "30-60cm",
+       "values": {
+        "mean": 53
+       }
+      },
+      {
+       "range": {
+        "top_depth": 60,
+        "bottom_depth": 100,
+        "unit_depth": "cm"
+       },
+       "label": "60-100cm",
+       "values": {
+        "mean": 44
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "query_time_s": 2.255429983139038
+ },
+ "npp": {
+  "xllcorner": "-4515445.69",
+  "yllcorner": "-585163.96",
+  "cellsize": 463.312716528,
+  "nrows": 1,
+  "ncols": 1,
+  "band": "Npp_500m",
+  "units": "kg_C/m^2",
+  "scale": "0.0001",
+  "latitude": -5.26,
+  "longitude": -40.78,
+  "header": "https://modisrest.ornl.gov/rst/api/v1/MOD17A3HGF/subset?latitude=-5.260000&longitude=-40.780000&band=Npp_500m&startDate=A2022001&endDate=A2026001&kmAboveBelow=0&kmLeftRight=0",
+  "subset": [
+   {
+    "modis_date": "A2022001",
+    "calendar_date": "2022-01-01",
+    "band": "Npp_500m",
+    "tile": "h13v09",
+    "proc_date": "2023035051848",
+    "data": [
+     7916
+    ]
+   },
+   {
+    "modis_date": "A2023001",
+    "calendar_date": "2023-01-01",
+    "band": "Npp_500m",
+    "tile": "h13v09",
+    "proc_date": "2024021050605",
+    "data": [
+     6536
+    ]
+   },
+   {
+    "modis_date": "A2024001",
+    "calendar_date": "2024-01-01",
+    "band": "Npp_500m",
+    "tile": "h13v09",
+    "proc_date": "2025011060905",
+    "data": [
+     7952
+    ]
+   },
+   {
+    "modis_date": "A2025001",
+    "calendar_date": "2025-01-01",
+    "band": "Npp_500m",
+    "tile": "h13v09",
+    "proc_date": "2026032065024",
+    "data": [
+     8057
+    ]
+   }
+  ]
+ }
+}

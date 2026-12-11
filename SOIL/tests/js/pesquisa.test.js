@@ -166,3 +166,41 @@ test("validação da cor Munsell contra a carta, com ΔE2000 só no mesmo estado
   assert.equal(m.cor.seca.delta_e2000_medio, null, "foto úmida não tem ΔE da cor seca");
   assert.deepEqual(m.referencias_invalidas, [["B", "munsell_umida_ref", "5YR4-6"]]);
 });
+
+// ---------------------------------------------- rigor: distância taxonômica --
+const reg = (ref, c1, p1, c2, p2, c3, p3) => ({ amostra: ref + c1, classe_ref: ref, classe_1: c1, prob_1: p1,
+  classe_2: c2, prob_2: p2, classe_3: c3, prob_3: p3, estabilidade: 0.9 });
+const LOTE_RIGOR = [
+  reg("LV", "LV", 0.7, "LVA", 0.2, "PV", 0.05),
+  reg("LV", "LVA", 0.5, "LV", 0.4, "PV", 0.05),
+  reg("PV", "LV", 0.6, "PV", 0.3, "LVA", 0.05),
+  reg("RQ", "RQ", 0.9, "LA", 0.05, "E", 0.03),
+];
+
+test("similaridade pela hierarquia do SiBCS e kappa ponderado", () => {
+  assert.equal(P.similaridade("LV", "LV"), 1);
+  assert.equal(P.similaridade("LV", "LA"), 0.5);
+  assert.equal(P.similaridade("LV", "PV"), 0);
+  assert.equal(P.similaridade("XX", "XX"), 1);
+  assert.equal(P.similaridade("XX", "LV"), 0);
+  const ref = [..."AABBC"], pred = [..."ABBBC"];
+  perto(P.kappaPonderado(ref, pred, (a, b) => (a === b ? 1 : 0)), P.kappaCohen(ref, pred), 1e-12);
+  assert.equal(P.kappaPonderado([], []), null);
+});
+
+test("métricas de rigor pedológico: ordem, ponderadas, Brier e calibração", () => {
+  const c = P.avaliar(LOTE_RIGOR).classificacao;
+  perto(c.acuracia_ordem, 0.75, 1e-12);
+  perto(c.acuracia_ponderada, 0.625, 1e-12);
+  perto(c.kappa_ponderado, 0.4, 1e-12);
+  perto(c.brier, (0.135 + 0.615 + 0.855 + 0.0138) / 4, 1e-12);
+  assert.equal(c.n_brier, 4);
+  assert.deepEqual(c.calibracao.faixas.map((f) => f.n), [0, 0, 0, 0, 0, 1, 1, 1, 0, 1]);
+  assert.deepEqual(c.calibracao.faixas[7], { de: 0.7, ate: 0.8, n: 1, confianca_media: 0.7, acuracia: 1 });
+  perto(c.calibracao.ece, 1.5 / 4, 1e-12);
+  const regs = LOTE_RIGOR.map((r) => Object.assign({}, r));
+  regs[0].prob_1 = "0,7"; regs[3].prob_2 = null; regs[3].prob_1 = "";
+  const c2 = P.avaliar(regs).classificacao;
+  assert.equal(c2.n_brier, 3);
+  perto(c2.brier, (0.135 + 0.615 + 0.855) / 3, 1e-12);
+});

@@ -17,6 +17,7 @@ flowchart LR
     C -->|"sem servidor:<br/>notificação 12 h"| E["E-mail com<br/>JSON anexo"]
     C -->|"botão Exportar"| F["JSONL"]
     D --> G["E-mail diário<br/>resumo + CSV + JSONL"]
+    D -.->|"opcional"| W["WhatsApp ou Telegram<br/>resumo + CSV"]
     D & E & F & G --> H["preparar_metatreino.py<br/>rótulos confirmados,<br/>blocos, conformal,<br/>fila de laboratório"]
     H --> I["Novo modelo<br/>→ APK"]
     H -->|"fila de laboratório"| J["Coleta dirigida<br/>e análise de laboratório"]
@@ -35,7 +36,7 @@ Cada registro leva:
 | `classificacao` | Classe e ordem do SiBCS, bioma do IBGE, confiança, probabilidade e estabilidade no Monte Carlo |
 | `rotulo` | Classe e Munsell de referência; `confirmado` só quando a classe é um código válido do SiBCS |
 | `prioridade_lab` | Valor de 0 a 1 e nível (alta, média ou baixa) para o laboratório |
-| `registro` | Registro de pesquisa completo: SHA-256 da foto, parâmetros, cor, índices, composição e data UTC |
+| `registro` | Registro de pesquisa completo: SHA-256 da foto, parâmetros, cor, índices, composição, argila dos horizontes A e B, relação textural, conjunto de predição e abstenção, e data UTC |
 | `caracteristicas` | As 23 características de cor que a rede MLP do app usa |
 | `foto_miniatura` | JPEG de 160 px, só com o consentimento "resultados e foto" |
 
@@ -49,7 +50,7 @@ Cada registro leva:
 | 4 | **Validação otimista.** Solos vizinhos se parecem, e o teste ao acaso mede memória, não generalização | Roberts et al. (2017) | Divisão em blocos: aparelho + célula de 50 km; cada grupo vai inteiro para o treino ou para o teste | Feito |
 | 5 | **Repetições** inflam a amostra | — | Duplicatas removidas por `id` e pelo SHA-256 da foto; entre repetidas, fica a que tem rótulo | Feito |
 | 6 | **Amostragem de conveniência.** As fotos se concentram onde as pessoas estão | Peiro et al. (2024): revisão de ferramentas de ciência cidadã em solos | Relatório por bioma; fila de laboratório orienta onde coletar | Parcial. Próximo passo: metas de coleta por bioma e classe |
-| 7 | **Incerteza mal calibrada.** "90% de confiança" que não acerta 90% | Huang et al. (2025): conformal com Monte Carlo atingiu a cobertura pedida em espectroscopia de solos | Monte Carlo no app; predição conformal (split) no metatreino, com cobertura medida no teste | Feito no metatreino. Próximo passo: conjunto conformal no laudo |
+| 7 | **Incerteza mal calibrada.** "90% de confiança" que não acerta 90% | Huang et al. (2025): conformal com Monte Carlo atingiu a cobertura pedida em espectroscopia de solos | Monte Carlo no app; predição conformal (split) no metatreino, com cobertura medida no teste; o laudo mostra o conjunto de predição e se abstém quando ele mistura ordens | Feito. O laudo usa o conjunto conformal quando `dados/conformal.json` está calibrado; antes disso, o do Monte Carlo, com o aviso "não calibrado" |
 | 8 | **Laboratório é caro** e não dá para analisar tudo | Settles (2009), aprendizado ativo | Prioridade de laboratório por amostra; `fila_laboratorio.csv` com as mais incertas primeiro | Feito |
 | 9 | **Rótulo digitado errado.** A classe de referência é informada pela pessoa | — | Código validado contra as 18 classes; acurácia por aparelho revela fontes discrepantes | Parcial. Próximo passo: código da amostra de laboratório e revisão por especialista |
 | 10 | **Privacidade (LGPD).** GPS e foto podem identificar uma propriedade | Lei 13.709/2018, art. 7º, I e IV; art. 8º, §§ 4º e 5º; art. 18 | Consentimento específico em três níveis e revogável; nada sai antes da escolha; pseudônimo; código visível em "Sobre" para pedir acesso ou exclusão; miniatura só no nível completo | Feito |
@@ -106,7 +107,8 @@ O projeto junta pedologia, colorimetria, estatística, geografia, ciência de da
    - a cobertura conformal;
    - a fila de laboratório.
 4. Treine só com `divisao = treino` de `metatreino.csv` e avalie só em `teste`. Recalibre o conformal com dados que o novo modelo não viu.
-5. Leve o modelo ao app e gere o APK:
+   Copie `metatreino/conformal.json` para `SOIL/dados/`: o laudo passa a mostrar o conjunto conformal calibrado.
+5. Leve o modelo e o `conformal.json` ao app e gere o APK:
 
    ```bash
    python ferramentas/sincronizar_web.py

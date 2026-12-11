@@ -13,7 +13,34 @@ def _pct(x):
     return f"{100 * x:.0f}%"
 
 
-def gerar_laudo(res, rec=None, nome_amostra="amostra"):
+def _secoes_territorio(res, territorio):
+    """Mineralogia provável (sempre) e, com o levantamento automático do ponto, as camadas, solos, relevo e biomassa."""
+    from . import territorio as T
+    lev = (territorio or {}).get("lev")
+    top = res["classes"][0]["codigo"]
+    linhas = []
+    mi = T.mineralogia(top, (lev or {}).get("pedologia"), (lev or {}).get("geologia"), res["indice_avermelhamento"]["interpretacao"])
+    if mi:
+        linhas += ["", "## Mineralogia provável"] + [f"- **{i['base']}:** {i['texto']}" for i in mi["itens"]] + [f"- {mi['nota']}"]
+    if not lev or res["entrada"]["lat"] is None:
+        return linhas
+    mun = lev.get("municipio")
+    linhas += ["", "## Levantamento automático do ponto",
+               f"*Consulta de {lev['quando']} a serviços públicos (só as coordenadas saíram do computador).*", "",
+               (f"- Município: {mun['nome']} – {mun['uf']} (IBGE {mun['ibge']})" if mun else "- Município: não identificado"),
+               f"- {T.resumo(lev)}", "", "| Camada | Resultado |", "|---|---|"]
+    linhas += [f"| {'**' if r['alerta'] else ''}{r['camada']}{'**' if r['alerta'] else ''} | {r['texto'].replace('|', '/')} |"
+               for r in lev["resultados"]]
+    cruz = T.cruzar_pedologia(lev.get("pedologia"), top)
+    extras = [("Solos", cruz["texto"] if cruz else None), ("SoilGrids", (lev.get("soilgrids") or {}).get("texto")),
+              ("Relevo", (territorio.get("terreno") or {}).get("texto")), ("Vegetação e biomassa", (lev.get("biomassa") or {}).get("texto"))]
+    linhas += [""] + [f"- **{k}:** {v}" for k, v in extras if v]
+    linhas.append("- O levantamento orienta a vistoria e não substitui a certidão de matrícula nem o mapa do ONR (mapa.onr.org.br).")
+    return linhas
+
+
+def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None):
+    """Laudo em Markdown. territorio: {"lev": territorio.levantar(...), "terreno": territorio.mapas(...)["terreno"]}."""
     e, b, comp, q = res["entrada"], res["bioma"], res["composicao"], res["quimica"]
     dom = res["grupos"][0]
     linhas = [
@@ -74,6 +101,7 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra"):
                    f"- Micronutrientes: {', '.join(rec['micronutrientes'])}",
                    f"- Observação: {rec['observacao']}"]
         linhas += [f"- {m}" for m in rec["manejo"]]
+    linhas += _secoes_territorio(res, territorio)
     if res["alertas"]:
         linhas += ["", "## Alertas"] + [f"- {a}" for a in res["alertas"]]
     linhas += ["", "---",
