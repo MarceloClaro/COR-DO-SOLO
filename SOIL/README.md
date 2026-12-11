@@ -21,7 +21,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 | | App Android offline (APK) | App Streamlit |
 |---|---|---|
 | Onde roda | No celular, **sem internet** | Computador ou servidor (Streamlit Cloud) |
-| Arquivo | `dist/geomaker-solo-v1.2.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
+| Arquivo | `dist/geomaker-solo-v1.3.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
 | TensorFlow | TensorFlow.js (agrupamento de cores e modelo MLP treinado) | TensorFlow/Keras (treino, MLP e CNN MobileNetV2) |
 | Foto | Câmera ou galeria; GPS do celular; **lote de fotos com validação** | Upload ou webcam; **lote de fotos com validação** |
 | Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL | Laudo, CSV, GeoJSON, relatório Markdown |
@@ -34,7 +34,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 
 ## Instalar o APK no celular
 
-1. Copie `dist/geomaker-solo-v1.2.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
+1. Copie `dist/geomaker-solo-v1.3.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
 2. Abra o arquivo. Se o Android pedir, permita **"instalar apps desconhecidos"** para o app que abriu o arquivo (Arquivos, Chrome, WhatsApp…).
 3. O Play Protect pode avisar que o app é de desenvolvedor desconhecido. Toque em **Mais detalhes → Instalar mesmo assim**.
 4. Abra o **GeoMaker Solo**. Ele funciona sem internet: a foto, o GPS, a análise e o histórico ficam no aparelho.
@@ -94,6 +94,25 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - kappa de Cohen, matriz de confusão e precisão, revocação e F1 por classe;
   - erro de matiz, valor e croma em relação à carta;
   - ΔE2000 entre a cor medida e a ficha de referência (só quando a foto e a referência estão no mesmo estado de umidade).
+
+### Novidades da versão 1.3.0 (rigor para pedólogos e engenheiros)
+
+- **Métricas que respeitam a taxonomia.** Errar Latossolo Vermelho por Latossolo Vermelho-Amarelo não é o mesmo que errar por Neossolo Quartzarênico.
+  - A validação pondera os acertos pela hierarquia do SiBCS: 1 para a mesma classe, 0,5 para a mesma ordem, 0 para outra ordem.
+  - Ela mostra a acurácia no 1º nível (ordem), a acurácia ponderada e o **kappa ponderado**.
+  - Também mostra o **escore de Brier** e o **erro de calibração esperado (ECE)**, com a tabela de confiabilidade.
+  - Por classe, aparecem a **exatidão do usuário** (precisão) e a **do produtor** (revocação), no vocabulário de Brus, Kempen & Heuvelink (2011).
+- **Conjunto de predição com abstenção.** Em vez de só a "classe mais provável", o laudo dá o conjunto de classes que cobre 90%.
+  - Com `dados/conformal.json` calibrado por `preparar_metatreino.py`, a cobertura de 90% é garantida (predição conformal).
+  - Antes da calibração, o conjunto vem do Monte Carlo e o laudo diz que **não está calibrado**.
+  - Quando o conjunto mistura ordens diferentes, o app **se abstém**: pede a descrição do perfil ou a análise de laboratório em vez de arriscar um nome.
+- **Perfil com dois horizontes (opcional).** Com a argila do horizonte A e a do B, o app calcula a **relação textural B/A** com os limites do SiBCS (1,5 / 1,7 / 1,8, conforme a argila do A).
+  - Ela também verifica a **mudança textural abrupta**.
+  - Isso separa Argissolos (B textural) de Latossolos (B latossólico) e destaca Planossolos.
+  - A relação entra na pontuação e no Monte Carlo, e o motivo aparece no laudo.
+- **Mapa do Registro de Imóveis (ONR).** O laudo e o app trazem as coordenadas prontas para colar em [mapa.onr.org.br](https://mapa.onr.org.br) e a lista das camadas a conferir: CAR, APP, SIGEF/INCRA, terras indígenas, UC, embargos, sítios arqueológicos e mineração.
+  - O guia completo, camada por camada, está em [`../docs/MAPA_ONR_CAMADAS.md`](../docs/MAPA_ONR_CAMADAS.md).
+- **Resumo diário também no WhatsApp**, enviado pelo servidor (Apps Script). O envio fica desligado até você configurar a chave: veja [`servidor/README.md`](servidor/README.md#whatsapp-automático-opcional).
 
 ### Novidades da versão 1.2.0 (APK e app no navegador)
 
