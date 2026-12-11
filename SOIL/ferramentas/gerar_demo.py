@@ -2,14 +2,18 @@
 
 Efeitos de câmera feitos com Pillow + NumPy: profundidade de campo (fundo desfocado
 com paralaxe), aparelho em perspectiva 3D, dolly-in até o resultado, whip-pan com
-desfoque de movimento, rack focus entre dois aparelhos e cartões de título/créditos.
+desfoque de movimento, páginas do laudo em leque, rack focus entre dois aparelhos e
+cartões de título/créditos. A versão do cartão final vem de dados/autor.json.
 
-    python ferramentas/gerar_demo.py --telas pasta_das_capturas --saida ../docs/demo.gif
+    python ferramentas/gerar_demo.py --telas pasta_das_capturas --saida ../docs/demo.gif --mp4 ../docs/demo.mp4
 
-Capturas esperadas na pasta (Playwright; celular 390x844 a 2x, desktop 1280x720 a 1,5x):
-web_pagina.png (página inteira do app offline, cabeçalho estático), web_escuro.png,
+Capturas esperadas na pasta (celular 390x844 a 2x, desktop 1280x720 a 1,5x), feitas por
+ferramentas/capturar_telas.js (Playwright): web_pagina.png (página inteira do app offline,
+cabeçalho estático), web_barra.png (barra fixa do resultado), web_escuro.png,
 web_historico.png, st_topo.png, st_resumo.png, st_mapa.png, st_validacao.png e
-posicoes.json (posições em px CSS: topo, horizonte, resultado).
+posicoes.json (posições em px CSS: topo, horizonte, resultado). Mais três páginas do laudo
+em PDF (`pdftoppm -r 130 -png -singlefile`): laudo_capa.png, laudo_mapa.png e
+laudo_tabela.png.
 Requer ffmpeg no PATH para montar o GIF (e o MP4 opcional).
 """
 import argparse
@@ -141,6 +145,14 @@ class Cena:
         self.desk = {n: Image.open(telas / f"st_{n}.png").convert("RGB").resize((1152, 648), Image.LANCZOS)
                      for n in ("topo", "resumo", "mapa", "validacao")}
         self.icone = Image.open(RAIZ / "web" / "icone.png").convert("RGBA")
+        barra = telas / "web_barra.png"
+        self.barra = None
+        if barra.exists():
+            b = Image.open(barra).convert("RGB")
+            self.barra = b.resize((520, round(b.height * 520 / b.width)), Image.LANCZOS)
+        self.paginas = {n: arredondar(Image.open(telas / f"laudo_{n}.png").convert("RGB"), 10)
+                        for n in ("capa", "mapa", "tabela")}
+        self.versao = json.loads((RAIZ / "dados" / "autor.json").read_text(encoding="utf-8"))["versao"]
         self._cache = {}
 
     # fundo de solo com profundidade de campo (e Ken Burns/paralaxe onde a câmera anda).
@@ -171,6 +183,11 @@ class Cena:
         tela = Image.new("RGB", (520, 1126))
         tela.paste(self.pagina.crop((0, self.cab + y, 520, 1126 + y)), (0, self.cab))
         tela.paste(self.pagina.crop((0, 0, 520, self.cab)), (0, 0))
+        # barra fixa ("Laudo (PDF)", "Compartilhar", "Seções") no pé da tela enquanto o resultado aparece
+        if self.barra is not None:
+            topo_resultado = (self.pos["resultado"] * 2 * self.k) - y
+            if topo_resultado + self.barra.height < 1126:
+                tela.paste(self.barra, (0, 1126 - self.barra.height))
         return tela
 
     @staticmethod
@@ -251,7 +268,7 @@ def cena_titulo(c, t):
     texto_centro(tela, "Classificação de solos por imagem · critérios SiBCS / Embrapa", H / 2 + 44,
                  fonte("Medium", 28), (236, 218, 198, 255), b, dy=10 * (1 - b))
     g = suave(entre(t, 0.5, 0.8))
-    texto_centro(tela, "Streamlit  ·  APK offline  ·  pesquisa em pedologia", H / 2 + 92,
+    texto_centro(tela, "APK offline  ·  Streamlit  ·  laudo nas normas ABNT, IBGE e Embrapa", H / 2 + 92,
                  fonte("Regular", 22), (205, 186, 166, 255), g)
     faixas(tela, suave(entre(t, 0.0, 0.35)))
     preto = 1 - suave(entre(t, 0.0, 0.25))
@@ -278,7 +295,7 @@ def cena_celular(c, t):
     if t < 0.5:
         legenda(tela, "Foto, GPS, umidade, textura e horizonte", entre(t, 0.0, 0.5), "Recorte, balanço de branco e máscaras de sombra/vegetação")
     else:
-        legenda(tela, "Classe SiBCS com incerteza", entre(t, 0.5, 1.0), "Monte Carlo: 100 simulações do erro de cor da câmera")
+        legenda(tela, "Classe SiBCS com incerteza", entre(t, 0.5, 1.0), "Monte Carlo: 1000 simulações do erro de cor da câmera")
     faixas(tela)
     texto_titulo_pequeno(tela, 1 - suave(entre(t, 0, 0.25)))
     return tela
@@ -317,10 +334,28 @@ def cena_desktop(c, t):
     tela = c.fundo(zoom=1.08, px=30, py=-40, desfoque=20, brilho=0.46)
     lay = camada(c.navegador(conteudo), W / 2 + lerp(50, 20, e), H / 2 - 10, lerp(0.84, 0.9, e), rx=lerp(7, 3, e), ry=lerp(16, 7, e))
     com_sombra(tela, lay, raio=34, dy=36)
-    if t < 0.5:
-        legenda(tela, "App Streamlit: laudo, mapa dos biomas (IBGE)", entre(t, 0.0, 0.5), "geomaker-solo.streamlit.app")
+    if t < 0.72:  # a legenda do lote só entra com a tela de validação
+        legenda(tela, "App Streamlit: laudo, mapa dos biomas (IBGE)", entre(t, 0.0, 0.72), "geomaker-solo.streamlit.app")
     else:
-        legenda(tela, "Lote e validação científica", entre(t, 0.5, 1.0), "Acurácia com IC 95%, kappa, matriz de confusão, ΔE2000 · CSV e GeoJSON")
+        legenda(tela, "Lote e validação científica", entre(t, 0.72, 1.0), "Exemplo com 6 amostras de teste · IC 95%, kappa, matriz de confusão, ΔE2000")
+    faixas(tela)
+    return tela
+
+
+def cena_laudo(c, t):
+    """Três páginas do laudo em PDF abrem em leque; a câmera avança devagar."""
+    e = suave(entre(t, 0.0, 0.45))
+    z = suave(t)
+    tela = c.fundo(zoom=1.1 + 0.04 * z, px=-40, py=20, desfoque=22, brilho=0.44)
+    abre = e
+    for nome, lado in (("mapa", -1), ("tabela", 1)):
+        lay = camada(c.paginas[nome], W / 2 + lado * lerp(40, 310, abre) + lado * 8 * z, H / 2 - 34 + lerp(8, 16, abre),
+                     lerp(0.3, 0.28, abre), rx=3, ry=-lado * lerp(4, 24, abre), rz=lado * lerp(1, 3, abre))
+        com_sombra(tela, lay, raio=26, dx=16 * lado, dy=26, forca=0.5)
+    capa = camada(c.paginas["capa"], W / 2, H / 2 - 40 - 6 * z, lerp(0.3, 0.315, z), rx=lerp(6, 2, e), ry=lerp(-8, 0, e))
+    com_sombra(tela, capa, raio=30, dx=0, dy=34, forca=0.6)
+    legenda(tela, "Laudo em PDF nas normas ABNT, IBGE e Embrapa", t,
+            "Capa com autor e ORCID · tabelas do IBGE · classes do SiBCS · mapas do ponto")
     faixas(tela)
     return tela
 
@@ -357,7 +392,7 @@ def cena_final(c, t):
     lay.putalpha(lay.getchannel("A").point(lambda v: int(v * b)))
     tela.alpha_composite(lay)
     g = suave(entre(t, 0.3, 0.55))
-    texto_centro(tela, "APK offline v1.1.0 em SOIL/dist  ·  código aberto", H / 2 + 74, fonte("Medium", 24), (236, 218, 198, 255), g)
+    texto_centro(tela, f"APK offline v{c.versao} em SOIL/dist  ·  código aberto", H / 2 + 74, fonte("Medium", 24), (236, 218, 198, 255), g)
     h = suave(entre(t, 0.42, 0.67))
     texto_centro(tela, "Prof. Marcelo Claro  ·  ORCID 0000-0001-8996-2887  ·  WhatsApp (88) 98158-7145",
                  H / 2 + 116, fonte("Regular", 22), (214, 198, 180, 255), h)
@@ -369,7 +404,7 @@ def cena_final(c, t):
 
 
 ROTEIRO = [  # (função, segundos)
-    (cena_titulo, 2.4), (cena_celular, 4.6), (cena_dolly, 2.4), (cena_desktop, 5.0),
+    (cena_titulo, 2.4), (cena_celular, 4.6), (cena_dolly, 2.4), (cena_laudo, 3.0), (cena_desktop, 4.6),
     (cena_aparelhos, 2.6), (cena_final, 3.2),
 ]
 
@@ -381,11 +416,15 @@ def quadros(c):
         for k in range(n):
             t = k / (n - 1)
             img = fn(c, t).convert("RGB")
-            # whip-pan na saída do dolly e na entrada do desktop
+            # whip-pan na saída do dolly e na entrada do laudo
             if fn is cena_dolly and k >= n - 4:
                 img = desfoque_movimento(img, (k - (n - 5)) * 70, -1)
-            if fn is cena_desktop and k < 4:
+            if fn is cena_laudo and k < 4:
                 img = desfoque_movimento(img, (4 - k) * 70, -1)
+            # transição por foco: o laudo sai desfocando enquanto o navegador entra
+            if fn is cena_desktop and k < 6:
+                ant = cena_laudo(c, 1.0).convert("RGB").filter(ImageFilter.GaussianBlur(3 + 3 * k))
+                img = Image.blend(ant, img, suave(k / 5))
             # transição por foco: o desktop sai desfocando enquanto os aparelhos entram
             if fn is cena_aparelhos and k < 6:
                 ant = cena_desktop(c, 1.0).convert("RGB").filter(ImageFilter.GaussianBlur(3 + 3 * k))

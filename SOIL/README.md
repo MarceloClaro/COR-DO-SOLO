@@ -272,6 +272,24 @@ Na primeira execução o script cria a chave de assinatura em `android/assinatur
 O APK é um WebView nativo, sem bibliotecas extras, que abre o app da pasta `web/` pelos assets internos.
 Ele usa câmera (pelo app de câmera do sistema), GPS e compartilhamento do laudo pelo WhatsApp.
 
+## Atualizar o GIF e o vídeo de demonstração
+
+O GIF do README (`docs/demo.gif`) e a versão em MP4 (`docs/demo.mp4`) são montados a partir de capturas de tela dos dois apps e de três páginas de um laudo em PDF. A versão escrita no cartão final vem de `dados/autor.json`.
+
+```bash
+python -m http.server -d web 8765 &                      # app offline
+streamlit run app_streamlit.py --server.port 8501 &      # app Streamlit
+GEOMAKER_CHAVE=<chave de crédito> node ferramentas/capturar_telas.js \
+  --web http://127.0.0.1:8765/ --streamlit http://127.0.0.1:8501/ \
+  --foto ../imagens/solo3.jpg --lote pasta_do_lote --saida telas
+pdftoppm -r 130 -png -singlefile -f 1 -l 1 laudo.pdf telas/laudo_capa      # capa
+pdftoppm -r 130 -png -singlefile -f 12 -l 12 laudo.pdf telas/laudo_mapa    # página com mapas
+pdftoppm -r 130 -png -singlefile -f 15 -l 15 laudo.pdf telas/laudo_tabela  # página com tabela
+python ferramentas/gerar_demo.py --telas telas --saida ../docs/demo.gif --mp4 ../docs/demo.mp4
+```
+
+A pasta do lote tem as fotos e um `metadados.csv` com a coluna `classe_ref`. Requer Playwright, ffmpeg e a fonte Inter.
+
 ## Estrutura
 
 ```

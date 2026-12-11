@@ -32,7 +32,7 @@ O texto falado, as legendas e a técnica de persuasão ou aprendizagem de cada c
 - `ffmpeg` no PATH.
 - Para a narração: `pip install piper-tts` e o modelo `pt_BR-faber-medium.onnx` com o `.json` que o acompanha (repositório `rhasspy/piper-voices` no Hugging Face). O caminho padrão é `tts/`; outro caminho pode ser indicado com `PIPER_VOZ=/caminho/modelo.onnx`.
 - Para conferir a pronúncia (opcional): `pip install faster-whisper`.
-- Capturas de tela do app em `telas/` ou em `GEOMAKER_TELAS=/caminho`. São as mesmas de `ferramentas/gerar_demo.py`, mais `web_inicio.png`, `st_validacao2.png`, `st_lote.png` e `st_classificacao.png`.
+- Capturas de tela do app em `telas/` ou em `GEOMAKER_TELAS=/caminho`. São as mesmas de `ferramentas/gerar_demo.py` (feitas por `ferramentas/capturar_telas.js`), mais `web_inicio.png`, `st_validacao2.png`, `st_lote.png` e `st_classificacao.png`.
 
 ## Publicação
 
