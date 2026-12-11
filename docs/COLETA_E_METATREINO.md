@@ -17,7 +17,7 @@ flowchart LR
     C -->|"sem servidor:<br/>notificação 12 h"| E["E-mail com<br/>JSON anexo"]
     C -->|"botão Exportar"| F["JSONL"]
     D --> G["E-mail diário<br/>resumo + CSV + JSONL"]
-    D -.->|"opcional"| W["WhatsApp<br/>resumo + CSV"]
+    D -.->|"opcional"| W["WhatsApp ou Telegram<br/>resumo + CSV"]
     D & E & F & G --> H["preparar_metatreino.py<br/>rótulos confirmados,<br/>blocos, conformal,<br/>fila de laboratório"]
     H --> I["Novo modelo<br/>→ APK"]
     H -->|"fila de laboratório"| J["Coleta dirigida<br/>e análise de laboratório"]

@@ -44,6 +44,9 @@ Com uma foto da amostra, o ponto de coleta e o estado de umidade, o GeoMaker Sol
 | **Correção por cultura** | Calagem por saturação por bases (ou pelos dados de laboratório), gessagem, NPK e micronutrientes |
 | **Laudo completo em PDF** | Foto, ponto no mapa dos biomas do IBGE, cor, classe, índices estatísticos, composição, aptidão e correção por cultura, com referências |
 | **Mapa do Registro de Imóveis (ONR)** | Coordenadas prontas para colar em [mapa.onr.org.br](https://mapa.onr.org.br) e as camadas a conferir (CAR, APP, SIGEF, TI, UC, embargos, sítios arqueológicos, mineração). Guia completo: [`docs/MAPA_ONR_CAMADAS.md`](docs/MAPA_ONR_CAMADAS.md) |
+| **Levantamento automático do ponto** (com internet) | 21 camadas públicas e gratuitas, as mesmas do ONR, consultadas direto nos órgãos: ANM/SIGMINE, SICAR, IBAMA, IBGE BDiA, SoilGrids, MODIS e Terrain Tiles. Só as coordenadas saem do aparelho. Detalhes: [`docs/MAPA_ONR_CAMADAS.md`](docs/MAPA_ONR_CAMADAS.md#6-alternativas-gratuitas-com-consulta-automática) |
+| **Mapas no laudo** | Solos do IBGE (com cruzamento com a classe do app), geologia, topográfico com curvas de nível, declive com as classes de relevo do SiBCS, vegetação e NDVI |
+| **Mineralogia e biomassa** | Minerais prováveis (caulinita, gibbsita, hematita, goethita, 2:1) pela cor, classe e rocha; biomassa produzida por ano pela produção primária do MODIS |
 | **Registro científico** | Hash SHA-256 da foto, versão do motor, parâmetros e data UTC; exportação CSV e GeoJSON |
 | **Banco de pesquisa** | Cada análise fica guardada e classificada no aparelho; com o consentimento da pessoa, segue todo dia às 12 h para a planilha do projeto e alimenta o metatreino |
 
@@ -177,7 +180,7 @@ cd SOIL && pip install -r requirements-ferramentas.txt && pytest
 | Calibração colorimétrica com cartão de cores (ColorChecker ou cartão cinza) | Cartão de referência na foto | Matriz de correção por câmera; ΔE2000 menor e incerteza mais estreita |
 | Análise do perfil com vários horizontes | Fotos de A, B e C do mesmo ponto | Cor por horizonte. A relação textural B/A já entra quando se informa a argila dos dois horizontes |
 | Calibrar o conjunto conformal | Análises com rótulo confirmado; com α = 0,1 são ao menos 9, e o conjunto fica mais estreito quanto mais houver | Cobertura de 90% garantida, em vez da estimativa do Monte Carlo |
-| Covariáveis ambientais (relevo, geologia, clima) | Bases do IBGE, CPRM e SRTM offline | Prior espacial mais fino que o bioma |
+| Covariáveis ambientais (relevo, geologia, clima) como prior da classe | O levantamento automático já traz solos, geologia, relevo e vegetação do ponto para o laudo; falta usá-los na pontuação e ter cópia offline | Prior espacial mais fino que o bioma |
 
 ## Como citar
 
@@ -212,6 +215,11 @@ ORCID [0000-0001-8996-2887](https://orcid.org/0000-0001-8996-2887) · WhatsApp [
 - Brus, D. J.; Kempen, B.; Heuvelink, G. B. M. Sampling for validation of digital soil maps. *European Journal of Soil Science*, 62, 2011.
 - Angelopoulos, A. N.; Bates, S. Conformal prediction: a gentle introduction. *Foundations and Trends in Machine Learning*, 16, 2023.
 - ONR – Operador Nacional do Registro Eletrônico de Imóveis. *Mapa do Registro de Imóveis*: <https://mapa.onr.org.br>.
+- IBGE. *Banco de Dados de Informações Ambientais (BDiA)*: <https://bdiaweb.ibge.gov.br>.
+- Poggio, L. et al. SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. *SOIL*, 7, 2021.
+- Running, S.; Zhao, M. *MOD17A3HGF MODIS/Terra Net Primary Production Gap-Filled Yearly L4 500 m*, v061. NASA LP DAAC, 2021.
+- Horn, B. K. P. Hill shading and the reflectance map. *Proceedings of the IEEE*, 69(1), 1981.
+- Ker, J. C. et al. (ed.). *Pedologia: fundamentos*. Viçosa: SBCS, 2012.
 
 <sub>GeoMaker Solo é um projeto independente, sem vínculo com a Embrapa; segue os critérios publicados no SiBCS. Inclui TensorFlow.js 4.22.0 (Apache 2.0).
 O material didático original deste repositório, sobre a cor do solo pela carta de Munsell com IA, está em <a href="docs/ROTEIRO_DE_APRENDIZAGEM.md">docs/ROTEIRO_DE_APRENDIZAGEM.md</a>.</sub>

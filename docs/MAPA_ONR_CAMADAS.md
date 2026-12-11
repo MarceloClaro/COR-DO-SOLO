@@ -275,12 +275,79 @@ infraestrutura, a mesma classe sugere tendências geotécnicas. Elas são tendê
   em graus decimais e em graus, minutos e segundos, e a tabela resumida das camadas desta página.
 - O **laudo em texto** (WhatsApp) lembra de conferir o ponto em mapa.onr.org.br.
 - A **tela de resultado** tem o botão *Copiar coordenadas e abrir o mapa do ONR* e a mesma tabela, recolhível.
-- O app **não** consulta o ONR sozinho:
-  - não há API pública para isso;
-  - o app funciona sem internet;
-  - a decisão de usar ou não a área é do profissional, com as fontes oficiais na mão.
+- O app **não** consulta o ONR sozinho, porque não há API pública para isso. Com internet, ele consulta
+  as **mesmas camadas nas fontes oficiais gratuitas** (seção 6) e põe o resultado e os mapas no laudo.
+- Sem internet, o app continua funcionando e o laudo sai com o roteiro desta página.
+- A decisão de usar ou não a área é do profissional, com as fontes oficiais na mão.
 
-## 6. Limites
+## 6. Alternativas gratuitas com consulta automática
+
+O ONR junta camadas de vários órgãos. Quase todas são publicadas pelos próprios órgãos em serviços abertos
+(ArcGIS REST, WFS e WMS), que respondem a uma consulta por ponto sem cadastro nem chave. O GeoMaker Solo
+consulta esses serviços sozinho quando há internet:
+
+- no app, no cartão do ONR, com a opção *Consultar sozinho quando houver internet* (ligada por padrão);
+- no Streamlit, na aba *Mapa*.
+
+Só as coordenadas saem do aparelho. Campos com nome ou CPF/CNPJ (titular do processo minerário, autuado
+no embargo) **nunca são pedidos**. A lista fica em `SOIL/dados/territorio.json`. A mesma lista alimenta:
+
+- o código do app (`SOIL/web/territorio.js`) e do Python (`SOIL/geomaker_solo/territorio.py`);
+- a lista de endereços liberados no APK, que bloqueia qualquer outro endereço.
+
+Os endereços abaixo foram testados em 11/12/2026, num ponto em Crateús (CE).
+
+| Camada (como no ONR) | Serviço gratuito consultado | Raio |
+|---|---|---|
+| Limites municipais | ANM/SIGMINE, `estrutura_territorial` (IBGE) | no ponto |
+| Área urbana | ANM/SIGMINE, `sociedade_cultura/0` | no ponto |
+| CAR | SICAR, WFS `sicar:sicar_imoveis_{uf}` | no ponto |
+| SIGEF (INCRA) | IBAMA/PAMGIA, `lim_imovel_sigef_publico_a` | no ponto |
+| Imóveis públicos certificados | ANM/SIGMINE, `planejamento_cadastro/1` | no ponto |
+| Assentamentos (INCRA) | ANM/SIGMINE, `planejamento_cadastro/0` | no ponto |
+| Terras indígenas (FUNAI) | ANM/SIGMINE, `sociedade_cultura/2` | 10 km |
+| Territórios quilombolas (INCRA) | ANM/SIGMINE, `sociedade_cultura/3` | 10 km |
+| Unidades de conservação (CNUC) | ANM/SIGMINE, `protecao_conservacao_natureza/0` | 10 km |
+| Sítios arqueológicos (IPHAN) | ANM/SIGMINE, `sociedade_cultura/1` | 5 km |
+| Cavernas (CECAV) | ANM/SIGMINE, `geociencias/0` | 1 km |
+| Embargos (IBAMA) | IBAMA/PAMGIA, `adm_embargos_ibama_a` | no ponto |
+| Processos minerários (ANM) | ANM/SIGMINE, `dados_anm/0` | no ponto |
+| Áreas militares | ANM/SIGMINE, `informacao_militar/0` | no ponto |
+| Geologia, geomorfologia, solos e vegetação | IBGE, BDiA 1:250.000 (WFS e WMS) | no ponto |
+| Propriedades do solo | ISRIC SoilGrids 2.0 (argila, pH e carbono até 1 m) | pixel de 250 m |
+| NDVI e produção primária | NASA MODIS (MOD13Q1 e MOD17A3HGF), via ORNL DAAC e GIBS | pixel de 250 e 500 m |
+| Relevo e declive | Terrain Tiles (AWS Open Data), modelo de elevação de cerca de 38 m | janela de 6 × 6 km |
+
+O laudo em PDF ganha estas seções:
+
+- a tabela das camadas, com os alertas em destaque;
+- o mapa de solos do IBGE com a legenda das classes da janela e o cruzamento com a classe do app (mesma
+  classe, componente da associação, mesma ordem ou divergência);
+- o resumo do SoilGrids, com o gradiente textural B/A pela regra do SiBCS;
+- o mapa geológico;
+- os mapas **topográfico** (cores pela altitude, sombreado e curvas de nível) e **de declive** (classes de
+  relevo do SiBCS), com o declive pelo método de Horn, a orientação da vertente e a posição na paisagem;
+- a **mineralogia provável**, pela cor, pela classe e pela rocha de origem;
+- o mapa de vegetação, o NDVI e a **biomassa** produzida por ano, que é a produção primária líquida
+  dividida pela fração de carbono de 0,47 do IPCC.
+
+**O que ainda exige o ONR ou o órgão:**
+
+- a matrícula e as sobreposições do registro de imóveis;
+- APP e Reserva Legal desenhadas no CAR (o serviço público dá o imóvel, não as feições internas);
+- desmatamento e incêndios recentes (PRODES, DETER e MapBiomas Alerta, que pedem consulta própria);
+- faixa de fronteira, linhas de transmissão e dutos.
+
+Notas de 2026:
+
+- O antigo *Acervo Fundiário* do INCRA (`acervofundiario.incra.gov.br`) está fora do ar. O SIGEF público
+  passou para `geoportal.incra.gov.br` (WFS `geonode:sigef_geo`), e o IBAMA republica a mesma base no PAMGIA,
+  que é o serviço que o app usa.
+- O servidor do SICAR só aceita uma criptografia antiga (troca de chaves RSA). Navegadores recentes podem
+  recusar a conexão; nesse caso a linha do CAR sai como "sem resposta" e deve ser conferida no ONR ou no SICAR.
+  O Streamlit e o Python fazem a consulta normalmente.
+
+## 7. Limites
 
 - As camadas mudam (embargos são levantados, o CAR é retificado, UCs são criadas). Anote a **data da consulta**
   no laudo.
@@ -307,3 +374,9 @@ infraestrutura, a mesma classe sugere tendências geotécnicas. Elas são tendê
 - Ramalho Filho, A.; Beek, K. J. *Sistema de avaliação da aptidão agrícola das terras*. 3ª ed. Rio de Janeiro:
   Embrapa-CNPS, 1995.
 - Santos, R. D. et al. *Manual de descrição e coleta de solo no campo*. 7ª ed. Viçosa: SBCS, 2015.
+- IBGE. *Banco de Dados de Informações Ambientais (BDiA)*. https://bdiaweb.ibge.gov.br
+- ANM. *SIGMINE*. https://geo.anm.gov.br
+- Poggio, L. et al. SoilGrids 2.0: producing soil information for the globe with quantified spatial
+  uncertainty. *SOIL*, 7, 2021.
+- Horn, B. K. P. Hill shading and the reflectance map. *Proceedings of the IEEE*, 69, 1981.
+- IPCC. *2006 IPCC Guidelines for National Greenhouse Gas Inventories*, vol. 4.
