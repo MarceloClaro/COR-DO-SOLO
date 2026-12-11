@@ -9,7 +9,9 @@
  * O e-mail vai para o dono do script (Session.getEffectiveUser), então nenhum endereço fica
  * no código público. Para mandar a outro endereço, crie a propriedade do script EMAIL_DESTINO.
  *
- * Instalação: veja servidor/README.md (5 minutos, conta Google gratuita).
+ * Instalação: veja servidor/README.md (3 passos, conta Google gratuita). Não é preciso rodar
+ * nada no editor: o primeiro acesso à URL /exec (ou o primeiro envio do celular) cria a
+ * planilha, a pasta das miniaturas e o gatilho das 12 h.
  */
 
 var ESQUEMA = 1;
@@ -66,12 +68,25 @@ function configurar() {
     if (t.getHandlerFunction() === 'resumoDiario') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('resumoDiario').timeBased().atHour(12).everyDays(1).inTimezone(fuso_()).create();
+  props.setProperty('CONFIGURADO', 'sim');
   return p.getUrl();
 }
 
-/** Teste rápido da publicação: abra a URL /exec no navegador. */
+/** Monta tudo no primeiro acesso, para quem publicou sem rodar configurar(). Chame com a trava. */
+function garantir_() {
+  if (propriedades_().getProperty('CONFIGURADO') !== 'sim') configurar();
+}
+
+/** Teste da publicação: abra a URL /exec no navegador (o primeiro acesso já configura tudo). */
 function doGet(e) {
-  return resposta_({ ok: true, servico: 'GeoMaker Solo – coleta', esquema: ESQUEMA });
+  var trava = LockService.getScriptLock();
+  trava.waitLock(30000);
+  try {
+    garantir_();
+  } finally {
+    trava.releaseLock();
+  }
+  return resposta_({ ok: true, servico: 'GeoMaker Solo – coleta', esquema: ESQUEMA, configurado: true });
 }
 
 function valido_(r) {
@@ -96,6 +111,7 @@ function doPost(e) {
   var trava = LockService.getScriptLock();
   trava.waitLock(30000);
   try {
+    garantir_();
     var aba = aba_();
     var n = aba.getLastRow();
     var existentes = {};

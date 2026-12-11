@@ -14,29 +14,36 @@ celular (12 h, com internet)  ──POST JSON──▶  Web App /exec  ──▶
                                      gatilho 12 h ──┴──▶  e-mail: resumo + CSV + JSONL
 ```
 
-## Instalar (uns 5 minutos)
+## Instalar (3 passos, uns 3 minutos)
 
-1. Entre em <https://script.google.com> com a conta que vai receber os dados e clique em **Novo projeto**.
-2. Apague o conteúdo de `Código.gs`, cole o arquivo [`coleta_apps_script.gs`](coleta_apps_script.gs) inteiro e salve.
-3. Opcional: em **Configurações do projeto → Propriedades do script**, crie:
-   - `FUSO`: fuso do gatilho diário. O padrão é `America/Fortaleza`.
-   - `EMAIL_DESTINO`: para mandar o resumo a outro endereço. O padrão é a própria conta.
-4. No editor, escolha a função **`configurar`** e clique em **Executar**.
-   - O Google pede autorização para Planilhas, Drive, envio de e-mail e gatilhos.
-   - Se aparecer "o Google não verificou este app", clique em **Avançado → Acessar** (o script é seu).
-   - A função cria a planilha "GeoMaker Solo – análises recebidas", a pasta das miniaturas e o gatilho das 12 h.
-   - Pode rodar `configurar` de novo sem problema: ela não duplica nada.
-5. Clique em **Implantar → Nova implantação**. Em tipo, escolha **App da Web** e preencha:
+Use a conta Google que vai receber os dados. Não é preciso rodar nada no editor: o primeiro acesso à URL cria a planilha "GeoMaker Solo – análises recebidas", a pasta das miniaturas e o gatilho das 12 h.
+
+1. Abra <https://script.new>. É um projeto novo do Apps Script.
+2. Apague o conteúdo do editor e cole o código deste link (Ctrl+A, Ctrl+C):
+   <https://raw.githubusercontent.com/MarceloClaro/COR-DO-SOLO/master/SOIL/servidor/coleta_apps_script.gs>.
+   Salve com Ctrl+S.
+3. Clique em **Implantar → Nova implantação**. Na engrenagem, escolha **App da Web** e preencha:
    - Executar como: **Eu**
    - Quem pode acessar: **Qualquer pessoa**
 
-   Clique em **Implantar** e copie a URL que termina em `/exec`.
-6. Teste a URL no navegador. Deve aparecer `{"ok":true,"servico":"GeoMaker Solo – coleta","esquema":1}`.
-7. Cole a URL em [`../web/coleta.json`](../web/coleta.json), no campo `endpoint`, e gere o APK de novo:
+   Clique em **Implantar → Autorizar acesso** e escolha a sua conta.
+   - Se aparecer "o Google não verificou este app", clique em **Avançado → Acessar** (o script é seu).
+   - Copie a URL que termina em `/exec`.
 
-   ```bash
-   ANDROID_HOME=/caminho/do/android-sdk bash ferramentas/construir_apk.sh
-   ```
+Depois:
+
+- Abra a URL no navegador. Deve aparecer `{"ok":true,...,"configurado":true}`, e a planilha surge no seu Drive.
+- Cole a URL em [`../web/coleta.json`](../web/coleta.json), no campo `endpoint`, e gere o APK de novo:
+
+  ```bash
+  ANDROID_HOME=/caminho/do/android-sdk bash ferramentas/construir_apk.sh
+  ```
+
+Se a URL responder com um pedido de autorização, abra o editor, escolha a função **`configurar`**, clique em **Executar** e autorize. Isso só é preciso uma vez.
+
+Opcional: em **Configurações do projeto → Propriedades do script**, você pode criar duas propriedades:
+- `FUSO`: fuso do gatilho. O padrão é `America/Fortaleza`.
+- `EMAIL_DESTINO`: endereço do resumo. O padrão é a conta que publicou.
 
 Para atualizar o script sem trocar a URL, use **Implantar → Gerenciar implantações → editar (lápis) → Versão: nova versão**.
 
@@ -78,11 +85,11 @@ Fonte: [Quotas for Google Services](https://developers.google.com/apps-script/gu
 - As coordenadas de GPS podem identificar uma propriedade rural.
   - Não publique a planilha.
   - Para divulgar os dados, arredonde as coordenadas ou agregue por município.
-- A planilha e a pasta do Drive são privadas da conta que rodou `configurar`. Compartilhe só com a equipe da pesquisa.
+- A planilha e a pasta do Drive são privadas da conta que publicou o script. Compartilhe só com a equipe da pesquisa.
 
 ## Arquivos
 
 | Arquivo | O que é |
 |---|---|
-| `coleta_apps_script.gs` | O servidor: `configurar`, `doGet`, `doPost` e `resumoDiario` |
+| `coleta_apps_script.gs` | O servidor: `doGet` e `doPost` (que se configuram no primeiro acesso), `configurar` e `resumoDiario` |
 | `../tests/js/apps_script.test.js` | Teste com os serviços do Google simulados: gatilho das 12 h, duplicatas, consentimento e e-mail |
