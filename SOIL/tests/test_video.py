@@ -22,6 +22,26 @@ def test_cada_cena_tem_tecnica_e_ids_unicos():
     assert {c["id"] for c in roteiro.CENAS} == set(roteiro.TECNICA)
 
 
+GRATUIDADE = re.compile(r"gratuit|gr[áa]tis|de\s+graça", re.IGNORECASE)
+
+
+def test_roteiro_nao_promete_gratuidade():
+    """O app offline funciona por créditos (cada chave libera 15 análises): nenhuma fala, legenda ou técnica
+    pode dizer que ele é grátis."""
+    textos = [t for c in roteiro.CENAS for _, leg, fala in c["falas"] for t in (leg, fala or "")]
+    textos += list(roteiro.TECNICA.values())
+    assert not [t for t in textos if GRATUIDADE.search(t)]
+
+
+@pytest.mark.parametrize("arquivo", ["cenas.py", "pagina.py"])
+def test_textos_na_tela_e_na_pagina_nao_prometem_gratuidade(arquivo):
+    """Pílulas, quadro comparativo e cartão final do vídeo; textos da página. Só a linha do SoilGrids, um dado
+    público, pode falar em gratuito."""
+    fonte = (RAIZ / "ferramentas" / "video" / arquivo).read_text(encoding="utf-8")
+    linhas = [x.strip() for x in fonte.splitlines() if GRATUIDADE.search(x) and "SoilGrids" not in x]
+    assert not linhas, linhas
+
+
 def test_pronuncia_troca_termos_tecnicos():
     fala = roteiro.pronuncia("A carta Munsell e o SiBCS no GeoMaker Solo")
     assert "Munsell" not in fala and "SiBCS" not in fala and "GeoMaker" not in fala
@@ -112,3 +132,10 @@ def test_srt_publicado_tem_as_mesmas_legendas_do_vtt():
     vtt = _ler_vtt(SITE_VIDEO / "legendas_pt-BR.vtt")
     assert len(srt) == len(vtt)
     assert [b.split("\n")[2:] for b in srt] == [linhas for _, _, linhas in vtt]
+
+
+@pytest.mark.parametrize("arquivo", ["legendas_pt-BR.srt", "legendas_pt-BR.vtt"])
+def test_legendas_publicadas_nao_prometem_gratuidade(arquivo):
+    texto = (SITE_VIDEO / arquivo).read_text(encoding="utf-8")
+    achados = [texto[max(0, m.start() - 40):m.end() + 40] for m in GRATUIDADE.finditer(texto)]
+    assert not achados, achados

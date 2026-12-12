@@ -14,6 +14,7 @@ AQUI = pathlib.Path(__file__).resolve().parent
 TL = json.loads((AQUI / "timeline.json").read_text())
 MC = json.loads((AQUI / "dados_mc.json").read_text())
 N = round(100 * MC["incerteza"]["estabilidade"])
+LO, HI = (round(100 * x) for x in MC["incerteza"]["prob_intervalo"])
 E = html.escape
 
 NA_TELA = {
@@ -21,15 +22,15 @@ NA_TELA = {
               "a página 10YR calculada da renotação Munsell; o celular sobe com o app aberto.",
     "problema": "Três cartões (produtor, professor, pesquisador) acendem um a um; a mesma cor de solo aparece sob três luzes.",
     "solucao": "Revelação da marca com impacto sonoro; o app real rola do formulário ao resultado; navegador e Android "
-               "sem internet; selos de gratuito, código aberto e auditável.",
+               "sem internet; selos de código aberto, método documentado e auditável.",
     "pipeline": "Seis estações do método com dados reais do motor: pixels descartados pela máscara, grupos k-médias "
                 "(40, 27, 24 e 10%), 10YR 4/1 → 7.5YR 2.5/2, perfil A-B-C e mapa de biomas do IBGE.",
     "montecarlo": f"As 100 simulações reais (semente 12345) no plano a*b*; estabilidade de {N}%; a regra que rebaixa a "
-                  "confiança; probabilidade entre 22% e 43% (intervalo de 90%).",
+                  f"confiança; probabilidade entre {LO}% e {HI}% (intervalo de 90%).",
     "validacao": "Tela do modo lote com o selo “exemplo com imagens sintéticas”; Wilson, kappa, matriz de confusão e "
                  "ΔE2000; o SHA-256 real da foto sendo digitado; 37 testes automáticos.",
-    "comparacao": "Quadro de 5 métodos × 6 critérios em verde, âmbar e vermelho; a linha do GeoMaker em destaque, com a "
-                  "entrega “triagem” em âmbar.",
+    "comparacao": "Quadro de 5 métodos × 6 critérios em verde, âmbar e vermelho; a linha do GeoMaker em destaque, com o "
+                  "custo “por créditos” e a entrega “triagem” em âmbar.",
     "banca": "Diagrama de Venn: pedologia, geografia e educação científica e ambiental, com três aplicações em cada área.",
     "escola": "Nove habilidades da BNCC do Ensino Médio e sete componentes da licenciatura, com a base legal.",
     "sequencia": "Quatro aulas encadeadas: coletar, comparar, mapear e debater a incerteza.",
@@ -92,7 +93,6 @@ REFS = [
     "KAHNEMAN, D.; TVERSKY, A. Prospect theory: an analysis of decision under risk. <i>Econometrica</i>, v. 47, n. 2, "
     "p. 263–291, 1979.",
     "FOGG, B. J. A behavior model for persuasive design. In: <i>Persuasive 2009</i>. ACM, 2009.",
-    "CIALDINI, R. B. <i>Influence: science and practice</i>. 5. ed. Boston: Pearson, 2009.",
     "MAYER, R. E. <i>Multimedia learning</i>. 2. ed. Cambridge: Cambridge University Press, 2009.",
     "ALLEN, M. Meta-analysis comparing the persuasiveness of one-sided and two-sided messages. <i>Western Journal of "
     "Speech Communication</i>, v. 55, n. 4, p. 390–404, 1991.",
@@ -327,7 +327,8 @@ footer p {{ margin: 0 0 6px; }}
   <section id="comparacao">
     <h2>Comparação com outros meios de classificação</h2>
     <p class="intro">Os mesmos critérios do vídeo. O GeoMaker Solo não substitui nenhum método: ocupa o espaço da
-      triagem gratuita, imediata e com incerteza declarada.</p>
+      triagem imediata, feita com o próprio celular e com incerteza declarada. O app offline (APK e navegador) funciona
+      por créditos: cada chave, pedida ao autor pelo WhatsApp, libera 15 análises.</p>
     {comparacao_html()}
     <p class="legenda"><span><span class="ponto bom"></span>favorável</span><span><span class="ponto medio"></span>parcial</span>
       <span><span class="ponto ruim"></span>desfavorável</span></p>
@@ -363,7 +364,7 @@ footer p {{ margin: 0 0 6px; }}
 
   <section id="producao">
     <h2>Como o vídeo foi feito</h2>
-    <p class="intro">Animações geradas por código a partir de dados reais do motor 1.1.0 (simulações de Monte Carlo,
+    <p class="intro">Animações geradas por código a partir de dados reais do motor {MC['versao']} (simulações de Monte Carlo,
       máscara de pixels, fichas Munsell, biomas do IBGE) e de capturas do app. Narração com voz sintética em português
       do Brasil, conferida por transcrição automática; trilha sonora original sintetizada. A tela de validação usa
       imagens sintéticas e está sinalizada no vídeo. Os scripts que geram o vídeo e esta página estão em
