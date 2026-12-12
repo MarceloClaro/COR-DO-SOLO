@@ -9,6 +9,7 @@ import json
 import numpy as np
 import pytest
 from PIL import Image
+from pillow_heif import from_pillow
 
 from avaliar import linhas_csv, processar
 from geomaker_solo import analisar_pixels
@@ -111,6 +112,20 @@ def test_lote_registra_erro_de_foto_invalida():
     linhas = [{"arquivo": "x.png", "_bytes": b"nao e imagem"}]
     registros, erros = processar(None, linhas, {}, 0.7, 4)
     assert registros == [] and erros and erros[0][0] == "x.png"
+
+
+def test_lote_processa_foto_heic():
+    heic = io.BytesIO()
+    with Image.open(io.BytesIO(foto("2.5YR 3/6"))) as img:
+        from_pillow(img).save(heic)
+
+    dados = heic.getvalue()
+    linhas = [{"arquivo": "amostra.heic", "_bytes": dados}]
+    registros, erros = processar(None, linhas, {}, 0.7, 4)
+
+    assert not erros
+    assert len(registros) == 1
+    assert registros[0]["sha256"] == sha256(dados)
 
 
 # --------------------------------------------- rigor: distância taxonômica --

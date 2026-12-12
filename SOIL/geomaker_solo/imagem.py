@@ -5,13 +5,18 @@ tamanho usado pelo app offline (web/app.js) e pelo treino do modelo.
 """
 import numpy as np
 from PIL import Image, ImageOps
+from pillow_heif import register_heif_opener
 
 LADO_ANALISE = 160
+EXTENSOES_FOTO = ("jpg", "jpeg", "png", "webp", "tif", "tiff", "heic", "heif")
+
+register_heif_opener()
 
 
 def abrir_imagem(arquivo):
     """Abre a foto já na orientação correta (EXIF do celular) e em RGB."""
-    return ImageOps.exif_transpose(Image.open(arquivo)).convert("RGB")
+    with Image.open(arquivo) as img:
+        return ImageOps.exif_transpose(img).convert("RGB")
 
 
 def reduzir(img, lado=LADO_ANALISE):
