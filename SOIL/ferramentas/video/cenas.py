@@ -589,6 +589,9 @@ def r_problema(R, tl, S):
     return tela
 
 
+SELOS_S5 = [("código", "Código aberto"), ("método", "Método documentado"), ("auditada", "Auditável")]
+
+
 def r_solucao(R, tl, S):
     s1, s2, s3, s4, s5 = (S.ini(x) for x in ("s1", "s2", "s3", "s4", "s5"))
     if tl < s2 - 0.1:
@@ -611,9 +614,13 @@ def r_solucao(R, tl, S):
     a_cel = ease(tl, s2 - 0.4, 0.9)
     plat = ease(tl, s4 - 0.3, 1.0)
     if a_cel > 0 and plat < 1:
-        chaves = [(s2 - 0.4, 0), (S.pal("s2", "GPS"), 300), (S.pal("s2", "umidade"), 560),
-                  (S.pal("s2", "horizonte"), 880), (S.pal("s3", "Munsell"), 1405),
-                  (S.pal("s3", "classe"), 1560), (S.pal("s3", "composição"), 2200), (S.pal("s3", "correção"), 5330)]
+        # rolagem (px CSS) até o cartão citado na fala, medida na captura (posicoes.json, capturar_telas.js)
+        pos, sec = R.c.pos, R.c.pos["secoes"]
+        ate = lambda y, folga=8: max(0, y - pos["topo"] - folga)  # noqa: E731
+        chaves = [(s2 - 0.4, 0), (S.pal("s2", "GPS"), ate(sec["local"]["y"])),
+                  (S.pal("s2", "umidade"), ate(sec["condicoes"]["y"])), (S.pal("s2", "horizonte"), ate(pos["horizonte"], 160)),
+                  (S.pal("s3", "Munsell"), ate(sec["resultado"]["y"])), (S.pal("s3", "classe"), ate(sec["classificacao"]["y"])),
+                  (S.pal("s3", "composição"), ate(sec["composicao"]["y"])), (S.pal("s3", "correção"), ate(sec["culturas"]["y"]))]
         rol = chaves[-1][1]
         for (ta, va), (tb, vb) in zip(chaves, chaves[1:]):
             if tl < tb:
@@ -659,15 +666,18 @@ def r_solucao(R, tl, S):
         colar_c(tela, pilula("No navegador", 20, TINTA, PAINEL, 230, "mapa"), 470, 612, ease(tl, s4 + 0.4, 0.5) * a_dev)
         colar_c(tela, pilula("Android · sem internet", 20, TINTA, TERRA, 240, "offline"), 1000, 652,
                 ease(tl, S.pal("s4", "sem internet"), 0.5) * a_dev)
-    # s5: três pílulas
+    # s5: três selos (código aberto, método documentado, auditável), centrados pela largura de cada um
     if tl > s5 - 0.4:
         tela.alpha_composite(alfa(Image.new("RGBA", (W, H), FUNDO + (255,)), 0.72 * ease(tl, s5 - 0.3, 0.6)))
-        for i, (p, txt) in enumerate((("gratuito", "Gratuito"), ("código", "Código aberto"), ("auditada", "Auditável"))):
+        selos = [(p, pilula(txt, 34, TINTA, TERRA if i == 0 else PAINEL, 245, "check", None if i == 0 else TERRA_CL))
+                 for i, (p, txt) in enumerate(SELOS_S5)]
+        x = (W - sum(img.width for _, img in selos) - 40 * (len(selos) - 1)) / 2
+        for p, img in selos:
             ai = ease(tl, S.pal("s5", p) - 0.05, 0.5)
-            img = pilula(txt, 34, TINTA, TERRA if i == 0 else PAINEL, 245, "check", None if i == 0 else TERRA_CL)
-            colar_c(tela, img, W / 2 + (i - 1) * 380, 330 + 18 * (1 - ai), ai, esc=lerp(0.9, 1.0, ai))
-        colar_c(tela, rotulo("código no GitHub · método documentado · resultados reproduzíveis", "Regular", 22, CLARO),
-                W / 2, 420, ease(tl, S.pal("s5", "auditada") + 0.4, 0.6))
+            colar_c(tela, img, x + img.width / 2, 330 + 18 * (1 - ai), ai, esc=lerp(0.9, 1.0, ai))
+            x += img.width + 40
+        colar_c(tela, rotulo("código no GitHub · resultados reproduzíveis · versão do motor em cada análise", "Regular", 22,
+                             CLARO), W / 2, 420, ease(tl, S.pal("s5", "auditada") + 0.4, 0.6))
     if fl > 0:
         tela = Image.blend(tela, Image.new("RGBA", (W, H), (255, 246, 232, 255)), 0.55 * fl)
     return tela
@@ -952,7 +962,7 @@ METODOS = [
     ("Carta Munsell", "leitura visual", [(1, "carta importada"), (2, "minutos"), (1, "treino"), (0, "não declarada"), (2, "sim"), (1, "só a cor")]),
     ("Colorímetro / NIR", "sensores", [(0, "equipamento caro"), (2, "minutos"), (1, "calibração"), (2, "modelada"), (1, "parcial"), (2, "cor e atributos")]),
     ("Mapas digitais", "SoilGrids, 250 m", [(2, "gratuito"), (2, "imediato"), (2, "não"), (2, "por pixel"), (0, "não"), (1, "pixel, não a amostra")]),
-    ("GeoMaker Solo", "triagem por imagem", [(2, "gratuito"), (2, "segundos"), (2, "não"), (2, "Monte Carlo"), (2, "sim"), (1, "triagem")]),
+    ("GeoMaker Solo", "triagem por imagem", [(1, "por créditos"), (2, "segundos"), (2, "não"), (2, "Monte Carlo"), (2, "sim"), (1, "triagem")]),
 ]
 CRITERIOS = ["Custo", "Tempo", "Especialista", "Incerteza declarada", "Em campo, offline", "Entrega"]
 
@@ -1180,7 +1190,7 @@ def r_futuro(R, tl, S):
             fim = lerp(xs[ativo], xs[ativo + 1], ease(tl, tempos[ativo] - 0.25, 0.7))
             d.line((xs[0], 6, fim, 6), fill=rgba(TERRA), width=4)
         colar(tela, lay, 0, yb - 6, ar)
-        rot = ["Hoje: v1.1"] + [f"{i + 1} · {p[1]}" for i, p in enumerate(PASSOS)]
+        rot = [f"Hoje: v{R.c.versao.rsplit('.', 1)[0]}"] + [f"{i + 1} · {p[1]}" for i, p in enumerate(PASSOS)]
         for i, x in enumerate(xs):
             ai = ar * ease(tl, f1 + 0.6 + 0.2 * i, 0.5)
             if i == 0:
@@ -1268,9 +1278,9 @@ def r_convite(R, tl, S):
         x = 96
         colar(tela, R.icone.resize((92, 92), Image.LANCZOS), x, 110, ae)
         colar(tela, rotulo("GeoMaker Solo", "Bold", 56, TINTA), x + 112, 112, ae)
-        colar(tela, rotulo("v1.1.0 · gratuito · código aberto · funciona offline", "Regular", 22, CLARO), x + 114, 180, ae)
+        colar(tela, rotulo(f"v{R.c.versao} · código aberto · funciona offline", "Regular", 22, CLARO), x + 114, 180, ae)
         linhas = [("mapa", "github.com/MarceloClaro/COR-DO-SOLO"), ("check", "App web: geomaker-solo.streamlit.app"),
-                  ("offline", "Android offline: SOIL/dist/geomaker-solo-v1.1.0.apk")]
+                  ("offline", f"Android offline: SOIL/dist/geomaker-solo-v{R.c.versao}.apk")]
         for i, (ic, txt) in enumerate(linhas):
             ai = ae * ease(tl, t_fim + 0.3 + 0.25 * i, 0.5)
             colar(tela, icone(ic, 28, TERRA_CL, 4), x, 262 + i * 50, ai)

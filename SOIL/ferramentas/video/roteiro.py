@@ -40,7 +40,7 @@ CENAS = [
         ("s3", "Em segundos, o app devolve a cor Munsell, seca e úmida, a classe de solo mais provável segundo o SiBCS, da Embrapa, a composição esperada e a correção para 22 culturas.",
          "Em segundos, o app devolve a cor Mânçel, seca e úmida, a classe de solo mais provável segundo o ésse, i, bê, cê, ésse, da Embrapa, a composição esperada e a correção para vinte e duas culturas."),
         ("s4", "Funciona no navegador e em um aplicativo Android que roda inteiro sem internet, no meio do campo.", None),
-        ("s5", "É gratuito, tem código aberto, e cada etapa do método pode ser auditada.", None),
+        ("s5", "O código é aberto, e cada etapa do método pode ser auditada.", None),
     ]},
     {"id": "pipeline", "capitulo": "Rigor · o método", "falas": [
         ("r1", "Para uma banca, o que importa é o rigor. Então, vamos abrir a caixa.", None),
@@ -68,7 +68,7 @@ CENAS = [
         ("c3", "A carta Munsell é rápida, mas depende do observador e da luz. Colorímetros e espectroscopia no infravermelho próximo são precisos, mas pedem equipamento caro e calibração.", None),
         ("c4", "Mapas digitais, como o SoilGrids, cobrem o planeta em pixels de 250 metros, mas não falam da amostra que está na sua mão.",
          "Mapas digitais, como o Sóil Grids, cobrem o planeta em pixels de duzentos e cinquenta metros, mas não falam da amostra que está na sua mão."),
-        ("c5", "O GeoMaker Solo não substitui nenhum deles. Ele ocupa o espaço que faltava: uma triagem gratuita, imediata e com incerteza declarada, que indica onde vale a pena investir o orçamento do laboratório.", None),
+        ("c5", "O GeoMaker Solo não substitui nenhum deles. Ele ocupa o espaço que faltava: uma triagem imediata, feita com o próprio celular e com incerteza declarada, que indica onde vale a pena investir o orçamento do laboratório.", None),
     ]},
     {"id": "banca", "capitulo": "Educação · a banca", "falas": [
         ("e1", "É na sala de aula que esse impacto se multiplica.", None),
@@ -104,7 +104,7 @@ CENAS = [
 TECNICA = {
     "gancho": "Lacuna de curiosidade (Loewenstein, 1994) e narrativa que transporta o espectador (Green e Brock, 2000).",
     "problema": "Aversão à perda (Kahneman e Tversky, 1979): o custo de não agir, em três personas com quem a banca se identifica.",
-    "solucao": "Facilidade e gatilho (modelo de Fogg, 2009): três gestos para o resultado. Reciprocidade (Cialdini): gratuito e aberto.",
+    "solucao": "Facilidade e gatilho (modelo de Fogg, 2009): três gestos para o resultado. Transparência verificável: código aberto e método auditável no lugar de promessas.",
     "pipeline": "Autoridade por padrões verificáveis (SiBCS, IBGE, renotação Munsell), não por endosso. Sinalização e segmentação (Mayer).",
     "montecarlo": "Demonstração concreta: o espectador vê as 100 simulações acontecerem. Transparência sobre o erro gera confiança.",
     "validacao": "Prova verificável no lugar de depoimentos: métricas, proveniência e testes que a banca pode reproduzir.",

@@ -1,5 +1,6 @@
 """Testes do site publicado no GitHub Pages (site/ + app offline em /app)."""
 import functools
+import html
 import http.server
 import json
 import pathlib
@@ -117,6 +118,21 @@ def test_pagina_do_video_tem_capitulos_e_legenda_padrao(site):
 
 def test_video_cabe_no_repositorio(site):
     assert (site / "video" / "geomaker-solo-banca.mp4").stat().st_size < 25e6
+
+
+GRATUIDADE = re.compile(r"gratuit|gr[áa]tis|de\s+graça", re.IGNORECASE)
+DADOS_PUBLICOS = ("SoilGrids", "ONR")  # dados públicos podem ser chamados de gratuitos; o app, não
+
+
+def test_pagina_do_video_nao_promete_gratuidade():
+    """O app offline funciona por créditos (cada chave pedida pelo WhatsApp libera 15 análises): a página do vídeo
+    não pode dizer que ele é grátis. Só a linha de um dado público no quadro comparativo pode falar em gratuito."""
+    texto = html.unescape((REPO / "site" / "video" / "index.html").read_text(encoding="utf-8"))
+    for linha in re.findall(r"<tr\b.*?</tr>", texto, re.S):
+        if "GeoMaker" not in linha and any(d in linha for d in DADOS_PUBLICOS):
+            texto = texto.replace(linha, "")
+    achados = [texto[max(0, m.start() - 60):m.end() + 40] for m in GRATUIDADE.finditer(texto)]
+    assert not achados, achados
 
 
 # -------------------------------------------- coerência com o motor real --
