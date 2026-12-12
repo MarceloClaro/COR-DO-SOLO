@@ -8,7 +8,7 @@
 [![Site no GitHub Pages](https://img.shields.io/badge/Site-app_%2B_v%C3%ADdeo-A84E1C?logo=github&logoColor=white)](https://marceloclaro.github.io/COR-DO-SOLO/)
 [![Abrir no Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://geomaker-solo.streamlit.app)
 &nbsp;
-[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.4.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.4.0.apk)
+[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.5.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.5.0.apk)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](SOIL/requirements.txt)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras_%7C_TF.js-FF6F00?logo=tensorflow&logoColor=white)](SOIL/treinar_modelo.py)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0001--8996--2887-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0001-8996-2887)
@@ -20,7 +20,7 @@
 **[Abrir o app no navegador](https://marceloclaro.github.io/COR-DO-SOLO/app/)** ·
 **[Vídeo para a banca (6 min, narrado)](https://marceloclaro.github.io/COR-DO-SOLO/video/)** ·
 **[Versão Streamlit](https://geomaker-solo.streamlit.app)** ·
-**[Baixar o APK (0,7 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.4.0.apk)** ·
+**[Baixar o APK (0,7 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.5.0.apk)** ·
 **[Documentação técnica](SOIL/README.md)** ·
 **[Roteiro de aprendizagem](docs/ROTEIRO_DE_APRENDIZAGEM.md)**
 
@@ -158,7 +158,7 @@ streamlit run app_streamlit.py
 
 **Publicar no Streamlit Community Cloud:** em [share.streamlit.io](https://share.streamlit.io/deploy?repository=MarceloClaro/COR-DO-SOLO&branch=master&mainModule=SOIL/app_streamlit.py), escolha o arquivo principal `SOIL/app_streamlit.py`, Python 3.12 e o subdomínio `geomaker-solo`.
 
-**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.4.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo. A versão 1.4.0 traz as condições meteorológicas na coleta no laudo (satélite GOES-19, chuva e avisos do INMET, seca da ANA), com auditoria e aprovação do engenheiro. Instale por cima da anterior, sem desinstalar, que as análises e os créditos ficam guardados.
+**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.5.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo. A versão 1.4.0 trouxe as condições meteorológicas na coleta no laudo (satélite GOES-19, chuva e avisos do INMET, seca da ANA), com auditoria e aprovação do engenheiro; a 1.5.0 obtém a chuva medida sem token, pelo arquivo de dados históricos do INMET, e mostra à parte a estimativa de modelo da NASA POWER, e guarda tudo o que baixa e calcula num banco do aparelho, exportável para auditoria e estatística. Instale por cima da anterior, sem desinstalar, que as análises e os créditos ficam guardados.
 
 **Testes** (inclui a paridade Python × JavaScript, que requer Node.js):
 
@@ -188,7 +188,7 @@ cd SOIL && pip install -r requirements-ferramentas.txt && pytest
 @software{claro_geomaker_solo_2026,
   author  = {Claro, Marcelo},
   title   = {GeoMaker Solo: triagem de solos por imagem segundo os critérios de cor do SiBCS},
-  version = {1.4.0},
+  version = {1.5.0},
   year    = {2026},
   url     = {https://github.com/MarceloClaro/COR-DO-SOLO}
 }

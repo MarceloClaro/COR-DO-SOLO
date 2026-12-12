@@ -4,11 +4,13 @@ Antes de entrar no APK, cada fonte da seção **Condições meteorológicas na c
 
 Os testes saíram de um servidor fora do aparelho. No celular, a resposta pode mudar com a rede e com a versão do WebView. Por isso o app trata cada consulta como algo que pode falhar e mostra **consulta indisponível** em vez de inventar o dado.
 
-| Fonte | Formato | Cobertura | Histórico | Acesso automatizado | Situação na versão 1.4.0 |
+| Fonte | Formato | Cobertura | Histórico | Acesso automatizado | Situação na versão 1.5.0 |
 |---|---|---|---|---|---|
 | GOES-19, ABI canal 13 (NOAA, AWS) | Lista XML do S3 e NetCDF de 24 MB por cena | Disco inteiro, a cada 10 min | Desde 2017 (GOES-16) | Livre, com CORS | **Usada** para o início e o fim exatos de cada cena |
 | CPTEC/INPE, canal 13 da América do Sul | JPEG de 2192 × 2320 px, projeção retangular | −116° a −25° de longitude, 35° N a 56° S | Desde 06/2025, com falhas (uma cena de 15/01/2026 não existe) | Livre, sem CORS | **Usada** para a imagem do ponto |
-| INMET, estações automáticas | JSON por hora | Cerca de 600 estações | Desde 2000 | **Exige token pessoal** (sem token, responde 204, sem dados) | **Usada só com token**; sem token, chuva fica *consulta indisponível* |
+| INMET, estações automáticas | JSON por hora | Cerca de 600 estações | Desde 2000 | **Exige token pessoal** (sem token, responde 204, sem dados) | **Usada com token**; sem token, o app segue para o arquivo histórico |
+| INMET, dados históricos anuais | ZIP por ano (2026: 90 MB, 630 CSV, um por estação) | As mesmas estações automáticas | Desde 2000; o ano corrente é atualizado mais ou menos uma vez por mês | Livre, aceita leitura parcial (HTTP 206) | **Usada sem token** (1.5.0): só a entrada da estação é baixada |
+| NASA POWER, API horária | JSON por ponto | Global, grade de 0,5° × 0,625° | Desde 2001; atraso de 2 a 3 dias | Livre, CC BY 4.0 | **Usada como estimativa** (1.5.0), separada da medição |
 | INMET, avisos | RSS oficial e CAP 1.2 por aviso | Brasil, com polígono e municípios (IBGE) | Sem histórico oficial; o RSS mostra cerca de 10 dias | Livre, com CORS | **Usada** |
 | INMET, previsão por município | JSON por código IBGE | Municípios | Só a previsão atual | Livre | **Usada só em "Agora"** |
 | ANA, Monitor de Secas | API JSON das edições; mapa em shapefile (ZIP) | Áreas monitoradas do Brasil | Desde 07/2014 | API com CORS; ZIP sem CORS, aceita leitura parcial (HTTP 206) | **Usada** |
@@ -49,9 +51,34 @@ Fortaleza, Natal, Recife, Salvador e São Luís caíram exatamente sobre o litor
 
 **Acesso.**
 - O servidor do INMET derruba conexões feitas pelo cliente padrão de linha de comando (`curl`).
-- Ele aceitou o app quando ele se identificou com o próprio nome: `GeoMakerSolo/1.4.0 (+https://github.com/MarceloClaro/COR-DO-SOLO)`.
+- Ele aceitou o app quando ele se identificou com o próprio nome: `GeoMakerSolo/<versão> (Android; +https://github.com/MarceloClaro/COR-DO-SOLO)`.
 - O app usa essa identificação e não se passa por navegador.
 - O token é do engenheiro: ele o digita em "Sobre", e o token fica só no aparelho. Nada disso vai no código nem no APK.
+
+## 2a. Chuva sem token (versão 1.5.0)
+
+Verificado em 12/12/2026 com o mesmo ponto de Crateús.
+
+**Arquivo de dados históricos do INMET.**
+- `https://portal.inmet.gov.br/uploads/dadoshistoricos/2026.zip` tem 90 MB e 630 entradas, uma por estação. O diretório central do ZIP tem 79.518 bytes, mais que os 64 KB do fim do arquivo, e o servidor aceita `Range`. O app lê o diretório e só a entrada da estação mais próxima, em vez de baixar os 90 MB.
+- O nome da entrada diz até onde o arquivo vai. Exemplo: `INMET_NE_CE_A342_CRATEUS_01-01-2026_A_30-11-2026.CSV`, publicado em 04/12/2026 (`Last-Modified`). Uma visita de 11/12/2026 ainda não está nele: a chuva fica *consulta indisponível*, com essa data escrita.
+- O CSV está em Latin-1, com `;` e vírgula decimal. O cabeçalho traz `CODIGO (WMO):;A342`, que o app confere. Cada linha tem `Data;Hora UTC;PRECIPITAÇÃO TOTAL, HORÁRIO (mm);…`, por exemplo `2026/11/30;2100 UTC;0;…`. A leitura das HH cobre a hora anterior, como na API com token. Célula vazia ou −9999 é lacuna.
+- Exemplo real: a A342 mediu 11,4 mm em 16/11/2026. Para uma visita em 17/11/2026 às 15:00 UTC, a estação dá 11,6 mm em 24 h e 11,8 mm em 72 h.
+
+**NASA POWER (estimativa).**
+- `https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=PRECTOTCORR&community=AG&…&time-standard=UTC` devolve mm/hora por hora UTC, com `fill_value` −999 e a fonte do modelo no cabeçalho (GEOS-IT ou MERRA-2). A licença é CC BY 4.0.
+- **Convenção da hora, conferida pelos dados:** o pico da radiação solar de céu claro, ajustado nos rótulos horários do mesmo ponto, caiu em 14,19 h. Somando meia hora, dá 14:41 UTC, o meio-dia solar em −40,67°. Logo o rótulo HH é a média de HH:00 a HH+1:00, e o app soma esse valor na hora que termina em HH+1.
+- Na mesma visita de 17/11/2026, a NASA POWER estima 2,7 mm em 24 h e 4,2 mm em 72 h, contra 11,6 mm e 11,8 mm medidos na estação a 0,8 km. Por isso as duas ficam em linhas separadas, e só a medição sustenta afirmação sobre o talhão.
+
+**Fontes avaliadas e não usadas.**
+
+| Fonte | Por que não entrou |
+|---|---|
+| Open-Meteo | A API gratuita é só para uso não comercial; o ERA5 chega com cerca de 5 dias de atraso; o limite diário foi atingido durante o teste |
+| NOAA Enterprise Rain Rate (`noaa-enterprise-rainrate-pds`) | Cada arquivo RRQPE de disco inteiro, a cada 10 min, tem cerca de 68 MB em NetCDF: pesado demais para o celular |
+| CEMADEN, pluviômetros | A API de dados exige login (JWT) |
+| FUNCEME | Só Ceará; a API é interna do site e o certificado TLS não validou na verificação |
+| Portal Tempo do INMET | Protegido por reCAPTCHA; o app não contorna proteções |
 
 ## 3. Avisos e previsão do INMET
 
@@ -113,6 +140,8 @@ O WebView do app continua sem acesso livre à internet. Ficam liberados só os e
 - `s3.amazonaws.com` (já liberado para o território)
 - `satelite.cptec.inpe.br`
 - `apitempo.inmet.gov.br`
+- `portal.inmet.gov.br` (1.5.0, arquivo de dados históricos)
+- `power.larc.nasa.gov` (1.5.0, NASA POWER)
 - `apiprevmet3.inmet.gov.br`
 - `apimsbr.ana.gov.br`
 - `ana-monitor-secas-files.s3.sa-east-1.amazonaws.com`

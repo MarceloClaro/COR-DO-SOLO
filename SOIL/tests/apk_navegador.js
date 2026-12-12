@@ -181,6 +181,13 @@ async function baixar(page, seletor, nome) {
       emitidos: (h.emitidos || []).length, origem_hora: h.coleta && h.coleta.origem_hora };
   });
   out.laudo = await baixar(page, "#laudo-pdf", "laudo.pdf");
+  // banco local (1.5.0): revisões meteorológicas e consultas com a proveniência de cada download
+  out.banco_meteo = await page.evaluate(() => Promise.all([GeoApp.banco.listarMeteo(), GeoApp.banco.listarConsultas()]).then(([m, c]) => ({
+    meteo: m.length, aprovada: m.some((x) => (x.hist.revisoes || []).some((r) => r.aprovada_em)), emitidos: m.reduce((n, x) => n + (x.hist.emitidos || []).length, 0),
+    consultas: c.length, modos: [...new Set(c.map((x) => x.modo))].sort(), pedidos: c.reduce((n, x) => n + (x.pedidos || []).length, 0),
+    com_sha: c.every((x) => (x.pedidos || []).every((q) => q.erro || /^[0-9a-f]{64}$/.test(q.sha256))),
+    com_resumo: c.every((x) => /^[0-9a-f]{64}$/.test(x.resumo || "")) && new Set(c.map((x) => x.resumo)).size === c.length,
+    agora_confere: c.filter((x) => x.modo === "agora").every((x) => x.resumo === GeoMeteo.resumo(x.produtos)), versao: [...new Set(c.map((x) => x.app_versao))] })));
 
   // 4. a chave seguinte soma ao saldo
   await page.click("#abrir-creditos");
@@ -220,6 +227,8 @@ async function baixar(page, seletor, nome) {
   out.resumo_banco = (await page.textContent("#resumo-banco")).trim();
   out.nivel_no_sobre = await page.inputValue("#nivel-consentimento");
   out["banco.jsonl"] = await baixar(page, "#exportar-banco", "banco.jsonl");
+  out["auditoria.json"] = await baixar(page, "#exportar-auditoria", "auditoria.json");
+  out["variaveis.csv"] = await baixar(page, "#exportar-variaveis", "variaveis.csv");
   await page.click("#sobre [data-fechar]");
   out.larguraDoc = await page.evaluate(() => document.documentElement.scrollWidth);
   out.larguraJanela = JANELA.width;
@@ -228,6 +237,8 @@ async function baixar(page, seletor, nome) {
   await page.reload();
   out.saldo_apos_recarregar = await saldo(page);
   out.banco_apos_recarregar = await page.evaluate(() => GeoApp.banco.listar().then((l) => l.length));
+  out.banco_meteo_apos_recarregar = await page.evaluate(() => Promise.all([GeoApp.banco.listarMeteo(), GeoApp.banco.listarConsultas()])
+    .then(([m, c]) => ({ meteo: m.length, consultas: c.length })));
 
   // 9. outro aparelho: lote maior que o saldo é bloqueado
   const p2 = await novaPagina(browser, erros);

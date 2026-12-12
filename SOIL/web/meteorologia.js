@@ -22,12 +22,14 @@
   var CPTEC = "https://satelite.cptec.inpe.br/repositoriogoes/goes19/goes19_web/ams_ret_ch13_baixa/";
   var INMET_ESTACOES = "https://apitempo.inmet.gov.br/estacoes/T";
   var INMET_DADOS = "https://apitempo.inmet.gov.br/token/estacao/";
+  var INMET_HISTORICO = "https://portal.inmet.gov.br/uploads/dadoshistoricos/";   // um ZIP por ano, um CSV por estação
+  var NASA_POWER = "https://power.larc.nasa.gov/api/temporal/hourly/point";
   var INMET_RSS = "https://apiprevmet3.inmet.gov.br/avisos/rss";
   var INMET_PREVISAO = "https://apiprevmet3.inmet.gov.br/previsao/";
   var ANA_EDICOES = "https://apimsbr.ana.gov.br/rest/cms-msne/mapa-monitor?final=true&response_format=apil5&use_fk=true&include_all_obj_fk=true&limit=24&orderBy=id,desc";
   var ANA_ARQUIVOS = "https://ana-monitor-secas-files.s3.sa-east-1.amazonaws.com/";
   var HOSTS = ["s3.amazonaws.com", "satelite.cptec.inpe.br", "apitempo.inmet.gov.br", "apiprevmet3.inmet.gov.br",
-    "apimsbr.ana.gov.br", "ana-monitor-secas-files.s3.sa-east-1.amazonaws.com"];
+    "apimsbr.ana.gov.br", "ana-monitor-secas-files.s3.sa-east-1.amazonaws.com", "portal.inmet.gov.br", "power.larc.nasa.gov"];
 
   /* Imagem "ams_ret_ch13_baixa" do CPTEC: projeção retangular, marcas de 5° medidas na própria imagem
    * (115° W em x = 69, 25° W em x = 2176, 35° N em y = 97, 55° S em y = 2204). */
@@ -370,11 +372,91 @@
       soma_mm: s, completa: completa, texto: texto
     };
   }
+  function ymdBR(ymd) { var p = String(ymd).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  function latin1(b) {
+    var s = "";
+    for (var i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    return s;
+  }
+  /* CSV anual de uma estação automática (dados históricos do INMET, Latin-1, separador ";", vírgula decimal).
+   * Cabeçalho com o código da estação; depois "Data;Hora UTC;PRECIPITAÇÃO TOTAL, HORÁRIO (mm);…" (2019+: 2026/01/01;0000 UTC,
+   * antes: 2018-01-01;00:00). A leitura das HH cobre a hora anterior. Vazio ou -9999 é hora sem leitura. */
+  function lerCSVHistorico(bytes) {
+    var linhas = latin1(bytes).split(/\r?\n/), ic = -1, colP = -1, codigo = null, i, k;
+    for (i = 0; i < linhas.length && i < 30; i++) {
+      var cab = linhas[i].split(";");
+      if (/^codigo/i.test(cab[0].trim())) codigo = (cab[1] || "").trim();
+      if (/^data\b/i.test(cab[0].trim()) && /^hora/i.test((cab[1] || "").trim())) {
+        for (k = 0; k < cab.length; k++) if (/precipita/i.test(cab[k])) { colP = k; break; }
+        ic = i;
+        break;
+      }
+    }
+    if (ic < 0 || colP < 0) throw new Error("CSV sem a coluna de precipitação");
+    var out = [];
+    for (i = ic + 1; i < linhas.length; i++) {
+      var c = linhas[i].split(";");
+      if (c.length <= colP) continue;
+      var d = c[0].trim().replace(/\//g, "-"), h = c[1].replace(/\D/g, "").slice(0, 4), v = c[colP].trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || h.length < 2) continue;
+      out.push({ DT_MEDICAO: d, HR_MEDICAO: h, CHUVA: v === "" || v === "-9999" ? null : v.replace(",", ".") });
+    }
+    return { codigo: codigo, leituras: out };
+  }
+  /* Período do arquivo pelo nome da entrada: INMET_NE_CE_A342_CRATEUS_01-01-2026_A_30-11-2026.CSV → "2026-11-30". */
+  function coberturaHistorico(nome) {
+    var m = /_(\d{2})-(\d{2})-(\d{4})_A_(\d{2})-(\d{2})-(\d{4})\.csv$/i.exec(nome || "");
+    return m ? m[6] + "-" + m[5] + "-" + m[4] : null;
+  }
+  /* Medição horária da estação no arquivo anual de dados históricos (sem token; publicado periodicamente pelo INMET).
+   * Lê do ZIP só o índice e o CSV da estação; um ano sem arquivo vira lacuna. */
+  function chuvaHistorico(est, j, op) {
+    var a0 = new Date(ms(j.h72.inicio) + HORA).getUTCFullYear(), a1 = new Date(ms(j.h72.fim)).getUTCFullYear(), anos = [];
+    for (var a = a0; a <= a1; a++) anos.push(a);
+    var re = new RegExp("_" + est.codigo + "_.*\\.csv$", "i");
+    function cobre(ate) { return !!ate && ms(ate + "T23:00:00Z") >= ms(j.h72.fim); }
+    return Promise.all(anos.map(function (ano) {
+      var url = INMET_HISTORICO + ano + ".zip", vista = null;
+      // no último ano, o nome da entrada diz até onde o arquivo vai: se não cobre a janela, o CSV nem é baixado
+      function quer(nome) {
+        if (!re.test(nome)) return false;
+        if (ano !== a1) return true;
+        vista = nome;
+        return !coberturaHistorico(nome) || cobre(coberturaHistorico(nome));
+      }
+      return lerEntradasZip(url, quer, op).then(function (m) {
+        var nome = Object.keys(m)[0], csv = lerCSVHistorico(m[nome]);
+        if (csv.codigo && csv.codigo.toUpperCase() !== String(est.codigo).toUpperCase()) throw new Error("o CSV é da estação " + csv.codigo);
+        return { ano: ano, url: url, entrada: nome, ate: coberturaHistorico(nome), leituras: csv.leituras };
+      }).catch(function (e) {
+        var msg = (e && e.message) || "erro";
+        if (vista && /ZIP sem entrada/.test(msg)) return { ano: ano, url: url, entrada: vista, ate: coberturaHistorico(vista), leituras: [] };
+        return { ano: ano, url: url, erro: /ZIP sem entrada/.test(msg) ? "a estação " + est.codigo + " não está no arquivo" : msg };
+      });
+    })).then(function (rs) {
+      var notas = [], arquivos = [], fontes = [], leituras = [], doFim = null;
+      rs.forEach(function (x) {
+        if (x.erro) { notas.push("arquivo de " + x.ano + " indisponível (" + x.erro + ")"); return; }
+        arquivos.push({ url: x.url, entrada: x.entrada, ate: x.ate });
+        fontes.push(x.url + "#" + x.entrada);
+        leituras = leituras.concat(x.leituras);
+        if (x.ano === a1) doFim = x;
+      });
+      if (!doFim) return { estado: "indisponivel", fontes: fontes, motivo: notas.join("; ") || "arquivo indisponível" };
+      if (!cobre(doFim.ate)) {
+        return { estado: "indisponivel", fontes: fontes, motivo: "o arquivo de " + a1 + " vai até " + (doFim.ate ? ymdBR(doFim.ate) : "data não informada") +
+          " (publicação periódica do INMET); as 72 h anteriores ainda não estão nele" };
+      }
+      return { estado: "ok", fontes: fontes, arquivos: arquivos, notas: notas, h24: acumular(leituras, j.h24), h72: acumular(leituras, j.h72) };
+    });
+  }
+  /* Chuva medida na estação do INMET mais próxima: API com o token do engenheiro (dados recentes); sem token, ou se a API
+   * recusar, o arquivo anual de dados históricos da mesma estação. Medição e estimativa de modelo nunca se misturam. */
   function consultarChuva(c, op) {
     op = op || {};
     var modo = op.modo === "agora" ? "agora" : "coleta";
     var T = modo === "agora" ? iso(ms(op.agora)) : c.data_hora_utc, buscar = op.buscar;
-    var base = { modo: modo, T: T, unidade: "mm", fontes: [INMET_ESTACOES] };
+    var base = { modo: modo, T: T, unidade: "mm", tipo: "medicao", fontes: [INMET_ESTACOES] };
     return Promise.resolve().then(function () { return buscar(INMET_ESTACOES, { tipo: "texto" }); }).then(function (r) {
       if (!r || r.status !== 200) throw new Error("lista de estações: HTTP " + (r && r.status));
       var est = estacaoMaisProxima(JSON.parse(r.texto), c.lat, c.lon, T);
@@ -382,20 +464,40 @@
       base.estacao = est;
       var j = janelasChuva(T);
       base.janelas = { h24: { inicio: j.h24.inicio, fim: j.h24.fim }, h72: { inicio: j.h72.inicio, fim: j.h72.fim } };
-      var token = String(op.token_inmet || "").trim();
-      if (!token) return Object.assign(base, { estado: "indisponivel", motivo: "o INMET exige token pessoal para os dados das estações; informe o seu em Sobre → Token do INMET" });
-      var caminho = j.h72.inicio.slice(0, 10) + "/" + j.h72.fim.slice(0, 10) + "/" + est.codigo + "/";
-      base.fontes.push(INMET_DADOS + caminho + "{token}");
-      return Promise.resolve(buscar(INMET_DADOS + caminho + encodeURIComponent(token), { tipo: "texto" })).then(function (rd) {
-        var dados = rd && rd.status === 200 && rd.texto ? JSON.parse(rd.texto) : null;
-        if (!dados || !dados.length) {
-          return Object.assign(base, { estado: "indisponivel", motivo: "o INMET não devolveu dados (HTTP " + (rd && rd.status) + "): token recusado ou estação sem dados" });
-        }
-        return Object.assign(base, { estado: "ok", h24: acumular(dados, j.h24), h72: acumular(dados, j.h72) });
+      var token = String(op.token_inmet || "").trim(), viaToken;
+      if (!token) {
+        viaToken = Promise.resolve({ falha: "o INMET exige token pessoal para os dados recentes da estação (informe o seu em Sobre → Token do INMET)" });
+      } else {
+        var caminho = j.h72.inicio.slice(0, 10) + "/" + j.h72.fim.slice(0, 10) + "/" + est.codigo + "/";
+        base.fontes.push(INMET_DADOS + caminho + "{token}");
+        viaToken = Promise.resolve().then(function () { return buscar(INMET_DADOS + caminho + encodeURIComponent(token), { tipo: "texto" }); }).then(function (rd) {
+          var dados = rd && rd.status === 200 && rd.texto ? JSON.parse(rd.texto) : null;
+          if (!dados || !dados.length) return { falha: "o INMET não devolveu dados pela API com token (HTTP " + (rd && rd.status) + "): token recusado ou estação sem dados" };
+          return { ok: Object.assign(base, { estado: "ok", origem: "inmet_api", h24: acumular(dados, j.h24), h72: acumular(dados, j.h72) }) };
+        }).catch(function (e) { return { falha: "a API do INMET com token falhou (" + ((e && e.message) || "erro") + ")" }; });
+      }
+      return viaToken.then(function (rt) {
+        if (rt.ok) return rt.ok;
+        return chuvaHistorico(est, j, op).then(function (rh) {
+          rh.fontes.forEach(function (f) { base.fontes.push(f); });
+          if (rh.estado !== "ok") return Object.assign(base, { estado: "indisponivel", motivo: rt.falha + "; arquivo de dados históricos do INMET: " + rh.motivo });
+          var notas = (token ? [rt.falha] : []).concat(rh.notas);
+          var r = Object.assign(base, { estado: "ok", origem: "inmet_historico", arquivos: rh.arquivos, h24: rh.h24, h72: rh.h72 });
+          if (notas.length) r.nota = notas.join("; ");
+          return r;
+        });
       });
     }).catch(function (e) {
       return Object.assign(base, { estado: "indisponivel", motivo: "consulta ao INMET falhou (" + ((e && e.message) || "erro") + ")" });
     });
+  }
+  function origemChuva(r) {
+    if (r.origem === "inmet_historico") {
+      return "medição horária do arquivo de dados históricos do INMET (" + (r.arquivos || []).map(function (a) {
+        return (/(\d{4})\.zip$/.exec(a.url) || [])[1] + ", até " + ymdBR(a.ate);
+      }).join("; ") + ")";
+    }
+    return "medição horária pela API do INMET (token do engenheiro)";
   }
   function textoChuva(r) {
     if (!r || r.estado !== "ok") {
@@ -403,9 +505,53 @@
         (r && r.estacao ? " Estação mais próxima: " + r.estacao.codigo + " – " + r.estacao.nome + ", a " + num(r.estacao.distancia_km) + " km." : "");
     }
     var e = r.estacao;
-    return "Estação " + e.codigo + " – " + e.nome + " (" + e.uf + "), a " + num(e.distancia_km) + " km do ponto. Chuva nas 24 h anteriores (" +
+    return "Estação " + e.codigo + " – " + e.nome + " (" + e.uf + "), a " + num(e.distancia_km) + " km do ponto; " + origemChuva(r) + ". Chuva nas 24 h anteriores (" +
       horaUTC(r.h24.inicio) + " a " + horaUTC(r.h24.fim) + "): " + r.h24.texto + ". Nas 72 h anteriores: " + r.h72.texto + "." +
-      (r.h24.lacunas.length || r.h72.lacunas.length ? " Horas sem leitura válida: " + r.h72.lacunas.length + " na janela de 72 h." : "");
+      (r.h24.lacunas.length || r.h72.lacunas.length ? " Horas sem leitura válida: " + r.h72.lacunas.length + " na janela de 72 h." : "") +
+      (r.nota ? " Observação: " + r.nota + "." : "");
+  }
+
+  // ------------------------------------------------- chuva estimada (modelo) --
+  var NOME_MODELO = { GEOSIT: "GEOS-IT", MERRA2: "MERRA-2" };
+  function ymdUTC(t) { var d = new Date(t); return d.getUTCFullYear() + d2(d.getUTCMonth() + 1) + d2(d.getUTCDate()); }
+  /* Hourly API da NASA POWER: o rótulo HH é a média de HH:00 a HH+1:00 UTC (início da hora), em mm/h.
+   * Pede do dia da primeira hora da janela de 72 h ao dia da última (fim − 1 h). */
+  function urlPower(lat, lon, j) {
+    return NASA_POWER + "?parameters=PRECTOTCORR&community=AG&longitude=" + lon.toFixed(4) + "&latitude=" + lat.toFixed(4) +
+      "&start=" + ymdUTC(ms(j.h72.inicio)) + "&end=" + ymdUTC(ms(j.h72.fim) - HORA) + "&format=JSON&time-standard=UTC";
+  }
+  /* Estimativa de modelo (reanálise GEOS-IT/MERRA-2) na célula de 0,5° × 0,625°; não é medição e fica separada da chuva medida. */
+  function consultarChuvaModelo(c, op) {
+    op = op || {};
+    var modo = op.modo === "agora" ? "agora" : "coleta";
+    var T = modo === "agora" ? iso(ms(op.agora)) : c.data_hora_utc, j = janelasChuva(T), url = urlPower(c.lat, c.lon, j);
+    var base = { modo: modo, T: T, tipo: "modelo", origem: "nasa_power", produto: "PRECTOTCORR", resolucao: "0,5° × 0,625°", unidade: "mm", fontes: [url],
+      janelas: { h24: { inicio: j.h24.inicio, fim: j.h24.fim }, h72: { inicio: j.h72.inicio, fim: j.h72.fim } } };
+    return Promise.resolve().then(function () { return op.buscar(url, { tipo: "texto" }); }).then(function (r) {
+      if (!r || r.status !== 200 || !r.texto) throw new Error("HTTP " + (r && r.status));
+      var d = JSON.parse(r.texto), par = d.properties && d.properties.parameter && d.properties.parameter.PRECTOTCORR;
+      if (!par) throw new Error("resposta sem PRECTOTCORR");
+      var cab = d.header || {}, vazio = cab.fill_value !== undefined ? cab.fill_value : -999, g = (d.geometry && d.geometry.coordinates) || [];
+      var leituras = Object.keys(par).map(function (k) {
+        var t = Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8), +k.slice(8, 10)) + HORA, v = par[k];
+        return { DT_MEDICAO: iso(t).slice(0, 10), HR_MEDICAO: d2(new Date(t).getUTCHours()) + "00", CHUVA: v === vazio || v === null ? null : v };
+      });
+      return Object.assign(base, {
+        estado: "ok", unidade_fonte: (d.parameters && d.parameters.PRECTOTCORR && d.parameters.PRECTOTCORR.units) || null,
+        ponto_fonte: { lat: g[1], lon: g[0] }, modelos: (cab.sources || []).map(function (x) { return NOME_MODELO[x] || x; }),
+        versao_api: (cab.api && cab.api.version) || null, h24: acumular(leituras, j.h24), h72: acumular(leituras, j.h72)
+      });
+    }).catch(function (e) {
+      return Object.assign(base, { estado: "indisponivel", motivo: "consulta à NASA POWER falhou (" + ((e && e.message) || "erro") + ")" });
+    });
+  }
+  function textoChuvaModelo(r) {
+    if (!r || r.estado !== "ok") return "Chuva estimada (NASA POWER): consulta indisponível" + (r && r.motivo ? " (" + r.motivo + ")" : "") + ".";
+    var s = "Estimativa do modelo " + ((r.modelos && r.modelos.length ? r.modelos.join("/") : "GEOS-IT/MERRA-2")) + " pela NASA POWER (" + r.produto +
+      ") na célula de " + r.resolucao + " que contém o ponto; não é medição no talhão. Chuva nas 24 h anteriores (" + horaUTC(r.h24.inicio) + " a " +
+      horaUTC(r.h24.fim) + "): " + r.h24.texto + ". Nas 72 h anteriores: " + r.h72.texto + ".";
+    if (!r.h24.completa || !r.h72.completa) s += " As horas que a NASA POWER ainda não publicou (atraso típico de 2 a 3 dias) ficam como lacuna.";
+    return s;
   }
 
   // ---------------------------------------------------------------- avisos --
@@ -551,29 +697,37 @@
     }
     return Promise.reject(new Error("descompactação indisponível neste aparelho"));
   }
-  /* Lê do ZIP remoto só o índice e as entradas pedidas (por nome de arquivo, sem pasta), com pedidos de faixa. */
+  /* Lê do ZIP remoto só o índice e as entradas pedidas, com pedidos de faixa. "nomes" é a lista de nomes de arquivo (sem pasta,
+   * chaves em minúsculas) ou uma função que recebe o nome (sem pasta) e diz se a entrada interessa (chave: o nome original). */
   function lerEntradasZip(url, nomes, op) {
     op = op || {};
-    var buscar = op.buscar, inflar = op.inflar || inflarPadrao, quer = nomes.map(function (n) { return n.toLowerCase(); });
+    var buscar = op.buscar, inflar = op.inflar || inflarPadrao, filtro = typeof nomes === "function" ? nomes : null;
+    var quer = filtro ? [] : nomes.map(function (n) { return n.toLowerCase(); });
     return Promise.resolve(buscar(url, { tipo: "binario", sufixo: 65536 })).then(function (r) {
       if (!r || (r.status !== 200 && r.status !== 206) || !r.bytes) throw new Error("ZIP: HTTP " + (r && r.status));
       var b = r.bytes, i = b.length - 22;
       while (i >= 0 && !(b[i] === 0x50 && b[i + 1] === 0x4b && b[i + 2] === 5 && b[i + 3] === 6)) i--;
       if (i < 0) throw new Error("ZIP sem índice");
-      var tam = u32(b, i + 12), off = u32(b, i + 16), base = off + tam - i;
-      if (off < base) throw new Error("índice do ZIP maior que o trecho lido");
-      var p = off - base, fim = p + tam, achadas = {};
+      var tam = u32(b, i + 12), off = u32(b, i + 16), ini = off + tam - i;
+      if (off >= ini) return { b: b, p: off - ini, tam: tam };
+      // índice maior que o trecho final (ex.: 630 estações no ZIP anual do INMET): pede só o índice
+      return Promise.resolve(buscar(url, { tipo: "binario", faixa: [off, off + tam - 1] })).then(function (ri) {
+        if (!ri || (ri.status !== 200 && ri.status !== 206) || !ri.bytes || ri.bytes.length < tam) throw new Error("índice do ZIP incompleto");
+        return { b: ri.bytes, p: ri.bytes.length > tam ? off : 0, tam: tam };
+      });
+    }).then(function (ix) {
+      var b = ix.b, p = ix.p, fim = p + ix.tam, achadas = {}, ordem = [];
       while (p < fim && u32(b, p) === 0x02014b50) {
         var metodo = u16(b, p + 10), comp = u32(b, p + 20), nl = u16(b, p + 28), el = u16(b, p + 30), cl = u16(b, p + 32);
         var local = u32(b, p + 42), nome = "";
         for (var k = 0; k < nl; k++) nome += String.fromCharCode(b[p + 46 + k]);
-        var nb = nomeBase(nome);
-        if (quer.indexOf(nb) >= 0 && !achadas[nb]) achadas[nb] = { metodo: metodo, comp: comp, local: local, nl: nl };
+        var nb = String(nome).split("/").pop(), chave = filtro ? (filtro(nb) ? nb : null) : (quer.indexOf(nb.toLowerCase()) >= 0 ? nb.toLowerCase() : null);
+        if (chave && !achadas[chave]) { achadas[chave] = { metodo: metodo, comp: comp, local: local, nl: nl }; ordem.push(chave); }
         p += 46 + nl + el + cl;
       }
-      var faltam = quer.filter(function (n) { return !achadas[n]; });
+      var faltam = filtro ? (ordem.length ? [] : ["entrada pedida"]) : quer.filter(function (n) { return !achadas[n]; });
       if (faltam.length) throw new Error("ZIP sem " + faltam.join(", "));
-      return Promise.all(quer.map(function (n) {
+      return Promise.all(ordem.map(function (n) {
         var e = achadas[n];
         return Promise.resolve(buscar(url, { tipo: "binario", faixa: [e.local, e.local + 30 + e.nl + 1024 + e.comp] })).then(function (rl) {
           var lb = rl.bytes;
@@ -713,12 +867,14 @@
     op.modo = op.modo === "agora" ? "agora" : "coleta";
     op.agora = op.agora || iso(Date.now());
     op.buscar = op.buscar || buscarPadrao;
+    if (Array.isArray(op.registro)) op.buscar = comRegistro(op.buscar, op.registro);
     var T = op.modo === "agora" ? iso(ms(op.agora)) : c.data_hora_utc;
     var tarefas = [consultarSatelite(c, op), consultarChuva(c, op), consultarAvisos(c, op), consultarSeca(c, op)];
-    if (op.modo === "agora") tarefas.push(consultarPrevisao(c, op));
+    // 'Agora' traz a previsão (planejamento); 'Na coleta', a chuva estimada pelo modelo, separada da medida
+    tarefas.push(op.modo === "agora" ? consultarPrevisao(c, op) : consultarChuvaModelo(c, op));
     return Promise.all(tarefas).then(function (r) {
       var p = { modo: op.modo, T: T, ponto: { lat: c.lat, lon: c.lon }, consultado_em: iso(ms(op.agora)), satelite: r[0], chuva: r[1], avisos: r[2], seca: r[3] };
-      if (op.modo === "agora") p.previsao = r[4];
+      if (op.modo === "agora") p.previsao = r[4]; else p.chuva_modelo = r[4];
       return p;
     });
   }
@@ -771,7 +927,7 @@
   function item(lista, verificacao, produto, resultado, mensagem) {
     lista.push({ verificacao: verificacao, produto: produto, resultado: resultado, mensagem: mensagem });
   }
-  var NOMES = { satelite: "Imagem de satélite", chuva: "Chuva", avisos: "Avisos", seca: "Seca regional" };
+  var NOMES = { satelite: "Imagem de satélite", chuva: "Chuva", chuva_modelo: "Chuva estimada (NASA POWER)", avisos: "Avisos", seca: "Seca regional" };
   function auditar(c, p) {
     var L = [], T = ms(c.data_hora_utc), coletaModo = !p || p.modo !== "agora";
     p = p || {};
@@ -802,6 +958,11 @@
         var okC = ms(ch.h24.fim) <= T && ms(ch.h72.fim) <= T;
         item(L, "cronologia", "chuva", okC ? "ok" : "bloqueio", okC ? "As janelas de chuva terminam até a coleta." : "Uma janela de chuva passa da hora da coleta.");
       }
+      var cm = p.chuva_modelo || {};
+      if (cm.estado === "ok") {
+        var okM = ms(cm.h24.fim) <= T && ms(cm.h72.fim) <= T;
+        item(L, "cronologia", "chuva_modelo", okM ? "ok" : "bloqueio", okM ? "As janelas da estimativa terminam até a coleta." : "Uma janela da estimativa passa da hora da coleta.");
+      }
       var se = p.seca || {};
       if (se.edicao) {
         var okE = ms(se.edicao.publicada_em) <= T;
@@ -817,6 +978,17 @@
       if (!chu.h72.completa) item(L, "cobertura", "chuva", "alerta", "Série de 72 h incompleta (" + chu.h72.recebidas + " de " + chu.h72.esperadas + " h): o acumulado integral não é afirmado.");
     } else {
       item(L, "unidade", "chuva", "ok", "Sem valores de chuva a conferir.");
+    }
+    var mod = p.chuva_modelo || {};
+    if (mod.estado === "ok") {
+      var pf = mod.ponto_fonte || {}, perto = Math.abs(pf.lat - c.lat) < 0.01 && Math.abs(pf.lon - c.lon) < 0.01;
+      item(L, "localizacao", "chuva_modelo", perto ? "ok" : "bloqueio", perto ? "A NASA POWER respondeu para o ponto da coleta." : "A NASA POWER respondeu para outro ponto.");
+      var okUM = mod.unidade_fonte === "mm/hour" && mod.h24.soma_mm >= 0 && mod.h72.soma_mm >= 0;
+      item(L, "unidade", "chuva_modelo", okUM ? "ok" : "bloqueio", okUM ? "Estimativa em mm/h somada hora a hora em milímetros." :
+        "Estimativa fora de mm/h (" + (mod.unidade_fonte || "sem unidade") + ") ou com acumulado negativo.");
+      var compM = mod.h24.completa && mod.h72.completa;
+      item(L, "cobertura", "chuva_modelo", compM ? "ok" : "alerta", compM ? "Série horária estimada completa nas 72 h." :
+        "Série estimada incompleta (" + mod.h72.recebidas + " de " + mod.h72.esperadas + " h publicadas): o acumulado integral não é afirmado.");
     }
     if (chu.estacao && chu.estacao.distancia_km > DISTANCIA_ALERTA_KM) {
       item(L, "cobertura", "chuva", "alerta", "A estação " + chu.estacao.codigo + " fica a " + num(chu.estacao.distancia_km) + " km do ponto: representatividade limitada.");
@@ -836,7 +1008,7 @@
     var sec = p.seca || {};
     if (sec.estado === "ok") item(L, "cobertura", "seca", sec.classe ? "ok" : "bloqueio", sec.classe ? "O ponto está na área monitorada." : "Classe de seca sem o ponto.");
     // procedência
-    ["satelite", "chuva", "avisos", "seca"].forEach(function (k) {
+    ["satelite", "chuva", "chuva_modelo", "avisos", "seca"].forEach(function (k) {
       var x = p[k];
       if (!x) return;
       if (x.estado === "indisponivel") { item(L, "procedencia", k, "alerta", NOMES[k] + ": fonte indisponível (" + (x.motivo || "sem motivo") + ")."); return; }
@@ -858,6 +1030,7 @@
     p = p || {};
     var out = [], originais = String(texto || "").split(/[.;!?\n]+/);
     var av = p.avisos || {}, aplic = av.aplicaveis || [], ch = p.chuva || {}, se = p.seca || {};
+    var semMedicao = "sem dados de chuva da estação" + (p.chuva_modelo && p.chuva_modelo.estado === "ok" ? " (a estimativa da NASA POWER não sustenta afirmação no talhão)" : "");
     var atual = "";
     function registrar(afirmacao, trecho, ok, motivo) {
       out.push({ afirmacao: afirmacao, trecho: atual.trim(), resultado: ok ? "ok" : "bloqueio", motivo: motivo });
@@ -896,14 +1069,14 @@
       if (reSemChuva.test(resto)) {
         var jn = janelaDaFrase(f), w = ch.estado === "ok" ? ch[jn] : null;
         var okZ = !!w && w.completa && w.soma_mm === 0;
-        registrar("sem chuva", f, okZ, okZ ? "Série completa com soma zero." : !w ? "sem dados de chuva da estação" : !w.completa ? "série incompleta: o acumulado integral não pode ser afirmado" : "a estação registrou " + num(w.soma_mm) + " mm");
+        registrar("sem chuva", f, okZ, okZ ? "Série completa com soma zero." : !w ? semMedicao : !w.completa ? "série incompleta: o acumulado integral não pode ser afirmado" : "a estação registrou " + num(w.soma_mm) + " mm");
         resto = resto.replace(new RegExp(reSemChuva.source, "g"), " ");
       }
       var mX = /(\d+(?:[.,]\d+)?)\s*mm\b/.exec(resto);
       if (/\bchoveu\b|\bchuva\b|\bchuvas\b/.test(resto) && (mX || /\bchoveu\b/.test(resto))) {
         var jc = janelaDaFrase(f), wc = ch.estado === "ok" ? ch[jc] : null, x = mX ? valorMm(mX[1]) : null;
         var okC = !!wc && wc.completa && wc.soma_mm > 0 && (x === null || Math.abs(wc.soma_mm - x) <= 0.5);
-        registrar("chuva", f, okC, okC ? "Confere com a estação." : !wc ? "sem dados de chuva da estação" : !wc.completa ? "série incompleta" : "a estação registrou " + num(wc.soma_mm) + " mm");
+        registrar("chuva", f, okC, okC ? "Confere com a estação." : !wc ? semMedicao : !wc.completa ? "série incompleta" : "a estação registrou " + num(wc.soma_mm) + " mm");
       }
       // "amostra seca", "cor seca", "terra seca" e pontos S1, S2… são vocabulário de solo, não de seca regional
       resto = resto.replace(/\b(amostras?|cor|cores|terra|tfsa|solo|superficie|massa|estado|munsell|torrao|torroes)( de solo)? secas?\b|\bsecas? ao ar\b/g, " ");
@@ -976,10 +1149,90 @@
         if (!ch[k].completa) L.push("Chuva: série de " + ch[k].esperadas + " h incompleta (" + ch[k].recebidas + " de " + ch[k].esperadas + " h); o acumulado integral não é afirmado.");
       });
     }
+    var cm = p.chuva_modelo;
+    if (cm && cm.estado !== "ok") L.push("Chuva estimada (NASA POWER): consulta indisponível (" + cm.motivo + ").");
+    if (cm && cm.estado === "ok") {
+      ["h24", "h72"].forEach(function (k) {
+        if (!cm[k].completa) L.push("Chuva estimada (NASA POWER): série de " + cm[k].esperadas + " h incompleta (" + cm[k].recebidas + " de " + cm[k].esperadas +
+          " h publicadas); o acumulado integral não é afirmado.");
+      });
+    }
     if (av && av.estado === "indisponivel") L.push("Avisos do INMET: consulta indisponível (" + av.motivo + "); a ausência de aviso não é afirmada.");
     if (av && av.estado === "historico_nao_verificavel") L.push("Avisos do INMET: histórico não verificável para a data da coleta (" + av.motivo + "); a ausência de aviso não é afirmada.");
     if (se && se.estado !== "ok") L.push("Seca regional: " + (se.estado === "fora_da_area" ? "o ponto fica fora da área monitorada" : "consulta indisponível (" + se.motivo + ")") + ".");
     return L;
+  }
+
+  // ----------------------------------------------------------- banco local --
+  /* Proveniência de cada download, para a auditoria: URL (token do engenheiro mascarado), faixa pedida, status, tamanho e
+   * SHA-256 do corpo recebido. Fica no banco do aparelho junto da revisão; não entra no resumo das evidências. */
+  function mascararUrl(url) { url = String(url); return url.indexOf(INMET_DADOS) === 0 ? url.replace(/[^/]*$/, "{token}") : url; }
+  function hexBuffer(buf) {
+    var b = new Uint8Array(buf), s = "";
+    for (var i = 0; i < b.length; i++) s += ("0" + b[i].toString(16)).slice(-2);
+    return s;
+  }
+  function sha256Bytes(bytes) {
+    var sub = typeof crypto !== "undefined" && crypto && crypto.subtle;
+    if (sub && bytes.length > 65536) return sub.digest("SHA-256", bytes).then(hexBuffer, function () { return sha256(bytes); });
+    return Promise.resolve(sha256(bytes));
+  }
+  function comRegistro(buscar, log) {
+    return function (url, o) {
+      o = o || {};
+      var e = { url: mascararUrl(url), faixa: o.faixa ? "bytes=" + o.faixa[0] + "-" + o.faixa[1] : o.sufixo ? "bytes=-" + o.sufixo : null, em: iso(Date.now()) };
+      return Promise.resolve().then(function () { return buscar(url, o); }).then(function (r) {
+        var b = r && r.bytes ? r.bytes : utf8(r && typeof r.texto === "string" ? r.texto : "");
+        e.status = r ? r.status : null;
+        e.bytes = b.length;
+        return sha256Bytes(b).then(function (h) { e.sha256 = h; log.push(e); return r; });
+      }, function (err) {
+        e.erro = (err && err.message) || "erro";
+        log.push(e);
+        throw err;
+      });
+    };
+  }
+  /* Uma linha por coleta para a estatística (correlações, validação cruzada): só valores sustentados pela revisão.
+   * Acumulado de série incompleta fica vazio (nunca 0 nem o limite inferior); avisos só com a consulta completa. */
+  var CAMPOS_VARIAVEIS = ["coleta_utc", "latitude", "longitude", "origem_hora", "meteo_revisao", "meteo_resumo", "meteo_aprovada",
+    "sat_estado", "sat_delta_min", "sat_cena", "chuva_origem", "chuva_estacao", "chuva_distancia_km",
+    "chuva_24h_mm", "chuva_24h_horas", "chuva_72h_mm", "chuva_72h_horas",
+    "chuva_modelo_24h_mm", "chuva_modelo_24h_horas", "chuva_modelo_72h_mm", "chuva_modelo_72h_horas",
+    "avisos_n", "avisos_eventos", "seca_classe", "seca_edicao"];
+  function variaveis(coleta, rv) {
+    coleta = coleta || {};
+    var p = (rv && rv.produtos) || {}, s = p.satelite || {}, ch = p.chuva || {}, cm = p.chuva_modelo || {}, av = p.avisos || {}, se = p.seca || {};
+    function janelaDe(x, k) { return x.estado === "ok" && x[k] ? x[k] : null; }
+    function mm(x, k) { var w = janelaDe(x, k); return w && w.completa ? w.soma_mm : null; }
+    function horas(x, k) { var w = janelaDe(x, k); return w ? w.recebidas : null; }
+    return {
+      coleta_utc: coleta.data_hora_utc || null, latitude: typeof coleta.lat === "number" ? coleta.lat : null,
+      longitude: typeof coleta.lon === "number" ? coleta.lon : null, origem_hora: coleta.origem_hora || null,
+      meteo_revisao: rv ? rv.numero : null, meteo_resumo: rv ? rv.resumo : null, meteo_aprovada: !!(rv && rv.aprovada_em),
+      sat_estado: s.estado || null, sat_delta_min: s.cena && typeof s.delta_min === "number" ? s.delta_min : null, sat_cena: s.cena ? s.cena.chave : null,
+      chuva_origem: ch.estado === "ok" ? ch.origem || null : null, chuva_estacao: ch.estacao ? ch.estacao.codigo : null,
+      chuva_distancia_km: ch.estacao ? ch.estacao.distancia_km : null,
+      chuva_24h_mm: mm(ch, "h24"), chuva_24h_horas: horas(ch, "h24"), chuva_72h_mm: mm(ch, "h72"), chuva_72h_horas: horas(ch, "h72"),
+      chuva_modelo_24h_mm: mm(cm, "h24"), chuva_modelo_24h_horas: horas(cm, "h24"),
+      chuva_modelo_72h_mm: mm(cm, "h72"), chuva_modelo_72h_horas: horas(cm, "h72"),
+      avisos_n: av.estado === "ok" ? (av.aplicaveis || []).length : null,
+      avisos_eventos: (av.aplicaveis || []).map(function (a) { return a.evento; }).join(" | ") || null,
+      seca_classe: se.estado === "ok" ? se.classe : null, seca_edicao: se.edicao ? se.edicao.nome : null
+    };
+  }
+  function celulaCSV(v) {
+    if (v === null || v === undefined || (typeof v === "number" && !isFinite(v))) return "";
+    if (typeof v === "boolean") return v ? "1" : "0";
+    var t = String(v);
+    return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+  /* CSV (vírgula, ponto decimal, 1/0) com as colunas fixas; "antes" põe colunas extras na frente (ex.: as da análise de cor). */
+  function variaveisCSV(linhas, antes) {
+    var cols = (antes || []).concat(CAMPOS_VARIAVEIS);
+    return [cols.join(",")].concat((linhas || []).map(function (l) {
+      return cols.map(function (k) { return celulaCSV(l[k]); }).join(",");
+    })).join("\n") + "\n";
   }
 
   // ------------------------------------------------- navegador e APK (rede) --
@@ -1082,7 +1335,9 @@
     lerListaGOES: lerListaGOES, selecionarCena: selecionarCena, urlListaGOES: urlListaGOES, urlCPTEC: urlCPTEC,
     pixelCPTEC: pixelCPTEC, recorteCPTEC: recorteCPTEC, consultarSatelite: consultarSatelite, textoSatelite: textoSatelite,
     estacaoMaisProxima: estacaoMaisProxima, janelasChuva: janelasChuva, acumular: acumular, consultarChuva: consultarChuva,
-    textoChuva: textoChuva, lerRSS: lerRSS, lerCAP: lerCAP, avisoAplicavel: avisoAplicavel, consultarAvisos: consultarAvisos,
+    comRegistro: comRegistro, variaveis: variaveis, variaveisCSV: variaveisCSV, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, sha256Bytes: sha256Bytes,
+    textoChuva: textoChuva, origemChuva: origemChuva, consultarChuvaModelo: consultarChuvaModelo, textoChuvaModelo: textoChuvaModelo, lerCSVHistorico: lerCSVHistorico,
+    lerRSS: lerRSS, lerCAP: lerCAP, avisoAplicavel: avisoAplicavel, consultarAvisos: consultarAvisos,
     textoAvisos: textoAvisos, edicaoVigente: edicaoVigente, lerEntradasZip: lerEntradasZip, lerShapefile: lerShapefile,
     classeSeca: classeSeca, rotuloSeca: rotuloSeca, consultarSeca: consultarSeca, textoSeca: textoSeca,
     consultarPrevisao: consultarPrevisao, consultar: consultar, resumo: resumo, sha256: function (s) { return sha256(utf8(s)); },

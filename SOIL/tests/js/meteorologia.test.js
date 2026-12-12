@@ -35,8 +35,15 @@ function serie(inicioISO, horas, chuva) {
 }
 
 /* ---------- busca falsa: cada URL esperada devolve a resposta real (ou sintética) ---------- */
+/* Serve um ZIP binário respeitando os pedidos de faixa (sufixo ou [a, b]), como o S3 e o portal do INMET. */
+function servirFaixa(bytes, op) {
+  let a = 0, b = bytes.length - 1;
+  if (op.sufixo) a = Math.max(0, bytes.length - op.sufixo);
+  if (op.faixa) { a = op.faixa[0]; b = Math.min(op.faixa[1], bytes.length - 1); }
+  return Promise.resolve({ status: op.sufixo || op.faixa ? 206 : 200, bytes: bytes.slice(a, b + 1) });
+}
 function buscador(extra) {
-  const pedidas = [];
+  const pedidas = [], ops = [];
   const zip = bin("seca_outubro2026_recorte.zip");
   const tabela = Object.assign({
     "https://s3.amazonaws.com/noaa-goes19/?list-type=2&prefix=ABI-L2-CMIPF/2026/345/17/OR_ABI-L2-CMIPF-M6C13": txt("goes_2026_345_17.xml"),
@@ -51,12 +58,9 @@ function buscador(extra) {
   const buscar = (url, op) => {
     op = op || {};
     pedidas.push(url);
-    if (url.endsWith("/outubro2026.zip")) {
-      let a = 0, b = zip.length - 1;
-      if (op.sufixo) a = Math.max(0, zip.length - op.sufixo);
-      if (op.faixa) { a = op.faixa[0]; b = Math.min(op.faixa[1], zip.length - 1); }
-      return Promise.resolve({ status: 206, bytes: zip.slice(a, b + 1) });
-    }
+    ops.push({ url, op });
+    if (url.endsWith("/outubro2026.zip")) return servirFaixa(zip, op);
+    if (tabela[url] instanceof Uint8Array) return servirFaixa(tabela[url], op);
     if (/\/avisos\/rss\/\d+$/.test(url) && !(url in tabela)) {
       // CAP de avisos de outras regiões: polígono no Sul, longe do ponto
       return Promise.resolve({ status: 200, texto: txt("cap_56673.xml") });
@@ -68,7 +72,7 @@ function buscador(extra) {
     if (v && typeof v === "object" && "status" in v) return Promise.resolve(v);
     return Promise.resolve({ status: 200, texto: v });
   };
-  return { buscar, pedidas };
+  return { buscar, pedidas, ops };
 }
 const decodificarFalso = () => Promise.resolve({ largura: 2192, altura: 2320, recortar: (r) => "data:image/jpeg;base64,RECORTE" + r.x0 + "_" + r.y0 });
 const inflar = (b) => Promise.resolve(new Uint8Array(zlib.inflateRawSync(Buffer.from(b))));
@@ -383,6 +387,7 @@ test("chuva sem token: consulta indisponível com o motivo, sem chamar a API de 
   const r = await G.consultarChuva(G.coleta(COLETA), opcoes({ buscar }));
   assert.equal(r.estado, "indisponivel");
   assert.match(r.motivo, /token/);
+  assert.match(r.motivo, /arquivo de dados históricos/);
   assert.equal(r.estacao.codigo, "A342", "a estação é identificada mesmo sem token");
   assert.ok(!pedidas.some((u) => u.includes("/token/")));
 });
@@ -399,6 +404,132 @@ test("chuva com token: acumulados e fonte sem o token gravado", async () => {
   const b2 = buscador({ [URL_CHUVA("RUIM")]: { status: 204, texto: "" } });
   const r2 = await G.consultarChuva(G.coleta(COLETA), opcoes({ buscar: b2.buscar, token_inmet: "RUIM" }));
   assert.equal(r2.estado, "indisponivel");
+});
+
+const HIST = (ano) => "https://portal.inmet.gov.br/uploads/dadoshistoricos/" + ano + ".zip";
+const ESPC = json("chuva_sem_token_esperado.json");     // somas calculadas em Python a partir das fontes reais
+const COLETA_NOV = Object.assign({}, COLETA, { data_hora_utc: ESPC.chuva_visita });  // 17/11/2026 15:00 UTC, dia seguinte a 11,4 mm
+function buscadorSemToken(extra) {
+  return buscador(Object.assign({
+    [HIST(2026)]: bin("inmet_historico_2026_recorte.zip"),
+    [ESPC.power_url]: txt("power_2026-11-27_30.json"),
+    [ESPC.power3_url]: txt("power_2026-11-14_17.json"),
+    [ESPC.power2_url]: txt("power_2026-12-08_11.json"),
+  }, extra || {}));
+}
+
+test("chuva sem token: medição horária da mesma estação no arquivo de dados históricos do INMET, lido por partes", async () => {
+  const { buscar, pedidas, ops } = buscadorSemToken();
+  const r = await G.consultarChuva(G.coleta(COLETA_NOV), opcoes({ buscar, modo: "coleta" }));
+  assert.equal(r.estado, "ok", r.motivo);
+  assert.equal(r.origem, "inmet_historico");
+  assert.equal(r.tipo, "medicao");
+  assert.equal(r.estacao.codigo, "A342");
+  for (const k of ["h24", "h72"]) {
+    assert.equal(r[k].soma_mm, ESPC["chuva_" + k].soma_mm, k);
+    assert.equal(r[k].recebidas, ESPC["chuva_" + k].recebidas, k);
+    assert.equal(r[k].inicio, ESPC["chuva_" + k].inicio, k);
+    assert.equal(r[k].fim, ESPC["chuva_" + k].fim, k);
+  }
+  assert.deepEqual(r.arquivos, [{ url: HIST(2026), entrada: ESPC.entrada, ate: "2026-11-30" }]);
+  assert.ok(r.fontes.includes(HIST(2026) + "#" + ESPC.entrada));
+  // nada da API com token; o ZIP (90 MB no portal) é lido só por faixas: fim, índice (> 64 KB) e a entrada da estação
+  assert.ok(!pedidas.some((u) => u.includes("/token/")));
+  const doZip = ops.filter((x) => x.url === HIST(2026));
+  assert.ok(doZip.length >= 3 && doZip.every((x) => x.op.faixa || x.op.sufixo), "só pedidos de faixa");
+  assert.match(G.textoChuva(r), /arquivo de dados históricos do INMET/);
+  assert.match(G.textoChuva(r), /11,6 mm/);
+});
+
+test("arquivo histórico que ainda não chega à visita: indisponível, com a data até onde vai, sem baixar o CSV", async () => {
+  const { buscar, ops } = buscadorSemToken();
+  const r = await G.consultarChuva(G.coleta(COLETA), opcoes({ buscar, modo: "coleta" }));
+  assert.equal(r.estado, "indisponivel");
+  assert.match(r.motivo, /token pessoal/);
+  assert.match(r.motivo, /vai até 30\/11\/2026/);
+  assert.match(r.motivo, /72 h anteriores ainda não estão nele/);
+  // o nome da entrada já diz até onde o arquivo vai: só o fim do ZIP e o índice são lidos, o CSV da estação não
+  assert.equal(ops.filter((x) => x.url === HIST(2026)).length, 2);
+  assert.ok(r.fontes.includes(HIST(2026) + "#" + ESPC.entrada));
+  assert.equal(r.estacao.codigo, "A342");
+});
+
+test("token recusado: a chuva vem do arquivo histórico e a recusa fica registrada, sem o token", async () => {
+  const { buscar } = buscadorSemToken({ "https://apitempo.inmet.gov.br/token/estacao/2026-11-14/2026-11-17/A342/TKN": { status: 204, texto: "" } });
+  const r = await G.consultarChuva(G.coleta(COLETA_NOV), opcoes({ buscar, modo: "coleta", token_inmet: "TKN" }));
+  assert.equal(r.estado, "ok");
+  assert.equal(r.origem, "inmet_historico");
+  assert.equal(r.h24.soma_mm, ESPC.chuva_h24.soma_mm);
+  assert.match(r.nota, /HTTP 204/);
+  assert.ok(!JSON.stringify(r).includes("TKN"));
+});
+
+test("virada do ano: pede os arquivos dos dois anos; o ano sem arquivo vira lacuna, nunca 0 mm", async () => {
+  const { buscar, pedidas } = buscadorSemToken();
+  const r = await G.consultarChuva(G.coleta(Object.assign({}, COLETA, { data_hora_utc: "2026-01-01T02:00:00Z" })), opcoes({ buscar, modo: "coleta" }));
+  assert.ok(pedidas.includes(HIST(2025)) && pedidas.includes(HIST(2026)));
+  assert.equal(r.estado, "ok");
+  assert.equal(r.h72.recebidas, 0);
+  assert.equal(r.h72.lacunas.length, 72);
+  assert.match(r.h72.texto, /sem leituras/);
+  assert.match(r.nota, /2025[^;]*HTTP 404/);
+});
+
+test("NASA POWER: estimativa de modelo separada da medição, com o rótulo da hora passado ao fim da hora", async () => {
+  const { buscar } = buscadorSemToken();
+  const r = await G.consultarChuvaModelo(G.coleta(COLETA_NOV), opcoes({ buscar, modo: "coleta" }));
+  assert.equal(r.estado, "ok", r.motivo);
+  assert.equal(r.tipo, "modelo");
+  assert.deepEqual(r.fontes, [ESPC.power3_url]);
+  assert.equal(r.unidade_fonte, "mm/hour");
+  assert.deepEqual([r.ponto_fonte.lat, r.ponto_fonte.lon], [-5.18, -40.67]);
+  for (const k of ["h24", "h72"]) {
+    assert.equal(r[k].soma_mm, ESPC["power3_" + k].soma_mm, k);
+    assert.equal(r[k].recebidas, ESPC["power3_" + k].recebidas, k);
+    assert.equal(r[k].fim, ESPC["power3_" + k].fim, k);
+  }
+  const t = G.textoChuvaModelo(r);
+  assert.match(t, /não é medição/);
+  assert.match(t, /0,5° × 0,625°/);
+  assert.match(t, /2,7 mm/);
+});
+
+test("NASA POWER sem as últimas horas publicadas: lacuna com o atraso da fonte, nunca 0 mm", async () => {
+  const { buscar } = buscadorSemToken();
+  const r = await G.consultarChuvaModelo(G.coleta(COLETA), opcoes({ buscar, modo: "coleta" }));
+  assert.equal(r.estado, "ok");
+  assert.equal(r.h24.recebidas, ESPC.power2_h24.recebidas);
+  assert.equal(r.h24.completa, false);
+  const t = G.textoChuvaModelo(r);
+  assert.match(t, /pelo menos 0,3 mm/);
+  assert.match(t, /atraso/);
+  assert.ok(G.limitacoes({ modo: "coleta", chuva_modelo: r }).some((l) => /estimada/i.test(l) && /incompleta/.test(l)));
+  const fora = await G.consultarChuvaModelo(G.coleta(COLETA_NOV), opcoes({ buscar: buscador().buscar, modo: "coleta" }));
+  assert.equal(fora.estado, "indisponivel");
+  assert.ok(G.limitacoes({ modo: "coleta", chuva_modelo: fora }).some((l) => /estimada/i.test(l) && /indisponível/.test(l)));
+});
+
+test("consultar 'Na coleta' traz a chuva medida e a estimada; a auditoria confere as duas", async () => {
+  const { buscar } = buscadorSemToken();
+  const c = G.coleta(COLETA_NOV);
+  const p = await G.consultar(c, opcoes({ buscar, modo: "coleta" }));
+  assert.equal(p.chuva.origem, "inmet_historico");
+  assert.equal(p.chuva_modelo.tipo, "modelo");
+  const aud = G.auditar(c, p), de = (prod) => aud.filter((a) => a.produto === prod);
+  ["localizacao", "cronologia", "unidade", "cobertura", "procedencia"].forEach((v) =>
+    assert.ok(de("chuva_modelo").some((a) => a.verificacao === v && a.resultado === "ok"), v + ": " + JSON.stringify(de("chuva_modelo"))));
+  const errada = JSON.parse(JSON.stringify(p));
+  errada.chuva_modelo.unidade_fonte = "kg m-2 s-1";
+  assert.ok(G.auditar(c, errada).some((a) => a.produto === "chuva_modelo" && a.verificacao === "unidade" && a.resultado === "bloqueio"));
+  const longe = JSON.parse(JSON.stringify(p));
+  longe.chuva_modelo.ponto_fonte = { lat: -3.7, lon: -38.5 };
+  assert.ok(G.auditar(c, longe).some((a) => a.produto === "chuva_modelo" && a.verificacao === "localizacao" && a.resultado === "bloqueio"));
+  // a estimativa não sustenta afirmação de chuva no talhão: só a medição da estação
+  const v = G.validarTexto("Choveu 3 mm nas 24 h anteriores.", Object.assign({}, p, { chuva: { estado: "indisponivel" } }));
+  assert.ok(v.some((x) => x.resultado === "bloqueio"));
+  // 'Agora' não consulta a estimativa (é para planejar; a NASA POWER chega com 2 a 3 dias)
+  const ag = await G.consultar(c, opcoes({ buscar, modo: "agora" }));
+  assert.equal(ag.chuva_modelo, undefined);
 });
 
 test("seca na coleta: edição vigente, classe regional e texto da UF", async () => {
@@ -676,4 +807,88 @@ test("laudo: fonte indisponível sai como limitação explícita; sem consulta, 
   assert.match(tx, /\*Condições meteorológicas na coleta\* \(revisão 1/);
   assert.match(tx, /S1 – seca moderada/);
   assert.ok(!tx.includes("TKN"));
+});
+
+test("laudo: chuva medida (arquivo histórico) e chuva estimada (NASA POWER) em linhas separadas, com as referências", async () => {
+  const { relatorio: R } = iniciar();
+  const { buscar } = buscadorSemToken();
+  const c = G.coleta(Object.assign({}, COLETA_NOV, { origem_hora: "exif" }));
+  const p = await G.consultar(c, opcoes({ buscar, modo: "coleta", decodificar: decodificarReal }));
+  const h = G.aprovar(G.registrarConsulta(G.historico(c), p, HOJE), 1, "2026-12-12T20:05:00Z");
+  const meteo = { coleta: h.coleta, revisao: G.revisao(h, 1) };
+  const todos = [].concat(...textosPDF(R.laudoPDF(contextoLaudo(meteo)))), junto = todos.join(""), sem = junto.replace(/\s+/g, "");
+  const tem = (f) => assert.ok(sem.includes(f.replace(/\s+/g, "")), f);
+  tem("arquivo de dados históricos do INMET");
+  tem(ESPC.entrada);
+  tem("11,6 mm");
+  tem("Chuva estimada");
+  tem("não é medição");
+  tem("2,7 mm");
+  tem(ESPC.power3_url);
+  assert.ok(todos.some((x) => x.startsWith("NASA. ")), "referência da NASA POWER");
+  assert.ok(!/undefined|NaN|null|\?\?/.test(junto), "nada por preencher");
+  const tx = R.laudoTexto(contextoLaudo(meteo));
+  assert.match(tx, /Chuva estimada/);
+  // revisão aprovada na 1.4.0 (sem a estimativa): o laudo segue válido e a referência da NASA não entra
+  const antiga = JSON.parse(JSON.stringify(await meteoAprovada({ token_inmet: "" })));   // a revisão aprovada é congelada: copia
+  delete antiga.revisao.produtos.chuva_modelo;
+  antiga.revisao.auditoria = antiga.revisao.auditoria.filter((a) => a.produto !== "chuva_modelo");
+  const semModelo = [].concat(...textosPDF(R.laudoPDF(contextoLaudo(antiga)))), juntoAntiga = semModelo.join("");
+  assert.ok(!semModelo.some((x) => x.startsWith("NASA. ")));
+  assert.ok(!/Chuva estimada|undefined|NaN/.test(juntoAntiga));
+});
+
+test("banco: cada download fica registrado com URL (token mascarado), faixa, status, tamanho e SHA-256 do corpo", async () => {
+  const crypto = require("crypto");
+  const { buscar } = buscadorSemToken({ "https://apitempo.inmet.gov.br/token/estacao/2026-11-14/2026-11-17/A342/TKN": { status: 204, texto: "" } });
+  const registro = [];
+  const c = G.coleta(COLETA_NOV);
+  const p = await G.consultar(c, opcoes({ buscar, modo: "coleta", token_inmet: "TKN", registro }));
+  assert.equal(p.chuva.origem, "inmet_historico");
+  assert.ok(registro.length >= 10, "um registro por download: " + registro.length);
+  assert.ok(!JSON.stringify(registro).includes("TKN"), "token mascarado");
+  assert.ok(registro.some((x) => x.url === "https://apitempo.inmet.gov.br/token/estacao/2026-11-14/2026-11-17/A342/{token}" && x.status === 204));
+  // o corpo de cada resposta é identificado pelo SHA-256 (o mesmo do Node), com o tamanho e a faixa pedida
+  const est = registro.find((x) => x.url === "https://apitempo.inmet.gov.br/estacoes/T");
+  assert.equal(est.sha256, crypto.createHash("sha256").update(txt("inmet_estacoes.json")).digest("hex"));
+  assert.equal(est.bytes, Buffer.byteLength(txt("inmet_estacoes.json")));
+  const zip = registro.filter((x) => x.url === HIST(2026));
+  assert.ok(zip.length >= 3 && zip.every((x) => x.faixa && /^bytes=\d*-\d*$/.test(x.faixa) && /^[0-9a-f]{64}$/.test(x.sha256)));
+  assert.ok(registro.every((x) => /^\d{4}-\d{2}-\d{2}T/.test(x.em)));
+  // o registro não entra no resumo das evidências (não muda a revisão)
+  assert.equal(p.registro, undefined);
+});
+
+test("banco: variáveis da revisão para estatística; acumulado parcial fica vazio, nunca 0 nem limite inferior", async () => {
+  const { buscar } = buscadorSemToken();
+  const c = G.coleta(COLETA_NOV);
+  const h = G.registrarConsulta(G.historico(c), await G.consultar(c, opcoes({ buscar, modo: "coleta" })), HOJE);
+  const v = G.variaveis(h.coleta, G.revisao(h, 1));
+  assert.equal(v.coleta_utc, ESPC.chuva_visita);
+  assert.equal(v.latitude, -5.18);
+  assert.equal(v.meteo_revisao, 1);
+  assert.equal(v.meteo_aprovada, false);
+  assert.match(v.meteo_resumo, /^[0-9a-f]{64}$/);
+  assert.equal(v.chuva_origem, "inmet_historico");
+  assert.equal(v.chuva_estacao, "A342");
+  assert.equal(v.chuva_24h_mm, ESPC.chuva_h24.soma_mm);
+  assert.equal(v.chuva_72h_mm, ESPC.chuva_h72.soma_mm);
+  assert.equal(v.chuva_modelo_24h_mm, ESPC.power3_h24.soma_mm);
+  assert.equal(v.chuva_modelo_72h_mm, ESPC.power3_h72.soma_mm);
+  assert.equal(v.seca_classe, "S1", "edição de outubro, publicada em 16/11, vale para 17/11");
+  assert.equal(typeof v.avisos_n === "number" || v.avisos_n === null, true);
+  // série incompleta: sem valor (a estimativa de dezembro tem 7 de 24 h)
+  const c2 = G.coleta(COLETA);
+  const h2 = G.registrarConsulta(G.historico(c2), await G.consultar(c2, opcoes({ buscar, modo: "coleta" })), HOJE);
+  const v2 = G.variaveis(h2.coleta, G.revisao(h2, 1));
+  assert.equal(v2.chuva_modelo_24h_mm, null);
+  assert.equal(v2.chuva_modelo_24h_horas, ESPC.power2_h24.recebidas);
+  assert.equal(v2.chuva_24h_mm, null, "chuva medida indisponível");
+  assert.equal(v2.seca_classe, "S1");
+  assert.equal(v2.sat_delta_min, 0.1);
+  // linha de CSV com as colunas fixas, vazio para ausente
+  const linhas = G.variaveisCSV([v, v2]).trim().split("\n");
+  assert.equal(linhas.length, 3);
+  assert.deepEqual(linhas[0].split(","), G.CAMPOS_VARIAVEIS);
+  assert.ok(!/undefined|null|NaN/.test(linhas.join("\n")));
 });

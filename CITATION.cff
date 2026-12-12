@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Se usar este software, cite-o conforme os metadados abaixo."
 type: software
 title: "GeoMaker Solo: triagem de solos por imagem segundo os critérios de cor do SiBCS"
-version: 1.4.0
+version: 1.5.0
 date-released: 2026-12-12
 authors:
   - given-names: Marcelo

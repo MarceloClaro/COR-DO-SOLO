@@ -22,8 +22,10 @@ import java.util.zip.Inflater;
 final class Meteo {
     static final java.util.Set<String> HOSTS = new java.util.HashSet<>(java.util.Arrays.asList(
             "s3.amazonaws.com", "satelite.cptec.inpe.br", "apitempo.inmet.gov.br", "apiprevmet3.inmet.gov.br",
-            "apimsbr.ana.gov.br", "ana-monitor-secas-files.s3.sa-east-1.amazonaws.com"));
-    /* A imagem do CPTEC tem 1 a 3 MB; o ZIP do Monitor é lido por faixas (índice e duas entradas). */
+            "apimsbr.ana.gov.br", "ana-monitor-secas-files.s3.sa-east-1.amazonaws.com", "portal.inmet.gov.br",
+            "power.larc.nasa.gov"));
+    /* A imagem do CPTEC tem 1 a 3 MB; os ZIPs do Monitor e dos dados históricos do INMET são lidos por faixas
+     * (índice e as entradas pedidas), nunca inteiros. */
     static final int LIMITE_BYTES = 24 * 1024 * 1024;
     static final int MAX_REDIRECIONAMENTOS = 3;
     static final ExecutorService FILA = Executors.newFixedThreadPool(4);

@@ -21,7 +21,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 | | App Android offline (APK) | App Streamlit |
 |---|---|---|
 | Onde roda | No celular, **sem internet** | Computador ou servidor (Streamlit Cloud) |
-| Arquivo | `dist/geomaker-solo-v1.4.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
+| Arquivo | `dist/geomaker-solo-v1.5.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
 | TensorFlow | TensorFlow.js (agrupamento de cores e modelo MLP treinado) | TensorFlow/Keras (treino, MLP e CNN MobileNetV2) |
 | Foto | Câmera ou galeria; GPS do celular; **lote de fotos com validação** | Upload ou webcam; **lote de fotos com validação** |
 | Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL | Laudo, CSV, GeoJSON, relatório Markdown |
@@ -34,7 +34,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 
 ## Instalar o APK no celular
 
-1. Copie `dist/geomaker-solo-v1.4.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
+1. Copie `dist/geomaker-solo-v1.5.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
 2. Abra o arquivo. Se o Android pedir, permita **"instalar apps desconhecidos"** para o app que abriu o arquivo (Arquivos, Chrome, WhatsApp…).
 3. O Play Protect pode avisar que o app é de desenvolvedor desconhecido. Toque em **Mais detalhes → Instalar mesmo assim**.
 4. Abra o **GeoMaker Solo**. Ele funciona sem internet: a foto, o GPS, a análise e o histórico ficam no aparelho.
@@ -97,6 +97,17 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - kappa de Cohen, matriz de confusão e precisão, revocação e F1 por classe;
   - erro de matiz, valor e croma em relação à carta;
   - ΔE2000 entre a cor medida e a ficha de referência (só quando a foto e a referência estão no mesmo estado de umidade).
+
+### Novidades da versão 1.5.0 (chuva sem token, medida e estimada separadas, banco para auditoria)
+
+- **Chuva medida sem token.** Sem o token pessoal do INMET (ou se a API recusar o token), o app lê a mesma estação no **arquivo anual de dados históricos do INMET** (portal.inmet.gov.br/dadoshistoricos). Do ZIP do ano (cerca de 90 MB) baixa só o índice e o CSV da estação, cerca de 200 KB. O laudo registra o arquivo, a entrada e até que dia ele vai. O INMET publica esse arquivo mais ou menos uma vez por mês: enquanto a coleta não está nele, a chuva medida aparece como indisponível, com a data até onde o arquivo vai, e uma nova consulta depois gera a revisão seguinte.
+- **Chuva estimada à parte.** Na consulta "Na coleta", o app traz também a estimativa horária da **NASA POWER** (modelo GEOS-IT/MERRA-2, célula de 0,5° × 0,625°, cerca de 55 × 70 km), em linhas próprias do laudo, com a observação "não é medição no talhão". As horas que a NASA ainda não publicou (atraso de 2 a 3 dias) ficam como lacuna, nunca como 0 mm. Só a chuva medida sustenta afirmação nas observações de campo.
+- **Convenções de horário conferidas:** na estação, a leitura das HH cobre a hora anterior; na NASA POWER, o rótulo HH é a média de HH:00 a HH+1:00 UTC. O pico da radiação de céu limpo cai às 14:41 UTC, o meio-dia solar de Crateús. O app passa a estimativa para o fim da hora antes de somar.
+- **Banco local para uso offline e auditoria.** Tudo o que o app baixa e calcula fica no banco do aparelho (IndexedDB), sem limite de quantidade: as análises, o histórico meteorológico de cada coleta (revisões, aprovações e laudos emitidos) e cada consulta às fontes, com a **proveniência de cada download** (endereço com o token mascarado, faixa de bytes, hora, status, tamanho e SHA-256). As revisões que a 1.4.0 guardava no navegador passam ao banco na primeira abertura.
+- **Exportações em Sobre:** "Banco para auditoria (JSON)", com tudo isso num arquivo cujo nome leva o início do SHA-256 do conteúdo, e "Variáveis para estatística (CSV)", uma linha por análise com a cor, a classificação e as variáveis meteorológicas da revisão aprovada. Lacuna fica vazia, nunca 0. É a base para correlação, validação cruzada e os modelos preditivos das próximas versões. O token do INMET nunca entra no banco nem nas exportações.
+- **Satélite em "Agora":** se o CPTEC ainda não publicou a imagem da cena mais nova, o app usa a anterior e avisa. Em "Na coleta" a cena nunca muda.
+- **Rede instável:** uma falha de rede é repetida uma vez, e o laudo diz só "sem resposta pela rede", sem detalhes internos.
+- **Fontes avaliadas e não integradas** (motivos em [`docs/METEOROLOGIA_FONTES.md`](../docs/METEOROLOGIA_FONTES.md)): Open-Meteo (API gratuita só para uso não comercial), NOAA Enterprise Rain Rate (68 MB por arquivo de 10 min), CEMADEN (exige login e token), FUNCEME (API interna do site, só Ceará, certificado inválido na verificação) e o portal Tempo do INMET (protegido por reCAPTCHA).
 
 ### Novidades da versão 1.4.0 (condições meteorológicas na coleta)
 

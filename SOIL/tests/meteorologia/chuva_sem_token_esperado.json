@@ -1,0 +1,78 @@
+{
+ "visita": "2026-11-30T15:00:00Z",
+ "entrada": "INMET_NE_CE_A342_CRATEUS_01-01-2026_A_30-11-2026.CSV",
+ "h24": {
+  "recebidas": 24,
+  "esperadas": 24,
+  "soma_mm": 0.0,
+  "inicio": "2026-11-29T15:00:00Z",
+  "fim": "2026-11-30T15:00:00Z"
+ },
+ "h72": {
+  "recebidas": 72,
+  "esperadas": 72,
+  "soma_mm": 0.0,
+  "inicio": "2026-11-27T15:00:00Z",
+  "fim": "2026-11-30T15:00:00Z"
+ },
+ "power_url": "https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=PRECTOTCORR&community=AG&longitude=-40.6700&latitude=-5.1800&start=20261127&end=20261130&format=JSON&time-standard=UTC",
+ "power_h24": {
+  "recebidas": 24,
+  "esperadas": 24,
+  "soma_mm": 0.0,
+  "inicio": "2026-11-29T15:00:00Z",
+  "fim": "2026-11-30T15:00:00Z"
+ },
+ "power_h72": {
+  "recebidas": 72,
+  "esperadas": 72,
+  "soma_mm": 0.1,
+  "inicio": "2026-11-27T15:00:00Z",
+  "fim": "2026-11-30T15:00:00Z"
+ },
+ "chuva_visita": "2026-11-17T15:00:00Z",
+ "chuva_h24": {
+  "recebidas": 24,
+  "esperadas": 24,
+  "soma_mm": 11.6,
+  "inicio": "2026-11-16T15:00:00Z",
+  "fim": "2026-11-17T15:00:00Z"
+ },
+ "chuva_h72": {
+  "recebidas": 72,
+  "esperadas": 72,
+  "soma_mm": 11.8,
+  "inicio": "2026-11-14T15:00:00Z",
+  "fim": "2026-11-17T15:00:00Z"
+ },
+ "power3_url": "https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=PRECTOTCORR&community=AG&longitude=-40.6700&latitude=-5.1800&start=20261114&end=20261117&format=JSON&time-standard=UTC",
+ "power3_h24": {
+  "recebidas": 24,
+  "esperadas": 24,
+  "soma_mm": 2.7,
+  "inicio": "2026-11-16T15:00:00Z",
+  "fim": "2026-11-17T15:00:00Z"
+ },
+ "power3_h72": {
+  "recebidas": 72,
+  "esperadas": 72,
+  "soma_mm": 4.2,
+  "inicio": "2026-11-14T15:00:00Z",
+  "fim": "2026-11-17T15:00:00Z"
+ },
+ "power2_url": "https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=PRECTOTCORR&community=AG&longitude=-40.6700&latitude=-5.1800&start=20261208&end=20261211&format=JSON&time-standard=UTC",
+ "power2_h24": {
+  "recebidas": 7,
+  "esperadas": 24,
+  "soma_mm": 0.3,
+  "inicio": "2026-12-10T17:00:00Z",
+  "fim": "2026-12-11T17:00:00Z"
+ },
+ "power2_h72": {
+  "recebidas": 55,
+  "esperadas": 72,
+  "soma_mm": 0.6,
+  "inicio": "2026-12-08T17:00:00Z",
+  "fim": "2026-12-11T17:00:00Z"
+ }
+}

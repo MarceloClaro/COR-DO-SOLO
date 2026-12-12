@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://geo.anm.gov.br https://pamgia.ibama.gov.br https://geoserver.car.gov.br https://geoservicos.ibge.gov.br https://rest.isric.org https://modis.ornl.gov https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://satelite.cptec.inpe.br https://apitempo.inmet.gov.br https://apiprevmet3.inmet.gov.br https://apimsbr.ana.gov.br https://ana-monitor-secas-files.s3.sa-east-1.amazonaws.com">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://geo.anm.gov.br https://pamgia.ibama.gov.br https://geoserver.car.gov.br https://geoservicos.ibge.gov.br https://rest.isric.org https://modis.ornl.gov https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://satelite.cptec.inpe.br https://apitempo.inmet.gov.br https://apiprevmet3.inmet.gov.br https://apimsbr.ana.gov.br https://ana-monitor-secas-files.s3.sa-east-1.amazonaws.com
+https://portal.inmet.gov.br
+https://power.larc.nasa.gov">
   <title>GeoMaker Solo</title>
   <link rel="icon" href="icone.png">
   <link rel="stylesheet" href="estilo.css">
@@ -295,7 +297,7 @@
       <h3>Condições meteorológicas na coleta</h3>
       <p>Com internet, o app consulta, para o ponto e para a hora da coleta, a imagem infravermelha do GOES-19 (NOAA, com a imagem do CPTEC/INPE), a chuva das estações do INMET, os avisos oficiais do INMET e o Monitor de Secas da ANA. Cada consulta vira uma revisão com auditoria de local, horário, unidade, cobertura e fonte. O laudo só sai depois que o engenheiro aprova a revisão. Fonte fora do ar entra no laudo como limitação, e tornado, granizo ou temporal só aparecem se um aviso oficial os citar.</p>
       <label class="campo"><span>Token do INMET (chuva das estações)</span><input id="token-inmet" type="password" autocomplete="off" spellcheck="false" placeholder="token pessoal fornecido pelo INMET"></label>
-      <p class="dica" id="estado-token">O INMET exige um token pessoal para os dados horários das estações. Ele fica só neste aparelho: não vai para o laudo, para os registros nem para a pesquisa. Sem token, a chuva aparece como indisponível.</p>
+      <p class="dica" id="estado-token">O INMET exige um token pessoal para os dados horários recentes das estações. Ele fica só neste aparelho: não vai para o laudo, para os registros nem para a pesquisa. Sem token, o app usa o arquivo de dados históricos do INMET (mesma estação, publicado mais ou menos uma vez por mês) e mostra à parte a estimativa de modelo da NASA POWER.</p>
       <div class="acoes"><button class="botao" id="salvar-token">Salvar token</button><button class="botao" id="apagar-token">Apagar token</button></div>
       <h3>Limites</h3>
       <p>É uma <b>triagem</b>. Classes como Neossolo Litólico, Cambissolo e Vertissolo dependem de profundidade, estrutura e mineralogia, que uma foto não mostra. A classificação definitiva exige a descrição do perfil no campo e análise de laboratório. As doses de corretivos e adubos são estimativas para planejamento.</p>
@@ -311,6 +313,8 @@
       <p class="sub" id="resumo-banco"></p>
       <div class="acoes">
         <button class="botao" id="exportar-banco">Exportar banco (JSONL)</button>
+        <button class="botao" id="exportar-auditoria">Banco para auditoria (JSON)</button>
+        <button class="botao" id="exportar-variaveis">Variáveis para estatística (CSV)</button>
         <button class="botao" id="enviar-agora" hidden>Enviar agora</button>
       </div>
       <h3>Situação técnica</h3>

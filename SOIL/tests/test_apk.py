@@ -10,6 +10,7 @@ import base64
 import csv
 import datetime
 import functools
+import hashlib
 import http.server
 import io
 import json
@@ -542,6 +543,33 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert out["resumo_banco"].split("Código deste aparelho: ")[1][:19] == banco[0]["aparelho"]
     linhas = pathlib.Path(out["banco.jsonl"]["arquivo"]).read_text(encoding="utf-8").strip().split("\n")
     assert len(linhas) == 4 and all(json.loads(l)["esquema"] == 1 for l in linhas)
+    # banco local para auditoria (1.5.0): revisões meteorológicas e consultas com a proveniência de cada download
+    versao = json.loads((SOIL / "dados" / "autor.json").read_text(encoding="utf-8"))["versao"]
+    bm = out["banco_meteo"]
+    assert bm["meteo"] == 1 and bm["aprovada"] and bm["emitidos"] >= 1
+    assert bm["consultas"] >= 2 and bm["modos"] == ["agora", "coleta"] and bm["pedidos"] > 0
+    assert bm["com_sha"] and bm["com_resumo"] and bm["agora_confere"] and bm["versao"] == [versao]
+    assert out["banco_meteo_apos_recarregar"] == {"meteo": 1, "consultas": bm["consultas"]}
+    arq = pathlib.Path(out["auditoria.json"]["arquivo"])
+    m = re.fullmatch(r"banco_auditoria_.*_([0-9a-f]{12})\.json", out["auditoria.json"]["nome"])
+    assert m and hashlib.sha256(arq.read_bytes()).hexdigest().startswith(m.group(1)), "o nome leva o início do SHA-256 do conteúdo"
+    aud = json.loads(arq.read_text(encoding="utf-8"))
+    assert aud["esquema"] == "geomaker-auditoria-1" and aud["app_versao"] == versao and aud["aparelho"] == banco[0]["aparelho"]
+    assert len(aud["analises"]) == 4 and len(aud["meteo"]) == 1 and len(aud["consultas"]) == bm["consultas"]
+    assert all("pedidos" in c and "resumo" in c for c in aud["consultas"])
+    var = {v["amostra"]: v for v in aud["variaveis"]}
+    assert len(aud["variaveis"]) == 4 and set(var) == {"P01-Bw", "lv1", "lv2", "la1"}
+    assert var["P01-Bw"]["meteo_aprovada"] is True and var["P01-Bw"]["coleta_utc"] and var["P01-Bw"]["meteo_resumo"]
+    # sem dado de chuva, a célula fica vazia: ausência de dado não é 0 mm
+    assert var["P01-Bw"]["chuva_24h_mm"] is None and var["P01-Bw"]["chuva_modelo_24h_mm"] is None
+    assert var["lv1"]["meteo_revisao"] is None and var["lv1"]["latitude"] == pytest.approx(-15.78) and var["lv1"]["origem"] == "lote"
+    tab = list(csv.DictReader(io.StringIO(pathlib.Path(out["variaveis.csv"]["arquivo"]).read_text(encoding="utf-8-sig"))))
+    assert out["variaveis.csv"]["nome"].startswith("variaveis_estatistica") and len(tab) == 4
+    assert list(tab[0])[:4] == ["analise_id", "analise_utc", "origem", "amostra"]
+    for col in ("classe_1", "L", "argila_est", "chuva_24h_mm", "chuva_modelo_72h_mm", "seca_classe", "meteo_resumo"):
+        assert col in tab[0], col
+    p01 = next(t for t in tab if t["amostra"] == "P01-Bw")
+    assert p01["meteo_aprovada"] == "1" and p01["chuva_24h_mm"] == "" and p01["classe_1"]
 
 
 # ----------------------------------------------------------------- versão --
