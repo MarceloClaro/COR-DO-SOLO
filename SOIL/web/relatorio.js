@@ -12,13 +12,16 @@
  * sensibilidade, composição provável, mineralogia provável, aptidão de 22 culturas e a correção do solo (calagem,
  * gessagem, NPK e micronutrientes). Com internet, entram o levantamento automático das camadas do ponto e os
  * mapas de solos, geologia, relevo, declive e vegetação (web/territorio.js). O relatório de validação documenta
- * o desempenho do app num lote com classificação de referência. Autor: Prof. Marcelo Claro.
+ * o desempenho do app num lote com classificação de referência. A seção "Condições meteorológicas na coleta"
+ * (web/meteorologia.js) traz a revisão aprovada pelo engenheiro, com lugar, período e fonte de cada item.
+ * Autor: Prof. Marcelo Claro.
  */
 (function (raiz, fabrica) {
   if (typeof module === "object" && module.exports) {
-    module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"), require("./territorio.js"));
-  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio);
-})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio) {
+    module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"), require("./territorio.js"),
+      require("./meteorologia.js"));
+  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo);
+})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo) {
   "use strict";
 
   var MARCA = [0.604, 0.247, 0.078], TINTA = [0.13, 0.11, 0.1], CINZA = [0.42, 0.4, 0.38], CLARO = [0.96, 0.94, 0.91];
@@ -107,6 +110,7 @@
     abnt6023: ["Associação Brasileira de Normas Técnicas, 2025b", "ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. ", "ABNT NBR 6023", ": informação e documentação: referências: elaboração. Rio de Janeiro: ABNT, 2025b."],
     abnt6024: ["Associação Brasileira de Normas Técnicas, 2012a", "ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. ", "ABNT NBR 6024", ": informação e documentação: numeração progressiva das seções de um documento: apresentação. Rio de Janeiro: ABNT, 2012a."],
     abnt6027: ["Associação Brasileira de Normas Técnicas, 2012b", "ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. ", "ABNT NBR 6027", ": informação e documentação: sumário: apresentação. Rio de Janeiro: ABNT, 2012b."],
+    ana: ["Agência Nacional de Águas e Saneamento Básico, {ano}", "AGÊNCIA NACIONAL DE ÁGUAS E SANEAMENTO BÁSICO. ", "Monitor de Secas do Brasil", ": mapas mensais e shapefiles das classes de seca. Brasília, DF: ANA, {ano}. Disponível em: https://monitordesecas.ana.gov.br. Acesso em: {acesso}."],
     abnt6028: ["Associação Brasileira de Normas Técnicas, 2021", "ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. ", "ABNT NBR 6028", ": informação e documentação: resumo, resenha e recensão: apresentação. Rio de Janeiro: ABNT, 2021."],
     angelopoulos: ["Angelopoulos; Bates, 2023", "ANGELOPOULOS, A. N.; BATES, S. Conformal prediction: a gentle introduction. ", "Foundations and Trends in Machine Learning", ", Hanover, v. 16, n. 4, p. 494-591, 2023."],
     anm: ["Agência Nacional de Mineração, {ano}", "AGÊNCIA NACIONAL DE MINERAÇÃO. ", "SIGMINE", ": sistema de informações geográficas da mineração. Brasília, DF: ANM, {ano}. Reúne também camadas de FUNAI, INCRA, ICMBio, IPHAN e CECAV. Disponível em: https://geo.anm.gov.br. Acesso em: {acesso}."],
@@ -121,6 +125,8 @@
     guo: ["Guo et al., 2017", "GUO, C. et al. On calibration of modern neural networks. In: INTERNATIONAL CONFERENCE ON MACHINE LEARNING, 34., 2017, Sydney. ", "Proceedings", " [...]. PMLR, 2017. p. 1321-1330."],
     horn: ["Horn, 1981", "HORN, B. K. P. Hill shading and the reflectance map. ", "Proceedings of the IEEE", ", New York, v. 69, n. 1, p. 14-47, 1981."],
     ibama: ["IBAMA, {ano}", "IBAMA. ", "PAMGIA", ": plataforma de análise e monitoramento geoespacial da informação ambiental. Brasília, DF: IBAMA, {ano}. Disponível em: https://pamgia.ibama.gov.br. Acesso em: {acesso}."],
+    inmet: ["INMET, {ano}", "INMET. ", "Avisos meteorológicos (CAP 1.2) e dados das estações meteorológicas automáticas", ". Brasília, DF: Instituto Nacional de Meteorologia, {ano}. Disponível em: https://portal.inmet.gov.br. Acesso em: {acesso}."],
+    inpe: ["INPE, {ano}", "INPE. ", "Imagens do satélite GOES-19: canal 13 (10,3 µm) realçado, América do Sul", ". Cachoeira Paulista: CPTEC/INPE, {ano}. Disponível em: https://satelite.cptec.inpe.br. Acesso em: {acesso}."],
     ibge1993: ["IBGE, 1993", "IBGE. ", "Normas de apresentação tabular", ". 3. ed. Rio de Janeiro: IBGE, 1993."],
     ibge2004: ["IBGE, 2004", "IBGE. ", "Mapa de biomas do Brasil", ": primeira aproximação. Rio de Janeiro: IBGE, 2004. 1 mapa. Escala 1:5.000.000."],
     ibge2015: ["IBGE, 2015", "IBGE. ", "Manual técnico de pedologia", ". 3. ed. Rio de Janeiro: IBGE, 2015. (Manuais técnicos em geociências, n. 4)."],
@@ -131,6 +137,7 @@
     melo: ["Melo; Alleoni, 2009", "MELO, V. F.; ALLEONI, L. R. F. (ed.). ", "Química e mineralogia do solo", ". Viçosa, MG: SBCS, 2009. 2 v."],
     munsell: ["Munsell Color, 2009", "MUNSELL COLOR. ", "Munsell soil color charts", ". Grand Rapids: Munsell Color, 2009."],
     newhall: ["Newhall; Nickerson; Judd, 1943", "NEWHALL, S. M.; NICKERSON, D.; JUDD, D. B. Final report of the O.S.A. subcommittee on the spacing of the Munsell colors. ", "Journal of the Optical Society of America", ", v. 33, n. 7, p. 385-418, 1943."],
+    noaa: ["NOAA, {ano}", "NOAA. ", "GOES-R Series ABI L2+ Cloud and Moisture Imagery (CMIP), GOES-19, banda 13", ". Silver Spring: NOAA Open Data Dissemination, {ano}. Disponível em: https://registry.opendata.aws/noaa-goes. Acesso em: {acesso}."],
     onr: ["ONR, {ano}", "ONR. ", "Mapa do registro de imóveis do Brasil", ". Operador Nacional do Sistema de Registro Eletrônico de Imóveis, {ano}. Disponível em: https://mapa.onr.org.br. Acesso em: {acesso}."],
     poggio: ["Poggio et al., 2021", "POGGIO, L. et al. SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. ", "SOIL", ", Göttingen, v. 7, n. 1, p. 217-240, 2021."],
     raij: ["Raij et al., 1997", "RAIJ, B. van et al. (ed.). ", "Recomendações de adubação e calagem para o Estado de São Paulo", ". 2. ed. rev. e atual. Campinas: Instituto Agronômico, 1997. (Boletim técnico, 100)."],
@@ -152,6 +159,7 @@
     "brasil2012", "claro", "ibge1993", "ibge2004", "ibge2015", "ker", "melo", "munsell", "newhall", "onr", "raij", "santos2015", "santos2018", "sharma",
     "sousa", "teixeira", "torrent", "wilson"];
   var REFS_TERRITORIO = ["anm", "didan", "horn", "ibama", "ibgebdia", "ipcc", "poggio", "running", "sfb", "terrain", "weiss"];
+  var REFS_METEO = ["ana", "inmet", "inpe", "noaa"];
   var MESES_ABNT = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
   function dataABNT(iso) {
@@ -203,7 +211,7 @@
   /* Todas as referências que o laudo pode trazer (o PDF lista só as que citou). */
   function referencias(o) {
     o = o || {};
-    return Citador(o.app, o.data).lista(REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : []));
+    return Citador(o.app, o.data).lista(REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.meteo ? REFS_METEO : []));
   }
 
   // ------------------------------------------------------- diagramação --
@@ -830,6 +838,133 @@
     }
   }
 
+  // ------------------------------------------- condições meteorológicas --
+  /* ctx.meteo: { coleta (GeoMeteo.coleta), revisao: { numero, resumo, criada_em, aprovada_em, produtos, auditoria } }, só com a
+   * revisão aprovada pelo engenheiro (GeoMeteo.podeEmitir). ctx.coleta: a coleta sem consulta meteorológica. */
+  var ORIGEM_HORA = { exif: "EXIF da fotografia", arquivo: "hora do arquivo da fotografia", informada: "informada por quem coletou",
+    analise: "hora da análise no aparelho" };
+  var ROT_ESTADO = { ok: "obtido", indisponivel: "indisponível", nao_conferida: "imagem não conferida", nao_cobre: "fora da cobertura",
+    historico_nao_verificavel: "histórico não verificável", fora_da_area: "fora da área monitorada" };
+  var ROT_VERIFICACAO = { localizacao: "Localização", cronologia: "Cronologia", unidade: "Unidade", cobertura: "Cobertura", procedencia: "Procedência" };
+  var ROT_PRODUTO = { consulta: "Consulta", satelite: "Satélite", chuva: "Chuva", avisos: "Avisos", seca: "Seca regional" };
+  var COR_AUDITORIA = { ok: VERDE, alerta: AMBAR, bloqueio: VERMELHO };
+  function semToken(x) { return String(x === null || x === undefined ? "" : x).replace(/\{token\}/g, "[token pessoal omitido]"); }
+  function coletaDe(ctx) { return (ctx.meteo && ctx.meteo.coleta) || ctx.coleta || null; }
+  function meteoDe(ctx) { return ctx.meteo && ctx.meteo.revisao && ctx.meteo.revisao.produtos && ctx.meteo.coleta ? ctx.meteo : null; }
+  function textoHoraColeta(col) {
+    return Meteo.horaLocal(col.data_hora_utc, col.deslocamento_min) + " (" + Meteo.horaUTC(col.data_hora_utc) + ")";
+  }
+  function bytesDeDataURL(u) {
+    var b = atob(String(u).slice(String(u).indexOf(",") + 1)), out = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
+  }
+  function periodoChuva(w) { return Meteo.horaUTC(w.inicio) + " a " + Meteo.horaUTC(w.fim); }
+
+  function secaoMeteo(d, doc, ctx, cit) {
+    var mt = meteoDe(ctx), col = coletaDe(ctx);
+    d.subsecao("Condições meteorológicas na coleta");
+    if (!mt) {
+      d.paragrafo("As condições meteorológicas na coleta não foram consultadas (sem internet ou consulta não feita no aplicativo)" +
+        (col ? "; a coleta foi registrada em " + textoHoraColeta(col) : "") + ". Este laudo não faz afirmação sobre o tempo no momento da coleta.");
+      return;
+    }
+    var rv = mt.revisao, p = rv.produtos, s = p.satelite || {}, ch = p.chuva || {}, av = p.avisos || {}, se = p.seca || {}, desl = col.deslocamento_min;
+    var fontes = cit.c("ana", "inmet", "inpe", "noaa"), nQ = d.contagem.Quadro;
+    d.paragrafo("As condições meteorológicas foram consultadas no ponto da amostra e para o instante da coleta, " + textoHoraColeta(col) +
+      ", em fontes oficiais " + fontes + ". A consulta gerou a revisão " + rv.numero + ", conferida pela auditoria automática e aprovada pelo " +
+      "engenheiro responsável antes da emissão. O Quadro " + (nQ + 1) + " identifica a revisão e o Quadro " + (nQ + 2) +
+      " traz cada produto com o lugar, o período e a fonte.");
+    d.pares([
+      ["Instante de referência (coleta)", textoHoraColeta(col) + (col.fuso ? "; fuso " + col.fuso : "")],
+      ["Origem da hora da coleta", ORIGEM_HORA[col.origem_hora] || "não registrada"],
+      ["Ponto consultado", coordenadas(col.lat, col.lon).gms + " (" + fmt(col.lat, 5) + ", " + fmt(col.lon, 5) + ")"],
+      ["Consulta às fontes", Meteo.horaUTC(p.consultado_em)],
+      ["Revisão", rv.numero + (rv.aprovada_em ? ", aprovada em " + Meteo.horaUTC(rv.aprovada_em) : ", não aprovada")],
+      ["Resumo SHA-256 das evidências", rv.resumo]
+    ], { titulo: "Revisão das condições meteorológicas usada neste laudo", fonte: "registro da consulta no aplicativo " + cit.c("claro") + "." });
+
+    if (s.estado === "ok" && s.imagem && s.imagem.recorte) {
+      var jpeg = bytesDeDataURL(s.imagem.recorte), dim = GeoPDF.dimensoesJPEG ? GeoPDF.dimensoesJPEG(jpeg) : { largura: 1, altura: 1 };
+      var lado = 230, alt = lado * dim.altura / dim.largura;
+      d.figura("Imagem infravermelha do GOES-19 (canal 13) no entorno do ponto, cena de " + Meteo.horaUTC(s.cena.inicio) + " a " +
+        Meteo.horaUTC(s.cena.fim).slice(11), alt, function (x, y) {
+        doc.imagemJPEG(jpeg, x, y, lado, alt);
+        doc.retangulo(x, y, lado, alt, { contorno: [0.4, 0.38, 0.36], espessura: 0.6 });
+        var xt = x + lado + 14, wt = d.W - lado - 14, yy = y + 10;
+        [["Cena (S3 da NOAA)", s.cena.chave], ["Imagem (CPTEC/INPE)", s.imagem.url], ["Georreferência", s.imagem.perfil + "; pixel " + fmt(s.imagem.px.x, 1) + ", " + fmt(s.imagem.px.y, 1)]]
+          .forEach(function (par) {
+            doc.texto(xt, yy, par[0], { tam: d.P, negrito: true }); yy += d.LHP;
+            doc.quebrar(par[1], wt, d.P).forEach(function (l) { doc.texto(xt, yy, l, { tam: d.P }); yy += d.LHP; });
+            yy += 4;
+          });
+        return Math.max(alt, yy - y);
+      }, { fonte: "imagem realçada do canal 13 " + cit.c("inpe") + " para a cena GOES-19 ABI " + cit.c("noaa") + "; recorte e marcação pelo aplicativo " + cit.c("claro") + ".",
+        notas: ["recorte de ±" + fmt(s.imagem.retangulo.meia_graus, 0) + "° em torno do ponto da amostra (círculo vermelho); temperatura de brilho em °C na faixa abaixo da imagem. " +
+          "Nuvens frias indicam topo de nuvem alto; a imagem não sustenta, sozinha, afirmação de tempo severo no talhão."] });
+    }
+
+    var linhas = [];
+    linhas.push([{ t: "Imagem de satélite", negrito: true }, ROT_ESTADO[s.estado] || s.estado || ND,
+      s.cena ? Meteo.textoSatelite(s) : "Consulta indisponível (" + (s.motivo || "sem motivo") + ").",
+      semToken((s.fontes || []).join(" "))]);
+    if (ch.estado === "ok") {
+      [["h24", "24 h"], ["h72", "72 h"]].forEach(function (k) {
+        var w = ch[k[0]];
+        linhas.push([{ t: "Chuva nas " + k[1] + " anteriores", negrito: true }, w.completa ? "série completa" : "série incompleta",
+          "Estação " + ch.estacao.codigo + " – " + ch.estacao.nome + " (" + ch.estacao.uf + "), a " + fmt(ch.estacao.distancia_km, 1) + " km do ponto; " +
+          periodoChuva(w) + ": " + w.texto + " (" + w.recebidas + " de " + w.esperadas + " leituras horárias, em " + ch.unidade + ").",
+          semToken((ch.fontes || []).join(" "))]);
+      });
+    } else {
+      linhas.push([{ t: "Chuva antes da coleta", negrito: true }, ROT_ESTADO[ch.estado] || ND, Meteo.textoChuva(ch), semToken((ch.fontes || []).join(" "))]);
+    }
+    linhas.push([{ t: "Avisos do INMET", negrito: true }, ROT_ESTADO[av.estado] || ND,
+      av.estado === "ok" && !(av.aplicaveis || []).length ? "Nenhum aviso válido no horário da coleta cobria o ponto (histórico do feed desde " +
+        (av.cobertura && av.cobertura.inicio_mais_antigo ? Meteo.horaUTC(av.cobertura.inicio_mais_antigo) : ND) + ")." :
+        (av.aplicaveis || []).length ? (av.aplicaveis.length + (av.aplicaveis.length > 1 ? " avisos aplicáveis: " : " aviso aplicável: ") +
+          av.aplicaveis.map(function (a) { return a.evento + " (" + a.severidade + "), válido de " + Meteo.horaUTC(a.inicio) + " a " + Meteo.horaUTC(a.fim) + ", " + a.identificador; }).join("; ") + "." +
+          (av.estado !== "ok" ? " " + (av.motivo || "") + "; a ausência de outros avisos não é afirmada." : "")) :
+        "A ausência de aviso não é afirmada (" + (av.motivo || "consulta indisponível") + ").",
+      semToken((av.fontes || []).join(" "))]);
+    linhas.push([{ t: "Seca regional", negrito: true }, ROT_ESTADO[se.estado] || ND,
+      se.estado === "ok" ? se.rotulo + " no ponto (condição regional do mês de referência), edição de " + se.edicao.nome + " publicada em " +
+        Meteo.horaUTC(se.edicao.publicada_em).slice(0, 10) + "." : Meteo.textoSeca(se), semToken((se.fontes || []).join(" "))]);
+    d.tabela([{ t: "Produto", w: 0.17 }, { t: "Situação", w: 0.13, a: "c" }, { t: "Resultado no ponto e período", w: 0.4 }, { t: "Fonte e identificadores", w: 0.3 }],
+      linhas, { tipo: "Quadro", titulo: "Condições meteorológicas no ponto e no instante da coleta (revisão " + rv.numero + ")",
+        fonte: "NOAA, CPTEC/INPE, INMET e ANA " + fontes + ", consultados pelo aplicativo " + cit.c("claro") + ".",
+        notas: ["horários em UTC; a hora local da coleta está no quadro anterior. A previsão do tempo não entra no laudo."] });
+
+    if ((av.aplicaveis || []).length) {
+      d.subsubsecao("Avisos oficiais aplicáveis no horário da coleta");
+      av.aplicaveis.forEach(function (a) {
+        d.paragrafo("Aviso " + a.identificador + " do INMET: " + a.evento + " (" + a.severidade + "), emitido em " + Meteo.horaLocal(a.emitido, desl) +
+          ", válido de " + Meteo.horaLocal(a.inicio, desl) + " a " + Meteo.horaLocal(a.fim, desl) + ". Área: " + a.area + ". Texto oficial: " + a.texto +
+          " Fonte: " + a.url + " " + cit.c("inmet") + ".");
+      });
+    }
+    if (se.estado === "ok" && se.texto_uf) {
+      d.paragrafo("Texto do Monitor de Secas para a unidade da federação, como publicado pela ANA " + cit.c("ana") + ": " + se.texto_uf.replace(/\s+/g, " ").trim());
+    }
+
+    var aud = rv.auditoria || [];
+    d.subsubsecao("Auditoria automática e interpretação");
+    var nb = aud.filter(function (a) { return a.resultado === "bloqueio"; }).length, na = aud.filter(function (a) { return a.resultado === "alerta"; }).length;
+    d.paragrafo("A auditoria conferiu localização, cronologia, unidade, cobertura e procedência de cada produto: " + aud.length + " verificações, " +
+      nb + " bloqueio" + (nb === 1 ? "" : "s") + " e " + na + " alerta" + (na === 1 ? "" : "s") + " (Quadro " + (d.contagem.Quadro + 1) + "). " +
+      "A imagem de satélite não sustenta, sozinha, afirmação de tempo severo no talhão: nuvens frias são uma condição da nuvem, não um evento no local. " +
+      "Tornado, granizo ou temporal só são citados quando um aviso oficial aplicável os cita. A classe de seca é regional, do mês de referência do Monitor, e não uma medição no talhão.");
+    d.tabela([{ t: "Verificação", w: 0.17 }, { t: "Produto", w: 0.15 }, { t: "Resultado", w: 0.13, a: "c" }, { t: "Mensagem", w: 0.55 }],
+      aud.map(function (a) {
+        return [ROT_VERIFICACAO[a.verificacao] || a.verificacao, ROT_PRODUTO[a.produto] || a.produto,
+          { t: a.resultado, negrito: true, cor: COR_AUDITORIA[a.resultado] || TINTA }, a.mensagem];
+      }), { tipo: "Quadro", titulo: "Auditoria automática da revisão " + rv.numero, fonte: "verificações do aplicativo " + cit.c("claro") + "." });
+    var lim = Meteo.limitacoes(p);
+    d.subsubsecao("Limitações");
+    if (lim.length) d.alineas(lim.map(function (l) { return semToken(l); }));
+    else d.paragrafo("Nenhuma fonte ficou indisponível nesta revisão.");
+  }
+
   // ----------------------------------------------------------- laudo PDF --
   /*
    * Laudo de triagem no formato de relatório técnico da ABNT NBR 10719: folha de rosto, resumo, sumário, introdução,
@@ -900,7 +1035,8 @@
       ["Amostra", amostra],
       ["Código do laudo", codigo],
       ctx.observacao ? ["Observações de campo", ctx.observacao] : null,
-      ["Data e hora da fotografia", dataLocal(data) + " (" + dataUTC(data) + ")"],
+      coletaDe(ctx) ? ["Data e hora da coleta", textoHoraColeta(coletaDe(ctx)) + "; origem: " + (ORIGEM_HORA[coletaDe(ctx).origem_hora] || "não registrada")] : null,
+      [coletaDe(ctx) ? "Data e hora da análise" : "Data e hora da fotografia", dataLocal(data) + " (" + dataUTC(data) + ")"],
       ["Coordenadas geográficas", co ? co.gms + " (" + co.decimal + ")" : "não informadas"],
       co ? ["Sistema geodésico", co.datum] : null,
       ["Precisão da posição", !co ? NA : ctx.precisao_gps_m !== null && ctx.precisao_gps_m !== undefined ?
@@ -1004,6 +1140,7 @@
       d.paragrafo("Levantamento automático das camadas e mapas de solos, geologia, relevo, declive e vegetação: não feito (sem internet ou desligado no " +
         "aplicativo). Com internet, o aplicativo consulta os serviços públicos pelo ponto e os inclui neste laudo.");
     }
+    if (temPonto || meteoDe(ctx)) secaoMeteo(d, doc, ctx, cit);
 
     // ---- 4 resultados ----
     d.secao("Resultados");
@@ -1253,6 +1390,18 @@
       if (lev.soilgrids) L.push(lev.soilgrids.texto);
       if (tl.terreno) L.push("Relevo: " + tl.terreno.texto);
       if (lev.biomassa) L.push("Vegetação e biomassa: " + lev.biomassa.texto);
+    }
+    var mt = meteoDe(ctx);
+    if (mt) {
+      var rv = mt.revisao, pm = rv.produtos, col = mt.coleta;
+      L.push("", "*Condições meteorológicas na coleta* (revisão " + rv.numero + (rv.aprovada_em ? ", aprovada" : "") + "; resumo " + rv.resumo.slice(0, 16) + "…)");
+      L.push("Coleta: " + textoHoraColeta(col) + (col.origem_hora ? " · hora: " + ORIGEM_HORA[col.origem_hora] : ""));
+      if (pm.satelite) L.push("Satélite: " + Meteo.textoSatelite(pm.satelite));
+      if (pm.chuva) L.push("Chuva: " + Meteo.textoChuva(pm.chuva));
+      if (pm.avisos) L.push("Avisos: " + Meteo.textoAvisos(pm.avisos, col.deslocamento_min));
+      if (pm.seca) L.push(Meteo.textoSeca(pm.seca));
+      Meteo.limitacoes(pm).forEach(function (l) { L.push("- " + semToken(l)); });
+      L.push("Fontes: NOAA (GOES-19), CPTEC/INPE, INMET e ANA (Monitor de Secas).");
     }
     if (temPonto) {
       L.push("", "*Registro de imóveis (ONR)*");

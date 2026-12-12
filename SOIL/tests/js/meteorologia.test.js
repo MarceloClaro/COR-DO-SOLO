@@ -1,0 +1,679 @@
+/* Condições meteorológicas na coleta (web/meteorologia.js), conforme docs/METEOROLOGIA_ESPEC.md.
+ * Respostas reais das fontes ficam em tests/meteorologia (GOES, RSS e CAP do INMET, edições e recorte do mapa da ANA,
+ * estações do INMET). A série horária de chuva é sintética, no formato da API do INMET, porque os dados das estações
+ * exigem token pessoal. */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const zlib = require("zlib");
+const { RAIZ } = require("./_iniciar");
+
+const G = require(path.join(RAIZ, "web", "meteorologia.js"));
+const FX = path.join(RAIZ, "tests", "meteorologia");
+const txt = (n) => fs.readFileSync(path.join(FX, n), "utf8");
+const bin = (n) => new Uint8Array(fs.readFileSync(path.join(FX, n)));
+const json = (n) => JSON.parse(txt(n));
+
+// visita de teste: Crateús (CE), 11/12/2026 14:00 em Fortaleza = 17:00 UTC; emissão no dia seguinte
+const PONTO = { lat: -5.18, lon: -40.67 };
+const VISITA = "2026-12-11T17:00:00Z";
+const HOJE = "2026-12-12T20:00:22Z";  // a hora 20 ainda não tem lista no S3: vale a cena das 19:50
+const COLETA = { lat: PONTO.lat, lon: PONTO.lon, precisao_m: 6, data_hora_utc: VISITA, fuso: "America/Fortaleza", deslocamento_min: -180 };
+const IBGE_CRATEUS = "2304103";
+
+/* ---------- série horária sintética no formato do INMET (CHUVA em mm, HR_MEDICAO em UTC) ---------- */
+function serie(inicioISO, horas, chuva) {
+  const out = [], t0 = Date.parse(inicioISO);
+  for (let i = 0; i < horas; i++) {
+    const t = new Date(t0 + i * 3600e3).toISOString().slice(0, 19) + "Z";
+    const v = chuva(i, t);
+    if (v === undefined) continue;  // hora ausente da resposta
+    out.push({ CD_ESTACAO: "A342", DT_MEDICAO: t.slice(0, 10), HR_MEDICAO: t.slice(11, 13) + "00", CHUVA: v === null ? null : String(v) });
+  }
+  return out;
+}
+
+/* ---------- busca falsa: cada URL esperada devolve a resposta real (ou sintética) ---------- */
+function buscador(extra) {
+  const pedidas = [];
+  const zip = bin("seca_outubro2026_recorte.zip");
+  const tabela = Object.assign({
+    "https://s3.amazonaws.com/noaa-goes19/?list-type=2&prefix=ABI-L2-CMIPF/2026/345/17/OR_ABI-L2-CMIPF-M6C13": txt("goes_2026_345_17.xml"),
+    "https://s3.amazonaws.com/noaa-goes19/?list-type=2&prefix=ABI-L2-CMIPF/2026/345/16/OR_ABI-L2-CMIPF-M6C13": txt("goes_2026_345_16.xml"),
+    "https://s3.amazonaws.com/noaa-goes19/?list-type=2&prefix=ABI-L2-CMIPF/2026/346/19/OR_ABI-L2-CMIPF-M6C13": txt("goes_2026_346_19.xml"),
+    "https://apiprevmet3.inmet.gov.br/avisos/rss": txt("avisos_rss.xml"),
+    "https://apiprevmet3.inmet.gov.br/avisos/rss/56677": txt("cap_56677.xml"),
+    "https://apiprevmet3.inmet.gov.br/avisos/rss/56673": txt("cap_56673.xml"),
+    "https://apitempo.inmet.gov.br/estacoes/T": txt("inmet_estacoes.json"),
+    "https://apimsbr.ana.gov.br/rest/cms-msne/mapa-monitor?final=true&response_format=apil5&use_fk=true&include_all_obj_fk=true&limit=24&orderBy=id,desc": txt("ana_edicoes.json"),
+  }, extra || {});
+  const buscar = (url, op) => {
+    op = op || {};
+    pedidas.push(url);
+    if (url.endsWith("/outubro2026.zip")) {
+      let a = 0, b = zip.length - 1;
+      if (op.sufixo) a = Math.max(0, zip.length - op.sufixo);
+      if (op.faixa) { a = op.faixa[0]; b = Math.min(op.faixa[1], zip.length - 1); }
+      return Promise.resolve({ status: 206, bytes: zip.slice(a, b + 1) });
+    }
+    if (/\/avisos\/rss\/\d+$/.test(url) && !(url in tabela)) {
+      // CAP de avisos de outras regiões: polígono no Sul, longe do ponto
+      return Promise.resolve({ status: 200, texto: txt("cap_56673.xml") });
+    }
+    if (url.startsWith("https://satelite.cptec.inpe.br/") && !(url in tabela)) return Promise.resolve({ status: 200, bytes: new Uint8Array([0xff, 0xd8, 0xff]) });
+    if (!(url in tabela)) return Promise.resolve({ status: 404, texto: "" });
+    const v = tabela[url];
+    if (v instanceof Error) return Promise.reject(v);
+    if (v && typeof v === "object" && "status" in v) return Promise.resolve(v);
+    return Promise.resolve({ status: 200, texto: v });
+  };
+  return { buscar, pedidas };
+}
+const decodificarFalso = () => Promise.resolve({ largura: 2192, altura: 2320, recortar: (r) => "data:image/jpeg;base64,RECORTE" + r.x0 + "_" + r.y0 });
+const inflar = (b) => Promise.resolve(new Uint8Array(zlib.inflateRawSync(Buffer.from(b))));
+const URL_CHUVA = (token) => "https://apitempo.inmet.gov.br/token/estacao/2026-12-08/2026-12-11/A342/" + token;
+
+function opcoes(extra) {
+  return Object.assign({ agora: HOJE, decodificar: decodificarFalso, inflar: inflar, municipio: IBGE_CRATEUS }, extra || {});
+}
+
+/* =============================== 1. coleta =============================== */
+test("coleta: congela ponto, precisão, hora UTC e fuso; recusa coordenada ou data inválida", () => {
+  const c = G.coleta(COLETA);
+  assert.ok(Object.isFrozen(c));
+  assert.equal(c.data_hora_utc, VISITA);
+  assert.equal(c.fuso, "America/Fortaleza");
+  assert.throws(() => G.coleta(Object.assign({}, COLETA, { lat: -95 })));
+  assert.throws(() => G.coleta(Object.assign({}, COLETA, { lon: 200 })));
+  assert.throws(() => G.coleta(Object.assign({}, COLETA, { data_hora_utc: "ontem" })));
+});
+
+test("coleta: guarda de onde veio a hora (EXIF da foto, arquivo, informada ou análise)", () => {
+  assert.equal(G.coleta(COLETA).origem_hora, null);
+  assert.equal(G.coleta(Object.assign({}, COLETA, { origem_hora: "exif" })).origem_hora, "exif");
+  assert.throws(() => G.coleta(Object.assign({}, COLETA, { origem_hora: "palpite" })));
+});
+
+test("data da foto: EXIF DateTimeOriginal com e sem fuso, nas duas ordens de bytes; sem EXIF dá null", () => {
+  // fotos geradas com o Pillow (tests/meteorologia/foto_*.jpg) e conferidas com ele
+  assert.deepEqual(G.dataDaFoto(bin("foto_exif_ii_fuso.jpg")), { local: "2026-12-11T14:00:00", deslocamento_min: -180, utc: "2026-12-11T17:00:00Z" });
+  assert.deepEqual(G.dataDaFoto(bin("foto_exif_mm_sem_fuso.jpg")), { local: "2026-12-11T13:59:52", deslocamento_min: null, utc: null });
+  assert.equal(G.dataDaFoto(bin("foto_sem_exif.jpg")), null);
+  assert.equal(G.dataDaFoto(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0, 4])), null, "EXIF truncado não derruba a leitura");
+  assert.equal(G.dataDaFoto(new Uint8Array([1, 2, 3])), null);
+});
+
+test("hora local da coleta é mostrada com o fuso e o UTC", () => {
+  assert.equal(G.horaLocal(VISITA, -180), "11/12/2026 14:00 (UTC−03:00)");
+  assert.equal(G.horaUTC(VISITA), "11/12/2026 17:00 UTC");
+});
+
+/* =============================== 3.1 satélite =============================== */
+test("lista do GOES: início e fim de cada cena saem do nome do arquivo", () => {
+  const cenas = G.lerListaGOES(txt("goes_2026_345_16.xml"));
+  assert.equal(cenas.length, 6);
+  const u = cenas[cenas.length - 1];
+  assert.equal(u.satelite, "GOES-19");
+  assert.equal(u.inicio, "2026-12-11T16:50:20.7Z");
+  assert.equal(u.fim, "2026-12-11T16:59:52.7Z");
+  assert.match(u.chave, /^ABI-L2-CMIPF\/2026\/345\/16\/OR_ABI-L2-CMIPF-M6C13_G19_s20263451650207_/);
+});
+
+test("cena da coleta: a que terminou mais perto da visita sem ultrapassá-la", () => {
+  const cenas = G.lerListaGOES(txt("goes_2026_345_16.xml")).concat(G.lerListaGOES(txt("goes_2026_345_17.xml")));
+  const s = G.selecionarCena(cenas, VISITA);
+  assert.equal(s.cena.inicio, "2026-12-11T16:50:20.7Z", "a cena das 17:00 termina às 17:09 e não vale");
+  assert.equal(s.delta_min, 0.1);
+  // um segundo antes do fim da cena das 16:50: ela ainda não terminou, vale a das 16:40
+  const s2 = G.selecionarCena(cenas, "2026-12-11T16:59:52Z");
+  assert.equal(s2.cena.inicio, "2026-12-11T16:40:20.9Z");
+  assert.equal(G.selecionarCena(cenas, "2026-12-11T15:00:00Z"), null, "nenhuma cena terminada antes da visita");
+});
+
+test("URL do CPTEC: horário nominal da cena (início arredondado a 10 min), em UTC", () => {
+  const c = { inicio: "2026-12-11T16:50:20.7Z" };
+  assert.equal(G.urlCPTEC(c), "https://satelite.cptec.inpe.br/repositoriogoes/goes19/goes19_web/ams_ret_ch13_baixa/2026/12/S11161213_202612111650.jpg");
+});
+
+test("georreferência do CPTEC conferida em capitais do litoral", () => {
+  const p = (la, lo) => { const r = G.pixelCPTEC(la, lo); return [Math.round(r.x), Math.round(r.y), r.dentro]; };
+  assert.deepEqual(p(-3.72, -38.54), [1859, 1003, true]);   // Fortaleza
+  assert.deepEqual(p(-8.05, -34.88), [1945, 1105, true]);   // Recife
+  assert.deepEqual(p(-12.97, -38.50), [1860, 1220, true]);  // Salvador
+  assert.equal(G.pixelCPTEC(40, -40).dentro, false, "acima de 35° N fica fora da imagem");
+  assert.equal(G.pixelCPTEC(-10, -10).dentro, false, "a leste de 25° W fica fora da imagem");
+});
+
+/* =============================== 3.2 chuva =============================== */
+test("estação: a mais próxima entre as que operavam no instante da visita", () => {
+  const est = json("inmet_estacoes.json");
+  const e = G.estacaoMaisProxima(est, PONTO.lat, PONTO.lon, VISITA);
+  assert.equal(e.codigo, "A342");
+  assert.equal(e.nome, "CRATEUS");
+  assert.equal(e.distancia_km, 0.8);
+  // A491 começou a operar em 08/12/2026 21:00 (−03:00): numa visita de 01/12 ela não conta
+  const sem342 = est.filter((x) => x.CD_ESTACAO !== "A342");
+  assert.equal(G.estacaoMaisProxima(sem342, PONTO.lat, PONTO.lon, VISITA).codigo, "A491");
+  assert.equal(G.estacaoMaisProxima(sem342, PONTO.lat, PONTO.lon, "2026-12-01T12:00:00Z").codigo, "A361");
+});
+
+test("janelas de 24 h e 72 h terminam na última hora cheia até a visita", () => {
+  const j = G.janelasChuva("2026-12-11T17:20:00Z");
+  assert.equal(j.h24.inicio, "2026-12-10T17:00:00Z");
+  assert.equal(j.h24.fim, "2026-12-11T17:00:00Z");
+  assert.equal(j.h24.horas.length, 24);
+  assert.equal(j.h24.horas[0], "2026-12-10T18:00:00Z", "a primeira leitura é a da hora que termina às 18:00");
+  assert.equal(j.h72.horas.length, 72);
+  assert.equal(j.h72.inicio, "2026-12-08T17:00:00Z");
+});
+
+test("aceite 2: zero em todas as horas permite afirmar 0 mm", () => {
+  const j = G.janelasChuva(VISITA);
+  const leit = serie("2026-12-08T12:00:00Z", 90, () => 0);
+  const a = G.acumular(leit, j.h24);
+  assert.equal(a.completa, true);
+  assert.equal(a.soma_mm, 0);
+  assert.equal(a.texto, "0 mm");
+  assert.equal(G.acumular(leit, j.h72).texto, "0 mm");
+});
+
+test("aceite 2: leitura faltando mostra a lacuna e não afirma o acumulado integral", () => {
+  const j = G.janelasChuva(VISITA);
+  const leit = serie("2026-12-08T12:00:00Z", 90, (i, t) => {
+    if (t === "2026-12-11T03:00:00Z") return undefined;  // hora ausente
+    if (t === "2026-12-11T04:00:00Z") return null;       // leitura nula
+    if (t === "2026-12-11T05:00:00Z") return 2.4;
+    return 0;
+  });
+  const a = G.acumular(leit, j.h24);
+  assert.equal(a.completa, false);
+  assert.equal(a.esperadas, 24);
+  assert.equal(a.recebidas, 22);
+  assert.deepEqual(a.lacunas, ["2026-12-11T03:00:00Z", "2026-12-11T04:00:00Z"]);
+  assert.equal(a.soma_mm, 2.4);
+  assert.equal(a.texto, "pelo menos 2,4 mm (parcial: 22 de 24 h)");
+  assert.notEqual(a.texto, "2,4 mm");
+});
+
+test("leitura negativa ou não numérica vira lacuna e é registrada como inválida", () => {
+  const j = G.janelasChuva(VISITA);
+  const leit = serie("2026-12-08T12:00:00Z", 90, (i, t) => (t === "2026-12-11T10:00:00Z" ? -1 : t === "2026-12-11T11:00:00Z" ? "abc" : 0));
+  const a = G.acumular(leit, j.h24);
+  assert.equal(a.completa, false);
+  assert.deepEqual(a.invalidas, ["2026-12-11T10:00:00Z", "2026-12-11T11:00:00Z"]);
+});
+
+/* =============================== 3.3 avisos =============================== */
+test("RSS e CAP do INMET: emissão, validade, evento, polígono e municípios", () => {
+  const itens = G.lerRSS(txt("avisos_rss.xml"));
+  assert.equal(itens.length, 10);
+  assert.ok(itens.some((i) => i.id === "56677" && i.evento === "Baixa Umidade"));
+  const i = itens.find((x) => x.id === "56677");
+  assert.equal(i.inicio, "2026-12-11T13:00:00Z", "o RSS dá a hora de Brasília sem fuso: 10:00 −03:00");
+  const cap = G.lerCAP(txt("cap_56677.xml"));
+  assert.equal(cap.identificador, "urn:oid:2.49.0.0.76.0.2026.28864.3");
+  assert.equal(cap.emitido, "2026-12-10T03:00:00Z");
+  assert.equal(cap.inicio, "2026-12-11T13:00:00Z");
+  assert.equal(cap.fim, "2026-12-12T02:00:00Z");
+  assert.equal(cap.evento, "Baixa Umidade");
+  assert.ok(cap.poligonos.length >= 1);
+  assert.ok(cap.municipios.includes(IBGE_CRATEUS));
+});
+
+test("aviso aplicável: emitido até a visita, válido na visita e cobrindo o ponto", () => {
+  const cap = G.lerCAP(txt("cap_56677.xml"));
+  assert.equal(G.avisoAplicavel(cap, PONTO, VISITA), true);
+  assert.equal(G.avisoAplicavel(cap, PONTO, "2026-12-11T12:00:00Z"), false, "antes do início");
+  assert.equal(G.avisoAplicavel(cap, PONTO, "2026-12-12T03:00:00Z"), false, "depois do fim");
+  assert.equal(G.avisoAplicavel(cap, { lat: -29.7, lon: -53.8 }, VISITA), false, "fora do polígono e do município");
+  assert.equal(G.avisoAplicavel(G.lerCAP(txt("cap_56673.xml")), PONTO, VISITA), false, "aviso de outra região");
+  const emitidoDepois = Object.assign({}, cap, { emitido: "2026-12-11T18:00:00Z" });
+  assert.equal(G.avisoAplicavel(emitidoDepois, PONTO, VISITA), false, "emitido depois da visita");
+});
+
+test("aceite 3: consulta de avisos que falhou dá consulta indisponível, nunca ausência", async () => {
+  const { buscar } = buscador({ "https://apiprevmet3.inmet.gov.br/avisos/rss": new Error("rede") });
+  const r = await G.consultarAvisos(G.coleta(COLETA), opcoes({ buscar }));
+  assert.equal(r.estado, "indisponivel");
+  assert.equal(r.aplicaveis.length, 0);
+  assert.equal(G.textoAvisos(r), "Consulta indisponível: os avisos do INMET não puderam ser consultados.");
+});
+
+test("aceite 3: ausência de aviso só com consulta bem-sucedida e histórico que cobre a visita", async () => {
+  const { buscar } = buscador();
+  // na visita de teste há um aviso aplicável (Baixa Umidade)
+  const r = await G.consultarAvisos(G.coleta(COLETA), opcoes({ buscar }));
+  assert.equal(r.estado, "ok");
+  assert.equal(r.cobertura.verificavel, true);
+  assert.deepEqual(r.aplicaveis.map((a) => a.evento), ["Baixa Umidade"]);
+  assert.equal(r.aplicaveis[0].url, "https://apiprevmet3.inmet.gov.br/avisos/rss/56677");
+  // mesmo feed, ponto sem aviso: ausência afirmada
+  const sul = G.coleta(Object.assign({}, COLETA, { lat: -2.9, lon: -41.8 }));
+  const r2 = await G.consultarAvisos(sul, opcoes({ buscar, municipio: null }));
+  assert.equal(r2.estado, "ok");
+  assert.equal(r2.aplicaveis.length, 0);
+  assert.equal(G.textoAvisos(r2), "Nenhum aviso do INMET válido no horário da coleta cobria o ponto.");
+  // visita antiga demais para o feed (o mais antigo começa em 02/12): histórico não verificável
+  const antiga = G.coleta(Object.assign({}, COLETA, { data_hora_utc: "2026-12-05T17:00:00Z" }));
+  const r3 = await G.consultarAvisos(antiga, opcoes({ buscar }));
+  assert.equal(r3.estado, "historico_nao_verificavel");
+  assert.equal(r3.cobertura.verificavel, false);
+  assert.match(G.textoAvisos(r3), /^Histórico não verificável/);
+});
+
+/* =============================== 3.4 seca =============================== */
+test("edição vigente: a mais recente publicada até a visita", () => {
+  const eds = json("ana_edicoes.json").data.list;
+  assert.equal(G.edicaoVigente(eds, VISITA).nome, "Outubro de 2026");
+  // em 10/11 a edição de outubro (publicada em 16/11) ainda não existia
+  assert.equal(G.edicaoVigente(eds, "2026-11-10T12:00:00Z").nome, "Setembro de 2026");
+  assert.equal(G.edicaoVigente(eds, "2026-09-01T12:00:00Z"), null);
+});
+
+test("ZIP lido por partes: só o índice e as entradas da camada de seca são baixados", async () => {
+  const { buscar, pedidas } = buscador();
+  const url = "https://ana-monitor-secas-files.s3.sa-east-1.amazonaws.com/uploads/mapas/outubro2026.zip";
+  const ent = await G.lerEntradasZip(url, ["outubro26.shp", "outubro26.dbf"], { buscar, inflar });
+  assert.ok(ent["outubro26.shp"].length > 1000);
+  assert.ok(ent["outubro26.dbf"].length > 100);
+  assert.equal(pedidas.length, 3, "índice + 2 entradas");
+});
+
+test("classe de seca no ponto confere com o shapely no recorte real da ANA", async () => {
+  const z = bin("seca_outubro2026_recorte.zip");
+  const esp = json("seca_esperado.json").pontos;
+  const { buscar } = buscador();
+  const ent = await G.lerEntradasZip("https://x/outubro2026.zip", ["outubro26.shp", "outubro26.dbf"], { buscar, inflar });
+  assert.ok(z.length > 0);
+  const feicoes = G.lerShapefile(ent["outubro26.shp"], ent["outubro26.dbf"]);
+  assert.deepEqual(feicoes.map((f) => f.atributos.uf_codigo).sort(), ["s0", "s1", "s2", "s3", "si"]);
+  const rot = { s0: "S0", s1: "S1", s2: "S2", s3: "S3", s4: "S4", si: "SSR" };
+  for (const [nome, p] of Object.entries(esp)) {
+    assert.equal(G.classeSeca(feicoes, p.lat, p.lon), p.classe ? rot[p.classe] : null, nome);
+  }
+  assert.equal(G.rotuloSeca("S1"), "S1 – seca moderada");
+  assert.equal(G.rotuloSeca("SSR"), "sem seca relativa");
+});
+
+/* =============================== orquestração =============================== */
+test("aceite 1: coleta ontem, emissão hoje: o laudo usa a cena da visita e 'Agora' a de hoje", async () => {
+  const { buscar } = buscador();
+  const c = G.coleta(COLETA);
+  const naColeta = await G.consultarSatelite(c, opcoes({ buscar, modo: "coleta" }));
+  assert.equal(naColeta.estado, "ok");
+  assert.equal(naColeta.cena.inicio, "2026-12-11T16:50:20.7Z");
+  assert.equal(naColeta.delta_min, 0.1);
+  assert.equal(naColeta.imagem.url, "https://satelite.cptec.inpe.br/repositoriogoes/goes19/goes19_web/ams_ret_ch13_baixa/2026/12/S11161213_202612111650.jpg");
+  assert.equal(naColeta.imagem.conferida, true);
+  assert.equal(naColeta.imagem.perfil, "cptec_ams_ret_2192x2320");
+  assert.match(naColeta.imagem.recorte, /^data:image\/jpeg;base64,/);
+  assert.match(G.textoSatelite(naColeta), /terminou 0,1 min antes da coleta/);
+
+  const agora = await G.consultarSatelite(c, opcoes({ buscar, modo: "agora" }));
+  assert.equal(agora.estado, "ok");
+  assert.equal(agora.cena.inicio, "2026-12-12T19:50:20.8Z");
+  assert.equal(agora.idade_min, 0.5);
+  assert.notEqual(agora.cena.chave, naColeta.cena.chave);
+});
+
+const CPTEC_DIR = "https://satelite.cptec.inpe.br/repositoriogoes/goes19/goes19_web/ams_ret_ch13_baixa/2026/12/";
+test("'Agora': imagem da cena mais nova ainda não publicada no CPTEC usa a anterior; 'Na coleta' não troca de cena", async () => {
+  const { buscar, pedidas } = buscador({
+    [CPTEC_DIR + "S11161213_202612121950.jpg"]: { status: 404, texto: "" },
+    [CPTEC_DIR + "S11161213_202612111650.jpg"]: { status: 404, texto: "" },
+  });
+  const c = G.coleta(COLETA);
+  const agora = await G.consultarSatelite(c, opcoes({ buscar, modo: "agora" }));
+  assert.equal(agora.estado, "ok");
+  assert.equal(agora.cena.inicio, "2026-12-12T19:40:20.8Z");
+  assert.equal(agora.idade_min, 10.5);
+  assert.equal(agora.imagem.url, CPTEC_DIR + "S11161213_202612121940.jpg");
+  assert.ok(pedidas.indexOf(CPTEC_DIR + "S11161213_202612121950.jpg") >= 0);
+  assert.match(agora.nota, /19:50:20 UTC ainda não foi publicada pelo CPTEC/);
+  assert.ok(agora.fontes.indexOf(CPTEC_DIR + "S11161213_202612121950.jpg") < 0);
+
+  const naColeta = await G.consultarSatelite(c, opcoes({ buscar, modo: "coleta" }));
+  assert.equal(naColeta.estado, "nao_conferida");
+  assert.equal(naColeta.cena.inicio, "2026-12-11T16:50:20.7Z");
+  assert.match(naColeta.motivo, /HTTP 404/);
+});
+
+test("falha de rede na ponte nativa: repete uma vez e, se persistir, diz só que a rede não respondeu", async () => {
+  const chamadas = [];
+  let falhar = 1;
+  global.window = { GeoAndroid: { meteoBaixar(id, url, faixa) {
+    chamadas.push([url, faixa]);
+    setImmediate(() => {
+      if (falhar-- > 0) G.retorno(id, 0, "", "Unable to resolve host \"apitempo.inmet.gov.br\": No address associated with hostname");
+      else G.retorno(id, 200, Buffer.from("[]").toString("base64"), null);
+    });
+  } } };
+  try {
+    const r = await G.buscarPadrao("https://apitempo.inmet.gov.br/estacoes/T", { espera_ms: 1 });
+    assert.equal(r.status, 200);
+    assert.equal(r.texto, "[]");
+    assert.equal(chamadas.length, 2);
+
+    falhar = 9;
+    chamadas.length = 0;
+    await assert.rejects(G.buscarPadrao("https://apitempo.inmet.gov.br/estacoes/T", { espera_ms: 1 }), (e) => {
+      assert.equal(e.message, "sem resposta pela rede");
+      return true;
+    });
+    assert.equal(chamadas.length, 2);
+    await assert.rejects(G.buscarPadrao("https://exemplo.com/x", { espera_ms: 1 }), /endereço não permitido/);
+    assert.equal(chamadas.length, 2);
+  } finally {
+    delete global.window;
+  }
+});
+
+test("imagem do CPTEC com outro tamanho: cena registrada, ponto não marcado", async () => {
+  const { buscar } = buscador();
+  const dec = () => Promise.resolve({ largura: 1000, altura: 1000, recortar: () => "x" });
+  const r = await G.consultarSatelite(G.coleta(COLETA), opcoes({ buscar, modo: "coleta", decodificar: dec }));
+  assert.equal(r.estado, "nao_conferida");
+  assert.equal(r.cena.inicio, "2026-12-11T16:50:20.7Z");
+  assert.equal(r.imagem.recorte, null);
+});
+
+test("chuva sem token: consulta indisponível com o motivo, sem chamar a API de dados", async () => {
+  const { buscar, pedidas } = buscador();
+  const r = await G.consultarChuva(G.coleta(COLETA), opcoes({ buscar }));
+  assert.equal(r.estado, "indisponivel");
+  assert.match(r.motivo, /token/);
+  assert.equal(r.estacao.codigo, "A342", "a estação é identificada mesmo sem token");
+  assert.ok(!pedidas.some((u) => u.includes("/token/")));
+});
+
+test("chuva com token: acumulados e fonte sem o token gravado", async () => {
+  const leit = serie("2026-12-08T00:00:00Z", 96, () => 0);
+  const { buscar } = buscador({ [URL_CHUVA("TKN123")]: JSON.stringify(leit) });
+  const r = await G.consultarChuva(G.coleta(COLETA), opcoes({ buscar, token_inmet: "TKN123" }));
+  assert.equal(r.estado, "ok");
+  assert.equal(r.h24.texto, "0 mm");
+  assert.equal(r.h72.texto, "0 mm");
+  assert.ok(r.fontes.every((f) => !f.includes("TKN123")), "o token nunca vai para o laudo");
+  // INMET responde 204 (token recusado ou sem dados)
+  const b2 = buscador({ [URL_CHUVA("RUIM")]: { status: 204, texto: "" } });
+  const r2 = await G.consultarChuva(G.coleta(COLETA), opcoes({ buscar: b2.buscar, token_inmet: "RUIM" }));
+  assert.equal(r2.estado, "indisponivel");
+});
+
+test("seca na coleta: edição vigente, classe regional e texto da UF", async () => {
+  const { buscar } = buscador();
+  const r = await G.consultarSeca(G.coleta(COLETA), opcoes({ buscar }));
+  assert.equal(r.estado, "ok");
+  assert.equal(r.classe, "S1");
+  assert.equal(r.edicao.nome, "Outubro de 2026");
+  assert.equal(r.edicao.publicada_em, "2026-11-16T18:57:03-03:00");
+  assert.equal(r.edicao.shapefile, "https://ana-monitor-secas-files.s3.sa-east-1.amazonaws.com/uploads/mapas/outubro2026.zip");
+  assert.match(r.texto_uf, /Cear/);
+  assert.match(G.textoSeca(r), /condição regional/);
+});
+
+/* =============================== 5. auditoria =============================== */
+async function produtosDaVisita(extra) {
+  const leit = serie("2026-12-08T00:00:00Z", 96, () => 0);
+  const { buscar } = buscador(Object.assign({ [URL_CHUVA("TKN")]: JSON.stringify(leit) }, extra || {}));
+  return G.consultar(G.coleta(COLETA), opcoes({ buscar, modo: "coleta", token_inmet: "TKN" }));
+}
+
+test("auditoria: produtos da visita passam em localização, cronologia, unidade, cobertura e procedência", async () => {
+  const p = await produtosDaVisita();
+  const a = G.auditar(G.coleta(COLETA), p);
+  const tipos = new Set(a.map((x) => x.verificacao));
+  ["localizacao", "cronologia", "unidade", "cobertura", "procedencia"].forEach((t) => assert.ok(tipos.has(t), t));
+  assert.deepEqual(a.filter((x) => x.resultado === "bloqueio"), []);
+});
+
+test("auditoria bloqueia cena posterior à visita, aviso emitido depois e edição de seca futura", async () => {
+  const p = JSON.parse(JSON.stringify(await produtosDaVisita()));
+  p.satelite.cena.fim = "2026-12-11T17:09:52.5Z";
+  p.avisos.aplicaveis[0].emitido = "2026-12-11T18:00:00Z";
+  p.seca.edicao.publicada_em = "2026-12-16T12:00:00-03:00";
+  const a = G.auditar(G.coleta(COLETA), p).filter((x) => x.resultado === "bloqueio");
+  assert.deepEqual(a.map((x) => x.produto).sort(), ["avisos", "satelite", "seca"]);
+  assert.ok(a.every((x) => x.verificacao === "cronologia"));
+});
+
+test("auditoria bloqueia ponto trocado, unidade errada e produto sem fonte", async () => {
+  const p = JSON.parse(JSON.stringify(await produtosDaVisita()));
+  p.ponto = { lat: -5.3, lon: -40.67 };
+  p.chuva.unidade = "pol";
+  p.seca.fontes = [];
+  const a = G.auditar(G.coleta(COLETA), p).filter((x) => x.resultado === "bloqueio");
+  const v = a.map((x) => x.verificacao);
+  assert.ok(v.includes("localizacao"));
+  assert.ok(v.includes("unidade"));
+  assert.ok(v.includes("procedencia"));
+});
+
+test("auditoria: estação distante e série incompleta são alertas, não bloqueios", async () => {
+  const p = JSON.parse(JSON.stringify(await produtosDaVisita()));
+  p.chuva.estacao.distancia_km = 72.4;
+  p.chuva.h24.completa = false;
+  const a = G.auditar(G.coleta(COLETA), p);
+  assert.ok(a.some((x) => x.resultado === "alerta" && /72,4 km/.test(x.mensagem)));
+  assert.ok(a.some((x) => x.resultado === "alerta" && /incompleta/.test(x.mensagem)));
+  assert.deepEqual(a.filter((x) => x.resultado === "bloqueio"), []);
+});
+
+/* =============================== 6. validação das conclusões =============================== */
+test("aceite 4: nuvens frias na imagem e texto que afirma tornado no talhão: bloqueio até a correção", async () => {
+  const p = await produtosDaVisita();
+  const v = G.validarTexto("Nuvens frias na imagem; houve tornado no talhão durante a coleta.", p);
+  const b = v.filter((x) => x.resultado === "bloqueio");
+  assert.equal(b.length, 1);
+  assert.equal(b[0].afirmacao, "tornado");
+  assert.match(b[0].motivo, /nenhum aviso oficial aplicável cita tornado/);
+  // texto corrigido: sem a afirmação, nada bloqueia
+  assert.deepEqual(G.validarTexto("Nuvens frias na imagem de satélite no horário da coleta.", p).filter((x) => x.resultado === "bloqueio"), []);
+  // com um aviso oficial aplicável que cita tornado, a afirmação tem suporte
+  const p2 = JSON.parse(JSON.stringify(p));
+  p2.avisos.aplicaveis.push(Object.assign(G.lerCAP(txt("cap_sintetico_tornado.xml")), { url: "x" }));
+  assert.deepEqual(G.validarTexto("houve tornado no talhão", p2).filter((x) => x.resultado === "bloqueio"), []);
+});
+
+test("validação: chuva, seca e avisos conferidos com a evidência", async () => {
+  const p = await produtosDaVisita();
+  const bloq = (t, prod) => G.validarTexto(t, prod || p).filter((x) => x.resultado === "bloqueio").map((x) => x.afirmacao);
+  assert.deepEqual(bloq("Não choveu nas 72 h anteriores."), []);
+  assert.deepEqual(bloq("Choveu 12 mm nas últimas 24 h."), ["chuva"]);
+  assert.deepEqual(bloq("Temporal forte na véspera."), ["temporal"]);
+  assert.deepEqual(bloq("Área em seca moderada."), []);
+  assert.deepEqual(bloq("Área em seca extrema."), ["seca"]);
+  assert.deepEqual(bloq("Granizo durante a coleta."), ["granizo"]);
+  assert.deepEqual(bloq("Sem aviso meteorológico no dia."), ["sem aviso"], "havia o aviso de baixa umidade");
+  // série incompleta: "sem chuva" não tem suporte
+  const p2 = JSON.parse(JSON.stringify(p));
+  p2.chuva.h72.completa = false;
+  assert.deepEqual(bloq("Não choveu nas 72 h anteriores.", p2), ["sem chuva"]);
+  // fonte indisponível: a afirmação perde o suporte
+  const p3 = JSON.parse(JSON.stringify(p));
+  p3.seca = { estado: "indisponivel", motivo: "rede", fontes: [] };
+  assert.deepEqual(bloq("Área em seca moderada.", p3), ["seca"]);
+});
+
+test("validação: termos de solo e de método não viram afirmação meteorológica", () => {
+  // sem consulta nenhuma: só afirmações meteorológicas podem bloquear
+  const afirmacoes = (t) => G.validarTexto(t, {}).map((x) => x.afirmacao);
+  assert.deepEqual(afirmacoes("Amostra seca ao ar e peneirada. Cor seca medida à sombra."), []);
+  assert.deepEqual(afirmacoes("Ponto S1 junto à cerca; ponto S2 no baixio; s3 na meia-encosta."), []);
+  assert.deepEqual(afirmacoes("Variação temporal da cor não avaliada; série temporal de NDVI à parte."), []);
+  assert.deepEqual(afirmacoes("Terra seca na superfície, úmida a 20 cm."), []);
+  // as afirmações meteorológicas continuam conferidas
+  assert.deepEqual(afirmacoes("Região em seca; classe S2 no Monitor."), ["seca", "seca"]);
+  assert.deepEqual(afirmacoes("Houve um temporal na véspera."), ["temporal"]);
+  assert.deepEqual(afirmacoes("Período de seca prolongado."), ["seca"]);
+  assert.deepEqual(afirmacoes("Estiagem na região."), ["seca"]);
+});
+
+/* =============================== 4. revisões e 7. emissão =============================== */
+test("aceite 5: coleta offline, consulta posterior e reabertura do laudo emitido", async () => {
+  const c = G.coleta(COLETA);
+  const original = JSON.stringify(c);
+  // coleta offline: só o registro da coleta, sem revisões
+  let hist = G.historico(c);
+  assert.equal(hist.revisoes.length, 0);
+  assert.deepEqual(G.podeEmitir(hist, "").ok, true, "sem consulta, o laudo pedológico segue");
+  // consulta posterior (com internet): revisão 1 em rascunho
+  const p1 = await produtosDaVisita();
+  hist = G.registrarConsulta(hist, p1, "2026-12-12T20:00:00Z");
+  assert.equal(hist.revisoes.length, 1);
+  assert.equal(G.podeEmitir(hist, "").ok, false, "rascunho precisa da aprovação do engenheiro");
+  hist = G.aprovar(hist, 1, "2026-12-12T20:05:00Z");
+  const em = G.podeEmitir(hist, "");
+  assert.equal(em.ok, true);
+  const emitido = { revisao: em.revisao.numero, resumo: em.revisao.resumo };
+  // nova consulta com evidência diferente cria a revisão 2; a 1 continua igual
+  const p2 = JSON.parse(JSON.stringify(p1));
+  p2.seca.classe = "S2";
+  hist = G.registrarConsulta(hist, p2, "2026-12-13T09:00:00Z");
+  assert.equal(hist.revisoes.length, 2);
+  assert.equal(hist.revisoes[1].aprovada_em, null);
+  // consulta repetida com a mesma evidência não cria revisão
+  hist = G.registrarConsulta(hist, p2, "2026-12-13T09:10:00Z");
+  assert.equal(hist.revisoes.length, 2);
+  // reabertura: mesma revisão, cena, valores e fontes do documento emitido
+  const salvo = JSON.parse(JSON.stringify(hist));  // como sai do armazenamento local
+  const r = G.revisaoEmitida(salvo, emitido);
+  assert.equal(r.numero, 1);
+  assert.equal(r.resumo, emitido.resumo);
+  assert.equal(r.produtos.satelite.cena.chave, p1.satelite.cena.chave);
+  assert.equal(r.produtos.seca.classe, "S1");
+  assert.deepEqual(r.produtos.chuva.fontes, p1.chuva.fontes);
+  assert.equal(JSON.stringify(salvo.coleta), original, "a coleta original continua recuperável");
+  // adulteração da revisão emitida é detectada pelo resumo
+  salvo.revisoes[0].produtos.seca.classe = "S3";
+  assert.throws(() => G.revisaoEmitida(salvo, emitido), /resumo/);
+});
+
+test("revisão aprovada é imutável e a emissão bloqueia afirmações sem suporte", async () => {
+  const c = G.coleta(COLETA);
+  let hist = G.registrarConsulta(G.historico(c), await produtosDaVisita(), "2026-12-12T20:00:00Z");
+  hist = G.aprovar(hist, 1, "2026-12-12T20:05:00Z");
+  assert.ok(Object.isFrozen(hist.revisoes[0].produtos));
+  const e = G.podeEmitir(hist, "Tornado no talhão.");
+  assert.equal(e.ok, false);
+  assert.ok(e.motivos.some((m) => /tornado/.test(m)));
+  // a auditoria com bloqueio também impede a emissão
+  const p = JSON.parse(JSON.stringify(await produtosDaVisita()));
+  p.satelite.cena.fim = "2026-12-11T17:09:52.5Z";
+  let h2 = G.aprovar(G.registrarConsulta(G.historico(c), p, "2026-12-12T20:00:00Z"), 1, "2026-12-12T20:01:00Z");
+  assert.equal(G.podeEmitir(h2, "").ok, false);
+});
+
+test("fonte indisponível não impede a emissão: o laudo segue com a limitação explícita", async () => {
+  const c = G.coleta(COLETA);
+  const { buscar } = buscador({ "https://apiprevmet3.inmet.gov.br/avisos/rss": new Error("rede") });
+  const p = await G.consultar(c, opcoes({ buscar, modo: "coleta" }));  // sem token: chuva também indisponível
+  assert.equal(p.avisos.estado, "indisponivel");
+  assert.equal(p.chuva.estado, "indisponivel");
+  let hist = G.aprovar(G.registrarConsulta(G.historico(c), p, "2026-12-12T20:00:00Z"), 1, "2026-12-12T20:01:00Z");
+  const e = G.podeEmitir(hist, "Solo seco na superfície.");
+  assert.equal(e.ok, true);
+  const lim = G.limitacoes(p);
+  assert.ok(lim.some((l) => /chuva/i.test(l) && /token/.test(l)));
+  assert.ok(lim.some((l) => /avisos/i.test(l) && /indisponível/.test(l)));
+});
+
+test("consultar em 'Agora' traz previsão do município; 'Na coleta' nunca usa previsão", async () => {
+  const prev = { "2304103": { "12/12/2026": { manha: { resumo: "Muitas nuvens", temp_max: 39, temp_min: 23 } } } };
+  const { buscar, pedidas } = buscador({ "https://apiprevmet3.inmet.gov.br/previsao/2304103": JSON.stringify(prev) });
+  const ag = await G.consultar(G.coleta(COLETA), opcoes({ buscar, modo: "agora" }));
+  assert.equal(ag.previsao.estado, "ok");
+  assert.equal(ag.previsao.consultada_em, HOJE);
+  assert.match(ag.previsao.observacao, /não informa a hora de emissão/);
+  const n0 = pedidas.filter((u) => u.includes("/previsao/")).length;
+  const nc = await G.consultar(G.coleta(COLETA), opcoes({ buscar, modo: "coleta" }));
+  assert.equal(nc.previsao, undefined);
+  assert.equal(pedidas.filter((u) => u.includes("/previsao/")).length, n0);
+});
+
+/* =============================== laudo: seção "Condições meteorológicas na coleta" =============================== */
+const { iniciar, imagemFicha } = require("./_iniciar");
+const JPEG_REAL = "data:image/jpeg;base64," + Buffer.from(bin("foto_sem_exif.jpg")).toString("base64");
+const decodificarReal = () => Promise.resolve({ largura: 2192, altura: 2320, recortar: () => JPEG_REAL });
+
+function contextoLaudo(meteo) {
+  const { D, motor, pesquisa: P } = iniciar();
+  const im = imagemFicha(D, "2.5YR 3/6", 120, 90, 3);
+  const op = { larg: im.larg, alt: im.alt, canais: 4, lat: PONTO.lat, lon: PONTO.lon, umidade: "umido", textura: "argilosa", simulacoes: 50 };
+  const res = motor.analisarPixels(im.rgb, op);
+  return { res, amostra: "CRA-01", data: HOJE, sha256: "ab12cd34".repeat(8), app: D.autor, prnt: 80, observacao: "Nuvens frias a oeste no horário da coleta.",
+    sensibilidade: P.sensibilidade(im.rgb, op, res.classes[0].codigo), meteo };
+}
+/* Textos do PDF por página (WinAnsi), na ordem em que foram escritos. */
+function textosPDF(bytes) {
+  const s = new TextDecoder("windows-1252").decode(bytes), out = [];
+  s.replace(/<< \/Length \d+ >>\nstream\n([\s\S]*?)\nendstream/g, (_, c) => {
+    out.push((c.match(/\((?:[^()\\]|\\.)*\) Tj/g) || []).map((t) => t.slice(1, -4).replace(/\\([()\\])/g, "$1")));
+    return "";
+  });
+  return out;
+}
+async function meteoAprovada(op) {
+  const leit = serie("2026-12-08T00:00:00Z", 96, (i) => (i === 80 ? 1.2 : 0));
+  const { buscar } = buscador({ [URL_CHUVA("TKN")]: JSON.stringify(leit) });
+  const c = G.coleta(Object.assign({}, COLETA, { origem_hora: "exif" }));
+  const p = await G.consultar(c, opcoes(Object.assign({ buscar, modo: "coleta", token_inmet: "TKN", decodificar: decodificarReal }, op || {})));
+  const h = G.aprovar(G.registrarConsulta(G.historico(c), p, HOJE), 1, "2026-12-12T20:05:00Z");
+  return { coleta: h.coleta, revisao: G.revisao(h, 1) };
+}
+
+test("laudo: seção meteorológica rastreável ao lugar, ao período e à fonte, com a revisão aprovada", async () => {
+  const { relatorio: R } = iniciar();
+  const meteo = await meteoAprovada();
+  const t = textosPDF(R.laudoPDF(contextoLaudo(meteo)));
+  const todos = [].concat(...t), junto = todos.join(""), semEspaco = junto.replace(/\s+/g, "");
+  // as células quebram as linhas: as frases são comparadas sem os espaços
+  const tem = (frase, msg) => assert.ok(semEspaco.includes(frase.replace(/\s+/g, "")), msg || frase);
+  // dentro da caracterização do local, antes dos resultados
+  const iLocal = todos.indexOf("CARACTERIZAÇÃO DO LOCAL"), iMeteo = todos.indexOf("Condições meteorológicas na coleta"), iRes = todos.indexOf("RESULTADOS");
+  assert.ok(iLocal >= 0 && iMeteo > iLocal && iRes > iMeteo, `${iLocal} < ${iMeteo} < ${iRes}`);
+  // instante e origem da hora da coleta, revisão e resumo
+  assert.match(junto, /17:00 UTC/);
+  assert.match(junto, /Data e hora da coleta/);
+  tem("EXIF da fotografia");
+  assert.match(junto, /revisão 1/);
+  assert.ok(semEspaco.includes(meteo.revisao.resumo), "resumo SHA-256 da revisão no laudo");
+  // satélite: figura com a cena, a URL do CPTEC e o perfil de georreferência
+  assert.ok(todos.some((x) => /^Figura \d+ – .*GOES-19/.test(x)), "figura do GOES-19");
+  assert.ok(semEspaco.includes(meteo.revisao.produtos.satelite.cena.chave), "chave da cena no S3");
+  assert.ok(semEspaco.includes(meteo.revisao.produtos.satelite.imagem.url), "imagem do CPTEC");
+  tem("0,1 min antes da coleta");
+  // chuva com estação e janelas; avisos com identificador e URL; seca com edição
+  assert.match(junto, /A342/);
+  tem("1,2 mm");
+  assert.ok(semEspaco.includes("urn:oid:2.49.0.0.76.0.2026.28864.3"));
+  assert.ok(semEspaco.includes("https://apiprevmet3.inmet.gov.br/avisos/rss/56677"));
+  tem("Baixa Umidade");
+  tem("S1 – seca moderada");
+  assert.match(junto, /regional/);
+  // auditoria e interpretação
+  assert.match(junto, /Auditoria/);
+  tem("não sustenta, sozinha, afirmação de tempo severo");
+  // o token do engenheiro nunca sai no laudo
+  assert.ok(!junto.includes("TKN") && !junto.includes("{token}"), "sem token");
+  // referências das fontes meteorológicas (NBR 6023)
+  ["NOAA. ", "INPE. ", "INMET. ", "AGÊNCIA NACIONAL DE ÁGUAS E SANEAMENTO BÁSICO. "].forEach((r) => assert.ok(todos.some((x) => x.startsWith(r)), r));
+  assert.ok(!/undefined|NaN|null|\?\?/.test(junto), "nada por preencher");
+});
+
+test("laudo: fonte indisponível sai como limitação explícita; sem consulta, o laudo diz que não houve", async () => {
+  const { relatorio: R } = iniciar();
+  const meteo = await meteoAprovada({ token_inmet: "" });
+  const junto = [].concat(...textosPDF(R.laudoPDF(contextoLaudo(meteo)))).join("");
+  assert.match(junto, /Limitações/);
+  assert.ok(junto.replace(/\s+/g, "").includes("nenhumacumuladoéafirmado"));
+  const sem = [].concat(...textosPDF(R.laudoPDF(contextoLaudo(null)))).join("");
+  assert.match(sem, /Condições meteorológicas na coleta/);
+  assert.ok(sem.replace(/\s+/g, "").includes("nãoforamconsultadas"));
+  // texto para WhatsApp também leva a revisão e as fontes
+  const tx = R.laudoTexto(contextoLaudo(meteo));
+  assert.match(tx, /\*Condições meteorológicas na coleta\* \(revisão 1/);
+  assert.match(tx, /S1 – seca moderada/);
+  assert.ok(!tx.includes("TKN"));
+});

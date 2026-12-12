@@ -4,7 +4,7 @@
 
   var D = window.GEO_DADOS, MODELO = window.GEO_MODELO || null, A = D.autor;
   var P = window.GeoPesquisa, R = window.GeoRelatorio, C = window.GeoCreditos, Mapa = window.GeoMapa, Coleta = window.GeoColeta;
-  var Territorio = window.GeoTerritorio;
+  var Territorio = window.GeoTerritorio, Meteo = window.GeoMeteo;
   GeoMotor.iniciar(D);
   Mapa.iniciar(D);
   Territorio.iniciar(D, GeoMotor);
@@ -14,7 +14,8 @@
     imagem: null, refBranco: null, posBranco: null, umidade: "seco", textura: "", horizonte: "", precisaoGPS: null,
     resultado: null, cultura: null, tf: null, backend: "sem TensorFlow.js",
     arquivo: "", sha256: "", foto: null, miniatura: null, sensibilidade: null, dataAnalise: null, amostra: "", observacao: "",
-    gpsDaAnalise: null, registro: null, territorio: null
+    gpsDaAnalise: null, registro: null, territorio: null,
+    horaFoto: null, horaEditada: false, coleta: null, meteo: null
   };
   var MAX_ANALISE = 160, LADO_FOTO_LAUDO = 640, LADO_MINIATURA = 160, MAX_HISTORICO = 300;
   var ANDROID = !!(window.GeoAndroid && GeoAndroid.registrarAnalise);
@@ -311,7 +312,8 @@
     if (!arquivo) return;
     mostrarErro("");
     estado.arquivo = arquivo.name || "foto.jpg"; estado.sha256 = ""; estado.foto = null;
-    lerArquivo(arquivo).then(resumoSHA256).then(function (h) { estado.sha256 = h; }, function () { estado.sha256 = ""; });
+    lerArquivo(arquivo).then(function (buf) { preencherHoraColeta(buf, arquivo); return resumoSHA256(buf); })
+      .then(function (h) { estado.sha256 = h; }, function () { estado.sha256 = ""; });
     abrirImagem(arquivo).then(function (img) {
       estado.imagem = img; estado.refBranco = null; estado.posBranco = null;
       reduzir(img, canvasAnalise);
@@ -362,6 +364,50 @@
     desenharPrevia();
   }
 
+  // ------------------------------------------------------- hora da coleta --
+  var ROT_ORIGEM_HORA = { exif: "EXIF da foto", arquivo: "hora do arquivo da foto", informada: "informada por você", analise: "hora da análise" };
+  function z2(n) { return (n < 10 ? "0" : "") + n; }
+  /* ISO UTC → valor do campo datetime-local, na hora do aparelho. */
+  function paraCampoLocal(iso) {
+    var d = new Date(iso);
+    return d.getFullYear() + "-" + z2(d.getMonth() + 1) + "-" + z2(d.getDate()) + "T" + z2(d.getHours()) + ":" + z2(d.getMinutes()) + ":" + z2(d.getSeconds());
+  }
+  /* A hora vem do EXIF (com o fuso, se a câmera gravou) ou da data do arquivo; a pessoa confere e pode corrigir. */
+  function preencherHoraColeta(buf, arquivo) {
+    var ex = null, utc = null, origem = null, desloc = null;
+    try { ex = Meteo.dataDaFoto(new Uint8Array(buf)); } catch (e) { ex = null; }
+    if (ex && ex.utc) { utc = ex.utc; origem = "exif"; desloc = ex.deslocamento_min; }
+    else if (ex && ex.local && isFinite(new Date(ex.local).getTime())) { utc = new Date(ex.local).toISOString(); origem = "exif"; }
+    else if (arquivo && arquivo.lastModified) { utc = new Date(arquivo.lastModified).toISOString(); origem = "arquivo"; }
+    estado.horaFoto = utc ? { utc: utc, origem: origem, deslocamento_min: desloc } : null;
+    estado.horaEditada = false;
+    $("hora-coleta").value = utc ? paraCampoLocal(utc) : "";
+    atualizarOrigemHora();
+  }
+  function atualizarOrigemHora() {
+    var o = estado.horaEditada ? "informada" : estado.horaFoto ? estado.horaFoto.origem : null;
+    $("origem-hora").textContent = o ? "Origem: " + ROT_ORIGEM_HORA[o] + ". Confira antes de analisar: é o instante usado nas condições meteorológicas do laudo." :
+      "Sem data na foto: informe a hora da coleta ou o app usará a hora da análise.";
+  }
+  function horaColetaFutura() {
+    var v = $("hora-coleta").value, t = v ? new Date(v).getTime() : NaN;
+    return isFinite(t) && t > Date.now() + 5 * 60e3;
+  }
+  /* Registro da coleta (não muda depois): ponto, precisão, hora UTC, fuso e deslocamento do aparelho e a origem da hora. */
+  function montarColeta(c) {
+    if (c.lat === null || c.lon === null || !Meteo) return null;
+    var campo = $("hora-coleta").value, utc, origem, desloc = null;
+    if (campo && (estado.horaEditada || !estado.horaFoto)) { utc = new Date(campo).toISOString(); origem = "informada"; }
+    else if (estado.horaFoto) { utc = estado.horaFoto.utc; origem = estado.horaFoto.origem; desloc = estado.horaFoto.deslocamento_min; }
+    else { utc = estado.dataAnalise; origem = "analise"; }
+    if (desloc === null || desloc === undefined) desloc = -new Date(utc).getTimezoneOffset();
+    var fuso = null;
+    try { fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { fuso = null; }
+    try {
+      return Meteo.coleta({ lat: c.lat, lon: c.lon, precisao_m: estado.gpsDaAnalise, data_hora_utc: utc, fuso: fuso, deslocamento_min: desloc, origem_hora: origem });
+    } catch (e) { return null; }
+  }
+
   // ----------------------------------------------------------------- local --
   function coordenadas() { return { lat: num($("lat").value), lon: num($("lon").value) }; }
   function atualizarBioma() {
@@ -399,6 +445,7 @@
   function analisar() {
     mostrarErro("");
     if (!estado.imagem) return;
+    if (horaColetaFutura()) { mostrarErro("A data e hora da coleta está no futuro. Corrija antes de analisar."); return; }
     if (!C.pode(creditos, 1)) {
       abrirCreditos("Sem créditos. Insira a próxima chave para liberar mais " + C.CREDITOS_POR_CHAVE + " análises.");
       return;
@@ -428,6 +475,8 @@
         estado.amostra = $("id-amostra").value.trim();
         estado.observacao = $("obs").value.trim();
         estado.gpsDaAnalise = c.lat !== null && estado.precisaoGPS !== null ? estado.precisaoGPS : null;
+        estado.coleta = montarColeta(c);
+        iniciarMeteo();
         var extra = {};
         if (estado.observacao) extra.observacao = estado.observacao;
         if ($("classe-ref").value) extra.classe_ref = $("classe-ref").value;
@@ -669,6 +718,163 @@
       "o levantamento orienta a vistoria e não substitui a certidão nem o mapa do ONR.</p>" + (t.situacao === "pronto" ? botao : "");
   }
 
+  // ------------------------------------------ condições meteorológicas --
+  /* estado.meteo: { id (hora da análise), hist (GeoMeteo.historico + emitidos), agora (consulta "Agora"), modo, situacao, motivos }.
+   * O histórico de cada coleta fica no aparelho: a revisão aprovada e a usada em cada laudo continuam recuperáveis. */
+  var CHAVE_METEO = "geomaker_meteo", CHAVE_METEO_AUTO = "geomaker_meteo_auto", MAX_METEO = 40;
+  function meteoAuto() { return lerJSON(CHAVE_METEO_AUTO, true) !== false; }
+  function lerMeteo() { var m = lerJSON(CHAVE_METEO, {}); return m && typeof m === "object" && !Array.isArray(m) ? m : {}; }
+  function gravarMeteo(id, hist) {
+    var m = lerMeteo(); m[id] = hist;
+    var ids = Object.keys(m).sort();
+    while (ids.length > MAX_METEO) delete m[ids.shift()];
+    while (!gravarJSON(CHAVE_METEO, m) && ids.length > 1) delete m[ids.shift()];  // armazenamento cheio: saem as coletas mais antigas
+  }
+  function iniciarMeteo() {
+    var id = estado.dataAnalise, hist = null;
+    if (Meteo && estado.coleta) { hist = Meteo.historico(estado.coleta); hist.emitidos = []; gravarMeteo(id, hist); }
+    estado.meteo = { id: id, hist: hist, agora: null, modo: "coleta", situacao: null, motivos: null };
+  }
+  function ultimaRevisao() {
+    var m = estado.meteo, revs = m && m.hist ? m.hist.revisoes || [] : [];
+    return revs.length ? revs[revs.length - 1] : null;
+  }
+  /* Código IBGE do município do ponto: do levantamento do território ou, se ainda não houver, da camada de municípios do IBGE. */
+  function municipioDoPonto(lat, lon) {
+    var t = territorioAtual();
+    if (t && t.lev && t.lev.municipio && /^\d{7}$/.test(String(t.lev.municipio.ibge))) return Promise.resolve(String(t.lev.municipio.ibge));
+    var f = Territorio.fontes().filter(function (x) { return x.id === "municipio"; })[0];
+    if (!f || navigator.onLine === false) return Promise.resolve(null);
+    return fetch(Territorio.urlFonte(f, lat, lon), { credentials: "omit", referrerPolicy: "no-referrer" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var m = j ? Territorio.interpretar("municipio", j) : null, cod = m && m.dados ? String(m.dados.ibge) : "";
+        return /^\d{7}$/.test(cod) ? cod : null;
+      }).catch(function () { return null; });
+  }
+  function consultarMeteo(modo) {
+    var m = estado.meteo;
+    if (!m || !m.hist || !Meteo || m.situacao === "consultando") return;
+    m.modo = modo === "agora" ? "agora" : "coleta";
+    if (navigator.onLine === false) { m.situacao = "sem_internet"; atualizarMeteo(); return; }
+    m.situacao = "consultando"; m.erro = null;
+    atualizarMeteo();
+    var c = m.hist.coleta;
+    municipioDoPonto(c.lat, c.lon).then(function (mun) {
+      return Meteo.consultar(c, { modo: m.modo, agora: new Date().toISOString(), municipio: mun, token_inmet: tokenInmet() });
+    }).then(function (p) {
+      if (estado.meteo !== m) return;  // outra análise começou no meio da consulta
+      if (p.modo === "agora") m.agora = p;
+      else { m.hist = Object.assign(Meteo.registrarConsulta(m.hist, p, new Date().toISOString()), { emitidos: m.hist.emitidos || [] }); gravarMeteo(m.id, m.hist); }
+      m.situacao = "pronto";
+      atualizarMeteo();
+    }).catch(function (e) {
+      if (estado.meteo !== m) return;
+      m.situacao = "falhou"; m.erro = (e && e.message) || "erro";
+      atualizarMeteo();
+    });
+  }
+  function aprovarMeteo() {
+    var m = estado.meteo, rv = ultimaRevisao();
+    if (!m || !rv || rv.aprovada_em) return;
+    m.hist = Object.assign(Meteo.aprovar(m.hist, rv.numero, new Date().toISOString()), { emitidos: m.hist.emitidos || [] });
+    m.motivos = null;
+    gravarMeteo(m.id, m.hist);
+    atualizarMeteo();
+  }
+  function trocarModoMeteo(modo) {
+    var m = estado.meteo;
+    if (!m) return;
+    m.modo = modo === "agora" ? "agora" : "coleta";
+    atualizarMeteo();
+    if (m.modo === "agora" && !m.agora) consultarMeteo("agora");
+  }
+  function atualizarMeteo() { var el = $("meteo"); if (el) el.innerHTML = htmlMeteo(); }
+
+  function blocoMeteo(r) {
+    var e = r.entrada, h = '<section class="cartao" id="cartao-meteo"><h2>Condições meteorológicas na coleta</h2>';
+    if (e.lat === null || e.lon === null) return h + '<p class="dica">Sem coordenadas não há como consultar o tempo no ponto da coleta.</p></section>';
+    return h + '<p class="dica">Imagem infravermelha do GOES-19 (NOAA e CPTEC/INPE), chuva das estações e avisos oficiais do INMET e seca regional ' +
+      "(Monitor de Secas da ANA), no ponto e no instante da coleta. Só as coordenadas e a data saem do aparelho.</p>" +
+      '<label class="interruptor"><input type="checkbox" id="meteo-auto"' + (meteoAuto() ? " checked" : "") + "> Consultar sozinho quando houver internet</label>" +
+      '<div id="meteo">' + htmlMeteo() + "</div></section>";
+  }
+  var CLASSE_AUDITORIA = { ok: "aud-ok", alerta: "aud-alerta", bloqueio: "aud-bloqueio" };
+  function htmlProdutos(p, desloc) {
+    var s = p.satelite || {}, h = "";
+    if (s.imagem && s.imagem.recorte) {
+      h += '<figure class="meteo-figura"><img src="' + esc(s.imagem.recorte) + '" alt="Imagem infravermelha do GOES-19 em torno do ponto, com o ponto marcado">' +
+        "<figcaption>Canal 13 (10,3 µm), temperatura de brilho em °C. Nuvens frias não são, sozinhas, evento no talhão.</figcaption></figure>";
+    }
+    h += '<ul class="meteo-lista">' +
+      "<li><b>Satélite:</b> " + esc(Meteo.textoSatelite(s)) + "</li>" +
+      "<li><b>Chuva:</b> " + esc(Meteo.textoChuva(p.chuva)) + "</li>" +
+      "<li><b>Avisos:</b> " + esc(Meteo.textoAvisos(p.avisos, desloc)) + "</li>" +
+      "<li><b>Seca:</b> " + esc(Meteo.textoSeca(p.seca)) + "</li></ul>";
+    var lim = Meteo.limitacoes(p);
+    if (lim.length) h += '<details class="lab"><summary>Limitações (' + lim.length + ")</summary><ul>" + lim.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul></details>";
+    return h;
+  }
+  function htmlMeteo() {
+    var m = estado.meteo;
+    if (!m || !m.hist) return "";
+    var c = m.hist.coleta, h = '<div class="segmentado" role="radiogroup" aria-label="Momento da consulta">' +
+      '<button role="radio" data-meteo-modo="coleta" aria-checked="' + (m.modo === "coleta") + '">Na coleta</button>' +
+      '<button role="radio" data-meteo-modo="agora" aria-checked="' + (m.modo === "agora") + '">Agora</button></div>';
+    h += '<p class="sub">Coleta: <b>' + esc(Meteo.horaLocal(c.data_hora_utc, c.deslocamento_min)) + "</b> · " + esc(Meteo.horaUTC(c.data_hora_utc)) +
+      " · hora: " + esc(ROT_ORIGEM_HORA[c.origem_hora] || "—") + "</p>";
+    if (m.motivos && m.motivos.length) h += '<div class="alerta" role="alert"><b>Laudo bloqueado:</b><ul>' + m.motivos.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    var consultar = function (rot) { return '<div class="acoes"><button class="botao" id="meteo-consultar">' + rot + "</button></div>"; };
+    if (m.situacao === "consultando") return h + '<p class="sub" role="status">Consultando NOAA, CPTEC/INPE, INMET e ANA…</p>';
+    if (m.situacao === "sem_internet") h += '<p class="alerta">Sem internet agora. A coleta está guardada; consulte quando houver sinal. O laudo pode sair sem esta seção.</p>';
+    if (m.situacao === "falhou") h += '<p class="alerta">A consulta falhou (' + esc(m.erro) + ").</p>";
+    if (m.modo === "agora") {
+      if (!m.agora) return h + consultar("Consultar agora");
+      var a = m.agora, prev = a.previsao || {};
+      h += '<p class="dica">Para planejar a visita. Nada desta aba entra no laudo. Consulta de ' + esc(Meteo.horaUTC(a.consultado_em)) + ".</p>" + htmlProdutos(a, c.deslocamento_min);
+      if (prev.estado === "ok") {
+        h += '<p class="sub"><b>Previsão do INMET</b> (' + esc(prev.observacao) + ")</p><ul class=\"meteo-lista\">" + prev.dias.map(function (d) {
+          return "<li><b>" + esc(d.data) + ":</b> " + Object.keys(d.periodos).map(function (k) {
+            var x = d.periodos[k];
+            return esc({ manha: "manhã", tarde: "tarde", noite: "noite" }[k] || k) + ": " + esc(x.resumo || "") + (x.temp_max !== undefined ? " (" + esc(x.temp_min) + "–" + esc(x.temp_max) + " °C)" : "");
+          }).join("; ") + "</li>";
+        }).join("") + "</ul>";
+      } else if (prev.motivo) h += '<p class="dica">Previsão: ' + esc(prev.motivo) + ".</p>";
+      return h + consultar("Atualizar");
+    }
+    var rv = ultimaRevisao();
+    if (!rv) return h + '<p class="dica">Ainda não consultado.</p>' + consultar("Consultar agora");
+    var aud = rv.auditoria || [], nb = aud.filter(function (x) { return x.resultado === "bloqueio"; }).length, na = aud.filter(function (x) { return x.resultado === "alerta"; }).length;
+    h += '<p class="sub"><b>Revisão ' + rv.numero + "</b> · consulta de " + esc(Meteo.horaUTC(rv.produtos.consultado_em)) + " · " +
+      (rv.aprovada_em ? '<span class="pill alta">aprovada em ' + esc(Meteo.horaUTC(rv.aprovada_em)) + "</span>" : '<span class="pill moderada">rascunho</span>') + "</p>";
+    h += htmlProdutos(rv.produtos, c.deslocamento_min);
+    h += "<details" + (nb ? " open" : "") + ' class="lab"><summary>Auditoria: ' + (aud.length - nb - na) + " ok, " + na + " alerta" + (na === 1 ? "" : "s") + ", " + nb +
+      " bloqueio" + (nb === 1 ? "" : "s") + '</summary><ul class="auditoria">' + aud.map(function (x) {
+        return '<li class="' + CLASSE_AUDITORIA[x.resultado] + '"><b>' + esc(x.resultado) + "</b> · " + esc(x.verificacao) + " · " + esc(x.produto) + ": " + esc(x.mensagem) + "</li>";
+      }).join("") + "</ul></details>";
+    var obs = $("obs").value.trim(), val = obs ? Meteo.validarTexto(obs, rv.produtos) : [];
+    if (val.length) {
+      h += '<p class="sub"><b>Observações de campo conferidas:</b></p><ul class="auditoria">' + val.map(function (v) {
+        return '<li class="' + CLASSE_AUDITORIA[v.resultado] + '">"' + esc(v.trecho) + '" (' + esc(v.afirmacao) + "): " + esc(v.motivo) + "</li>";
+      }).join("") + "</ul>";
+    }
+    var acoes = '<div class="acoes">';
+    if (!rv.aprovada_em) {
+      acoes += '<button class="botao primario" id="meteo-aprovar"' + (nb ? " disabled" : "") + ">Aprovar revisão " + rv.numero + " (engenheiro)</button>";
+    }
+    acoes += '<button class="botao" id="meteo-consultar">Consultar de novo</button></div>';
+    h += acoes;
+    if (nb) h += '<p class="alerta">A auditoria tem bloqueio: a revisão não pode ser aprovada. Consulte de novo.</p>';
+    else if (!rv.aprovada_em) h += '<p class="dica">Confira as fontes e aprove. Depois de aprovada a revisão fica congelada e é a que entra no laudo; uma consulta com evidência diferente cria a revisão seguinte.</p>';
+    var em = m.hist.emitidos || [];
+    if (em.length) {
+      var u = em[em.length - 1];
+      h += '<p class="dica">Último laudo emitido (' + esc(u.codigo) + ") com a revisão " + u.revisao + ", resumo " + esc(String(u.resumo).slice(0, 16)) + "…, em " +
+        esc(new Date(u.em).toLocaleString("pt-BR")) + ".</p>";
+    }
+    return h;
+  }
+
   function abrirONR() {
     var e = estado.resultado.entrada, txt = R.coordenadasONR(e.lat, e.lon).decimal;
     try { if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () { /* sem área de transferência */ }); } catch (err) { /* idem */ }
@@ -712,6 +918,7 @@
     h += blocoSensibilidade(estado.sensibilidade, top);
     h += blocoMapa(r);
     h += blocoONR(r);
+    h += blocoMeteo(r);
 
     var cp = r.composicao, q = r.quimica, ar = cp.argila.est, si = cp.silte.est, are = Math.max(0, 100 - ar - si);
     h += '<section class="cartao" id="sec-composicao"><h2>Composição provável</h2>' +
@@ -759,6 +966,7 @@
     var sec = $("resultado"); sec.innerHTML = h + cartaoConsentimento() + barra; sec.hidden = false;
     renderizarCorrecao();
     if (territorioAuto() && r.entrada.lat !== null && r.entrada.lon !== null) levantarTerritorio(false);
+    if (meteoAuto() && estado.meteo && estado.meteo.hist && !ultimaRevisao()) consultarMeteo("coleta");
   }
 
   function renderizarCorrecao() {
@@ -778,7 +986,7 @@
   }
 
   var ATALHOS = [["sec-classificacao", "Classificação"], ["sec-indices", "Estatística"], ["sec-sensibilidade", "Sensibilidade"],
-    ["sec-mapa", "Mapa"], ["cartao-onr", "ONR e território"], ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
+    ["sec-mapa", "Mapa"], ["cartao-onr", "ONR e território"], ["cartao-meteo", "Meteorologia"], ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
   function irPara(id) {
     var alvo = $(id);
     if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -789,15 +997,51 @@
     return { res: estado.resultado, cultura: estado.cultura, analise: analiseLab(), prnt: num($("prnt").value) || 80,
       amostra: estado.amostra, observacao: estado.observacao, data: estado.dataAnalise, sha256: estado.sha256,
       precisao_gps_m: estado.gpsDaAnalise, sensibilidade: estado.sensibilidade, foto: estado.foto, app: A,
-      territorio: (function () { var t = territorioAtual(); return t && t.lev ? t : null; })() };
+      territorio: (function () { var t = territorioAtual(); return t && t.lev ? t : null; })(),
+      coleta: estado.coleta, meteo: meteoDoLaudo() };
+  }
+  /* Só a revisão aprovada entra no laudo (GeoMeteo.podeEmitir confere antes). */
+  function meteoDoLaudo() {
+    var m = estado.meteo, rv = ultimaRevisao();
+    return m && m.hist && rv && rv.aprovada_em ? { coleta: m.hist.coleta, revisao: rv } : null;
+  }
+  /* Regra de emissão (docs/METEOROLOGIA_ESPEC.md, seção 7): revisão aprovada, auditoria e observações sem bloqueio. */
+  function conferirEmissao() {
+    estado.observacao = $("obs").value.trim();
+    var m = estado.meteo;
+    if (m && m.situacao === "consultando") return { ok: false, motivos: ["A consulta meteorológica ainda está em andamento. Aguarde o resultado e toque de novo."] };
+    return Meteo ? Meteo.podeEmitir(m && m.hist ? m.hist : null, estado.observacao) : { ok: true, motivos: [] };
+  }
+  /* Bloqueio esperado (não é erro): o motivo aparece no cartão da meteorologia, para onde a tela vai. */
+  function bloquearEmissao(e) {
+    if (estado.meteo && estado.meteo.hist) { estado.meteo.motivos = e.motivos; atualizarMeteo(); irPara("cartao-meteo"); return; }
+    mostrarErro("O laudo ainda não pode ser emitido: " + e.motivos.join(" "));
+    irPara("erro");
+  }
+  function registrarEmissao(codigo) {
+    var m = estado.meteo, rv = ultimaRevisao();
+    if (!m || !m.hist || !rv || !rv.aprovada_em) return;
+    m.hist.emitidos = (m.hist.emitidos || []).concat([{ revisao: rv.numero, resumo: rv.resumo, codigo: codigo, em: new Date().toISOString() }]);
+    gravarMeteo(m.id, m.hist);
+    atualizarMeteo();
   }
   function laudo() { return R.laudoTexto(contextoLaudo()); }
+  function compartilharLaudo() {
+    var e = conferirEmissao();
+    if (!e.ok) { bloquearEmissao(e); return; }
+    compartilhar("Laudo GeoMaker Solo", laudo());
+  }
   function baixarLaudo(bt) {
+    var e = conferirEmissao();
+    if (!e.ok) { bloquearEmissao(e); return; }
+    if (estado.meteo) estado.meteo.motivos = null;
     var texto = bt.textContent;
     bt.disabled = true; bt.textContent = "Gerando laudo…";
     setTimeout(function () {
       try {
-        baixarArquivo(R.nomeArquivo("laudo", estado.amostra, estado.dataAnalise, "pdf"), "application/pdf", R.laudoPDF(contextoLaudo()));
+        var ctx = contextoLaudo();
+        baixarArquivo(R.nomeArquivo("laudo", estado.amostra, estado.dataAnalise, "pdf"), "application/pdf", R.laudoPDF(ctx));
+        registrarEmissao(R.codigoLaudo(ctx));
       } catch (e) {
         var msg = "Não foi possível gerar o laudo: " + (e.message || e);
         mostrarErro(msg);
@@ -1096,6 +1340,13 @@
     $("versao").textContent = A.app + " v" + A.versao + " · motor " + GeoMotor.VERSAO_MOTOR + " · " + A.autor;
     $("rodape-versao").textContent = A.app + " v" + A.versao;
     atualizarEstadoTecnico();
+    atualizarEstadoToken();
+  }
+  var CHAVE_TOKEN = "geomaker_token_inmet";
+  function tokenInmet() { try { return localStorage.getItem(CHAVE_TOKEN) || ""; } catch (e) { return ""; } }
+  function atualizarEstadoToken() {
+    $("estado-token").textContent = (tokenInmet() ? "Token salvo neste aparelho. " : "Nenhum token salvo: a chuva das estações aparece como indisponível. ") +
+      "O token fica só aqui: não vai para o laudo, para os registros nem para a pesquisa.";
   }
 
   // ---------------------------------------------------------------- eventos --
@@ -1129,19 +1380,28 @@
     }
     var bt = ev.target.closest("[data-acao]"), acao = bt ? bt.getAttribute("data-acao") : "";
     if (acao === "laudo") baixarLaudo(bt);
-    if (acao === "compartilhar") compartilhar("Laudo GeoMaker Solo", laudo());
+    if (acao === "compartilhar") compartilharLaudo();
     if (acao === "secoes") irPara("atalhos");
     if (acao === "nova") { $("resultado").hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); }
     var at = ev.target.closest("[data-ir]");
     if (at) irPara(at.getAttribute("data-ir"));
     if (ev.target.id === "abrir-onr") abrirONR();
     if (ev.target.id === "territorio-levantar") levantarTerritorio(true);
+    var mm = ev.target.closest("[data-meteo-modo]");
+    if (mm) trocarModoMeteo(mm.getAttribute("data-meteo-modo"));
+    if (ev.target.id === "meteo-consultar") consultarMeteo(estado.meteo ? estado.meteo.modo : "coleta");
+    if (ev.target.id === "meteo-aprovar") aprovarMeteo();
   });
   ["lab-ph", "lab-v", "lab-t", "lab-argila", "lab-m", "prnt"].forEach(function (id) {
     $(id).addEventListener("change", function () { if (estado.resultado) renderizarCorrecao(); });
   });
 
   $("resultado").addEventListener("change", function (ev) {
+    if (ev.target.id === "meteo-auto") {
+      gravarJSON(CHAVE_METEO_AUTO, ev.target.checked);
+      if (ev.target.checked && estado.meteo && !ultimaRevisao()) consultarMeteo("coleta");
+      return;
+    }
     if (ev.target.id !== "territorio-auto") return;
     gravarJSON(CHAVE_AUTO, ev.target.checked);
     if (ev.target.checked) levantarTerritorio(false);
@@ -1179,6 +1439,18 @@
 
   $("abrir-historico").addEventListener("click", abrirHistorico);
   $("abrir-sobre").addEventListener("click", function () { atualizarResumoBanco(); $("sobre").showModal(); });
+  $("salvar-token").addEventListener("click", function () {
+    var v = $("token-inmet").value.trim();
+    try { if (v) localStorage.setItem(CHAVE_TOKEN, v); } catch (e) { /* armazenamento indisponível */ }
+    $("token-inmet").value = "";
+    atualizarEstadoToken();
+  });
+  $("apagar-token").addEventListener("click", function () {
+    try { localStorage.removeItem(CHAVE_TOKEN); } catch (e) { /* idem */ }
+    atualizarEstadoToken();
+  });
+  $("hora-coleta").addEventListener("input", function () { estado.horaEditada = true; atualizarOrigemHora(); });
+  $("obs").addEventListener("input", function () { if (estado.meteo && estado.meteo.hist) atualizarMeteo(); });
   document.querySelectorAll("[data-fechar]").forEach(function (b) { b.addEventListener("click", function () { b.closest("dialog").close(); }); });
   document.querySelectorAll("dialog").forEach(function (d) { d.addEventListener("click", function (ev) { if (ev.target === d) d.close(); }); });
   $("exportar-csv").addEventListener("click", function () { exportarHistorico("csv"); });

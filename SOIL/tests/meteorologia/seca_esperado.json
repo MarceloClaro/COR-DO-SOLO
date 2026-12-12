@@ -1,0 +1,48 @@
+{
+ "_fonte": "Recorte (lon −42,5 a −37, lat −10 a −2,5; simplificado 0,005°) do shapefile real da ANA, outubro de 2026 (outubro2026.zip). Classes esperadas calculadas com shapely sobre o recorte.",
+ "pontos": {
+  "crateus": {
+   "lat": -5.18,
+   "lon": -40.67,
+   "camadas": [
+    "s0",
+    "s1",
+    "si"
+   ],
+   "classe": "s1"
+  },
+  "fortaleza": {
+   "lat": -3.72,
+   "lon": -38.54,
+   "camadas": [
+    "s0",
+    "si"
+   ],
+   "classe": "s0"
+  },
+  "petrolina": {
+   "lat": -9.39,
+   "lon": -40.5,
+   "camadas": [
+    "s0",
+    "s1",
+    "s2",
+    "s3",
+    "si"
+   ],
+   "classe": "s3"
+  },
+  "oceano": {
+   "lat": -4.0,
+   "lon": -37.2,
+   "camadas": [],
+   "classe": null
+  },
+  "fora_bbox": {
+   "lat": -3.12,
+   "lon": -60.02,
+   "camadas": [],
+   "classe": null
+  }
+ }
+}

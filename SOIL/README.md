@@ -21,7 +21,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 | | App Android offline (APK) | App Streamlit |
 |---|---|---|
 | Onde roda | No celular, **sem internet** | Computador ou servidor (Streamlit Cloud) |
-| Arquivo | `dist/geomaker-solo-v1.3.1.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
+| Arquivo | `dist/geomaker-solo-v1.4.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
 | TensorFlow | TensorFlow.js (agrupamento de cores e modelo MLP treinado) | TensorFlow/Keras (treino, MLP e CNN MobileNetV2) |
 | Foto | Câmera ou galeria; GPS do celular; **lote de fotos com validação** | Upload ou webcam; **lote de fotos com validação** |
 | Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL | Laudo, CSV, GeoJSON, relatório Markdown |
@@ -34,7 +34,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 
 ## Instalar o APK no celular
 
-1. Copie `dist/geomaker-solo-v1.3.1.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
+1. Copie `dist/geomaker-solo-v1.4.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
 2. Abra o arquivo. Se o Android pedir, permita **"instalar apps desconhecidos"** para o app que abriu o arquivo (Arquivos, Chrome, WhatsApp…).
 3. O Play Protect pode avisar que o app é de desenvolvedor desconhecido. Toque em **Mais detalhes → Instalar mesmo assim**.
 4. Abra o **GeoMaker Solo**. Ele funciona sem internet: a foto, o GPS, a análise e o histórico ficam no aparelho.
@@ -97,6 +97,18 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - kappa de Cohen, matriz de confusão e precisão, revocação e F1 por classe;
   - erro de matiz, valor e croma em relação à carta;
   - ΔE2000 entre a cor medida e a ficha de referência (só quando a foto e a referência estão no mesmo estado de umidade).
+
+### Novidades da versão 1.4.0 (condições meteorológicas na coleta)
+
+- **Seção nova no resultado e no laudo: "Condições meteorológicas na coleta".** Com internet, o app consulta, no ponto e no instante da coleta:
+  - a imagem infravermelha do GOES-19 (canal 13, NOAA), conferida com a imagem do CPTEC/INPE: vale a cena que terminou mais perto da coleta sem passar dela, e o laudo mostra a diferença em minutos;
+  - a chuva de 24 h e de 72 h da estação do INMET mais próxima, com as horas sem leitura escritas (0 mm só com a série completa); o INMET exige um token pessoal, guardado só no aparelho (Sobre → Token do INMET);
+  - os avisos oficiais do INMET (CAP), com identificador, emissão, validade e texto oficial; "sem aviso" só quando o histórico do feed cobre a data;
+  - a classe de seca do Monitor de Secas da ANA, como condição regional do mês de referência.
+- **Dois modos:** "Na coleta" (o que vai para o laudo) e "Agora" (planejar a visita, com a previsão do município, que nunca entra no laudo).
+- **Hora da coleta:** vem do EXIF da foto (ou da data do arquivo) e pode ser corrigida antes da análise; o laudo diz de onde veio.
+- **Auditoria e aprovação:** cada consulta vira uma revisão numerada, com auditoria de localização, cronologia, unidade, cobertura e procedência e um resumo SHA-256. O laudo só sai com a revisão aprovada pelo engenheiro, e as observações de campo são conferidas: tornado, granizo ou temporal só com aviso oficial que os cite; "não choveu" só com a série completa. Fonte fora do ar entra como limitação escrita.
+- Especificação em [`docs/METEOROLOGIA_ESPEC.md`](../docs/METEOROLOGIA_ESPEC.md) e verificação das fontes em [`docs/METEOROLOGIA_FONTES.md`](../docs/METEOROLOGIA_FONTES.md).
 
 ### Novidades da versão 1.3.1 (correção no Android 14+, laudo nas normas e uso mais simples)
 

@@ -10,6 +10,7 @@ const [base, pasta] = process.argv.slice(2);
 const JANELA = { width: 400, height: 860 };
 const RAIZ = path.resolve(__dirname, "..");
 const TERRITORIO = JSON.parse(fs.readFileSync(path.join(RAIZ, "dados", "territorio.json"), "utf8"));
+const METEO = require(path.join(RAIZ, "web", "meteorologia.js")).HOSTS;
 const RESPOSTAS = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "respostas.json"), "utf8"));
 const externas = [];
 
@@ -21,6 +22,13 @@ async function servicosFalsos(rota) {
   const json = (id) => rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(RESPOSTAS[id]),
     headers: { "Access-Control-Allow-Origin": "*" } });
   const png = (arq) => rota.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync(arq), headers: { "Access-Control-Allow-Origin": "*" } });
+  // fontes meteorológicas sem dados (sem cena, sem estação, feed de avisos vazio, sem edição do Monitor):
+  // o laudo precisa sair com as limitações escritas
+  if (url.indexOf("/noaa-goes19/") >= 0 || (METEO.indexOf(u.hostname) >= 0 && u.hostname !== "s3.amazonaws.com")) {
+    const corpo = url.indexOf("/noaa-goes19/") >= 0 ? "<ListBucketResult></ListBucketResult>" : u.pathname.endsWith("/avisos/rss") ? "<rss><channel></channel></rss>" :
+      u.hostname === "apimsbr.ana.gov.br" ? '{"data":{"list":[]}}' : u.pathname.indexOf("/previsao/") >= 0 ? "{}" : "[]";
+    return rota.fulfill({ status: 200, body: corpo, headers: { "Access-Control-Allow-Origin": "*" } });
+  }
   if (u.hostname === "s3.amazonaws.com") return png(path.join(pasta, "tile.png"));
   if (u.searchParams.get("REQUEST") === "GetLegendGraphic") return png(path.join(RAIZ, "tests", "territorio", "legenda_pedologia.png"));
   if (u.searchParams.get("REQUEST") === "GetMap") return png(path.join(pasta, "mapa.png"));
@@ -153,7 +161,25 @@ async function baixar(page, seletor, nome) {
     return r.top >= t.bottom - 1 && r.bottom <= innerHeight;
   }, null, { timeout: 10000 });
   out.secoes_volta_aos_atalhos = true;
+  // condições meteorológicas: consulta automática "Na coleta"; a revisão em rascunho bloqueia o laudo até o engenheiro aprovar
+  await page.waitForSelector("#meteo-aprovar", { timeout: 60000 });
+  out.meteo_rascunho = limpo(await page.textContent("#meteo"));
+  await page.click('#barra-resultado [data-acao="laudo"]');
+  await page.waitForSelector('#meteo [role="alert"]', { timeout: 10000 });
+  out.meteo_bloqueio = limpo(await page.textContent('#meteo [role="alert"]'));
+  await page.click('#meteo [data-meteo-modo="agora"]');
+  await page.waitForFunction(() => /Nada desta aba entra no laudo/.test(document.getElementById("meteo").textContent), null, { timeout: 60000 });
+  out.meteo_agora = limpo(await page.textContent("#meteo"));
+  await page.click('#meteo [data-meteo-modo="coleta"]');
+  await page.click("#meteo-aprovar");
+  out.meteo_aprovada = limpo(await page.textContent("#meteo"));
   out.laudo_pela_barra = await baixar(page, '#barra-resultado [data-acao="laudo"]', "laudo_barra.pdf");
+  out.meteo_emitido = limpo(await page.textContent("#meteo"));
+  out.meteo_guardado = await page.evaluate(() => {
+    const m = JSON.parse(localStorage.getItem("geomaker_meteo") || "{}"), h = m[Object.keys(m).sort().pop()] || {};
+    return { revisoes: (h.revisoes || []).length, aprovada: !!(h.revisoes && h.revisoes[0] && h.revisoes[0].aprovada_em),
+      emitidos: (h.emitidos || []).length, origem_hora: h.coleta && h.coleta.origem_hora };
+  });
   out.laudo = await baixar(page, "#laudo-pdf", "laudo.pdf");
 
   // 4. a chave seguinte soma ao saldo

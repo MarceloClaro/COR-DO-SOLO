@@ -435,7 +435,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert autor["autor"] in aut["rodape"] and autor["orcid"] in aut["rodape"] and autor["versao"] in aut["rodape"]
     # o resultado começa logo abaixo do cabeçalho fixo; atalhos entre seções e barra de ações presa ao pé da tela
     assert 0 <= out["ux_resultado"]["folga"] <= 24, out["ux_resultado"]
-    assert out["atalhos"] == ["Classificação", "Estatística", "Sensibilidade", "Mapa", "ONR e território", "Composição", "Culturas"]
+    assert out["atalhos"] == ["Classificação", "Estatística", "Sensibilidade", "Mapa", "ONR e território", "Meteorologia", "Composição", "Culturas"]
     assert out["barra_botoes"] == ["Laudo (PDF)", "Compartilhar", "Seções"]
     for tela in (out["ux_resultado"], out["ux_secao"]):
         assert tela["barra"] and tela["janela"] - 2 <= tela["barra"]["base"] <= tela["janela"] + 1, tela
@@ -478,7 +478,15 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert out["mudar_cultura_nao_cobra"] == 14
     # levantamento automático: só os serviços públicos listados, e o resultado aparece no cartão do ONR
     from geomaker_solo.dados import TERRITORIO
-    assert set(out["hosts_externos"]) <= set(TERRITORIO["hosts"]) and "geo.anm.gov.br" in out["hosts_externos"]
+    meteo = set(re.findall(r'"([^"]+)"', re.search(r"var HOSTS = \[([^\]]*)\]", (WEB / "meteorologia.js").read_text(encoding="utf-8")).group(1)))
+    assert set(out["hosts_externos"]) <= set(TERRITORIO["hosts"]) | meteo and "geo.anm.gov.br" in out["hosts_externos"]
+    # condições meteorológicas: rascunho bloqueia o laudo; "Agora" não entra no laudo; aprovada, o laudo sai e a emissão fica registrada
+    assert "Na coleta" in out["meteo_rascunho"] and "rascunho" in out["meteo_rascunho"] and "Auditoria" in out["meteo_rascunho"]
+    assert "ainda não foi aprovada" in out["meteo_bloqueio"]
+    assert "Nada desta aba entra no laudo" in out["meteo_agora"]
+    assert "aprovada em" in out["meteo_aprovada"] and "Aprovar revisão" not in out["meteo_aprovada"]
+    assert "Último laudo emitido" in out["meteo_emitido"]
+    assert out["meteo_guardado"] == {"revisoes": 1, "aprovada": True, "emitidos": 1, "origem_hora": "arquivo"}
     for trecho in ("Atenção: Territórios quilombolas (1); Processos minerários (1).", "QUEIMADAS", "Crateús", "Relevo:",
                    "Vegetação e biomassa:", "Mapa de declive"):
         assert trecho in out["territorio_texto"], trecho
@@ -488,7 +496,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     _, txt, _ = _texto_pdf(out["laudo"]["arquivo"])
     assert "P01-Bw" in txt and "Correção do solo" in txt and "Mapa" in txt
     for trecho in ("Levantamento automático das camadas no ponto", "Mapa de solos", "Mapa topográfico", "Mapa de declive",
-                   "Vegetação e biomassa", "Mineralogia provável"):
+                   "Vegetação e biomassa", "Mineralogia provável", "Condições meteorológicas na coleta", "Limitações"):
         assert trecho in txt, trecho
     assert pathlib.Path(out["laudo"]["arquivo"]).read_bytes().count(b"/Subtype /Image") >= 1 + 6 + 3
     # chave seguinte soma ao saldo (cumulativo)
@@ -615,7 +623,7 @@ def test_paginas_do_app_carregam_os_modulos_novos():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     ordem = [m.group(1) for m in re.finditer(r'<script src="([^"]+)"', html)]
     assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js",
-                     "territorio.js", "pdf.js", "relatorio.js", "creditos.js", "coleta.js", "app.js"]
+                     "territorio.js", "meteorologia.js", "pdf.js", "relatorio.js", "creditos.js", "coleta.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro
@@ -671,3 +679,22 @@ def test_queda_do_webview_reabre_o_app_em_modo_seguro():
     app = (WEB / "app.js").read_text(encoding="utf-8")
     assert "seguro" in app and "GeoAndroid.modoSeguro" in app
 
+
+def test_meteorologia_pela_ponte_nativa_so_nos_hosts_permitidos():
+    """No APK, web/meteorologia.js baixa pela ponte nativa (GeoAndroid.meteoBaixar): fora da tela, só nos hosts
+    públicos de GeoMeteo.HOSTS, sem seguir redirecionamento para outro host e com o nome do app no User-Agent
+    (o INMET recusa clientes sem identificação; o app não se passa por navegador)."""
+    fontes = ANDROID / "java" / "org" / "geomaker" / "solo"
+    meteo, main = (fontes / "Meteo.java").read_text(encoding="utf-8"), (fontes / "MainActivity.java").read_text(encoding="utf-8")
+    js = (WEB / "meteorologia.js").read_text(encoding="utf-8")
+    hosts_js = set(re.findall(r'"([^"]+)"', re.search(r"var HOSTS = \[([^\]]*)\]", js).group(1)))
+    bloco = re.search(r"HOSTS = new java\.util\.HashSet<>\(java\.util\.Arrays\.asList\(([^;]*)\)\);", meteo).group(1)
+    assert set(re.findall(r'"([^"]+)"', bloco)) == hosts_js
+    assert '"GeoMakerSolo/"' in meteo and not re.search(r"Mozilla|Chrome|Safari", meteo), "User-Agent honesto"
+    assert "setInstanceFollowRedirects(false)" in meteo and "permitido(destino)" in meteo
+    assert "Log." not in meteo, "nada de URL (com o token do INMET) no log"
+    corpo = _corpo_do_metodo(main, "public void meteoBaixar")
+    assert "Meteo.FILA.execute" in corpo, "fora da linha da tela"
+    assert "Meteo.permitido(url)" in corpo and "GeoMeteo.retorno" in corpo
+    assert "catch (IOException | RuntimeException" in corpo
+    assert "Meteo.inflar" in _corpo_do_metodo(main, "public String inflar")

@@ -84,7 +84,10 @@ def test_apk_e_pagina_liberam_exatamente_os_hosts_do_levantamento():
     html = (SOIL / "web" / "index.html").read_text(encoding="utf-8")
     csp = re.search(r'Content-Security-Policy" content="([^"]+)"', html).group(1)
     conectar = next(p for p in csp.split(";") if p.strip().startswith("connect-src")).split()[1:]
-    assert {urllib.parse.urlsplit(h).hostname for h in conectar if h.startswith("https://")} == set(TERRITORIO["hosts"])
+    # no navegador a página também consulta as fontes meteorológicas (no APK elas vão pela ponte nativa)
+    js = (SOIL / "web" / "meteorologia.js").read_text(encoding="utf-8")
+    meteo = set(re.findall(r'"([^"]+)"', re.search(r"var HOSTS = \[([^\]]*)\]", js).group(1)))
+    assert {urllib.parse.urlsplit(h).hostname for h in conectar if h.startswith("https://")} == set(TERRITORIO["hosts"]) | meteo
     assert html.index("territorio.js") < html.index("relatorio.js") < html.index("app.js")
 
 
