@@ -104,6 +104,24 @@ def test_paginas_tem_idioma_titulo_viewport_e_alt(site, rel):
     assert all("alt" in img for img in c.imgs), c.imgs
 
 
+def test_pagina_inicial_nao_promete_gratuidade():
+    """O app offline funciona por créditos (chaves pedidas pelo WhatsApp): a página não pode dizer "grátis"."""
+    texto = (REPO / "site" / "index.html").read_text(encoding="utf-8").lower()
+    assert "gratuit" not in texto and "grátis" not in texto and "gratis" not in texto
+
+
+def test_pagina_inicial_tem_previa_para_redes_sociais(site):
+    """Link compartilhado no WhatsApp, Instagram etc. mostra título, texto e imagem."""
+    base = "https://marceloclaro.github.io/COR-DO-SOLO/"
+    meta = {(a.get("property") or a.get("name")): a.get("content")
+            for t, a in _analisar(site / "index.html").tags if t == "meta"}
+    for chave in ("og:title", "og:description", "og:image", "og:url", "og:locale", "twitter:card"):
+        assert meta.get(chave), chave
+    assert meta["og:url"] == base
+    assert meta["og:image"].startswith(base)
+    assert (site / meta["og:image"][len(base):]).is_file()
+
+
 def test_pagina_do_video_tem_capitulos_e_legenda_padrao(site):
     sys.path.insert(0, str(RAIZ / "ferramentas" / "video"))
     import roteiro
