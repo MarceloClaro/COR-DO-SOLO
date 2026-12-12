@@ -81,8 +81,12 @@ def test_workflow_testa_e_monta_com_o_mesmo_script():
 def test_links_internos_existem(site):
     quebrados = []
     for pag in _paginas(site):
-        for ref in _analisar(pag).refs:
+        conteudo = _analisar(pag)
+        ids = {a["id"] for _, a in conteudo.tags if "id" in a}
+        for ref in conteudo.refs:
             u = urlsplit(ref)
+            if pag == site / "index.html" and ref.startswith("#") and u.fragment not in ids:
+                quebrados.append(f"{pag.relative_to(site)} -> {ref}")
             if u.scheme or ref.startswith(("#", "//")) or not u.path:
                 continue
             alvo = (pag.parent / u.path).resolve()
@@ -138,9 +142,10 @@ def test_video_cabe_no_repositorio(site):
 
 
 # -------------------------------------------- coerência com o motor real --
-def test_numeros_do_video_batem_com_o_motor():
-    """O vídeo mostra a análise de imagens/solo3.jpg; se o motor mudar, o vídeo precisa ser refeito."""
+def test_numeros_do_exemplo_batem_com_o_motor():
+    """A página inicial e o vídeo mostram a análise de imagens/solo3.jpg."""
     from geomaker_solo import motor
+    from geomaker_solo.cor import formatar_munsell
     from geomaker_solo.imagem import abrir_imagem, reduzir
     rgb = reduzir(abrir_imagem(str(REPO / "imagens" / "solo3.jpg")))
     r = motor.analisar_pixels(rgb, -5.18, -40.68, "seco", "media", horizonte="B", profundidade_cm=80)
@@ -152,6 +157,11 @@ def test_numeros_do_video_batem_com_o_motor():
     assert f"{prob}% de probabilidade" in pagina
     lo, hi = (round(100 * x) for x in r["incerteza"]["prob_intervalo"])
     assert f"entre {lo}% e {hi}%" in pagina
+    inicio = (REPO / "site" / "index.html").read_text(encoding="utf-8")
+    for modo in ("medida", "umida"):
+        assert formatar_munsell(r["grupos"][0][modo]["notacao"]) in inicio
+    assert r["classes"][0]["nome"] in inicio
+    assert f"<dd>{prob}%</dd>" in inicio and f"<dd>{est}%</dd>" in inicio
 
 
 # ------------------------------------------------------------ navegador --
@@ -175,7 +185,7 @@ def test_site_no_navegador(site):
         resultados = json.loads(saida.stdout)
     finally:
         srv.shutdown()
-    assert len(resultados) == 6
+    assert len(resultados) == 9
     for r in resultados:
         assert not r["erros"], r
         assert not r["falhas"], r

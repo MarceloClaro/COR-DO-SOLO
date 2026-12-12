@@ -185,10 +185,12 @@ def main():
 <title>GeoMaker Solo na banca</title>
 <meta name="description" content="Vídeo narrado em português (6 min) e roteiro: rigor do método, comparação com outros meios de classificação, uso na educação e próximos passos do GeoMaker Solo.">
 <meta name="claude:search" content="GeoMaker Solo vídeo banca pedologia geografia educação ambiental SiBCS Munsell Monte Carlo BNCC licenciatura roteiro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="../app/icone.png">
 <style>
+@font-face {{
+  font-family: Geist; src: url("../assets/fontes/geist.woff2") format("woff2");
+  font-weight: 100 900; font-display: swap;
+}}
 :root {{
   color-scheme: light;
   --bg: #f8f3ed; --sup: #fffdfa; --sup2: #f1e9e0; --tinta: #241a14; --suave: #66574b; --linha: #e3d7ca;
@@ -211,7 +213,7 @@ def main():
 }}
 * {{ box-sizing: border-box; }}
 html {{ -webkit-text-size-adjust: 100%; }}
-body {{ margin: 0; background: var(--bg); color: var(--tinta); font: 400 17px/1.6 Inter, system-ui, sans-serif; }}
+body {{ margin: 0; background: var(--bg); color: var(--tinta); font: 400 17px/1.6 Geist, system-ui, sans-serif; }}
 a {{ color: var(--acento); text-underline-offset: 3px; }}
 .casca {{ max-width: 1040px; margin: 0 auto; padding: 0 16px; }}
 header.topo {{ padding: 48px 0 24px; }}
@@ -279,7 +281,7 @@ summary {{ cursor: pointer; font-weight: 600; }}
 details p {{ margin: 8px 0 0; color: var(--suave); }}
 ol.refs {{ font-size: 14px; color: var(--suave); padding-left: 20px; }}
 ol.refs li {{ margin: 0 0 6px; }}
-footer {{ margin: 56px 0 0; padding: 28px 0 48px; border-top: 1px solid var(--linha); font-size: 14px; color: var(--suave); }}
+footer {{ margin: 56px 0 0; padding: 28px 0 48px; border-top: 1px solid var(--linha); font-size: 14px; color: var(--suave); overflow-wrap: anywhere; }}
 footer p {{ margin: 0 0 6px; }}
 .nav {{ display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 20px 0 0; font-size: 15px; font-weight: 600; }}
 .nav a {{ text-decoration: none; }}
@@ -292,7 +294,7 @@ footer p {{ margin: 0 0 6px; }}
   .cena dd {{ margin-bottom: 8px; }}
   .video {{ border-radius: 10px; }}
   .cap {{ font-size: 14px; padding: 8px 10px; gap: 8px; }}
-  .caps {{ grid-template-columns: 1fr 1fr; }}
+  .caps {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
 }}
 </style>
 </head>
