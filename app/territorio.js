@@ -1,0 +1,640 @@
+/*
+ * GeoMaker Solo – levantamento automático do território pelo ponto da amostra.
+ *
+ * O Mapa do Registro de Imóveis (ONR) não tem API. Este módulo consulta, de graça, os serviços
+ * públicos que publicam as mesmas camadas (ANM/SIGMINE, SICAR, IBAMA) e o meio físico do ponto
+ * (geologia, geomorfologia, solos e vegetação do IBGE, SoilGrids, MODIS e o relevo dos Terrain
+ * Tiles), e monta os mapas do laudo: solos, geologia, vegetação, NDVI, topográfico e de declive.
+ *
+ * Espelho de geomaker_solo/territorio.py: as funções sem rede têm teste de paridade.
+ * Só as coordenadas saem do aparelho; campos com nome ou CPF de pessoas nunca são pedidos.
+ */
+(function (raiz, fabrica) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica();
+  else raiz.GeoTerritorio = fabrica();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var T = null, CLASSES = null, FONTES = [], POR_ID = {}, MAPAS = null, MINERALOGIA = null, BIOMASSA = null;
+  var relacaoTextural = null;
+  var MAX_ITENS = 5, RAD = Math.PI / 180, GRAU = 180 / Math.PI;
+  var LUZ = [-0.5, 0.5, 0.7071067811865476];
+  var SETORES = ["norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"];
+
+  function iniciar(dados, motor) {
+    T = dados.territorio;
+    CLASSES = dados.classes;
+    FONTES = T.fontes;
+    POR_ID = {};
+    FONTES.forEach(function (f) { POR_ID[f.id] = f; });
+    MAPAS = T.mapas;
+    MINERALOGIA = T.mineralogia;
+    BIOMASSA = T.biomassa;
+    relacaoTextural = motor && motor.relacaoTextural;
+  }
+
+  // ---------------------------------------------------------------- formatação --
+  function arred(x) { return x >= 0 ? Math.floor(x + 0.5) : -Math.floor(-x + 0.5); }
+
+  function fmt(x, casas) {
+    casas = casas === undefined ? 1 : casas;
+    var escala = Math.pow(10, casas), k = Math.floor(Math.abs(x) * escala + 0.5);
+    var inteiro = Math.floor(k / escala), frac = k - inteiro * escala;
+    var s = (x < 0 && k ? "-" : "") + String(inteiro);
+    if (casas && frac) s += "," + (String(frac).padStart(casas, "0")).replace(/0+$/, "");
+    return s;
+  }
+
+  function espacos(s) { return String(s).split(/\s+/).filter(function (p) { return p !== ""; }).join(" "); }
+
+  function textoValor(v) {
+    if (v === null || v === undefined || typeof v === "boolean") return "—";
+    if (typeof v === "number") {
+      if (!isFinite(v)) return "—";
+      return Number.isInteger(v) ? String(v) : fmt(v, 1);
+    }
+    var s = espacos(v);
+    return s || "—";
+  }
+
+  function normal(s) {
+    return String(s === null || s === undefined ? "" : s).toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  }
+
+  function maiuscula(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+  function dataBR(iso) {
+    var p = String(iso || "").slice(0, 10).split("-");
+    return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : String(iso || "");
+  }
+
+  function soma(xs) { var t = 0; xs.forEach(function (x) { t += x; }); return t; }
+
+  // ------------------------------------------------------------------- consultas --
+  function coord(x) { return Number(x).toFixed(6); }
+
+  function montarURL(base, pares) {
+    return base + (base.indexOf("?") >= 0 ? "&" : "?") + pares.map(function (p) {
+      return p[0] + "=" + encodeURIComponent(String(p[1]));
+    }).join("&");
+  }
+
+  function diaUTC(hoje) {
+    if (hoje instanceof Date) return Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+    var p = String(hoje).slice(0, 10).split("-").map(Number);
+    return Date.UTC(p[0], p[1] - 1, p[2]);
+  }
+
+  /* Data no formato do MODIS: A + ano + dia do ano (A2026305). Recebe milissegundos UTC. */
+  function dataModis(ms) {
+    var d = new Date(ms), ano = d.getUTCFullYear(), dia = Math.round((ms - Date.UTC(ano, 0, 1)) / 864e5) + 1;
+    return "A" + ano + String(dia).padStart(3, "0");
+  }
+
+  function urlFonte(fonte, lat, lon, uf, hoje) {
+    var x = coord(lon), y = coord(lat), pares;
+    if (fonte.tipo === "arcgis") {
+      pares = [["geometry", x + "," + y], ["geometryType", "esriGeometryPoint"], ["inSR", "4326"],
+        ["spatialRel", "esriSpatialRelIntersects"]];
+      if (fonte.raio_m) pares.push(["distance", String(fonte.raio_m)], ["units", "esriSRUnit_Meter"]);
+      pares.push(["outFields", fonte.campos.join(",")], ["returnGeometry", "false"], ["f", "json"]);
+      return montarURL(fonte.url + "/query", pares);
+    }
+    if (fonte.tipo === "wfs") {
+      var camada = fonte.camada_wfs;
+      if (camada.indexOf("{uf}") >= 0) {
+        if (!uf) return null;
+        camada = camada.replace("{uf}", String(uf).toLowerCase());
+      }
+      pares = [["service", "WFS"], ["version", "1.0.0"], ["request", "GetFeature"], ["typeName", camada],
+        ["outputFormat", "application/json"], ["srsName", "EPSG:4326"], ["maxFeatures", "20"],
+        ["propertyName", fonte.campos.join(",")],
+        ["cql_filter", "INTERSECTS(" + fonte.geometria + ",POINT(" + x + " " + y + "))"]];
+      return montarURL(fonte.url, pares);
+    }
+    if (fonte.tipo === "soilgrids") {
+      pares = [["lon", x], ["lat", y]]
+        .concat(fonte.campos.map(function (p) { return ["property", p]; }))
+        .concat(fonte.profundidades.map(function (d) { return ["depth", d]; }))
+        .concat([["value", "mean"]]);
+      return montarURL(fonte.url, pares);
+    }
+    if (fonte.tipo === "modis") {
+      var h = diaUTC(hoje || new Date()), ini, fim;
+      if (fonte.anos) {
+        var ano = new Date(h).getUTCFullYear();
+        ini = Date.UTC(ano - fonte.anos, 0, 1); fim = Date.UTC(ano, 0, 1);
+      } else { ini = h - fonte.janela_dias * 864e5; fim = h; }
+      pares = [["latitude", y], ["longitude", x], ["band", fonte.banda], ["startDate", dataModis(ini)],
+        ["endDate", dataModis(fim)], ["kmAboveBelow", "0"], ["kmLeftRight", "0"]];
+      return montarURL(fonte.url, pares);
+    }
+    throw new Error("tipo de fonte desconhecido: " + fonte.tipo);
+  }
+
+  function consultas(lat, lon, uf, hoje) {
+    return FONTES.map(function (f) { return { id: f.id, url: urlFonte(f, lat, lon, uf, hoje) }; });
+  }
+
+  // --------------------------------------------------------------- interpretação --
+  function base(f) { return { id: f.id, camada: f.camada, grupo: f.grupo, fonte: f.fonte, raio_m: f.raio_m }; }
+
+  function falha(id, motivo) {
+    var r = base(POR_ID[id]);
+    r.situacao = "falhou"; r.n = null; r.itens = []; r.alerta = false;
+    r.texto = "Sem resposta do serviço (" + (espacos(motivo === null || motivo === undefined ? "" : motivo) || "erro") + "). Confira no mapa do ONR.";
+    return r;
+  }
+
+  function rotulo(fonte, attrs) {
+    var valores = fonte.valores || {};
+    return fonte.rotulo.replace(/\{(\w+)\}/g, function (_, k) {
+      var v = attrs[k], tr = valores[k];
+      if (tr && Object.prototype.hasOwnProperty.call(tr, String(v))) v = tr[String(v)];
+      return textoValor(v);
+    });
+  }
+
+  function textoLista(raio, itens, n) {
+    var lista = itens.slice(0, MAX_ITENS).join("; ") + (n > MAX_ITENS ? " e mais " + (n - MAX_ITENS) : "");
+    if (raio) {
+      var km = textoValor(raio / 1000);
+      return n ? n + " num raio de " + km + " km: " + lista + "." : "Nada num raio de " + km + " km.";
+    }
+    return n ? "No ponto: " + lista + "." : "Nada no ponto.";
+  }
+
+  function codigoPorSimbolo(simbolo) {
+    var m = /^[A-Z]+/.exec(simbolo || ""), letras = m ? m[0] : "";
+    for (var k = letras.length; k > 0; k--) if (Object.prototype.hasOwnProperty.call(CLASSES, letras.slice(0, k))) return letras.slice(0, k);
+    return null;
+  }
+
+  function codigoPorNome(parte) {
+    var p = normal(espacos(parte).replace(/^[A-Z]\s+/, "")), melhor = null, tam = 0;
+    Object.keys(CLASSES).forEach(function (cod) {
+      var nome = normal(CLASSES[cod].nome);
+      if (p.indexOf(nome) === 0 && nome.length > tam) { melhor = cod; tam = nome.length; }
+    });
+    return melhor;
+  }
+
+  function ordemApp(codigo) {
+    var cl = CLASSES[codigo];
+    return cl ? normal(cl.ordem).replace(/S+$/, "") : null;
+  }
+
+  function str(v) { return v === null || v === undefined ? "" : String(v); }
+
+  function unidadePedologica(a) {
+    var legenda = espacos(str(a.legenda));
+    var comp = espacos(["componente", "component1", "component2", "component3"].map(function (k) { return str(a[k]); }).join(""));
+    var simbolo = legenda.indexOf(" - ") >= 0 ? legenda.split(" - ")[0].trim() : "";
+    var componentes = [];
+    (comp ? comp.split(" + ") : []).forEach(function (parte) {
+      var c = codigoPorNome(parte);
+      if (c && componentes.indexOf(c) < 0) componentes.push(c);
+    });
+    return { legenda: legenda, simbolo: simbolo, codigo: codigoPorSimbolo(simbolo), componentes: componentes,
+      ordem: normal(a.ordem).trim() || null, textura: textoValor(a.textura), relevo: textoValor(a.relevo) };
+  }
+
+  function mediaCamadas(valores, espessuras) {
+    if (valores.some(function (v) { return v === null || v === undefined; })) return null;
+    return soma(valores.map(function (v, i) { return v * espessuras[i]; })) / soma(espessuras);
+  }
+
+  function resumoSoilgrids(resposta) {
+    var camadas = resposta && resposta.properties && resposta.properties.layers;
+    if (!Array.isArray(camadas)) return null;
+    var val = {};
+    camadas.forEach(function (c) {
+      var fator = (c.unit_measure || {}).d_factor || 1, v = {};
+      (c.depths || []).forEach(function (d) { v[d.label] = d.values.mean === null || d.values.mean === undefined ? null : d.values.mean / fator; });
+      val[c.name] = v;
+    });
+    function media(prop, faixas, esp) {
+      var v = val[prop] || {};
+      return mediaCamadas(faixas.map(function (f) { return v[f]; }), esp);
+    }
+    var sup = ["0-5cm", "5-15cm", "15-30cm"], espSup = [5, 10, 15];
+    var a = media("clay", sup, espSup), b = media("clay", ["30-60cm", "60-100cm"], [30, 40]);
+    var ph = media("phh2o", sup, espSup), co = media("soc", sup, espSup);
+    if (a === null && b === null && ph === null && co === null) return null;
+    var partes = [], rt = null, atende = null;
+    if (a !== null && b !== null && a > 0) {
+      rt = b / a;
+      var regra = relacaoTextural ? relacaoTextural(a, b) : null;
+      atende = regra ? regra.atende_b_textural : null;
+      partes.push("argila ≈ " + fmt(a, 0) + "% em 0–30 cm e ≈ " + fmt(b, 0) + "% em 30–100 cm (relação B/A ≈ " + fmt(rt, 2) +
+        (atende ? "; pela regra do SiBCS, sugere B textural)" : "; não sugere B textural pelo gradiente)"));
+    }
+    if (ph !== null) partes.push("pH em água ≈ " + fmt(ph, 1));
+    if (co !== null) partes.push("carbono orgânico ≈ " + fmt(co, 0) + " g/kg em 0–30 cm");
+    return { argila_a: a, argila_b: b, relacao: rt, atende_b_textural: atende, ph: ph, carbono_g_kg: co,
+      texto: "SoilGrids (ISRIC, pixel de 250 m; estimativa de mapa global, não medição): " + partes.join("; ") + "." };
+  }
+
+  function classeNDVI(v) {
+    for (var i = 0; i < BIOMASSA.ndvi.length; i++) {
+      var c = BIOMASSA.ndvi[i];
+      if (c.ate === null || v < c.ate) return c.texto;
+    }
+    return "";
+  }
+
+  function resumoModis(fonte, resposta) {
+    var serie = resposta && resposta.subset;
+    if (!Array.isArray(serie)) return null;
+    var lo = fonte.validos[0], hi = fonte.validos[1], pontos = [];
+    serie.forEach(function (s) {
+      var dados = s.data || [], v = dados.length ? dados[0] : null;
+      if (typeof v === "number" && v >= lo && v <= hi) pontos.push([String(s.calendar_date === undefined ? "" : s.calendar_date), v * fonte.escala]);
+    });
+    if (!pontos.length) return null;
+    var vals = pontos.map(function (p) { return p[1]; }), media = soma(vals) / vals.length;
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+    if (fonte.id === "ndvi") {
+      var cl = classeNDVI(media);
+      return { media: media, min: mn, max: mx, n: vals.length, de: pontos[0][0], ate: pontos[pontos.length - 1][0],
+        ultimo: vals[vals.length - 1], classe: cl,
+        texto: "NDVI médio " + fmt(media, 2) + " (mínimo " + fmt(mn, 2) + ", máximo " + fmt(mx, 2) + ") em " + vals.length +
+          " composições de 16 dias, de " + dataBR(pontos[0][0]) + " a " + dataBR(pontos[pontos.length - 1][0]) + ": " + cl + "." };
+    }
+    var fc = BIOMASSA.fracao_carbono, ms = media * 10 / fc;
+    var anos = pontos.map(function (p) { return p[0].slice(0, 4); });
+    var periodo = anos.length === 1 ? anos[0] : anos[0] + "–" + anos[anos.length - 1];
+    return { media_kgc_m2: media, ms_t_ha_ano: ms, anos: anos,
+      texto: "Produção primária líquida média de " + fmt(media, 2) + " kg C/m² por ano (" + periodo + ") ≈ " + fmt(ms, 1) +
+        " t de matéria seca/ha por ano (fração de carbono " + fmt(fc, 2) + "). É a biomassa produzida a cada ano, não o estoque em pé." };
+  }
+
+  function interpretar(id, resposta) {
+    var f = POR_ID[id];
+    if (!resposta || typeof resposta !== "object" || Array.isArray(resposta)) return falha(id, "resposta inválida");
+    if (Object.prototype.hasOwnProperty.call(resposta, "error")) {
+      var erro = resposta.error;
+      return falha(id, erro && typeof erro === "object" ? erro.message : erro);
+    }
+    var r = base(f);
+    if (f.tipo === "soilgrids" || f.tipo === "modis") {
+      var s = f.tipo === "soilgrids" ? resumoSoilgrids(resposta) : resumoModis(f, resposta);
+      if (!s) return falha(id, "sem dados no pixel");
+      r.situacao = "ok"; r.n = 1; r.itens = []; r.alerta = false; r.texto = s.texto; r.dados = s;
+      return r;
+    }
+    var feicoes = resposta.features;
+    if (!Array.isArray(feicoes)) return falha(id, "resposta inválida");
+    var chave = f.tipo === "arcgis" ? "attributes" : "properties";
+    var attrs = feicoes.map(function (x) { return (x && typeof x === "object" ? x[chave] : null) || {}; });
+    var itens = [];
+    attrs.forEach(function (a) { var t = rotulo(f, a); if (itens.indexOf(t) < 0) itens.push(t); });
+    var n = itens.length;
+    r.situacao = "ok"; r.n = n; r.itens = itens.slice(0, MAX_ITENS); r.alerta = !!(f.atencao && n);
+    r.texto = textoLista(f.raio_m, itens, n);
+    if (attrs.length) {
+      var a = attrs[0];
+      if (id === "municipio") r.dados = { nome: textoValor(a.NMMunicipio), uf: textoValor(a.SGEstado), ibge: textoValor(a.CDMunicipio) };
+      else if (id === "pedologia") r.dados = unidadePedologica(a);
+      else if (id === "geologia") {
+        var litos = ["nm_lito1", "nm_lito2", "nm_lito3", "nm_lito4"].filter(function (k) { return a[k] && String(a[k]).trim(); })
+          .map(function (k) { return espacos(a[k]); });
+        r.dados = { unidade: textoValor(a.nm_unidade), sigla: textoValor(a.letra_simb), litos: litos, tempo: textoValor(a.nm_tempo_g) };
+      } else if (id === "vegetacao") r.dados = { legenda: textoValor(a.legenda), original: textoValor(a.nm_pretet) };
+    }
+    return r;
+  }
+
+  // ------------------------------------------------------- cruzamento com o app --
+  function cruzarPedologia(unidade, codigoApp) {
+    if (!unidade) return null;
+    var nomeApp = CLASSES[codigoApp] ? CLASSES[codigoApp].nome : String(codigoApp);
+    var texto = "Mapa de solos do IBGE (1:250.000) no ponto: " + (unidade.legenda || "sem legenda");
+    var comps = unidade.componentes, principal = comps.length ? comps[0] : unidade.codigo;
+    var outros = comps.filter(function (c) { return c !== principal; });
+    if (outros.length) texto += " (associação com " + outros.join(", ") + ")";
+    texto += ". ";
+    if (!principal && !unidade.ordem) return { concordancia: "sem_solo", texto: texto + "A unidade não tem classe de solo (área urbana, água ou rocha)." };
+    var app = "O app indicou " + nomeApp + " (" + codigoApp + ")";
+    var ordemMapa = principal ? ordemApp(principal) : unidade.ordem, c, t;
+    if (codigoApp === principal || codigoApp === unidade.codigo) { c = "classe"; t = app + ", a mesma classe do componente principal da unidade."; }
+    else if (comps.indexOf(codigoApp) >= 0) { c = "componente"; t = app + ", que aparece como componente secundário da unidade."; }
+    else if (ordemApp(codigoApp) && ordemApp(codigoApp) === ordemMapa) { c = "ordem"; t = app + ": mesma ordem (" + CLASSES[codigoApp].ordem + ") do mapa, com outra subordem."; }
+    else {
+      c = "diverge";
+      t = app + ", que não consta da unidade mapeada. Na escala 1:250.000 cabem inclusões que o mapa não separa: confira o perfil.";
+    }
+    return { concordancia: c, texto: texto + t };
+  }
+
+  function mineralogia(codigoApp, pedologia, geologia, cor) {
+    var tab = MINERALOGIA.classes, itens = [];
+    if (cor) itens.push({ base: "Cor da amostra (índice de avermelhamento)", texto: cor });
+    if (Object.prototype.hasOwnProperty.call(tab, codigoApp)) itens.push({ base: "Classe indicada pelo app (" + codigoApp + ")", texto: maiuscula(tab[codigoApp]) + "." });
+    var codMapa = (pedologia || {}).codigo;
+    if (codMapa && codMapa !== codigoApp && Object.prototype.hasOwnProperty.call(tab, codMapa)) {
+      itens.push({ base: "Unidade do mapa do IBGE (" + (pedologia.simbolo || codMapa) + ")", texto: maiuscula(tab[codMapa]) + "." });
+    }
+    var litos = (geologia || {}).litos || [];
+    if (litos.length) {
+      var alvo = normal(litos.join(" ")), regra = null;
+      for (var i = 0; i < MINERALOGIA.rochas.length; i++) if (new RegExp(MINERALOGIA.rochas[i].padrao).test(alvo)) { regra = MINERALOGIA.rochas[i]; break; }
+      var b = "Rocha de origem: " + litos.slice(0, 3).join(", ");
+      itens.push(regra ? { base: b, texto: "Minerais da rocha: " + regra.minerais + ". No solo: " + regra.solo + "." }
+        : { base: b, texto: "O app não tem regra de mineralogia para esta rocha; veja a descrição da unidade geológica." });
+    }
+    if (!itens.length) return null;
+    return { itens: itens, nota: "Mineralogia provável, inferida. A confirmação exige difratometria de raios X da fração argila e " +
+      "análise química (ataque sulfúrico, índices Ki e Kr)." };
+  }
+
+  function biomassa(lev) {
+    var por = {};
+    lev.resultados.forEach(function (r) { por[r.id] = r; });
+    var partes = [], veg = por.vegetacao;
+    if (veg && veg.situacao === "ok" && veg.itens.length) partes.push("Mapa de vegetação do IBGE no ponto: " + veg.itens[0] + ".");
+    ["ndvi", "npp"].forEach(function (k) { var r = por[k]; if (r && r.situacao === "ok") partes.push(r.texto); });
+    if (!partes.length) return null;
+    return { texto: partes.join(" "), ndvi: (por.ndvi || {}).dados || null, npp: (por.npp || {}).dados || null };
+  }
+
+  function montar(lat, lon, resultados, quando) {
+    var por = {};
+    resultados.forEach(function (r) { por[r.id] = r; });
+    function dados(id) { return (por[id] || {}).dados || null; }
+    var lev = { quando: quando, lat: lat, lon: lon, municipio: dados("municipio"), pedologia: dados("pedologia"),
+      geologia: dados("geologia"), soilgrids: dados("soilgrids"),
+      alertas: resultados.filter(function (r) { return r.alerta; }).length,
+      falhas: resultados.filter(function (r) { return r.situacao !== "ok"; }).length,
+      resultados: resultados };
+    lev.biomassa = biomassa(lev);
+    return lev;
+  }
+
+  function resumo(lev) {
+    var partes = lev.resultados.filter(function (r) { return r.alerta; }).map(function (r) { return r.camada + " (" + r.n + ")"; });
+    var t = partes.length ? "Atenção: " + partes.join("; ") + "." : "Nenhuma restrição encontrada nas camadas consultadas.";
+    if (lev.falhas) t += " " + lev.falhas + " serviço(s) sem resposta: confira no mapa do ONR.";
+    return t;
+  }
+
+  // ------------------------------------------------------------------------ mapas --
+  function janela(lat, lon) {
+    var w = MAPAS.janela_graus, wl = w / Math.cos(lat * RAD);
+    return [lon - wl, lat - w, lon + wl, lat + w];
+  }
+
+  function bbox(lat, lon) { return janela(lat, lon).map(function (v) { return v.toFixed(6); }).join(","); }
+
+  function urlMapa(mapa, lat, lon) {
+    var t = String(MAPAS.tamanho_px);
+    return montarURL(mapa.url, [["SERVICE", "WMS"], ["VERSION", "1.1.1"], ["REQUEST", "GetMap"], ["LAYERS", mapa.camada], ["STYLES", ""],
+      ["SRS", "EPSG:4326"], ["BBOX", bbox(lat, lon)], ["WIDTH", t], ["HEIGHT", t], ["FORMAT", "image/png"]]);
+  }
+
+  function urlLegenda(mapa, lat, lon) {
+    var t = String(MAPAS.tamanho_px);
+    return montarURL(mapa.url, [["SERVICE", "WMS"], ["VERSION", "1.1.1"], ["REQUEST", "GetLegendGraphic"], ["LAYER", mapa.camada],
+      ["FORMAT", "image/png"], ["WIDTH", "14"], ["HEIGHT", "14"],
+      ["LEGEND_OPTIONS", "hideEmptyRules:true;fontAntiAliasing:true;fontSize:10"],
+      ["SRS", "EPSG:4326"], ["BBOX", bbox(lat, lon)], ["SRCWIDTH", t], ["SRCHEIGHT", t]]);
+  }
+
+  function branco(px, larg, x, y) {
+    var i = (y * larg + x) * 4;
+    return px[i + 3] < 10 || Math.min(px[i], px[i + 1], px[i + 2]) > 245;
+  }
+
+  /* Linha onde começa a última seção da legenda do GeoServer (só as classes presentes na janela), ou -1. */
+  function inicioUltimaSecao(px, larg, alt) {
+    if (larg < 12) return -1;
+    for (var y = alt - 9; y >= 0; y--) {
+      var ok = true, x, k;
+      for (x = 2; x < 11 && ok; x++) if (branco(px, larg, x, y) || branco(px, larg, x, y + 8)) ok = false;
+      for (k = 0; k < 9 && ok; k++) if (branco(px, larg, 2, y + k) || branco(px, larg, 10, y + k)) ok = false;
+      for (k = 1; k < 8 && ok; k++) if (!branco(px, larg, 6, y + k)) ok = false;
+      if (ok) return y + 11;
+    }
+    return -1;
+  }
+
+  function larguraUtil(px, larg, alt, y0) {
+    var ultimo = 0;
+    for (var y = Math.max(0, y0); y < alt; y++) {
+      for (var x = larg - 1; x > ultimo; x--) if (!branco(px, larg, x, y)) { ultimo = x; break; }
+    }
+    return Math.min(larg, ultimo + 4);
+  }
+
+  // ---------------------------------------------------------------------- terreno --
+  function tilesTerreno(lat, lon) {
+    var cfg = MAPAS.terreno, z = cfg.z, n = Math.pow(2, z), la = lat * RAD;
+    var px = (lon + 180) / 360 * 256 * n;
+    var py = (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * 256 * n;
+    var mpp = 156543.03392804097 * Math.cos(la) / n, r = Math.ceil(cfg.raio_m / mpp);
+    var x0 = Math.floor(px) - r, y0 = Math.floor(py) - r, lado = 2 * r + 1, tiles = [];
+    for (var ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + lado - 1) / 256); ty++) {
+      for (var tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + lado - 1) / 256); tx++) {
+        tiles.push({ x: tx, y: ty, url: cfg.url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty) });
+      }
+    }
+    return { z: z, mpp: mpp, x0: x0, y0: y0, lado: lado, c: r, tiles: tiles };
+  }
+
+  /* Altitudes (m) da janela a partir dos tiles Terrarium em RGBA: { "x/y": pixels 256 × 256 × 4 }. */
+  function gradeTerreno(geo, tiles) {
+    var lado = geo.lado, out = new Array(lado * lado), k = 0;
+    for (var gy = geo.y0; gy < geo.y0 + lado; gy++) {
+      for (var gx = geo.x0; gx < geo.x0 + lado; gx++) {
+        var t = tiles[Math.floor(gx / 256) + "/" + Math.floor(gy / 256)];
+        if (!t) return null;
+        var i = ((gy % 256) * 256 + gx % 256) * 4;
+        out[k++] = t[i] * 256 + t[i + 1] + t[i + 2] / 256 - 32768;
+      }
+    }
+    return out;
+  }
+
+  function gradiente(g, lado, mpp, i, j) {
+    function z(a, b) { return g[Math.min(lado - 1, Math.max(0, a)) * lado + Math.min(lado - 1, Math.max(0, b))]; }
+    var a = z(i - 1, j - 1), b = z(i - 1, j), c = z(i - 1, j + 1), d = z(i, j - 1), f = z(i, j + 1);
+    var gg = z(i + 1, j - 1), h = z(i + 1, j), k = z(i + 1, j + 1);
+    return [((c + 2 * f + k) - (a + 2 * d + gg)) / (8 * mpp), ((a + 2 * b + c) - (gg + 2 * h + k)) / (8 * mpp)];
+  }
+
+  function classeRelevo(declive) {
+    for (var i = 0; i < MAPAS.relevo.length; i++) {
+      var c = MAPAS.relevo[i];
+      if (c.ate === null || declive < c.ate) return c;
+    }
+    return MAPAS.relevo[MAPAS.relevo.length - 1];
+  }
+
+  function intervaloCurvas(amplitude) {
+    var vs = [1, 2, 5, 10, 20, 25, 50, 100, 200];
+    for (var i = 0; i < vs.length; i++) if (amplitude / vs[i] <= 12) return vs[i];
+    return 500;
+  }
+
+  function minMax(g) {
+    var mn = Infinity, mx = -Infinity;
+    for (var i = 0; i < g.length; i++) { if (g[i] < mn) mn = g[i]; if (g[i] > mx) mx = g[i]; }
+    return [mn, mx];
+  }
+
+  function terreno(grade, geo) {
+    var lado = geo.lado, mpp = geo.mpp, c = geo.c, cfg = MAPAS.terreno;
+    var q = cfg.raio_media_m / mpp, r2 = q * q, somaD = 0, somaE = 0, n = 0, g;
+    for (var i = 0; i < lado; i++) {
+      for (var j = 0; j < lado; j++) {
+        if ((i - c) * (i - c) + (j - c) * (j - c) <= r2) {
+          g = gradiente(grade, lado, mpp, i, j);
+          somaD += 100 * Math.sqrt(g[0] * g[0] + g[1] * g[1]);
+          somaE += grade[i * lado + j];
+          n++;
+        }
+      }
+    }
+    var alt = grade[c * lado + c];
+    g = gradiente(grade, lado, mpp, c, c);
+    var dPonto = 100 * Math.sqrt(g[0] * g[0] + g[1] * g[1]), dMedio = somaD / n, tpi = alt - somaE / n;
+    var mm = minMax(grade), amp = mm[1] - mm[0], cl = classeRelevo(dMedio), orient, pos;
+    if (dPonto < 1) orient = "sem orientação definida (plano)";
+    else {
+      var az = ((Math.atan2(-g[0], -g[1]) * GRAU) % 360 + 360) % 360;
+      orient = "vertente voltada para " + SETORES[Math.floor((az + 22.5) / 45) % 8];
+    }
+    if (tpi > 5) pos = "topo ou interflúvio: posição de solos mais drenados e mais intemperizados";
+    else if (tpi < -5) pos = "baixada ou fundo de vale: acúmulo de água e sedimentos (atenção a Gleissolos, Planossolos e Neossolos Flúvicos)";
+    else if (dMedio < 3) pos = "área plana";
+    else pos = "encosta";
+    var km = fmt(2 * cfg.raio_m / 1000, 0), intv = intervaloCurvas(amp);
+    return { altitude_m: alt, declive_ponto_pct: dPonto, declive_medio_pct: dMedio, classe_relevo: cl.classe, orientacao: orient,
+      tpi_m: tpi, posicao: pos, min_m: mm[0], max_m: mm[1], amplitude_m: amp, intervalo_curvas_m: intv,
+      texto: "Altitude de " + fmt(alt, 0) + " m. Declive de " + fmt(dPonto, 1) + "% no ponto e " + fmt(dMedio, 1) + "% em média num raio de " +
+        fmt(cfg.raio_media_m, 0) + " m: relevo " + cl.classe + ". " + maiuscula(orient) + ". Posição na paisagem: " + pos +
+        " (índice de posição topográfica " + fmt(tpi, 1) + " m). Amplitude de " + fmt(amp, 0) + " m na janela de " + km + " × " + km +
+        " km; curvas de nível a cada " + intv + " m." };
+  }
+
+  function hipso(t) {
+    var stops = MAPAS.hipsometria;
+    for (var k = 1; k < stops.length; k++) {
+      if (t <= stops[k][0] || k === stops.length - 1) {
+        var t0 = stops[k - 1][0], c0 = stops[k - 1][1], t1 = stops[k][0], c1 = stops[k][1];
+        var u = t1 === t0 ? 0 : Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+        return [0, 1, 2].map(function (m) { return c0[m] + (c1[m] - c0[m]) * u; });
+      }
+    }
+    return stops[stops.length - 1][1].slice();
+  }
+
+  /* RGBA (lado × lado × 4) do mapa topográfico (hipsometria, sombreamento e curvas) ou de declive. */
+  function imagemTerreno(grade, geo, modo) {
+    var lado = geo.lado, mpp = geo.mpp, c = geo.c, mm = minMax(grade), emin = mm[0], amp = mm[1] - mm[0];
+    var intv = intervaloCurvas(amp), out = new Uint8ClampedArray(lado * lado * 4);
+    for (var i = 0; i < lado; i++) {
+      for (var j = 0; j < lado; j++) {
+        var g = gradiente(grade, lado, mpp, i, j), gx = g[0], gy = g[1], e = grade[i * lado + j], cor;
+        if (modo === "declive") cor = classeRelevo(100 * Math.sqrt(gx * gx + gy * gy)).cor;
+        else {
+          var sombra = Math.max(0, (-gx * LUZ[0] - gy * LUZ[1] + LUZ[2]) / Math.sqrt(gx * gx + gy * gy + 1));
+          var fator = 0.45 + 0.55 * sombra;
+          cor = hipso(amp === 0 ? 0.5 : (e - emin) / amp).map(function (v) { return arred(v * fator); });
+          var nivel = Math.floor(e / intv);
+          var dir = j + 1 < lado ? grade[i * lado + j + 1] : e, baixo = i + 1 < lado ? grade[(i + 1) * lado + j] : e;
+          if (Math.floor(dir / intv) !== nivel || Math.floor(baixo / intv) !== nivel) cor = [90, 60, 40];
+        }
+        var di = i - c, dj = j - c;
+        if ((di === 0 && Math.abs(dj) <= 4) || (dj === 0 && Math.abs(di) <= 4)) cor = [200, 0, 0];
+        var k = (i * lado + j) * 4;
+        out[k] = cor[0]; out[k + 1] = cor[1]; out[k + 2] = cor[2]; out[k + 3] = 255;
+      }
+    }
+    return out;
+  }
+
+  // --------------------------------------------------------------------- consulta --
+  /* Consulta todas as camadas no ponto. Nunca rejeita: cada serviço que falha vira uma linha "falhou".
+   * op.buscar(url, tempoLimiteS) → Promise do JSON; op.hoje (Date ou "AAAA-MM-DD"); op.agora (ISO). */
+  function levantar(lat, lon, op) {
+    op = op || {};
+    var buscar = op.buscar || buscarHTTP, hoje = op.hoje || new Date();
+    function uma(fonte, uf) {
+      var url = urlFonte(fonte, lat, lon, uf, hoje);
+      if (url === null) return Promise.resolve(falha(fonte.id, "UF do ponto desconhecida"));
+      var limite = op.tempo_limite || fonte.tempo_limite_s || T.tempo_limite_s;
+      return Promise.resolve().then(function () { return buscar(url, limite); })
+        .then(function (resp) { return interpretar(fonte.id, resp); })
+        .catch(function (e) { return falha(fonte.id, (e && e.name) || "erro"); });
+    }
+    var promessas = {};
+    FONTES.forEach(function (f) { if (f.id !== "car") promessas[f.id] = uma(f); });
+    promessas.car = promessas.municipio.then(function (m) {
+      var uf = (m.dados || {}).uf;
+      return uma(POR_ID.car, uf && uf !== "—" ? uf : null);
+    });
+    return Promise.all(FONTES.map(function (f) { return promessas[f.id]; })).then(function (resultados) {
+      return montar(lat, lon, resultados, op.agora || new Date().toISOString().slice(0, 19) + "Z");
+    });
+  }
+
+  function comTempo(url, tempoLimiteS, tipo) {
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, tempoLimiteS * 1000) : null;
+    return fetch(url, { signal: ctl ? ctl.signal : undefined, credentials: "omit", referrerPolicy: "no-referrer" })
+      .then(function (r) {
+        if (!r.ok) { var e = new Error("HTTP " + r.status); e.name = "HTTP" + r.status; throw e; }
+        return tipo === "json" ? r.json() : r.blob();
+      })
+      .finally(function () { if (timer) clearTimeout(timer); });
+  }
+
+  function buscarHTTP(url, tempoLimiteS) { return comTempo(url, tempoLimiteS, "json"); }
+
+  /* Mapas do laudo no navegador. op.decodificar(blob) → Promise de {largura, altura, pixels RGBA}.
+   * Devolve { terreno, imagens: { id: { titulo, fonte, mapa: {largura, altura, pixels}, legenda } } }. Nunca rejeita. */
+  function mapas(lat, lon, op) {
+    op = op || {};
+    var baixar = op.baixar || function (url) { return comTempo(url, 40, "blob"); };
+    var decodificar = op.decodificar, imagens = {}, resultado = { terreno: null, imagens: imagens };
+    function img(url) { return Promise.resolve().then(function () { return baixar(url); }).then(decodificar); }
+    var wms = MAPAS.wms.map(function (m) {
+      return Promise.all([img(urlMapa(m, lat, lon)), m.legenda ? img(urlLegenda(m, lat, lon)).catch(function () { return null; }) : null])
+        .then(function (par) {
+          var leg = null, L = par[1];
+          if (L) {
+            var y0 = inicioUltimaSecao(L.pixels, L.largura, L.altura);
+            if (y0 >= 0) leg = { origem: L, x: 0, y: y0, largura: larguraUtil(L.pixels, L.largura, L.altura, y0), altura: L.altura - y0 };
+          }
+          imagens[m.id] = { titulo: m.titulo, fonte: m.fonte, mapa: par[0], legenda: leg, marcador: "circulo" };
+        }).catch(function () { /* mapa fora do ar: fica de fora */ });
+    });
+    var geo = tilesTerreno(lat, lon);
+    var relevo = Promise.all(geo.tiles.map(function (t) { return img(t.url); })).then(function (lista) {
+      var tiles = {};
+      lista.forEach(function (im, i) { tiles[geo.tiles[i].x + "/" + geo.tiles[i].y] = im.pixels; });
+      var grade = gradeTerreno(geo, tiles);
+      if (!grade) return;
+      resultado.terreno = terreno(grade, geo);
+      [["topografia", "Mapa topográfico"], ["declive", "Mapa de declive"]].forEach(function (p) {
+        imagens[p[0]] = { titulo: p[1], fonte: MAPAS.terreno.fonte, legenda: null, marcador: "cruz",
+          mapa: { largura: geo.lado, altura: geo.lado, pixels: imagemTerreno(grade, geo, p[0]) } };
+      });
+    }).catch(function () { /* sem relevo */ });
+    return Promise.all(wms.concat([relevo])).then(function () { return resultado; });
+  }
+
+  function hosts() { return T.hosts.slice(); }
+
+  return {
+    iniciar: iniciar, fmt: fmt, textoValor: textoValor, urlFonte: urlFonte, consultas: consultas, dataModis: dataModis,
+    interpretar: interpretar, falha: falha, unidadePedologica: unidadePedologica, resumoSoilgrids: resumoSoilgrids,
+    resumoModis: resumoModis, cruzarPedologia: cruzarPedologia, mineralogia: mineralogia, biomassa: biomassa,
+    montar: montar, resumo: resumo, janela: janela, urlMapa: urlMapa, urlLegenda: urlLegenda,
+    inicioUltimaSecao: inicioUltimaSecao, larguraUtil: larguraUtil, tilesTerreno: tilesTerreno, gradeTerreno: gradeTerreno,
+    terreno: terreno, classeRelevo: classeRelevo, intervaloCurvas: intervaloCurvas, imagemTerreno: imagemTerreno,
+    levantar: levantar, mapas: mapas, hosts: hosts,
+    fontes: function () { return FONTES; }, config: function () { return T; }
+  };
+});

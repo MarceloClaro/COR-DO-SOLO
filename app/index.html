@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://geo.anm.gov.br https://pamgia.ibama.gov.br https://geoserver.car.gov.br https://geoservicos.ibge.gov.br https://rest.isric.org https://modis.ornl.gov https://s3.amazonaws.com https://gibs.earthdata.nasa.gov">
+  <title>GeoMaker Solo</title>
+  <link rel="icon" href="icone.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="4" y="18" width="40" height="8" rx="2" fill="#5b3a24"/>
+      <rect x="4" y="27" width="40" height="8" rx="2" fill="#a8461d"/>
+      <rect x="4" y="36" width="40" height="8" rx="2" fill="#d39a3c"/>
+      <path d="M24 17c0-6 4-10 10-11-1 6-4 10-10 11zm0 0c0-5-3-8-8-9 1 5 3 8 8 9z" fill="#4f9a4a"/>
+    </svg>
+    <div class="marca">
+      <h1>GeoMaker Solo</h1>
+      <p>Prof. Marcelo Claro</p>
+    </div>
+    <button class="selo-creditos" id="abrir-creditos" aria-label="Créditos de análise">
+      <span id="saldo-creditos">0</span><small>análises</small>
+    </button>
+    <button class="botao-icone" id="abrir-historico" aria-label="Histórico de análises">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 1 0 8.95 10h-2.02A7 7 0 1 1 13 5v3l4-4-4-4v3zm-1 5v5l4.25 2.52.77-1.28L13.5 12.2V8H12z"/></svg>
+    </button>
+    <button class="botao-icone" id="abrir-sobre" aria-label="Sobre o aplicativo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+    </button>
+  </header>
+
+  <p class="autoria" id="autoria">Triagem de solos por imagem · critérios SiBCS<br>
+    Autor: <b>Prof. Marcelo Claro</b> · ORCID <a href="https://orcid.org/0000-0001-8996-2887" data-externo>0000-0001-8996-2887</a></p>
+
+  <nav class="abas" role="tablist" aria-label="Modo de trabalho">
+    <button role="tab" id="aba-amostra" aria-selected="true" aria-controls="painel-amostra">Amostra</button>
+    <button role="tab" id="aba-lote" aria-selected="false" aria-controls="painel-lote">Lote e validação</button>
+  </nav>
+
+  <main id="principal">
+   <div id="painel-amostra" role="tabpanel" aria-labelledby="aba-amostra" class="painel">
+    <!-- 1. Foto -->
+    <section class="cartao" aria-labelledby="t-foto">
+      <h2 id="t-foto"><span class="passo">1</span> Foto da amostra</h2>
+      <div class="botoes-foto">
+        <label class="botao primario">
+          <input type="file" accept="image/*" capture="environment" id="entrada-camera" hidden>
+          Tirar foto
+        </label>
+        <label class="botao">
+          <input type="file" accept="image/*" id="entrada-galeria" hidden>
+          Escolher da galeria
+        </label>
+      </div>
+      <p class="dica" id="dica-foto">Luz natural difusa, sem sombra nem flash. Para cores mais fiéis, coloque um papel branco ao lado da amostra.</p>
+      <div id="area-previa" hidden>
+        <div class="previa">
+          <canvas id="previa" aria-label="Pré-visualização da foto"></canvas>
+        </div>
+        <label class="campo">
+          <span>Área analisada: <strong id="valor-area">70%</strong> do centro</span>
+          <input type="range" id="area" min="30" max="100" step="5" value="70">
+        </label>
+        <label class="chave">
+          <input type="checkbox" id="usar-branco">
+          <span>Corrigir a cor com o papel branco da foto</span>
+        </label>
+        <p class="dica" id="dica-branco" hidden>Toque no papel branco na foto.</p>
+      </div>
+    </section>
+
+    <!-- Identificação -->
+    <section class="cartao" aria-labelledby="t-id">
+      <h2 id="t-id"><span class="passo">2</span> Identificação</h2>
+      <label class="campo"><span>Código da amostra</span><input id="id-amostra" maxlength="60" placeholder="ex.: P01-Bw" autocomplete="off"></label>
+      <label class="campo"><span>Observações de campo (opcional)</span><textarea id="obs" rows="2" maxlength="400" placeholder="relevo, uso da terra, barranco ou trincheira…"></textarea></label>
+    </section>
+
+    <!-- 3. Local -->
+    <section class="cartao" aria-labelledby="t-local">
+      <h2 id="t-local"><span class="passo">3</span> Local da coleta</h2>
+      <div class="linha">
+        <label class="campo"><span>Latitude</span><input id="lat" inputmode="decimal" placeholder="-5,1800"></label>
+        <label class="campo"><span>Longitude</span><input id="lon" inputmode="decimal" placeholder="-40,6800"></label>
+      </div>
+      <button class="botao" id="usar-gps">Usar GPS do celular</button>
+      <p class="bioma" id="bioma-atual" aria-live="polite">Informe as coordenadas para identificar o bioma.</p>
+    </section>
+
+    <!-- 3. Condição -->
+    <section class="cartao" aria-labelledby="t-cond">
+      <h2 id="t-cond"><span class="passo">4</span> Condição da amostra</h2>
+      <p class="rotulo">A amostra está:</p>
+      <div class="segmentado" role="radiogroup" aria-label="Umidade" id="grupo-umidade">
+        <button role="radio" aria-checked="true" data-umidade="seco">Seca</button>
+        <button role="radio" aria-checked="false" data-umidade="umido">Úmida</button>
+      </div>
+      <p class="rotulo">Textura ao tato <button class="link" id="ajuda-tato" aria-expanded="false">como avaliar?</button></p>
+      <div class="ajuda" id="texto-tato" hidden>
+        Umedeça um pouco de solo na mão e amasse. <b>Arenosa</b>: áspera, não forma rolinho.
+        <b>Média</b>: forma rolinho que se quebra. <b>Argilosa</b>: rolinho flexível, pegajosa.
+        <b>Muito argilosa</b>: muito plástica e pegajosa, brilha ao alisar.
+      </div>
+      <div class="fichas" role="radiogroup" aria-label="Textura">
+        <button role="radio" aria-checked="true" data-textura="">Não sei</button>
+        <button role="radio" aria-checked="false" data-textura="arenosa">Arenosa</button>
+        <button role="radio" aria-checked="false" data-textura="media">Média</button>
+        <button role="radio" aria-checked="false" data-textura="argilosa">Argilosa</button>
+        <button role="radio" aria-checked="false" data-textura="muito_argilosa">Muito argilosa</button>
+      </div>
+      <p class="rotulo">Horizonte coletado <button class="link" id="ajuda-horizonte" aria-expanded="false">por que importa?</button></p>
+      <div class="ajuda" id="texto-horizonte" hidden>
+        Os critérios de cor do SiBCS valem para o <b>horizonte B</b>, em geral abaixo de 30–50 cm.
+        O <b>horizonte A</b> (superfície) é escurecido pela matéria orgânica; com ele o app dá menos peso à cor.
+        Para classificar, colete em barranco, trincheira ou com trado entre 50 e 100 cm.
+      </div>
+      <div class="segmentado tres" role="radiogroup" aria-label="Horizonte" id="grupo-horizonte">
+        <button role="radio" aria-checked="true" data-horizonte="">Não sei</button>
+        <button role="radio" aria-checked="false" data-horizonte="A">A · superfície</button>
+        <button role="radio" aria-checked="false" data-horizonte="B">B · subsolo</button>
+      </div>
+      <label class="campo"><span>Profundidade da coleta (cm, opcional)</span><input id="profundidade" inputmode="numeric" placeholder="ex.: 60"></label>
+      <details class="lab" id="perfil">
+        <summary>Perfil com dois horizontes (opcional)</summary>
+        <p class="dica">Argila do horizonte A e do B, do laboratório ou estimada ao tato (arenosa ≈ 10%, média ≈ 25%, argilosa ≈ 45%,
+          muito argilosa ≈ 70%). O app calcula a relação textural B/A e aplica os limites do SiBCS para o B textural
+          (mais de 1,5, 1,7 ou 1,8 conforme a argila do A): ajuda a separar Argissolos de Latossolos, o que a cor sozinha não faz.</p>
+        <div class="grade">
+          <label class="campo"><span>Argila do A (%)</span><input id="argila-a" inputmode="decimal" placeholder="ex.: 18"></label>
+          <label class="campo"><span>Argila do B (%)</span><input id="argila-b" inputmode="decimal" placeholder="ex.: 42"></label>
+        </div>
+        <label class="chave">
+          <input type="checkbox" id="transicao-abrupta">
+          <span>A passagem do A para o B ocupa até 7,5 cm (transição abrupta)</span>
+        </label>
+      </details>
+      <label class="campo"><span>Rigor estatístico (simulações de Monte Carlo)</span>
+        <select id="simulacoes">
+          <option value="100">100 · rápido</option>
+          <option value="500">500</option>
+          <option value="1000" selected>1000 · rigoroso</option>
+          <option value="2000">2000 · máximo</option>
+        </select>
+      </label>
+      <details class="lab">
+        <summary>Tenho análise de laboratório (opcional)</summary>
+        <p class="dica">Com estes valores a calagem é calculada com os dados reais do seu solo.</p>
+        <div class="grade">
+          <label class="campo"><span>pH (água)</span><input id="lab-ph" inputmode="decimal"></label>
+          <label class="campo"><span>V% (sat. bases)</span><input id="lab-v" inputmode="decimal"></label>
+          <label class="campo"><span>CTC (T), cmolc/dm³</span><input id="lab-t" inputmode="decimal"></label>
+          <label class="campo"><span>Argila (%)</span><input id="lab-argila" inputmode="decimal"></label>
+          <label class="campo"><span>m% (sat. Al)</span><input id="lab-m" inputmode="decimal"></label>
+          <label class="campo"><span>PRNT do calcário (%)</span><input id="prnt" inputmode="decimal" value="80"></label>
+        </div>
+        <label class="campo"><span>Classe confirmada (perfil descrito ou laboratório), se souber</span>
+          <select id="classe-ref"><option value="">Não sei</option></select></label>
+        <p class="dica">A classe confirmada vira rótulo de referência no banco de análises: é o que ensina o app a acertar mais (metatreino).</p>
+      </details>
+    </section>
+
+    <button class="botao primario grande" id="analisar" disabled>Analisar solo</button>
+    <p class="erro" id="erro" role="alert" hidden></p>
+
+    <!-- Resultado -->
+    <section id="resultado" hidden aria-live="polite"></section>
+   </div>
+
+   <!-- Lote e validação -->
+   <div id="painel-lote" role="tabpanel" aria-labelledby="aba-lote" class="painel" hidden>
+    <section class="cartao" aria-labelledby="t-lote-fotos">
+      <h2 id="t-lote-fotos"><span class="passo">1</span> Fotos do lote</h2>
+      <p class="dica">Várias fotos de uma vez, para levantamento de campo ou para validar o app contra a classificação de referência (perfil descrito e laboratório).</p>
+      <label class="botao primario">
+        <input type="file" accept="image/*" multiple id="lote-fotos" hidden>
+        Escolher fotos
+      </label>
+      <p class="sub" id="lote-qtd">Nenhuma foto escolhida.</p>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-lote-meta">
+      <h2 id="t-lote-meta"><span class="passo">2</span> Planilha de metadados (opcional)</h2>
+      <p class="dica">CSV com uma linha por foto. A coluna <b>arquivo</b> liga a linha à foto. Colunas aceitas: amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, argila_a, argila_b, observacao e, para validar, <b>classe_ref</b>, <b>munsell_umida_ref</b> e munsell_seca_ref. Separador vírgula, ponto e vírgula ou tabulação.</p>
+      <div class="acoes">
+        <label class="botao">
+          <input type="file" accept=".csv,.txt,text/csv,text/plain" id="lote-meta" hidden>
+          Escolher planilha
+        </label>
+        <button class="botao" id="lote-modelo">Baixar modelo</button>
+      </div>
+      <p class="sub" id="lote-meta-info">Sem planilha: usa os valores padrão abaixo.</p>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-lote-padrao">
+      <h2 id="t-lote-padrao"><span class="passo">3</span> Valores padrão</h2>
+      <p class="dica">Usados quando a planilha não traz o valor da foto.</p>
+      <div class="grade">
+        <label class="campo"><span>Umidade</span>
+          <select id="lote-umidade"><option value="seco">Seca</option><option value="umido">Úmida</option></select></label>
+        <label class="campo"><span>Textura ao tato</span>
+          <select id="lote-textura"><option value="">Não sei</option><option value="arenosa">Arenosa</option><option value="media">Média</option><option value="argilosa">Argilosa</option><option value="muito_argilosa">Muito argilosa</option></select></label>
+        <label class="campo"><span>Horizonte</span>
+          <select id="lote-horizonte"><option value="">Não sei</option><option value="A">A · superfície</option><option value="B">B · subsolo</option></select></label>
+        <label class="campo"><span>Simulações por foto</span>
+          <select id="lote-simulacoes"><option value="100">100 · rápido</option><option value="500">500</option><option value="1000" selected>1000 · rigoroso</option></select></label>
+      </div>
+    </section>
+
+    <button class="botao primario grande" id="lote-processar" disabled>Processar fotos</button>
+    <p class="erro" id="lote-erro" role="alert" hidden></p>
+    <div class="progresso" id="lote-andamento" hidden>
+      <progress id="lote-progresso" max="1" value="0"></progress>
+      <p class="sub" id="lote-progresso-texto"></p>
+    </div>
+
+    <section id="lote-resultado" hidden aria-live="polite">
+      <div id="lote-metricas"></div>
+      <section class="cartao">
+        <h2>Exportar</h2>
+        <div class="acoes">
+          <button class="botao primario" id="lote-pdf">Relatório de validação (PDF)</button>
+          <button class="botao" id="lote-csv">Planilha (CSV)</button>
+          <button class="botao" id="lote-geojson">Pontos (GeoJSON)</button>
+          <button class="botao" id="lote-md">Relatório (Markdown)</button>
+        </div>
+        <p class="dica">O CSV tem as mesmas colunas do app Streamlit e abre em planilha, R, Python ou QGIS; o GeoJSON abre direto no QGIS.</p>
+      </section>
+    </section>
+   </div>
+  </main>
+
+  <footer class="rodape" id="rodape">
+    <p><b id="rodape-versao">GeoMaker Solo</b> · método e aplicativo de <b>Prof. Marcelo Claro</b> ·
+      ORCID <a href="https://orcid.org/0000-0001-8996-2887" data-externo>0000-0001-8996-2887</a></p>
+    <p>Triagem por imagem: não substitui a descrição do perfil no campo nem a análise de laboratório.
+      Projeto independente, sem vínculo com a Embrapa.</p>
+  </footer>
+
+  <!-- Créditos -->
+  <dialog id="creditos" aria-labelledby="t-creditos">
+    <div class="dialogo">
+      <h2 id="t-creditos">Créditos de análise</h2>
+      <p class="saldo-grande"><span id="saldo-dialogo">0</span> análises disponíveis</p>
+      <p class="dica" id="creditos-aviso">Cada foto analisada, sozinha ou no lote, usa 1 crédito. Cada chave libera mais 15 análises e soma ao que já existe. Mudar a cultura, baixar o laudo ou exportar não gasta crédito.</p>
+      <label class="campo"><span>Chave</span><input id="chave" inputmode="numeric" autocomplete="off" placeholder="número da chave"></label>
+      <button class="botao primario" id="resgatar">Liberar análises</button>
+      <p class="msg-chave" id="msg-chave" role="status" aria-live="polite"></p>
+      <p class="dica" id="chaves-usadas"></p>
+      <div class="acoes">
+        <a class="botao whatsapp" href="#" id="pedir-chave" data-externo>Pedir chave no WhatsApp</a>
+        <button class="botao" data-fechar>Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Histórico -->
+  <dialog id="historico" aria-labelledby="t-hist">
+    <div class="dialogo">
+      <h2 id="t-hist">Histórico de análises</h2>
+      <p class="dica">Salvo só neste aparelho.</p>
+      <div id="mapa-historico"></div>
+      <ul id="lista-historico" class="lista-historico"></ul>
+      <div class="acoes">
+        <button class="botao" id="exportar-csv">Planilha (CSV)</button>
+        <button class="botao" id="exportar-geojson">Pontos (GeoJSON)</button>
+        <button class="botao" id="limpar-historico">Apagar histórico</button>
+        <button class="botao primario" data-fechar>Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Sobre -->
+  <dialog id="sobre" aria-labelledby="t-sobre">
+    <div class="dialogo">
+      <h2 id="t-sobre">Sobre o GeoMaker Solo</h2>
+      <div class="autor">
+        <p class="nome-autor" id="autor-nome"></p>
+        <p>ORCID: <a href="#" id="autor-orcid" data-externo></a></p>
+        <p>WhatsApp: <span id="autor-whatsapp"></span></p>
+        <div class="acoes">
+          <a class="botao whatsapp" href="#" id="autor-whatsapp-link" data-externo>Falar no WhatsApp</a>
+          <a class="botao" href="#" id="autor-site" data-externo>geomaker.org</a>
+        </div>
+      </div>
+      <h3>Como funciona</h3>
+      <p>A foto é recortada no centro, o fundo branco, os reflexos, as sombras e a vegetação são descartados e as cores do solo são agrupadas (k-means em CIELAB, com TensorFlow.js). Cada cor é comparada às fichas da carta Munsell de solos. A cor é convertida para o estado úmido, que é a referência dos critérios de cor do SiBCS. Em seguida o app combina cor, textura ao tato, horizonte coletado e o bioma do ponto (limites oficiais do IBGE) para estimar a classe de solo mais provável.</p>
+      <p>A incerteza é medida simulando de 100 a 2000 vezes (padrão: 1000) o erro típico de cor de uma câmera de celular (Monte Carlo com semente fixa, resultado reproduzível): a <b>estabilidade</b> é a fração das simulações em que a mesma classe fica em primeiro lugar, com intervalo de confiança de 95% (Wilson). O app também mostra a entropia das probabilidades, a margem entre a 1ª e a 2ª classe, o ΔE2000 entre a cor medida e a ficha Munsell e uma análise de sensibilidade (a classificação é refeita com cada textura e com 3, 4 e 5 cores).</p>
+      <p>O <b>laudo em PDF</b> segue a estrutura de relatório técnico da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, referências e formulário de identificação), as normas de apresentação tabular do IBGE (tabelas, quadros, fontes e sinais convencionais) e a nomenclatura do SiBCS (Embrapa). Reúne foto, mapas, cor Munsell, classificação com motivos, índices estatísticos, sensibilidade, composição provável, aptidão de 22 culturas e a correção do solo (calagem, gessagem, NPK e micronutrientes). O modo <b>Lote e validação</b> processa várias fotos com uma planilha de referência e calcula acurácia, kappa de Cohen, matriz de confusão, precisão, revocação e F1.</p>
+      <p>Tudo funciona sem internet. Só os links de contato precisam de conexão.</p>
+      <h3>Limites</h3>
+      <p>É uma <b>triagem</b>. Classes como Neossolo Litólico, Cambissolo e Vertissolo dependem de profundidade, estrutura e mineralogia, que uma foto não mostra. A classificação definitiva exige a descrição do perfil no campo e análise de laboratório. As doses de corretivos e adubos são estimativas para planejamento.</p>
+      <h3>Dados para pesquisa</h3>
+      <p>Cada análise fica guardada no aparelho, classificada (classe e ordem do SiBCS, bioma, confiança, rótulo). Com a sua autorização, o app envia uma vez por dia, às 12 h, as análises novas para a pesquisa do autor (planilha no Google Drive do autor, com resumo diário por e-mail e WhatsApp), que usa só as classes confirmadas para retreinar o modelo. Você pode mudar a escolha quando quiser (LGPD, Lei 13.709/2018).</p>
+      <label class="campo"><span>Contribuir com a pesquisa</span>
+        <select id="nivel-consentimento">
+          <option value="">Ainda não escolhi (nada é enviado)</option>
+          <option value="completo">Sim: resultados, local e miniatura da foto</option>
+          <option value="resultados">Sim: resultados e local, sem foto</option>
+          <option value="nao">Não enviar nada</option>
+        </select></label>
+      <p class="sub" id="resumo-banco"></p>
+      <div class="acoes">
+        <button class="botao" id="exportar-banco">Exportar banco (JSONL)</button>
+        <button class="botao" id="enviar-agora" hidden>Enviar agora</button>
+      </div>
+      <h3>Situação técnica</h3>
+      <ul id="estado-tecnico" class="estado"></ul>
+      <div class="acoes"><button class="botao" id="sair-modo-seguro" hidden>Voltar ao modo normal (com GPU)</button></div>
+      <h3>Referências</h3>
+      <ul class="refs">
+        <li>Embrapa. Sistema Brasileiro de Classificação de Solos (SiBCS), 5ª ed., 2018.</li>
+        <li>Santos, R. D. et al. Manual de descrição e coleta de solo no campo. SBCS, 7ª ed., 2015.</li>
+        <li>IBGE. Biomas do Brasil, escala 1:5.000.000.</li>
+        <li>Munsell Soil Color Charts; dados de renotação Munsell (colour-science).</li>
+        <li>Torrent, J. et al. Quantitative relationships between soil color and hematite content. Soil Science, 1983.</li>
+        <li>Sousa, D. M. G.; Lobato, E. Cerrado: correção do solo e adubação. Embrapa, 2004.</li>
+        <li>ABNT. NBR 10719: relatório técnico e/ou científico; NBR 6023: referências; NBR 10520: citações; NBR 6028: resumo.</li>
+        <li>IBGE. Normas de apresentação tabular, 3ª ed., 1993.</li>
+      </ul>
+      <p class="versao" id="versao"></p>
+      <div class="acoes"><button class="botao primario" data-fechar>Fechar</button></div>
+    </div>
+  </dialog>
+
+  <script src="erros.js"></script>
+  <script src="dados.js"></script>
+  <script src="modelo.js"></script>
+  <script src="motor.js"></script>
+  <script src="pesquisa.js"></script>
+  <script src="mapa.js"></script>
+  <script src="territorio.js"></script>
+  <script src="pdf.js"></script>
+  <script src="relatorio.js"></script>
+  <script src="creditos.js"></script>
+  <script src="coleta.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "_leia": "Envio diário das análises para a pesquisa (só com consentimento). endpoint: URL /exec do Google Apps Script (servidor/README.md). Sem endpoint, às 12 h o app avisa e prepara um e-mail para email_destino com as análises anexadas. O WhatsApp automático (+55 88 98158-7145) sai do servidor: veja servidor/README.md.",
+  "endpoint": "",
+  "hora_envio": 12,
+  "email_destino": "marceloclaro@gmail.com"
+}
