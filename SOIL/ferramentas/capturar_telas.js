@@ -10,8 +10,10 @@
  * --lote      pasta com as fotos do lote e metadados.csv (com classe_ref), para a tela de validação
  *
  * Grava web_pagina.png (página inteira, cabeçalho estático, sem a barra fixa), web_barra.png (barra
- * fixa do resultado), web_escuro.png, web_historico.png, st_topo.png, st_resumo.png, st_mapa.png,
- * st_validacao.png e posicoes.json (px CSS: topo, horizonte, resultado). Requer Playwright.
+ * fixa do resultado), web_creditos.png (diálogo de créditos logo depois de liberar a chave; o campo
+ * da chave fica vazio), web_escuro.png, web_historico.png, st_topo.png, st_resumo.png, st_mapa.png,
+ * st_validacao.png e posicoes.json (px CSS: topo, horizonte, resultado e, em "secoes", o y e a
+ * altura de cada cartão: foto, local, condições e as seções do resultado). Requer Playwright.
  */
 const fs = require("fs");
 const path = require("path");
@@ -29,7 +31,7 @@ fs.mkdirSync(SAIDA, { recursive: true });
 const destino = (n) => path.join(SAIDA, n);
 
 /* ------------------------------------------------------------- celular --- */
-async function celular(browser, esquema) {
+async function celular(browser, esquema, aoLiberar) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true,
     hasTouch: true, colorScheme: esquema, locale: "pt-BR" });
   await ctx.route((u) => u.protocol === "https:", (r) => r.abort());  // app offline: nada sai do aparelho
@@ -49,6 +51,8 @@ async function celular(browser, esquema) {
     if (!CHAVE) throw new Error("Defina GEOMAKER_CHAVE com uma chave de crédito válida.");
     await page.fill("#chave", CHAVE);
     await page.click("#resgatar");
+    await page.waitForSelector("#msg-chave.ok");
+    if (aoLiberar) await aoLiberar(page);
     await page.click("#creditos [data-fechar]");
     await page.click("#analisar");
   }
@@ -67,7 +71,10 @@ async function rolarAoResultado(page) {
 }
 
 async function telasCelular(browser) {
-  const { ctx, page } = await celular(browser, "light");
+  const { ctx, page } = await celular(browser, "light", async (p) => {
+    await p.waitForTimeout(400);
+    await p.screenshot({ path: destino("web_creditos.png") });
+  });
   const pos = await page.evaluate(() => {
     const y = (el) => Math.round(el.getBoundingClientRect().top + scrollY);
     return { topo: Math.round(document.querySelector(".topo").getBoundingClientRect().height),
@@ -81,6 +88,21 @@ async function telasCelular(browser) {
   const estilo = await page.addStyleTag({ content: ".topo{position:static!important}#barra-resultado{visibility:hidden!important}" });
   await page.evaluate(() => scrollTo(0, 0));
   await page.waitForTimeout(300);
+  // cartões medidos no mesmo leiaute da captura da página inteira (para recortes e rolagens exatos)
+  pos.secoes = await page.evaluate(() => {
+    const cartao = (sel) => { const el = document.querySelector(sel); return el && (el.closest("section") || el); };
+    const alvos = { foto: "#t-foto", local: "#t-local", condicoes: "#t-cond", resultado: "#resultado .classe-principal",
+      classificacao: "#sec-classificacao", indices: "#sec-indices", sensibilidade: "#sec-sensibilidade", mapa: "#sec-mapa",
+      onr: "#cartao-onr", composicao: "#sec-composicao", culturas: "#sec-culturas", laudo: "#sec-laudo" };
+    const out = {};
+    for (const [nome, sel] of Object.entries(alvos)) {
+      const el = cartao(sel);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      out[nome] = { y: Math.round(r.top + scrollY), h: Math.round(r.height) };
+    }
+    return out;
+  });
   await page.screenshot({ path: destino("web_pagina.png"), fullPage: true });
   await estilo.evaluate((s) => s.remove());
   // histórico

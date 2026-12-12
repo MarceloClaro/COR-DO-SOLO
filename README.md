@@ -15,7 +15,7 @@
 
 <img src="docs/demo.gif" alt="Demonstração do GeoMaker Solo 1.3.1: foto da amostra, classe SiBCS com incerteza, laudo em PDF nas normas ABNT, IBGE e Embrapa, app Streamlit com mapa dos biomas, validação em lote e APK offline" width="100%">
 
-<sub>Demonstração em 23 s (versão 1.3.1) · <a href="docs/demo.mp4">versão em vídeo (MP4, alta qualidade)</a></sub>
+<sub>Demonstração em 23 s (versão 1.3.1) · <a href="docs/demo.mp4">vídeo narrado em português (MP4, 5 min, com legendas): cada função do app e a vantagem pedagógica</a> · <a href="docs/roteiro_demo.md">roteiro comentado</a></sub>
 
 **[Abrir o app no navegador](https://marceloclaro.github.io/COR-DO-SOLO/app/)** ·
 **[Vídeo para a banca (6 min, narrado)](https://marceloclaro.github.io/COR-DO-SOLO/video/)** ·

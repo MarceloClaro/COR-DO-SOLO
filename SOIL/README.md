@@ -274,7 +274,11 @@ Ele usa câmera (pelo app de câmera do sistema), GPS e compartilhamento do laud
 
 ## Atualizar o GIF e o vídeo de demonstração
 
-O GIF do README (`docs/demo.gif`) e a versão em MP4 (`docs/demo.mp4`) são montados a partir de capturas de tela dos dois apps e de três páginas de um laudo em PDF. A versão escrita no cartão final vem de `dados/autor.json`.
+O GIF do README (`docs/demo.gif`) e o vídeo (`docs/demo.mp4`) são montados a partir de capturas de tela dos dois apps e de páginas de um laudo em PDF. A versão escrita no cartão final vem de `dados/autor.json`.
+
+- **GIF** (23 s, sem som): visão rápida, com as legendas na tela.
+- **MP4** (cerca de 5 min): versão longa e narrada em português, uma cena por função do app (foto e condições, Munsell, classificação, Monte Carlo, índices, sensibilidade, mapa, território, composição, culturas, laudo, Streamlit e lote, offline), cada uma com o selo "Na aula" da vantagem pedagógica, mais a sala de aula, a oferta (o primeiro código libera 15 análises) e o convite. Trilha original, legendas embutidas e em `docs/demo.srt`.
+- **Roteiro comentado** (`docs/roteiro_demo.md`, gerado de `ferramentas/narracao_demo.py`): a narração de cada cena, a técnica de comportamento que ela usa e o efeito visual, com referências. Serve também como material didático sobre persuasão ética (por exemplo, para estudantes de Psicologia).
 
 ```bash
 python -m http.server -d web 8765 &                      # app offline
@@ -282,13 +286,17 @@ streamlit run app_streamlit.py --server.port 8501 &      # app Streamlit
 GEOMAKER_CHAVE=<chave de crédito> node ferramentas/capturar_telas.js \
   --web http://127.0.0.1:8765/ --streamlit http://127.0.0.1:8501/ \
   --foto ../imagens/solo3.jpg --lote pasta_do_lote --saida telas
-pdftoppm -r 130 -png -singlefile -f 1 -l 1 laudo.pdf telas/laudo_capa      # capa
-pdftoppm -r 130 -png -singlefile -f 12 -l 12 laudo.pdf telas/laudo_mapa    # página com mapas
-pdftoppm -r 130 -png -singlefile -f 15 -l 15 laudo.pdf telas/laudo_tabela  # página com tabela
-python ferramentas/gerar_demo.py --telas telas --saida ../docs/demo.gif --mp4 ../docs/demo.mp4
+# páginas do laudo de exemplo (amostra de Crateús, com o levantamento do território)
+for par in capa:1 sumario:3 onr:8 geologia:11 mapa:12 vegetacao:13 tabela:15 indices:16 \
+           composicao:17 aptidao:19 correcao:20; do
+  pdftoppm -r 130 -png -singlefile -f ${par##*:} -l ${par##*:} laudo.pdf telas/laudo_${par%%:*}
+done
+python ferramentas/narracao_demo.py --voz pt_BR-faber-medium.onnx --saida voz --conferir
+python ferramentas/narracao_demo.py --saida voz --roteiro ../docs/roteiro_demo.md
+python ferramentas/gerar_demo.py --telas telas --saida ../docs/demo.gif --mp4 ../docs/demo.mp4 --narracao voz
 ```
 
-A pasta do lote tem as fotos e um `metadados.csv` com a coluna `classe_ref`. Requer Playwright, ffmpeg e a fonte Inter.
+A pasta do lote tem as fotos e um `metadados.csv` com a coluna `classe_ref`. Os números das páginas valem para o laudo de exemplo; em outro laudo, escolha as páginas equivalentes. Requer Playwright, ffmpeg e a fonte Inter. A narração usa a mesma voz do vídeo da banca (Piper, `pt_BR-faber-medium`); `--conferir` transcreve cada fala com faster-whisper e aponta as que ficarem abaixo de 0,9 de semelhança com o texto. O MP4 é renderizado em paralelo, um processo por núcleo.
 
 ## Estrutura
 
