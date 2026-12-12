@@ -14,6 +14,9 @@
  * da chave fica vazio), web_escuro.png, web_historico.png, st_topo.png, st_resumo.png, st_mapa.png,
  * st_validacao.png e posicoes.json (px CSS: topo, horizonte, resultado e, em "secoes", o y e a
  * altura de cada cartão: foto, local, condições e as seções do resultado). Requer Playwright.
+ * Para o vídeo da banca (ferramentas/video), grava também web_inicio.png (app recém-aberto),
+ * st_classificacao.png (aba Classificação), st_lote.png (tabela do lote) e st_validacao2.png
+ * (matriz de confusão do lote).
  */
 const fs = require("fs");
 const path = require("path");
@@ -70,7 +73,20 @@ async function rolarAoResultado(page) {
   await page.waitForTimeout(500);
 }
 
+async function telaInicial(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true,
+    hasTouch: true, colorScheme: "light", locale: "pt-BR" });
+  await ctx.route((u) => u.protocol === "https:", (r) => r.abort());
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => console.error("erro na página:", e.message));
+  await page.goto(WEB + "index.html");
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: destino("web_inicio.png") });
+  await ctx.close();
+}
+
 async function telasCelular(browser) {
+  await telaInicial(browser);
   const { ctx, page } = await celular(browser, "light", async (p) => {
     await p.waitForTimeout(400);
     await p.screenshot({ path: destino("web_creditos.png") });
@@ -178,6 +194,10 @@ async function streamlitFluxo(page) {
   await esperarStreamlit(page);
   await aoTopoDe(page, '[role="tablist"]');
   await page.screenshot({ path: destino("st_mapa.png") });
+  await page.locator('[role="tab"]', { hasText: "Classificação" }).click();
+  await esperarStreamlit(page);
+  await aoTopoDe(page, '[role="tablist"]');
+  await page.screenshot({ path: destino("st_classificacao.png") });
 
   if (LOTE) {
     await radio(page, "Modo", "Lote e validação");
@@ -192,6 +212,10 @@ async function streamlitFluxo(page) {
     await esperarStreamlit(page);
     await aoTopoDe(page, 'h3:has-text("Validação da classificação")');
     await page.screenshot({ path: destino("st_validacao.png") });
+    await aoTopoDe(page, '[data-testid="stPlotlyChart"]', 150);  // matriz de confusão
+    await page.screenshot({ path: destino("st_validacao2.png") });
+    await aoTopoDe(page, '[data-testid="stDataFrame"]', 120);  // tabela do lote
+    await page.screenshot({ path: destino("st_lote.png") });
   }
 }
 
