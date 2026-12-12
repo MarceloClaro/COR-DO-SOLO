@@ -12,6 +12,7 @@ import streamlit as st
 
 import avaliar as cli
 from geomaker_solo.dados import CLASSES
+from geomaker_solo.imagem import EXTENSOES_FOTO
 from geomaker_solo.pesquisa import avaliar, para_csv, para_geojson, relatorio_markdown
 from graficos import mapa_biomas
 
@@ -29,7 +30,7 @@ def pagina():
     ss = st.session_state
     with st.sidebar:
         st.subheader("1. Fotos")
-        fotos = st.file_uploader("Fotos das amostras", type=["jpg", "jpeg", "png", "webp", "tif", "tiff"],
+        fotos = st.file_uploader("Fotos das amostras", type=EXTENSOES_FOTO,
                                  accept_multiple_files=True)
         st.subheader("2. Metadados (opcional)")
         meta = st.file_uploader("Planilha CSV, uma linha por foto", type=["csv", "txt"])

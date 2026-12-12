@@ -12,12 +12,12 @@ import json
 
 import plotly.graph_objects as go
 import streamlit as st
-from PIL import ImageDraw
+from PIL import Image, ImageDraw
 
 from geomaker_solo import AUTOR, VERSAO_MOTOR, analisar_pixels, detectar_bioma, gerar_laudo, recomendar
 from geomaker_solo.cor import formatar_munsell
 from geomaker_solo.dados import CLASSES, FONTE_BIOMAS
-from geomaker_solo.imagem import abrir_imagem, reduzir, ref_branco_em
+from geomaker_solo.imagem import EXTENSOES_FOTO, abrir_imagem, reduzir, ref_branco_em
 from geomaker_solo.pesquisa import para_csv, para_geojson, registro, sha256
 from geomaker_solo import modelo_tf
 from geomaker_solo import territorio as territorio_auto
@@ -65,8 +65,20 @@ if modo == "Lote e validação":
 with st.sidebar:
     st.subheader("1. Foto")
     origem = st.radio("Origem", ["Arquivo", "Câmera"], horizontal=True, label_visibility="collapsed")
-    arquivo = st.file_uploader("Foto da amostra", type=["jpg", "jpeg", "png", "webp"]) if origem == "Arquivo" \
-        else st.camera_input("Foto da amostra")
+    if origem == "Arquivo":
+        arquivo = st.file_uploader("Foto da amostra", type=EXTENSOES_FOTO)
+    else:
+        arquivo = st.camera_input("Foto da amostra")
+    img = None
+    erro_foto = None
+    if arquivo is not None:
+        dados_arquivo = arquivo.getvalue()
+        try:
+            img = abrir_imagem(io.BytesIO(dados_arquivo))
+        except Image.DecompressionBombError:
+            erro_foto = "A foto tem dimensões muito grandes. Reduza a resolução e envie novamente."
+        except (OSError, ValueError, SyntaxError):
+            erro_foto = "Não foi possível abrir a foto. Escolha outra imagem ou exporte a foto novamente como JPG ou PNG."
     st.caption("Luz natural difusa, sem sombra nem flash. Um papel branco ao lado ajuda a corrigir a cor.")
     area = st.slider("Área central analisada (%)", 30, 100, 70, 5) / 100
     usar_branco = st.checkbox("Corrigir a cor com o papel branco da foto")
@@ -130,18 +142,18 @@ with st.sidebar:
             st.caption("Nenhum modelo treinado na pasta modelo/. A classificação usa o motor de regras "
                        "(cor Munsell + textura + bioma). Veja `treinar_modelo.py`.")
     nome_amostra = st.text_input("Identificação da amostra", "amostra 1")
-    analisar = st.button("Analisar solo", type="primary", width="stretch", disabled=arquivo is None)
+    analisar = st.button("Analisar solo", type="primary", width="stretch", disabled=img is None)
 
 # ------------------------------------------------------------------- análise --
 st.title("GeoMaker Solo")
 st.caption(f"Classificação provável de solos (SiBCS), composição e correção por cultura · {AUTOR['autor']}")
 
-if arquivo is not None:
-    dados_arquivo = arquivo.getvalue()
-    img = abrir_imagem(io.BytesIO(dados_arquivo))
+chave = None
+if img is not None:
+    nome_arquivo = arquivo.name
     rgb = reduzir(img)
     ref = ref_branco_em(rgb, bx, by) if usar_branco else None
-    chave = hashlib.sha1(dados_arquivo + repr((area, ref, lat, lon, umidade, textura, horizonte, profundidade, k,
+    chave = hashlib.sha1(dados_arquivo + repr((nome_arquivo, area, ref, lat, lon, umidade, textura, horizonte, profundidade, k,
                                                  usar_modelo, peso_modelo, argila_a, argila_b,
                                                  transicao_abrupta)).encode()).hexdigest()
 
@@ -156,8 +168,7 @@ if arquivo is not None:
                                   argila_a=argila_a, argila_b=argila_b, transicao_abrupta=transicao_abrupta)
             ss.resultado, ss.chave, ss.nome = res, chave, nome_amostra
             ss.cultura = res["culturas"][0]["nome"]
-            ss.historico.insert(0, registro(res, nome_amostra, getattr(arquivo, "name", "camera.jpg"),
-                                            sha256(dados_arquivo)))
+            ss.historico.insert(0, registro(res, nome_amostra, nome_arquivo, sha256(dados_arquivo)))
         except ValueError as e:
             ss.pop("resultado", None)
             st.error(str(e))
@@ -183,6 +194,8 @@ if arquivo is not None:
             st.info("Você mudou a foto ou os dados. Clique em **Analisar solo** para atualizar o resultado.")
         elif "resultado" not in ss:
             st.info("Confira a foto e os dados ao lado e clique em **Analisar solo**.")
+elif erro_foto is not None:
+    st.error(erro_foto)
 else:
     st.info("Envie uma foto da amostra de solo na barra lateral para começar.")
     st.markdown("""
@@ -230,7 +243,7 @@ def mostrar_territorio(lat, lon, codigo_app):
 
 
 # ------------------------------------------------------------------ resultado --
-if "resultado" in ss:
+if chave is not None and ss.get("chave") == chave and "resultado" in ss:
     res = ss.resultado
     dom, top = res["grupos"][0], res["classes"][0]
     abas = st.tabs(["Resumo", "Classificação", "Composição", "Culturas e correção", "Mapa", "Laudo e histórico"])

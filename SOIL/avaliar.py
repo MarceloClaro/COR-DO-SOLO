@@ -19,10 +19,10 @@ import pathlib
 import sys
 
 from geomaker_solo import analisar_pixels
-from geomaker_solo.imagem import abrir_imagem, reduzir, ref_branco_em
+from geomaker_solo.imagem import EXTENSOES_FOTO, abrir_imagem, reduzir, ref_branco_em
 from geomaker_solo.pesquisa import avaliar, para_csv, para_geojson, registro, relatorio_markdown, sha256
 
-EXTENSOES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
+EXTENSOES = {"." + extensao for extensao in EXTENSOES_FOTO}
 
 
 def numero(v):
