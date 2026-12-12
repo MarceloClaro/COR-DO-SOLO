@@ -13,9 +13,9 @@
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras_%7C_TF.js-FF6F00?logo=tensorflow&logoColor=white)](SOIL/treinar_modelo.py)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0001--8996--2887-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0001-8996-2887)
 
-<img src="docs/demo.gif" alt="Demonstração do GeoMaker Solo: foto da amostra, classe SiBCS com incerteza, app Streamlit com mapa dos biomas, validação em lote e APK offline" width="100%">
+<img src="docs/demo.gif" alt="Demonstração do GeoMaker Solo 1.3.1: foto da amostra, classe SiBCS com incerteza, laudo em PDF nas normas ABNT, IBGE e Embrapa, app Streamlit com mapa dos biomas, validação em lote e APK offline" width="100%">
 
-<sub>Demonstração em 20 s · <a href="docs/demo.mp4">versão em vídeo (MP4, alta qualidade)</a></sub>
+<sub>Demonstração em 23 s (versão 1.3.1) · <a href="docs/demo.mp4">vídeo narrado em português (MP4, 5 min, com legendas): cada função do app e a vantagem pedagógica</a> · <a href="docs/roteiro_demo.md">roteiro comentado</a></sub>
 
 **[Abrir o app no navegador](https://marceloclaro.github.io/COR-DO-SOLO/app/)** ·
 **[Vídeo para a banca (6 min, narrado)](https://marceloclaro.github.io/COR-DO-SOLO/video/)** ·
