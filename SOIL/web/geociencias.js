@@ -587,6 +587,15 @@
     });
   }
 
+  /* O mesmo levantamento com o campo principal (IGRF) refeito na altitude do ponto, quando o relevo chega depois. */
+  function comAltitude(lev, altitude_m) {
+    if (!lev || typeof altitude_m !== "number" || !isFinite(altitude_m)) return lev;
+    var campo = igrf(lev.lat, lev.lon, altitude_m, lev.data), out = Object.assign({}, lev, { altitude_m: altitude_m, campo: campo });
+    out.resultados = lev.resultados.map(function (r) { return r.id === "campo" ? linha("campo", campo) : r; });
+    out.falhas = out.resultados.filter(function (r) { return r.situacao === "falhou"; }).length;
+    return out;
+  }
+
   // ------------------------------------------------------------------- mapas --
   function legendaMagnetica(json) {
     var camadas = json && Array.isArray(json.layers) ? json.layers : [];
@@ -726,7 +735,7 @@
     consultas: consultas, hosts: hosts,
     interpretarBacia: interpretarBacia, interpretarMagnetismo: interpretarMagnetismo, igrf: igrf,
     interpretarEspectral: interpretarEspectral, indices: indices,
-    levantar: levantar, mapas: mapas, legendaMagnetica: legendaMagnetica, imagemDrenagem: imagemDrenagem,
+    levantar: levantar, comAltitude: comAltitude, mapas: mapas, legendaMagnetica: legendaMagnetica, imagemDrenagem: imagemDrenagem,
     VARIAVEIS: VARIAVEIS, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, variaveis: variaveis
   };
 });

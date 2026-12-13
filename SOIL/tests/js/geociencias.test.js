@@ -494,3 +494,20 @@ test("mapa de drenagem: trechos da BHO desenhados sobre o relevo, sem alterar o 
   assert.deepEqual([out[c], out[c + 1], out[c + 2]], [200, 0, 0]);
   assert.deepEqual(G.imagemDrenagem(base, geo, null), base);
 });
+
+test("IGRF refeito com a altitude do relevo, sem nova consulta e sem mudar o levantamento original", async () => {
+  const lev = await G.levantar(LAT, LON, { buscar: servidor(), data: DATA, agora: "2026-12-13T12:00:00Z" });
+  const alto = G.comAltitude(lev, 760);
+  assert.notEqual(alto, lev);
+  assert.equal(alto.altitude_m, 760);
+  assert.deepEqual(alto.campo, G.igrf(LAT, LON, 760, DATA));
+  assert.match(alto.campo.texto, /a 760 m de altitude/);
+  assert.equal(alto.resultados.find((r) => r.id === "campo").texto, alto.campo.texto);
+  assert.deepEqual(alto.resultados.map((r) => r.id), ["bacia", "magnetismo", "campo", "espectral"]);
+  assert.equal(alto.bacia, lev.bacia, "o resto não muda");
+  assert.equal(lev.altitude_m, 0, "o original fica como estava");
+  assert.match(lev.campo.texto, /ao nível do elipsoide/);
+  assert.equal(G.comAltitude(lev, null), lev, "sem altitude, nada muda");
+  assert.equal(G.comAltitude(lev, NaN), lev);
+  assert.equal(G.comAltitude(null, 300), null);
+});
