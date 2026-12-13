@@ -112,6 +112,8 @@
     abnt6027: ["Associação Brasileira de Normas Técnicas, 2012b", "ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. ", "ABNT NBR 6027", ": informação e documentação: sumário: apresentação. Rio de Janeiro: ABNT, 2012b."],
     ana: ["Agência Nacional de Águas e Saneamento Básico, {ano}", "AGÊNCIA NACIONAL DE ÁGUAS E SANEAMENTO BÁSICO. ", "Monitor de Secas do Brasil", ": mapas mensais e shapefiles das classes de seca. Brasília, DF: ANA, {ano}. Disponível em: https://monitordesecas.ana.gov.br. Acesso em: {acesso}."],
     abnt6028: ["Associação Brasileira de Normas Técnicas, 2021", "ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. ", "ABNT NBR 6028", ": informação e documentação: resumo, resenha e recensão: apresentação. Rio de Janeiro: ABNT, 2021."],
+    ana_bho: ["Agência Nacional de Águas, 2018", "AGÊNCIA NACIONAL DE ÁGUAS (Brasil). ", "Base Hidrográfica Ottocodificada Multiescalas 2017 5k (BHO 2017 5k)",
+      ". Versão 01.05. Brasília, DF: ANA, 2018. Serviço do SNIRH. Disponível em: https://www.snirh.gov.br/arcgis/rest/services/SPR. Acesso em: {acesso}."],
     angelopoulos: ["Angelopoulos; Bates, 2023", "ANGELOPOULOS, A. N.; BATES, S. Conformal prediction: a gentle introduction. ", "Foundations and Trends in Machine Learning", ", Hanover, v. 16, n. 4, p. 494-591, 2023."],
     anm: ["Agência Nacional de Mineração, {ano}", "AGÊNCIA NACIONAL DE MINERAÇÃO. ", "SIGMINE", ": sistema de informações geográficas da mineração. Brasília, DF: ANM, {ano}. Reúne também camadas de FUNAI, INCRA, ICMBio, IPHAN e CECAV. Disponível em: https://geo.anm.gov.br. Acesso em: {acesso}."],
     brasil1961: ["Brasil, 1961", "BRASIL. ", "Lei nº 3.924, de 26 de julho de 1961", ". Dispõe sobre os monumentos arqueológicos e pré-históricos. Brasília, DF: Presidência da República, 1961. Disponível em: https://www.planalto.gov.br/ccivil_03/leis/1950-1969/l3924.htm. Acesso em: {acesso}."],
@@ -120,11 +122,21 @@
     brasil2012: ["Brasil, 2012", "BRASIL. ", "Lei nº 12.651, de 25 de maio de 2012", ". Dispõe sobre a proteção da vegetação nativa. Brasília, DF: Presidência da República, 2012. Disponível em: https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm. Acesso em: {acesso}."],
     brus: ["Brus; Kempen; Heuvelink, 2011", "BRUS, D. J.; KEMPEN, B.; HEUVELINK, G. B. M. Sampling for validation of digital soil maps. ", "European Journal of Soil Science", ", Oxford, v. 62, n. 3, p. 394-407, 2011."],
     claro: ["Claro, {ano}", "CLARO, M. ", "GeoMaker Solo", ": triagem de solos por imagem segundo os critérios de cor do SiBCS. Versão {versao}. GeoMaker, {ano}. Aplicativo para Android. Disponível em: {projeto}. Acesso em: {acesso}."],
+    clevers: ["Clevers, 1989", "CLEVERS, J. G. P. W. The application of a weighted infrared-red vegetation index for estimating leaf area index by " +
+      "correcting for soil moisture. ", "Remote Sensing of Environment", ", New York, v. 29, n. 1, p. 25-37, 1989."],
     cohen: ["Cohen, 1960", "COHEN, J. A coefficient of agreement for nominal scales. ", "Educational and Psychological Measurement", ", Durham, v. 20, n. 1, p. 37-46, 1960."],
     didan: ["Didan, 2021", "DIDAN, K. ", "MOD13Q1 MODIS/Terra vegetation indices 16-day L3 global 250 m SIN grid V061", ". Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021."],
+    emag2v3: ["Meyer; Saltus; Chulliat, 2017", "MEYER, B.; SALTUS, R.; CHULLIAT, A. ", "EMAG2v3",
+      ": Earth Magnetic Anomaly Grid (2-arc-minute resolution). Version 3. Boulder: NOAA National Centers for Environmental Information, 2017. " +
+      "DOI: 10.7289/V5H70CVX."],
     guo: ["Guo et al., 2017", "GUO, C. et al. On calibration of modern neural networks. In: INTERNATIONAL CONFERENCE ON MACHINE LEARNING, 34., 2017, Sydney. ", "Proceedings", " [...]. PMLR, 2017. p. 1321-1330."],
     horn: ["Horn, 1981", "HORN, B. K. P. Hill shading and the reflectance map. ", "Proceedings of the IEEE", ", New York, v. 69, n. 1, p. 14-47, 1981."],
+    huete1988: ["Huete, 1988", "HUETE, A. R. A soil-adjusted vegetation index (SAVI). ", "Remote Sensing of Environment", ", New York, v. 25, n. 3, p. 295-309, 1988."],
+    huete2002: ["Huete et al., 2002", "HUETE, A. et al. Overview of the radiometric and biophysical performance of the MODIS vegetation indices. ",
+      "Remote Sensing of Environment", ", New York, v. 83, n. 1-2, p. 195-213, 2002."],
     ibama: ["IBAMA, {ano}", "IBAMA. ", "PAMGIA", ": plataforma de análise e monitoramento geoespacial da informação ambiental. Brasília, DF: IBAMA, {ano}. Disponível em: https://pamgia.ibama.gov.br. Acesso em: {acesso}."],
+    igrf14: ["International Association of Geomagnetism and Aeronomy, 2024", "INTERNATIONAL ASSOCIATION OF GEOMAGNETISM AND AERONOMY. Working Group V-MOD. ",
+      "International Geomagnetic Reference Field", ": 14th generation (IGRF-14). [S. l.]: IAGA, 2024. DOI: 10.5281/zenodo.14012302."],
     inmet: ["INMET, {ano}", "INMET. ", "Avisos meteorológicos (CAP 1.2), dados das estações meteorológicas automáticas e dados históricos anuais", ". Brasília, DF: Instituto Nacional de Meteorologia, {ano}. Disponível em: https://portal.inmet.gov.br. Acesso em: {acesso}."],
     inpe: ["INPE, {ano}", "INPE. ", "Imagens do satélite GOES-19: canal 13 (10,3 µm) realçado, América do Sul", ". Cachoeira Paulista: CPTEC/INPE, {ano}. Disponível em: https://satelite.cptec.inpe.br. Acesso em: {acesso}."],
     ibge1993: ["IBGE, 1993", "IBGE. ", "Normas de apresentação tabular", ". 3. ed. Rio de Janeiro: IBGE, 1993."],
@@ -133,22 +145,33 @@
     ibgebdia: ["IBGE, {ano}", "IBGE. ", "Banco de dados e informações ambientais (BDiA)", ": pedologia, geologia, geomorfologia e vegetação. Rio de Janeiro: IBGE, {ano}. Escala 1:250.000. Disponível em: https://bdiaweb.ibge.gov.br. Acesso em: {acesso}."],
     ipcc: ["IPCC, 2006", "IPCC. ", "2006 IPCC guidelines for national greenhouse gas inventories", ": v. 4: agriculture, forestry and other land use. Hayama: IGES, 2006."],
     ker: ["Ker et al., 2012", "KER, J. C. et al. (ed.). ", "Pedologia", ": fundamentos. Viçosa, MG: SBCS, 2012."],
+    key: ["Key; Benson, 2006", "KEY, C. H.; BENSON, N. C. Landscape assessment (LA). In: LUTES, D. C. et al. ", "FIREMON",
+      ": fire effects monitoring and inventory system. Fort Collins: USDA Forest Service, 2006. (General Technical Report RMRS-GTR-164-CD)."],
     landis: ["Landis; Koch, 1977", "LANDIS, J. R.; KOCH, G. G. The measurement of observer agreement for categorical data. ", "Biometrics", ", Washington, v. 33, n. 1, p. 159-174, 1977."],
     melo: ["Melo; Alleoni, 2009", "MELO, V. F.; ALLEONI, L. R. F. (ed.). ", "Química e mineralogia do solo", ". Viçosa, MG: SBCS, 2009. 2 v."],
+    meyer2017: ["Meyer; Chulliat; Saltus, 2017", "MEYER, B.; CHULLIAT, A.; SALTUS, R. Derivation and error analysis of the Earth Magnetic Anomaly Grid " +
+      "at 2 arc min resolution version 3 (EMAG2v3). ", "Geochemistry, Geophysics, Geosystems", ", Washington, v. 18, n. 12, 2017. DOI: 10.1002/2017GC007280."],
     munsell: ["Munsell Color, 2009", "MUNSELL COLOR. ", "Munsell soil color charts", ". Grand Rapids: Munsell Color, 2009."],
     newhall: ["Newhall; Nickerson; Judd, 1943", "NEWHALL, S. M.; NICKERSON, D.; JUDD, D. B. Final report of the O.S.A. subcommittee on the spacing of the Munsell colors. ", "Journal of the Optical Society of America", ", v. 33, n. 7, p. 385-418, 1943."],
     nasa_power: ["NASA, {ano}", "NASA. ", "POWER: Prediction Of Worldwide Energy Resources, Hourly API, precipitação corrigida (PRECTOTCORR), GEOS-IT/MERRA-2", ". Hampton: NASA Langley Research Center, {ano}. Disponível em: https://power.larc.nasa.gov. Acesso em: {acesso}."],
     noaa: ["NOAA, {ano}", "NOAA. ", "GOES-R Series ABI L2+ Cloud and Moisture Imagery (CMIP), GOES-19, banda 13", ". Silver Spring: NOAA Open Data Dissemination, {ano}. Disponível em: https://registry.opendata.aws/noaa-goes. Acesso em: {acesso}."],
     onr: ["ONR, {ano}", "ONR. ", "Mapa do registro de imóveis do Brasil", ". Operador Nacional do Sistema de Registro Eletrônico de Imóveis, {ano}. Disponível em: https://mapa.onr.org.br. Acesso em: {acesso}."],
+    ornl: ["ORNL DAAC, 2018", "ORNL DAAC. ", "MODIS and VIIRS land products global subsetting and visualization tool",
+      ". Oak Ridge: ORNL DAAC, 2018. DOI: 10.3334/ORNLDAAC/1379."],
     poggio: ["Poggio et al., 2021", "POGGIO, L. et al. SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. ", "SOIL", ", Göttingen, v. 7, n. 1, p. 217-240, 2021."],
+    qi: ["Qi et al., 1994", "QI, J. et al. A modified soil adjusted vegetation index. ", "Remote Sensing of Environment", ", New York, v. 48, n. 2, p. 119-126, 1994."],
     raij: ["Raij et al., 1997", "RAIJ, B. van et al. (ed.). ", "Recomendações de adubação e calagem para o Estado de São Paulo", ". 2. ed. rev. e atual. Campinas: Instituto Agronômico, 1997. (Boletim técnico, 100)."],
     rossiter: ["Rossiter; Zeng; Zhang, 2017", "ROSSITER, D. G.; ZENG, R.; ZHANG, G.-L. Accounting for taxonomic distance in accuracy assessment of soil class predictions. ", "Geoderma", ", Amsterdam, v. 292, p. 118-127, 2017."],
+    rouse: ["Rouse et al., 1974", "ROUSE, J. W. et al. Monitoring vegetation systems in the Great Plains with ERTS. In: EARTH RESOURCES TECHNOLOGY " +
+      "SATELLITE-1 SYMPOSIUM, 3., 1973, Washington. ", "Proceedings", " [...]. Washington, DC: NASA, 1974. p. 309-317. (NASA SP-351)."],
     running: ["Running; Zhao, 2021", "RUNNING, S. W.; ZHAO, M. ", "MOD17A3HGF MODIS/Terra net primary production gap-filled yearly L4 global 500 m SIN grid V061", ". Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021."],
     santos2015: ["Santos et al., 2015", "SANTOS, R. D. dos et al. ", "Manual de descrição e coleta de solo no campo", ". 7. ed. rev. e ampl. Viçosa, MG: SBCS, 2015."],
     santos2018: ["Santos et al., 2018", "SANTOS, H. G. dos et al. ", "Sistema Brasileiro de Classificação de Solos", ". 5. ed. rev. e ampl. Brasília, DF: Embrapa, 2018."],
     sfb: ["Serviço Florestal Brasileiro, {ano}", "SERVIÇO FLORESTAL BRASILEIRO. ", "Sistema Nacional de Cadastro Ambiental Rural (SICAR)", ". Brasília, DF: SFB, {ano}. Disponível em: https://www.car.gov.br. Acesso em: {acesso}."],
     sharma: ["Sharma; Wu; Dalal, 2005", "SHARMA, G.; WU, W.; DALAL, E. N. The CIEDE2000 color-difference formula: implementation notes, supplementary test data, and mathematical observations. ", "Color Research & Application", ", Hoboken, v. 30, n. 1, p. 21-30, 2005."],
     sousa: ["Sousa; Lobato, 2004", "SOUSA, D. M. G. de; LOBATO, E. (ed.). ", "Cerrado", ": correção do solo e adubação. 2. ed. Brasília, DF: Embrapa Informação Tecnológica, 2004."],
+    strahler: ["Strahler, 1957", "STRAHLER, A. N. Quantitative analysis of watershed geomorphology. ", "Transactions, American Geophysical Union",
+      ", Washington, v. 38, n. 6, p. 913-920, 1957."],
     teixeira: ["Teixeira et al., 2017", "TEIXEIRA, P. C. et al. (ed.). ", "Manual de métodos de análise de solo", ". 3. ed. rev. e ampl. Brasília, DF: Embrapa, 2017."],
     terrain: ["Terrain [...], {ano}", "", "TERRAIN tiles", ". Mapzen; Amazon Web Services, {ano}. Modelo digital de elevação a partir do SRTM e de outras fontes. Disponível em: https://registry.opendata.aws/terrain-tiles. Acesso em: {acesso}."],
     torrent: ["Torrent et al., 1983", "TORRENT, J. et al. Quantitative relationships between soil color and hematite content. ", "Soil Science", ", Baltimore, v. 136, n. 6, p. 354-358, 1983."],
@@ -161,6 +184,7 @@
     "sousa", "teixeira", "torrent", "wilson"];
   var REFS_TERRITORIO = ["anm", "didan", "horn", "ibama", "ibgebdia", "ipcc", "poggio", "running", "sfb", "terrain", "weiss"];
   var REFS_METEO = ["ana", "inmet", "inpe", "noaa"];   // + nasa_power quando a revisão traz a chuva estimada
+  var REFS_GEO = ["ana_bho", "clevers", "emag2v3", "huete1988", "huete2002", "igrf14", "key", "meyer2017", "ornl", "qi", "rouse", "strahler"];
   var MESES_ABNT = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
   function dataABNT(iso) {
@@ -213,8 +237,8 @@
   function referencias(o) {
     o = o || {};
     var mt = o.meteo && o.meteo.revisao && o.meteo.revisao.produtos;
-    return Citador(o.app, o.data).lista(REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.meteo ? REFS_METEO : [],
-      mt && mt.chuva_modelo ? ["nasa_power"] : []));
+    return Citador(o.app, o.data).lista(REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [],
+      o.meteo ? REFS_METEO : [], mt && mt.chuva_modelo ? ["nasa_power"] : []));
   }
 
   // ------------------------------------------------------- diagramação --
@@ -742,7 +766,7 @@
 
   var ALTURA_MAPA = 300;   // figura de mapa com título, fonte e nota
   /* Mapa do levantamento como figura: seta do norte e escala gráfica sobre a imagem; legenda recortada ao lado. */
-  function figuraMapa(d, doc, im, titulo, fonte, largura_m) {
+  function figuraMapa(d, doc, im, titulo, fonte, largura_m, nota) {
     var lado = 215, altIm = lado * im.altura / im.largura, leg = im.legenda, wl = d.W - lado - 14;
     var escL = leg ? Math.min(wl / leg.largura, 0.8, altIm / leg.altura) : 0, km = fmt(largura_m / 1000, 0);
     d.figura(titulo, altIm, function (x, y) {
@@ -751,7 +775,7 @@
       norteEEscala(doc, x, y, lado, altIm, largura_m / lado);
       if (leg) doc.imagemJPEG(leg.jpeg, x + lado + 14, y, leg.largura * escL, leg.altura * escL);
       return altIm;
-    }, { fonte: fonte, notas: ["janela de " + km + " km × " + km + " km centrada no ponto da amostra (marcado no mapa); coordenadas geográficas, datum SIRGAS 2000."] });
+    }, { fonte: fonte, notas: [nota || "janela de " + km + " km × " + km + " km centrada no ponto da amostra (marcado no mapa); coordenadas geográficas, datum SIRGAS 2000."] });
   }
 
   function secoesTerritorio(d, doc, tl, top, cit, fig) {
@@ -759,7 +783,7 @@
     var janela_m = 2 * cfg.janela_graus * 111320, terreno_m = 2 * cfg.terreno.raio_m;
     var servicos = cit.c("anm", "ibama", "ibgebdia", "sfb");
     d.subsecao("Levantamento automático das camadas no ponto");
-    d.paragrafo("O aplicativo consultou, em " + textoQuando(lev.quando) + ", os serviços públicos e gratuitos que publicam as camadas do mapa do ONR e o " +
+    d.paragrafo("O aplicativo consultou, em " + textoQuando(lev.quando) + ", os serviços públicos que publicam as camadas do mapa do ONR e o " +
       "meio físico " + servicos + "; só as coordenadas saíram do aparelho" + (mun ? ". Município: " + mun.nome + " – " + mun.uf + " (IBGE " + mun.ibge + ")" : "") +
       ". " + Territorio.resumo(lev) + " O Quadro " + (d.contagem.Quadro + 1) + " traz o resultado de cada camada.");
     d.tabela([{ t: "Camada", w: 0.25 }, { t: "Situação", w: 0.15, a: "c" }, { t: "Resultado no ponto ou no raio indicado", w: 0.6 }],
@@ -839,6 +863,58 @@
       d.paragrafo("O NDVI e a produção primária vêm de satélite (MODIS, com pixels de 250 m e de 500 m) e misturam o que há no pixel " + cit.c("didan", "running") +
         ". A biomassa anual é estimada pela produção primária líquida dividida pela fração de carbono da matéria seca, de 0,47 " + cit.c("ipcc") + ".");
     }
+    if (tl.geo) secoesGeociencias(d, doc, tl, cit);
+  }
+
+  /* Geociências do ponto (GeoCiencias.levantar, com o IGRF na altitude do relevo): bacia e drenagem, campo magnético e índices
+   * espectrais. Fonte sem resposta entra como limitação, com o motivo (docs/GEOCIENCIAS_FONTES.md). */
+  var INDICES_LAUDO = [["ndvi", "NDVI", "(NIR − V)/(NIR + V), da banda oficial", "rouse"], ["evi", "EVI", "da banda oficial", "huete2002"],
+    ["savi", "SAVI", "1,5 (NIR − V)/(NIR + V + 0,5)", "huete1988"], ["msavi", "MSAVI", "[2 NIR + 1 − √((2 NIR + 1)² − 8 (NIR − V))]/2", "qi"],
+    ["nbr", "NBR", "(NIR − SWIR)/(NIR + SWIR), SWIR de 2,1 µm", "key"]];
+  function dataDia(iso) { var p = String(iso || "").slice(0, 10).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ND; }
+  function secoesGeociencias(d, doc, tl, cit) {
+    var g = tl.geo, ims = tl.imagens || {}, b = g.bacia || {}, m = g.magnetismo || {}, c = g.campo || {}, e = g.espectral || {};
+    var cfg = Territorio.config().mapas, terreno_m = 2 * cfg.terreno.raio_m, km = fmt(terreno_m / 1000, 0);
+
+    d.subsecao("Bacia hidrográfica e drenagem", ims.drenagem ? ALTURA_MAPA : 0);
+    if (ims.drenagem) {
+      figuraMapa(d, doc, ims.drenagem, "Drenagem da Base Hidrográfica Ottocodificada sobre o relevo, no entorno do ponto",
+        ims.drenagem.fonte + " " + cit.c("ana_bho", "terrain") + ".", terreno_m,
+        "janela de " + km + " km × " + km + " km centrada no ponto da amostra (cruz vermelha). Os trechos são mais espessos quanto maior a ordem " +
+        "de Strahler; o que drena a ottobacia do ponto está em azul mais forte.");
+    }
+    if (b.situacao === "ok") {
+      d.paragrafo(b.texto + " A divisão hidrográfica, a ottobacia e os atributos dos trechos vêm da Base Hidrográfica Ottocodificada " + cit.c("ana_bho") +
+        ", e a ordem dos cursos d'água segue " + cit.n("strahler") + ". A base tem escala de 1:50.000 a 1:25.000: nascentes e canais menores podem faltar.");
+    } else d.paragrafo(b.texto + (b.situacao === "falhou" ? " A bacia pode ser conferida no portal do SNIRH (ANA)." : ""));
+
+    var largMag = ims.magnetismo ? ims.magnetismo.largura_m : 0;
+    d.subsecao("Campo magnético", ims.magnetismo ? ALTURA_MAPA : 0);
+    if (ims.magnetismo) {
+      figuraMapa(d, doc, ims.magnetismo, "Anomalia magnética a 4 km de altitude na região do ponto", ims.magnetismo.fonte + " " + cit.c("emag2v3") + ".",
+        largMag, "janela de cerca de " + fmt(largMag / 1000, 0) + " km centrada no ponto da amostra (círculo), na projeção de Mercator do serviço da " +
+        "NOAA; escala gráfica válida no centro. A grade de 2 minutos de arco mostra estruturas regionais da crosta, não o ponto.");
+    }
+    d.paragrafo(m.texto + (m.situacao === "ok" ? " A anomalia vem da grade EMAG2v3 " + cit.c("emag2v3", "meyer2017") +
+      ", que combina levantamentos de satélite, de navio e aéreos; ela descreve a crosta da região e não substitui um levantamento magnético no campo." : ""));
+    d.paragrafo(c.texto + (c.situacao === "ok" ? " O campo principal foi calculado pelo aplicativo com o modelo IGRF-14 " + cit.c("igrf14") + "." : ""));
+
+    d.subsecao("Índices espectrais da vegetação");
+    if (e.situacao === "ok") {
+      var linhas = INDICES_LAUDO.filter(function (x) { return e.medias && typeof e.medias[x[0]] === "number"; });
+      d.paragrafo(e.texto + " As composições de 16 dias são do MOD13Q1 " + cit.c("didan") + ", obtidas pelo serviço do ORNL DAAC " + cit.c("ornl") +
+        "; a Tabela " + (d.contagem.Tabela + 1) + " traz cada índice com a fórmula e a referência.");
+      d.tabela([{ t: "Índice", w: 0.12 }, { t: "Fórmula e referência", w: 0.46 }, { t: "Média", w: 0.14, a: "d" }, { t: "Mínimo", w: 0.14, a: "d" },
+        { t: "Máximo", w: 0.14, a: "d" }],
+      linhas.map(function (x) {
+        return [{ t: x[1], negrito: true }, x[2] + " " + cit.c(x[3]), fmt(e.medias[x[0]], 2), fmt(e.minimos[x[0]], 2), fmt(e.maximos[x[0]], 2)];
+      }), { titulo: "Índices espectrais do MODIS no pixel do ponto, de " + dataDia(e.de) + " a " + dataDia(e.ate),
+        fonte: "calculado pelo aplicativo a partir do MOD13Q1 " + cit.c("didan", "ornl") + ".",
+        notas: [e.n + " composições de 16 dias com confiabilidade boa ou marginal; pixel de 250 m, que mistura o que há no entorno do ponto. " +
+          "V: vermelho; NIR: infravermelho próximo; SWIR: infravermelho médio."] });
+    } else d.paragrafo(e.texto);
+    d.paragrafo("O WDVI " + cit.c("clevers") + " não foi calculado: ele exige a inclinação da linha do solo, medida no solo nu do próprio talhão, " +
+      "e uma inclinação genérica daria um número sem base.");
   }
 
   // ------------------------------------------- condições meteorológicas --
@@ -1143,7 +1219,7 @@
     d.subsecao("Mapa do Registro de Imóveis (ONR): camadas a conferir");
     if (temPonto) {
       var onr = coordenadasONR(e.lat, e.lon);
-      d.paragrafo("Antes de abrir trincheira, recomendar corretivo ou usar este laudo para crédito, convém conferir o ponto no mapa público e gratuito do " +
+      d.paragrafo("Antes de abrir trincheira, recomendar corretivo ou usar este laudo para crédito, convém conferir o ponto no mapa público do " +
         "registro de imóveis " + cit.c("onr") + ", que cruza o registro com camadas oficiais. A busca é por latitude e longitude (" + onr.decimal +
         "), e as camadas do " + proximo("Quadro") + " ficam em Temas complementares e Base cadastral.");
       d.tabela([{ t: "Camada (fonte)", w: 0.27 }, { t: "O que conferir no ponto", w: 0.3 }, { t: "Por que importa para esta amostra", w: 0.43 }],
@@ -1407,6 +1483,12 @@
       if (lev.soilgrids) L.push(lev.soilgrids.texto);
       if (tl.terreno) L.push("Relevo: " + tl.terreno.texto);
       if (lev.biomassa) L.push("Vegetação e biomassa: " + lev.biomassa.texto);
+      if (tl.geo) {
+        L.push("Bacia: " + tl.geo.bacia.texto);
+        L.push("Magnetismo: " + tl.geo.magnetismo.texto);
+        L.push("Campo principal: " + tl.geo.campo.texto);
+        L.push("Índices espectrais: " + tl.geo.espectral.texto);
+      }
     }
     var mt = meteoDe(ctx);
     if (mt) {

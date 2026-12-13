@@ -107,3 +107,71 @@ test("monta os mapas do laudo, com legenda recortada e relevo", async () => {
   assert.equal(m.terreno.orientacao, "vertente voltada para oeste");
   assert.ok(vistos.some((u) => u.indexOf("gibs") >= 0), "tentou o NDVI, que ficou de fora por erro");
 });
+
+/* ---------------------------------------------------- variáveis para a estatística (1.6.0) -- */
+async function levFixo(op) {
+  return T.levantar(LAT, LON, Object.assign({ buscar: buscarFixo([]), hoje: HOJE, agora: "2026-12-11T12:00:00Z" }, op || {}));
+}
+
+test("variáveis do território: uma coluna por campo, com os valores de cada camada", async () => {
+  const lev = await levFixo();
+  const terreno = { altitude_m: 301.4, declive_ponto_pct: 5.26, declive_medio_pct: 4.9, tpi_m: -1.2, classe_relevo: "suave ondulado", texto: "x" };
+  const v = T.variaveis(lev, terreno);
+  assert.deepEqual(Object.keys(v), T.CAMPOS_VARIAVEIS);
+  assert.deepEqual(T.VARIAVEIS.map((x) => x.campo), T.CAMPOS_VARIAVEIS);
+  assert.deepEqual(v, {
+    terr_consulta_utc: "2026-12-11T12:00:00Z", terr_municipio: "Crateús – CE", terr_municipio_ibge: "2304103",
+    terr_pedologia_simbolo: "PVe", terr_pedologia_classe: "PV", terr_pedologia_ordem: "ARGISSOLO",
+    terr_geologia_unidade: "Tamboril-Santa Quitéria", terr_geologia_sigla: "NP2NP3(G)tsq",
+    terr_geomorfologia: "Depressão Sertaneja Setentrional", terr_vegetacao: "4Ag - Agropecuária",
+    terr_sg_argila_0_30_pct: lev.soilgrids.argila_a, terr_sg_argila_30_100_pct: lev.soilgrids.argila_b,
+    terr_sg_ph_agua: 6, terr_sg_carbono_g_kg: lev.soilgrids.carbono_g_kg, terr_npp_ms_t_ha_ano: lev.biomassa.npp.ms_t_ha_ano,
+    terr_altitude_m: 301.4, terr_declive_ponto_pct: 5.26, terr_declive_medio_pct: 4.9, terr_tpi_m: -1.2, terr_classe_relevo: "suave ondulado"
+  });
+  assert.ok(Math.abs(v.terr_sg_argila_0_30_pct - 23.983333333333334) < 1e-12);
+  assert.ok(Math.abs(v.terr_npp_ms_t_ha_ano - 16.202659574468086) < 1e-12);
+  const usos = {};
+  T.VARIAVEIS.forEach((x) => { usos[x.campo] = x.uso; });
+  ["terr_sg_argila_0_30_pct", "terr_sg_ph_agua", "terr_sg_carbono_g_kg"].forEach((k) => assert.equal(usos[k], "covariavel", k));
+  assert.equal(usos.terr_municipio, "identificacao");
+  assert.ok(T.VARIAVEIS.every((x) => x.uso !== "alvo"), "estimativa do território nunca é alvo");
+  assert.match(T.VARIAVEIS.find((x) => x.campo === "terr_sg_argila_0_30_pct").resolucao, /250 m/);
+});
+
+test("variáveis do território: camada que falhou e relevo ausente ficam nulos, nunca zero", async () => {
+  const erro = () => Promise.reject(Object.assign(new Error("x"), { name: "AbortError" }));
+  const lev = await T.levantar(LAT, LON, { buscar: erro, hoje: HOJE, agora: "2026-12-11T12:00:00Z" });
+  const v = T.variaveis(lev, null);
+  T.CAMPOS_VARIAVEIS.forEach((k) => assert.equal(v[k], k === "terr_consulta_utc" ? "2026-12-11T12:00:00Z" : null, k));
+  const vazio = T.variaveis(null, null);
+  T.CAMPOS_VARIAVEIS.forEach((k) => assert.equal(vazio[k], null, k));
+  // SoilGrids com o pH e sem a argila: só o pH entra
+  const parcial = T.variaveis({ quando: "q", soilgrids: { argila_a: null, argila_b: null, ph: 5.4, carbono_g_kg: null }, resultados: [] }, null);
+  assert.equal(parcial.terr_sg_ph_agua, 5.4);
+  assert.equal(parcial.terr_sg_argila_0_30_pct, null);
+});
+
+test("levantamento só das camadas pedidas (para completar o banco)", async () => {
+  const pedidas = [];
+  const ids = ["municipio", "geologia", "geomorfologia", "pedologia", "soilgrids", "vegetacao", "npp"];  // na ordem das fontes
+  const lev = await levFixo({ buscar: buscarFixo(pedidas), fontes: ids });
+  assert.deepEqual(lev.resultados.map((r) => r.id), ids);
+  assert.deepEqual(pedidas.map((p) => p[0]).sort(), ids.slice().sort());
+  assert.equal(lev.falhas, 0);
+  assert.equal(T.variaveis(lev, null).terr_pedologia_classe, "PV");
+  assert.equal(T.FONTES_VARIAVEIS.join(","), ids.join(","));
+});
+
+test("relevo do ponto sem os mapas", async () => {
+  const vistos = [];
+  const baixar = (url) => { vistos.push(url); return Promise.resolve(url); };
+  const decodificar = (url) => Promise.resolve(tilePlano(Number(url.split("/").slice(-2)[0])));
+  const t = await T.relevo(LAT, LON, { baixar, decodificar });
+  const geo = T.tilesTerreno(LAT, LON);
+  assert.ok(Math.abs(t.declive_ponto_pct - 200 / geo.mpp) < 1e-9);
+  assert.equal(t.classe_relevo, "suave ondulado");
+  assert.ok(vistos.every((u) => u.indexOf("terrarium") >= 0), "só os tiles do relevo");
+  assert.equal(vistos.length, geo.tiles.length);
+  const falhou = await T.relevo(LAT, LON, { baixar: () => Promise.reject(new Error("fora")), decodificar });
+  assert.equal(falhou, null);
+});

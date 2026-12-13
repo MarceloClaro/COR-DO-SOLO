@@ -301,6 +301,7 @@
           .map(function (k) { return espacos(a[k]); });
         r.dados = { unidade: textoValor(a.nm_unidade), sigla: textoValor(a.letra_simb), litos: litos, tempo: textoValor(a.nm_tempo_g) };
       } else if (id === "vegetacao") r.dados = { legenda: textoValor(a.legenda), original: textoValor(a.nm_pretet) };
+      else if (id === "geomorfologia") r.dados = { unidade: textoValor(a.nm_unidade), regiao: textoValor(a.nm_regiao) };
     }
     return r;
   }
@@ -556,7 +557,8 @@
 
   // --------------------------------------------------------------------- consulta --
   /* Consulta todas as camadas no ponto. Nunca rejeita: cada serviço que falha vira uma linha "falhou".
-   * op.buscar(url, tempoLimiteS) → Promise do JSON; op.hoje (Date ou "AAAA-MM-DD"); op.agora (ISO). */
+   * op.buscar(url, tempoLimiteS) → Promise do JSON; op.hoje (Date ou "AAAA-MM-DD"); op.agora (ISO);
+   * op.fontes (ids das camadas; sem ela, todas). */
   function levantar(lat, lon, op) {
     op = op || {};
     var buscar = op.buscar || buscarHTTP, hoje = op.hoje || new Date();
@@ -568,13 +570,15 @@
         .then(function (resp) { return interpretar(fonte.id, resp); })
         .catch(function (e) { return falha(fonte.id, (e && e.name) || "erro"); });
     }
-    var promessas = {};
-    FONTES.forEach(function (f) { if (f.id !== "car") promessas[f.id] = uma(f); });
-    promessas.car = promessas.municipio.then(function (m) {
-      var uf = (m.dados || {}).uf;
-      return uma(POR_ID.car, uf && uf !== "—" ? uf : null);
-    });
-    return Promise.all(FONTES.map(function (f) { return promessas[f.id]; })).then(function (resultados) {
+    var promessas = {}, lista = op.fontes ? FONTES.filter(function (f) { return op.fontes.indexOf(f.id) >= 0; }) : FONTES;
+    lista.forEach(function (f) { if (f.id !== "car") promessas[f.id] = uma(f); });
+    if (lista.indexOf(POR_ID.car) >= 0) {
+      promessas.car = (promessas.municipio || uma(POR_ID.municipio)).then(function (m) {
+        var uf = (m.dados || {}).uf;
+        return uma(POR_ID.car, uf && uf !== "—" ? uf : null);
+      });
+    }
+    return Promise.all(lista.map(function (f) { return promessas[f.id]; })).then(function (resultados) {
       return montar(lat, lon, resultados, op.agora || new Date().toISOString().slice(0, 19) + "Z");
     });
   }
@@ -611,10 +615,7 @@
         }).catch(function () { /* mapa fora do ar: fica de fora */ });
     });
     var geo = tilesTerreno(lat, lon);
-    var relevo = Promise.all(geo.tiles.map(function (t) { return img(t.url); })).then(function (lista) {
-      var tiles = {};
-      lista.forEach(function (im, i) { tiles[geo.tiles[i].x + "/" + geo.tiles[i].y] = im.pixels; });
-      var grade = gradeTerreno(geo, tiles);
+    var relevo = gradeDoPonto(geo, img).then(function (grade) {
       if (!grade) return;
       resultado.terreno = terreno(grade, geo);
       [["topografia", "Mapa topográfico"], ["declive", "Mapa de declive"]].forEach(function (p) {
@@ -623,6 +624,94 @@
       });
     }).catch(function () { /* sem relevo */ });
     return Promise.all(wms.concat([relevo])).then(function () { return resultado; });
+  }
+
+  function gradeDoPonto(geo, img) {
+    return Promise.all(geo.tiles.map(function (t) { return img(t.url); })).then(function (lista) {
+      var tiles = {};
+      lista.forEach(function (im, i) { tiles[geo.tiles[i].x + "/" + geo.tiles[i].y] = im.pixels; });
+      return gradeTerreno(geo, tiles);
+    });
+  }
+
+  /* Só o relevo do ponto (sem mapas), para completar o banco. op.baixar e op.decodificar como em mapas(). Nunca rejeita. */
+  function relevo(lat, lon, op) {
+    op = op || {};
+    var baixar = op.baixar || function (url) { return comTempo(url, 40, "blob"); }, geo = tilesTerreno(lat, lon);
+    function img(url) { return Promise.resolve().then(function () { return baixar(url); }).then(op.decodificar); }
+    return gradeDoPonto(geo, img).then(function (grade) { return grade ? terreno(grade, geo) : null; }, function () { return null; });
+  }
+
+  // ---------------------------------------------------------------- estatística --
+  /* Camadas que viram variáveis (as de restrição legal ficam no laudo, não na estatística). */
+  var FONTES_VARIAVEIS = ["municipio", "geologia", "geomorfologia", "pedologia", "soilgrids", "vegetacao", "npp"];
+  var IBGE_250 = "1:250.000", SG = "ISRIC SoilGrids 2.0", SG_RES = "250 m (estimativa de mapa global)";
+  var VARIAVEIS = [
+    ["terr_consulta_utc", "Consulta do território (UTC)", "", "data", "contexto", "", ""],
+    ["terr_municipio", "Município", "", "categoria", "identificacao", "IBGE, malha municipal (via ANM)", ""],
+    ["terr_municipio_ibge", "Código IBGE do município", "", "texto", "identificacao", "IBGE, malha municipal (via ANM)", ""],
+    ["terr_pedologia_simbolo", "Unidade do mapa de solos", "", "categoria", "covariavel", "IBGE, BDiA pedologia", IBGE_250],
+    ["terr_pedologia_classe", "Classe do componente principal da unidade", "", "categoria", "covariavel", "IBGE, BDiA pedologia", IBGE_250],
+    ["terr_pedologia_ordem", "Ordem de solo da unidade", "", "categoria", "covariavel", "IBGE, BDiA pedologia", IBGE_250],
+    ["terr_geologia_unidade", "Unidade geológica", "", "categoria", "covariavel", "IBGE, BDiA geologia", IBGE_250],
+    ["terr_geologia_sigla", "Sigla da unidade geológica", "", "categoria", "covariavel", "IBGE, BDiA geologia", IBGE_250],
+    ["terr_geomorfologia", "Unidade geomorfológica", "", "categoria", "covariavel", "IBGE, BDiA geomorfologia", IBGE_250],
+    ["terr_vegetacao", "Vegetação e uso (legenda)", "", "categoria", "covariavel", "IBGE, BDiA vegetação", IBGE_250],
+    ["terr_sg_argila_0_30_pct", "Argila em 0–30 cm (SoilGrids)", "%", "numero", "covariavel", SG, SG_RES],
+    ["terr_sg_argila_30_100_pct", "Argila em 30–100 cm (SoilGrids)", "%", "numero", "covariavel", SG, SG_RES],
+    ["terr_sg_ph_agua", "pH em água em 0–30 cm (SoilGrids)", "", "numero", "covariavel", SG, SG_RES],
+    ["terr_sg_carbono_g_kg", "Carbono orgânico em 0–30 cm (SoilGrids)", "g/kg", "numero", "covariavel", SG, SG_RES],
+    ["terr_npp_ms_t_ha_ano", "Produção primária líquida (matéria seca)", "t/ha por ano", "numero", "covariavel", "NASA MODIS MOD17A3HGF", "500 m"],
+    ["terr_altitude_m", "Altitude do ponto", "m", "numero", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"],
+    ["terr_declive_ponto_pct", "Declive no ponto", "%", "numero", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"],
+    ["terr_declive_medio_pct", "Declive médio num raio de 500 m", "%", "numero", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"],
+    ["terr_tpi_m", "Índice de posição topográfica", "m", "numero", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"],
+    ["terr_classe_relevo", "Classe de relevo", "", "categoria", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"]
+  ].map(function (v) { return { campo: v[0], rotulo: v[1], unidade: v[2], tipo: v[3], uso: v[4], fonte: v[5], resolucao: v[6] }; });
+  var CAMPOS_VARIAVEIS = VARIAVEIS.map(function (v) { return v.campo; });
+
+  function numeroOuNulo(x) { return typeof x === "number" && isFinite(x) ? x : null; }
+  function textoOuNulo(x) { var t = x === null || x === undefined ? "" : String(x).trim(); return t && t !== "—" ? t : null; }
+
+  /* Linha de variáveis do levantamento (lev de levantar) e do relevo (terreno de mapas ou relevo). Ausência é nulo. */
+  function variaveis(lev, ter) {
+    var out = {};
+    CAMPOS_VARIAVEIS.forEach(function (k) { out[k] = null; });
+    if (lev) {
+      var por = {};
+      (lev.resultados || []).forEach(function (r) { if (r.situacao === "ok") por[r.id] = r; });
+      function dadosDe(id) { return por[id] ? por[id].dados || null : null; }
+      var mun = dadosDe("municipio"), ped = dadosDe("pedologia"), geol = dadosDe("geologia"), geom = dadosDe("geomorfologia");
+      var veg = dadosDe("vegetacao"), sg = lev.soilgrids || null, npp = dadosDe("npp");
+      out.terr_consulta_utc = lev.quando || null;
+      if (mun && textoOuNulo(mun.nome)) {
+        out.terr_municipio = mun.nome + (textoOuNulo(mun.uf) ? " – " + mun.uf : "");
+        out.terr_municipio_ibge = textoOuNulo(mun.ibge);
+      }
+      if (ped) {
+        out.terr_pedologia_simbolo = textoOuNulo(ped.simbolo);
+        out.terr_pedologia_classe = textoOuNulo(ped.codigo);
+        out.terr_pedologia_ordem = textoOuNulo(ped.ordem);
+      }
+      if (geol) { out.terr_geologia_unidade = textoOuNulo(geol.unidade); out.terr_geologia_sigla = textoOuNulo(geol.sigla); }
+      if (geom) out.terr_geomorfologia = textoOuNulo(geom.unidade);
+      if (veg) out.terr_vegetacao = textoOuNulo(veg.legenda);
+      if (sg) {
+        out.terr_sg_argila_0_30_pct = numeroOuNulo(sg.argila_a);
+        out.terr_sg_argila_30_100_pct = numeroOuNulo(sg.argila_b);
+        out.terr_sg_ph_agua = numeroOuNulo(sg.ph);
+        out.terr_sg_carbono_g_kg = numeroOuNulo(sg.carbono_g_kg);
+      }
+      if (npp) out.terr_npp_ms_t_ha_ano = numeroOuNulo(npp.ms_t_ha_ano);
+    }
+    if (ter) {
+      out.terr_altitude_m = numeroOuNulo(ter.altitude_m);
+      out.terr_declive_ponto_pct = numeroOuNulo(ter.declive_ponto_pct);
+      out.terr_declive_medio_pct = numeroOuNulo(ter.declive_medio_pct);
+      out.terr_tpi_m = numeroOuNulo(ter.tpi_m);
+      out.terr_classe_relevo = textoOuNulo(ter.classe_relevo);
+    }
+    return out;
   }
 
   function hosts() { return T.hosts.slice(); }
@@ -634,7 +723,8 @@
     montar: montar, resumo: resumo, janela: janela, urlMapa: urlMapa, urlLegenda: urlLegenda,
     inicioUltimaSecao: inicioUltimaSecao, larguraUtil: larguraUtil, tilesTerreno: tilesTerreno, gradeTerreno: gradeTerreno,
     terreno: terreno, classeRelevo: classeRelevo, intervaloCurvas: intervaloCurvas, imagemTerreno: imagemTerreno,
-    levantar: levantar, mapas: mapas, hosts: hosts,
+    levantar: levantar, mapas: mapas, relevo: relevo, hosts: hosts,
+    FONTES_VARIAVEIS: FONTES_VARIAVEIS, VARIAVEIS: VARIAVEIS, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, variaveis: variaveis,
     fontes: function () { return FONTES; }, config: function () { return T; }
   };
 });
