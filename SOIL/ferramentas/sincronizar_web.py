@@ -31,6 +31,7 @@ def main():
         "biomas": biomas["biomas"],
         "fonte_biomas": biomas["fonte"],
         "territorio": ler("territorio.json"),
+        "geociencias": ler("geociencias.json"),
     }
     txt = json.dumps(pacote, ensure_ascii=False, separators=(",", ":"))
     (WEB / "dados.js").write_text("/* Gerado por ferramentas/sincronizar_web.py – não editar */\n"

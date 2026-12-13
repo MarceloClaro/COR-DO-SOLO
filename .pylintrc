@@ -5,7 +5,7 @@
 # O CI instala só o pylint. As bibliotecas do app, das ferramentas e dos testes não estão lá, e a falta delas
 # não é defeito do código (localmente elas vêm de SOIL/requirements*.txt).
 ignored-modules=numpy,PIL,pytest,streamlit,plotly,tensorflow,scipy,faster_whisper,sklearn,shapely,shapefile,
-                qrcode,pypdf,piper,piper_tts,matplotlib,fcmeans,cv2,colour
+                qrcode,pypdf,piper,piper_tts,matplotlib,fcmeans,cv2,colour,ppigrf
 
 [FORMAT]
 max-line-length=120
