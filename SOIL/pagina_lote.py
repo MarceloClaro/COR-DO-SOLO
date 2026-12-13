@@ -32,6 +32,7 @@ def _pct(x):
 
 
 def pagina():
+    """Página "lote e validação" do app: várias fotos, metadados, validação, cor contra a carta e mapa."""
     ss = st.session_state
     with st.sidebar:
         st.subheader("1. Fotos")

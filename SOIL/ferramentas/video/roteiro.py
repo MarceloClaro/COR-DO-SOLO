@@ -169,6 +169,7 @@ TECNICA = {
 
 
 def pronuncia(texto):
+    """Troca siglas e termos pela forma como a voz sintetizada deve lê-los."""
     for a, b in PRONUNCIA:
         texto = texto.replace(a, b)
     return texto

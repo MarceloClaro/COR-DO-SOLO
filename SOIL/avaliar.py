@@ -28,6 +28,7 @@ EXTENSOES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
 
 
 def numero(v):
+    """Número decimal de um campo de texto (aceita vírgula); None se vazio."""
     v = (v or "").strip().replace(",", ".")
     return float(v) if v else None
 
@@ -44,6 +45,7 @@ def linhas_csv(texto):
 
 
 def ler_metadados(caminho):
+    """Lê o arquivo CSV de metadados (UTF-8, com ou sem BOM)."""
     return linhas_csv(pathlib.Path(caminho).read_text(encoding="utf-8-sig"))
 
 
@@ -79,6 +81,7 @@ def processar(fotos, linhas, padrao, area, k, progresso=None):
 
 
 def main(argv=None):
+    """Linha de comando: analisa as fotos e grava resultados.csv, resultados.geojson e relatorio.md."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fotos", required=True, type=pathlib.Path, help="pasta com as fotos")
     ap.add_argument("--metadados", type=pathlib.Path, help="CSV com uma linha por foto")

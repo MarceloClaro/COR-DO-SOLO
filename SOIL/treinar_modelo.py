@@ -30,14 +30,16 @@ import numpy as np
 RAIZ = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ))
 
-from geomaker_solo.caracteristicas import NOMES, extrair_caracteristicas, prever_mlp  # noqa: E402
-from geomaker_solo.dados import CLASSES  # noqa: E402
-from geomaker_solo.imagem import abrir_imagem, reduzir  # noqa: E402
+from geomaker_solo.caracteristicas import (  # noqa: E402  # pylint: disable=wrong-import-position
+    NOMES, extrair_caracteristicas, prever_mlp)
+from geomaker_solo.dados import CLASSES  # noqa: E402  # pylint: disable=wrong-import-position
+from geomaker_solo.imagem import abrir_imagem, reduzir  # noqa: E402  # pylint: disable=wrong-import-position
 
 EXTENSOES = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 def listar(pasta):
+    """Fotos da pasta (uma subpasta por classe) como (arquivo, classe, "umido" ou "seco")."""
     pasta = pathlib.Path(pasta)
     meta = {}
     arq_meta = pasta / "metadados.csv"
@@ -71,6 +73,7 @@ def dividir(rotulos, frac_val, semente):
 
 
 def matriz_confusao(y, p, n):
+    """Matriz de confusão n x n: linha = classe real, coluna = classe prevista."""
     m = np.zeros((n, n), dtype=int)
     for a, b in zip(y, p):
         m[a, b] += 1
@@ -78,6 +81,7 @@ def matriz_confusao(y, p, n):
 
 
 def treinar_mlp(itens, classes, args, tf):
+    """Treina a rede MLP com as características de cor e devolve a rede exportada (JSON) com as métricas."""
     X, y = [], []
     for arq, rotulo, umidade in itens:
         try:
@@ -133,6 +137,7 @@ def treinar_mlp(itens, classes, args, tf):
 
 
 def treinar_cnn(itens, classes, args, tf):
+    """Ajusta a MobileNetV2 (base congelada, só a camada final) e devolve o modelo Keras e as métricas."""
     caminhos = [str(a) for a, _, _ in itens]
     y = np.array([classes.index(r) for _, r, _ in itens])
     tr, va = dividir(list(y), args.validacao, args.semente)
@@ -175,6 +180,7 @@ def treinar_cnn(itens, classes, args, tf):
 
 
 def main():
+    """Linha de comando: lê as fotos, treina a MLP e/ou a CNN e grava o resultado na pasta de saída."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dados", required=True, help="pasta com uma subpasta por classe")
     ap.add_argument("--tipo", choices=["mlp", "cnn", "ambos"], default="mlp")
@@ -186,7 +192,7 @@ def main():
     ap.add_argument("--semente", type=int, default=42)
     args = ap.parse_args()
 
-    import tensorflow as tf
+    import tensorflow as tf  # pylint: disable=import-outside-toplevel  # pesado: só depois de validar os argumentos
 
     itens = listar(args.dados)
     classes = sorted({r for _, r, _ in itens}, key=list(CLASSES).index)

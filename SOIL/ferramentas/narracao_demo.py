@@ -27,8 +27,9 @@ import numpy as np
 from scipy.signal import butter, resample_poly, sosfilt
 
 AQUI = pathlib.Path(__file__).resolve().parent
-sys.path.insert(0, str(AQUI / "video"))
-from roteiro import PRONUNCIA as PRONUNCIA_VIDEO  # noqa: E402
+sys.path.insert(0, str(AQUI / "video"))  # pronúncia e legendas vêm das ferramentas do vídeo da banca
+import legendas as LG  # noqa: E402  # pylint: disable=wrong-import-position
+from roteiro import PRONUNCIA as PRONUNCIA_VIDEO  # noqa: E402  # pylint: disable=wrong-import-position
 
 SR = 48000
 
@@ -264,12 +265,16 @@ CAUDA = 0.4        # s de respiro depois da última fala da cena
 
 
 def pronuncia(texto):
+    """Texto com siglas e termos técnicos escritos como devem ser falados pela voz sintética."""
     for termo, falado in sorted(PRONUNCIA, key=lambda p: -len(p[0])):
         texto = re.sub(r"(?<![\w-])" + re.escape(termo) + r"(?![\w-])", falado, texto)
     return texto
 
 
 def sintetizar(voz_modelo, saida):
+    """Gera um WAV por frase (Piper) e grava falas.json com o texto, a fala e a duração de cada uma."""
+    # O Piper é opcional (só para regravar a voz) e mudou de nome: piper_tts nas versões novas, piper nas antigas.
+    # pylint: disable=import-outside-toplevel
     try:
         from piper_tts import PiperVoice, SynthesisConfig
     except ImportError:
@@ -301,12 +306,15 @@ def sintetizar(voz_modelo, saida):
 
 def conferir(saida):
     """Transcreve cada fala e compara com a legenda (como video/qa_voz.py)."""
-    from faster_whisper import WhisperModel
+    from faster_whisper import WhisperModel  # pylint: disable=import-outside-toplevel  # opcional: só para conferir
     m = WhisperModel("small", device="cpu", compute_type="int8")
     info = json.loads((saida / "falas.json").read_text(encoding="utf-8"))
-    norm = lambda s: re.sub(r"[^a-z0-9à-ú ]", "", s.lower())  # noqa: E731
+
+    def norm(s):
+        return re.sub(r"[^a-z0-9à-ú ]", "", s.lower())
+
     piores = []
-    for cena, fs in info.items():
+    for fs in info.values():
         for f in fs:
             a = _ler(saida / f["arquivo"])
             a = resample_poly(a, 16000, SR).astype(np.float32)
@@ -478,6 +486,8 @@ def mixar(info, inicios, total, cortes, pasta, camadas=None):
     mix = np.stack([voz + L * duck, voz + R * duck], axis=1)[: int(total * SR)]
     mix /= max(1e-9, np.abs(mix).max()) / 0.89
     arq = pasta / "mix.wav"
+    # O pylint deduz Wave_read para wave.open(); no modo "wb" o objeto é um Wave_write.
+    # pylint: disable=no-member
     with wave.open(str(arq), "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)
@@ -488,7 +498,6 @@ def mixar(info, inicios, total, cortes, pasta, camadas=None):
 
 def legendas_srt(cues, arq):
     """SRT com no máximo duas linhas de 42 caracteres (mesmas regras do vídeo da banca)."""
-    import legendas as LG
     blocos = []
     for ini, fim, texto in cues:
         blocos += LG.cues_da_fala(ini, fim, texto)
@@ -593,6 +602,7 @@ def roteiro_md(info=None):
 
 
 def main():
+    """Sintetiza as falas, confere a pronúncia e/ou grava o roteiro comentado, conforme as opções."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--voz", type=pathlib.Path, help="modelo Piper pt_BR-faber-medium.onnx (com o .json ao lado)")
     ap.add_argument("--saida", type=pathlib.Path, help="pasta das falas (wav + falas.json)")

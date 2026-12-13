@@ -18,6 +18,7 @@ from geomaker_solo.pesquisa import (CAMPOS, avaliar, delta_e2000, kappa_cohen, k
 
 
 def foto(notacao, semente=0, forma=(90, 120)):
+    """Bytes de um PNG sintético da cor de uma ficha Munsell, com ruído."""
     rng = np.random.default_rng(semente)
     img = np.array(rgb_da_notacao(notacao), float) + rng.normal(0, 5, forma + (3,))
     buf = io.BytesIO()

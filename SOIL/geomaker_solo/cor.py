@@ -24,11 +24,13 @@ DELTA_CROMA = 0.5
 
 
 def srgb_para_linear(c):
+    """Desfaz a curva gama do sRGB: valores codificados (0-1) para luz linear."""
     c = np.asarray(c, dtype=float)
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
 def linear_para_srgb(c):
+    """Aplica a curva gama do sRGB: luz linear (cortada em 0-1) para valores codificados."""
     c = np.clip(np.asarray(c, dtype=float), 0, 1)
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
 

@@ -13,10 +13,12 @@ DADOS, WEB = RAIZ / "dados", RAIZ / "web"
 
 
 def ler(nome):
+    """Lê um arquivo JSON da pasta dados/."""
     return json.loads((DADOS / nome).read_text(encoding="utf-8"))
 
 
 def main():
+    """Gera web/dados.js (dados do app) e web/modelo.js (modelo treinado, se houver)."""
     solos, biomas = ler("solos_sibcs.json"), ler("biomas_ibge.json")
     pacote = {
         "autor": ler("autor.json"),

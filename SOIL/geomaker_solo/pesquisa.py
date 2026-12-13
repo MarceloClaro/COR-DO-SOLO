@@ -182,6 +182,7 @@ def delta_e2000(lab1, lab2):
 
 
 def lab_da_notacao(notacao):
+    """Coordenadas CIELAB (lista L, a, b) da ficha Munsell da notação dada."""
     return cor.rgb_para_lab(np.array(cor.rgb_da_notacao(notacao), dtype=float)).tolist()
 
 
@@ -198,6 +199,7 @@ def wilson(acertos, n, z=1.96):
 
 
 def kappa_cohen(ref, pred):
+    """Kappa de Cohen entre as classes de referência e as previstas (None se não houver amostras)."""
     rotulos = sorted(set(ref) | set(pred))
     n = len(ref)
     if n == 0:

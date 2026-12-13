@@ -42,10 +42,12 @@ def _cnn():
 
 
 def modelos_disponiveis():
+    """Diz o que há para usar: modelo MLP, modelo CNN e TensorFlow instalado."""
     return {"mlp": _mlp() is not None, "cnn": ARQ_CNN.exists(), "tensorflow": tensorflow_instalado()}
 
 
 def info_mlp():
+    """Classes, métricas, data e número de amostras do modelo MLP treinado (None se não houver)."""
     m = _mlp()
     return None if m is None else {k: m.get(k) for k in ("classes", "metricas", "treinado_em", "n_amostras")}
 

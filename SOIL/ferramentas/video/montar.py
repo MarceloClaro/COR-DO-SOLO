@@ -14,7 +14,7 @@ import time
 import legendas as leg
 
 AQUI = pathlib.Path(__file__).resolve().parent
-TL = json.loads((AQUI / "timeline.json").read_text())
+TL = json.loads((AQUI / "timeline.json").read_text(encoding="utf-8"))
 FPS = TL["fps"]
 N = int(round(TL["total"] * FPS))
 SEG = AQUI / "seg"
@@ -24,22 +24,22 @@ VF = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"
 
 
 def trabalhar(args):
+    """Renderiza os quadros a..b-1 e os codifica em seg/seg_<i>.mp4 (um processo por segmento)."""
     i, a, b = args
-    import cenas
+    import cenas  # pylint: disable=import-outside-toplevel  # pesado (fontes, capturas): só o render precisa
     out = SEG / f"seg_{i:02d}.mp4"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1280x720",
            "-r", str(FPS), "-i", "-", "-vf", VF, "-c:v", "libx264", "-preset", "medium", "-crf", "14",
            "-threads", "2", *COR, str(out)]
-    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     t0 = time.time()
-    for f in range(a, b):
-        p.stdin.write(cenas.quadro(f / FPS).tobytes())
-    p.stdin.close()
-    p.wait()
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as p:  # ao sair, fecha a entrada e espera o ffmpeg
+        for f in range(a, b):
+            p.stdin.write(cenas.quadro(f / FPS).tobytes())
     return i, b - a, time.time() - t0
 
 
 def render():
+    """Renderiza o vídeo em 12 segmentos (4 processos) e os junta em video.mp4, sem áudio."""
     SEG.mkdir(exist_ok=True)
     partes = 12
     lim = [round(N * k / partes) for k in range(partes + 1)]
@@ -56,6 +56,7 @@ def render():
 
 
 def legendas():
+    """Grava as legendas em SRT e VTT na pasta saida/ e devolve o caminho do SRT."""
     cues = leg.cues_da_timeline(TL)
     SAIDA.mkdir(exist_ok=True)
     (SAIDA / "legendas_pt-BR.srt").write_text(leg.srt(cues), encoding="utf-8")
@@ -80,6 +81,7 @@ META = [
 
 
 def master():
+    """Versão master: vídeo sem recompressão, mix.wav em AAC 192k e legendas embutidas."""
     srt = legendas()
     out = SAIDA / "GeoMaker_Solo_banca.mp4"
     subprocess.run(
@@ -119,6 +121,7 @@ def master():
 
 
 def web(crf="27"):
+    """Versão leve para a página (H.264 veryslow, AAC 80k) e a capa em JPEG."""
     srt = legendas()
     out = SAIDA / "GeoMaker_Solo_banca_web.mp4"
     subprocess.run(

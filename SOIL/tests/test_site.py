@@ -12,6 +12,10 @@ from urllib.parse import urlsplit
 
 import pytest
 
+from geomaker_solo import motor
+from geomaker_solo.cor import formatar_munsell
+from geomaker_solo.imagem import abrir_imagem, reduzir
+
 import montar_site  # ferramentas/ e ferramentas/video estão no pythonpath do pytest.ini
 import roteiro
 
@@ -21,12 +25,13 @@ REPO = RAIZ.parent
 
 @pytest.fixture(scope="module", name="site")
 def fixture_site(tmp_path_factory):
+    """Site montado uma vez por módulo em uma pasta temporária."""
     destino = tmp_path_factory.mktemp("pages") / "COR-DO-SOLO"
     montar_site.montar(destino)
     return destino
 
 
-class _Coletor(HTMLParser):
+class _Coletor(HTMLParser):  # pylint: disable=abstract-method  # "error" só existe na base até o Python 3.9
     def __init__(self):
         super().__init__()
         self.refs, self.imgs, self.tags = [], [], []
@@ -65,6 +70,32 @@ def test_montar_substitui_destino_antigo(tmp_path):
     montar_site.montar(destino)
     assert not (destino / "lixo").exists()
     assert (destino / "app" / "index.html").is_file()
+
+
+@pytest.mark.parametrize("rel", [".", "..", "site", "site/video", "SOIL", "SOIL/web"])
+def test_montar_recusa_destino_que_apagaria_o_repositorio(rel, monkeypatch):
+    """O destino é apagado e recriado: não pode ser o repositório, uma pasta que o contém, nem site/ ou SOIL/."""
+    def proibido(*_args, **_kwargs):
+        raise AssertionError("montar não pode apagar nem copiar nada com um destino inseguro")
+
+    monkeypatch.setattr(montar_site.shutil, "rmtree", proibido)
+    monkeypatch.setattr(montar_site.shutil, "copytree", proibido)
+    with pytest.raises(ValueError):
+        montar_site.montar(REPO / rel)
+
+
+def test_montar_aceita_a_pasta_padrao_dentro_do_repositorio(monkeypatch):
+    """_site (o padrão da linha de comando) fica no repositório e é aceito; a cópia é interrompida aqui."""
+    class Passou(Exception):
+        """A verificação do destino deixou passar."""
+
+    def parar(*_args, **_kwargs):
+        raise Passou
+
+    monkeypatch.setattr(montar_site.shutil, "rmtree", parar)
+    monkeypatch.setattr(montar_site.shutil, "copytree", parar)
+    with pytest.raises(Passou):
+        montar_site.montar(REPO / "_site")
 
 
 def test_workflow_testa_e_monta_com_o_mesmo_script():
@@ -141,9 +172,6 @@ def test_video_cabe_no_repositorio(site):
 # -------------------------------------------- coerência com o motor real --
 def test_numeros_do_exemplo_batem_com_o_motor():
     """A página inicial e o vídeo mostram a análise de imagens/solo3.jpg."""
-    from geomaker_solo import motor
-    from geomaker_solo.cor import formatar_munsell
-    from geomaker_solo.imagem import abrir_imagem, reduzir
     rgb = reduzir(abrir_imagem(str(REPO / "imagens" / "solo3.jpg")))
     r = motor.analisar_pixels(rgb, -5.18, -40.68, "seco", "media", horizonte="B", profundidade_cm=80)
     est = round(100 * r["incerteza"]["estabilidade"])

@@ -1,15 +1,18 @@
-#APP cor de solo Streamlit
-import streamlit as st
-import numpy as np
-import cv2
-from PIL import Image
-import colorsys
-import matplotlib.pyplot as plt
-from sklearn.cluster import KMeans
-from fcmeans import FCM
+"""APP cor de solo (Streamlit): agrupa as cores da foto (K-Means ou Fuzzy C-Means) e as aproxima da notação Munsell.
 
-# Função para converter cores RGB em notação Munsell conforme a classificação de cores de solo da Embrapa
+Versão original do projeto; o app atual está em SOIL/app_streamlit.py.
+"""
+import colorsys
+
+import matplotlib.pyplot as plt
+import numpy as np
+import streamlit as st
+from fcmeans import FCM
+from PIL import Image
+from sklearn.cluster import KMeans
+
 def rgb_to_embrapa_munsell(r, g, b):
+    """Converte uma cor RGB (0-255) em notação Munsell aproximada (tabela de cores de solo da Embrapa)."""
     # Converter de RGB para HLS
     # colorsys.rgb_to_hls expects inputs in range 0-1
     hue, lightness, saturation = colorsys.rgb_to_hls(r/255, g/255, b/255)
@@ -29,7 +32,7 @@ def rgb_to_embrapa_munsell(r, g, b):
         munsell_value = "6.5"
     else:
         munsell_value = "7.5"
-        
+
     if saturation < 1:
         munsell_chroma = "1"
     elif saturation < 2:
@@ -38,7 +41,7 @@ def rgb_to_embrapa_munsell(r, g, b):
         munsell_chroma = "3"
     else:
         munsell_chroma = "4"
-        
+
     if hue < 2:
         munsell_hue = "10R"
     elif hue < 4:
@@ -86,8 +89,8 @@ def rgb_to_embrapa_munsell(r, g, b):
     elif hue < 340:
         munsell_hue = "5B"
     else:
-        munsell_hue = "7.5B"  
-        
+        munsell_hue = "7.5B"
+
     embrapa_munsell = f"{munsell_hue} {munsell_value}/{munsell_chroma}"
     return embrapa_munsell
 
@@ -253,6 +256,7 @@ soil_dict = {
 
 
 def convert_cluster_centers_to_munsell(cluster_centers):
+    """Notação Munsell de cada centro de grupo (cor média)."""
     munsell_colors = []
     for center in cluster_centers:
         r, g, b = center
@@ -262,13 +266,14 @@ def convert_cluster_centers_to_munsell(cluster_centers):
 
 
 def display_munsell_colors(munsell_colors):
+    """Lista as cores Munsell na página."""
     st.subheader("Cores Munsell:")
     for color in munsell_colors:
         st.write(color)
 
 
-# Função para criar uma imagem segmentada com base na clusterização
 def create_segmented_image(image_array, labels, cluster_centers, width, height):
+    """Imagem segmentada: cada pixel recebe a cor do centro do seu grupo."""
     num_clusters = cluster_centers.shape[0]
     segmented_array = np.zeros_like(image_array)
     for i in range(num_clusters):
@@ -280,6 +285,7 @@ def create_segmented_image(image_array, labels, cluster_centers, width, height):
 
 
 def plot_munsell_distribution(munsell_colors):
+    """Gráfico de barras da frequência de cada cor Munsell."""
     unique_colors, counts = np.unique(munsell_colors, return_counts=True)
     plt.figure(figsize=(10, 5))
     plt.bar(unique_colors, counts)
@@ -291,6 +297,7 @@ def plot_munsell_distribution(munsell_colors):
     plt.clf()
 
 def plot_error_distribution(image_array, labels, cluster_centers):
+    """Histograma da distância de cada pixel ao centro do seu grupo."""
     # Calculate error for each point relative to its assigned cluster center
     errors = np.linalg.norm(image_array - cluster_centers[labels], axis=1)
 
@@ -303,6 +310,7 @@ def plot_error_distribution(image_array, labels, cluster_centers):
     plt.clf()
 
 def plot_std_deviation_distribution(image_array, labels, cluster_centers):
+    """Histograma normalizado do erro com a linha do desvio padrão."""
     errors = np.linalg.norm(image_array - cluster_centers[labels], axis=1)
     std_deviation = np.std(errors)
 
@@ -317,6 +325,7 @@ def plot_std_deviation_distribution(image_array, labels, cluster_centers):
     plt.clf()
 
 def plot_comparison_chart(kmeans_error, kmeans_std_deviation, fcm_error, fcm_std_deviation):
+    """Figura com o erro médio e o desvio padrão do K-Means e do Fuzzy C-Means lado a lado."""
     # Definindo os dados para o gráfico
     labels = ['Margem de Erro Média', 'Desvio Padrão']
     kmeans_values = [kmeans_error, kmeans_std_deviation]
@@ -343,15 +352,15 @@ def plot_comparison_chart(kmeans_error, kmeans_std_deviation, fcm_error, fcm_std
 
     return fig
 
-# Helper to calculate stats
 def get_stats(image_array, labels, cluster_centers):
+    """Erro médio e desvio padrão da distância de cada pixel ao centro do seu grupo."""
     errors = np.linalg.norm(image_array - cluster_centers[labels], axis=1)
     mean_error = np.mean(errors)
     std_deviation = np.std(errors)
     return mean_error, std_deviation
 
-# Streamlit interface
 def main():
+    """Página Streamlit: envio da foto, agrupamento, cores Munsell, classificação e gráficos."""
     st.set_page_config(page_title="Classificação de Solos Munsell", layout="wide")
 
     st.title("Classificação de cores de solo com base na notação Munsell")
@@ -365,11 +374,12 @@ def main():
     n_clusters = st.sidebar.slider("Número de clusters (cores dominantes)", min_value=1, max_value=10, value=3)
     resize_dim = st.sidebar.slider("Resolução da análise (px)", min_value=50, max_value=300, value=150, step=50)
 
-    original_rgb = st.sidebar.checkbox("Manter os tons originais da imagem (visualização)", value=False)
+    # Opção ainda sem efeito: o valor não é usado (mantida para não mudar a interface).
+    st.sidebar.checkbox("Manter os tons originais da imagem (visualização)", value=False)
 
     if uploaded_file is not None:
         image = Image.open(uploaded_file)
-        
+
         col1, col2 = st.columns(2)
 
         with col1:
@@ -393,7 +403,7 @@ def main():
                     kmeans.fit(flat_image_array_float)
                     cluster_centers = kmeans.cluster_centers_
                     labels = kmeans.labels_
-                elif cluster_method == "Fuzzy C-Means":
+                else:  # "Fuzzy C-Means" (a caixa de seleção só tem as duas opções)
                     fcm = FCM(n_clusters=n_clusters)
                     fcm.fit(flat_image_array_float)
                     labels = fcm.predict(flat_image_array_float)

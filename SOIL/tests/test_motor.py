@@ -21,6 +21,7 @@ RAIZ = pathlib.Path(__file__).resolve().parents[1]
 
 
 def imagem_ficha(notacao, ruido=6, semente=0, forma=(90, 120), fundo=None):
+    """Imagem sintética da cor de uma ficha Munsell, com ruído e moldura opcional."""
     rng = np.random.default_rng(semente)
     img = np.array(rgb_da_notacao(notacao), float) + rng.normal(0, ruido, forma + (3,))
     if fundo is not None:  # moldura de outra cor (ex.: azulejo branco)
@@ -29,6 +30,7 @@ def imagem_ficha(notacao, ruido=6, semente=0, forma=(90, 120), fundo=None):
 
 
 def imagem_mosqueada(semente=1):
+    """Imagem acinzentada (10YR 6/2) com manchas vermelhas (2.5YR 4/8): solo mosqueado."""
     img = imagem_ficha("10YR 6/2", semente=semente)
     img[::2, ::3] = rgb_da_notacao("2.5YR 4/8")
     img[1::4, 1::2] = rgb_da_notacao("2.5YR 4/8")

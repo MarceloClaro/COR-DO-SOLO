@@ -116,10 +116,12 @@ REFS = [
 
 
 def mmss(s):
+    """Tempo em segundos no formato m:ss."""
     return f"{int(s // 60)}:{int(s % 60):02d}"
 
 
 def roteiro_html():
+    """HTML do roteiro: um artigo por cena, com tempo, fala, o que aparece na tela e a técnica."""
     falas = {}
     for c in roteiro.CENAS:
         falas[c["id"]] = [l.replace("{N}", str(N)) for _, l, _ in c["falas"]]
@@ -146,12 +148,14 @@ def roteiro_html():
 
 
 def capitulos_html():
+    """HTML da lista de capítulos (botões que saltam para o início de cada cena)."""
     return "".join(f'<li><button class="ir cap" data-t="{c["ini"]:.2f}" data-fim="{c["ini"] + c["dur"]:.2f}">'
                    f'<span class="t">{mmss(c["ini"])}</span><span>{E(c["capitulo"])}</span></button></li>'
                    for c in TL["cenas"])
 
 
 def comparacao_html():
+    """HTML da tabela que compara os métodos por critério (favorável, parcial, desfavorável)."""
     nivel = {2: ("bom", "favorável"), 1: ("medio", "parcial"), 0: ("ruim", "desfavorável")}
     cab = "".join(f"<th scope='col'>{E(c)}</th>" for c in CRITERIOS)
     linhas = []
@@ -165,6 +169,7 @@ def comparacao_html():
 
 
 def bncc_html():
+    """HTML das habilidades da BNCC por grupo, com o uso de cada uma."""
     out = []
     for grupo, hab in BNCC:
         itens = "".join(f"<li><b>{c}</b> <span class='desc'>{E(d)}</span><span class='uso'>{E(BNCC_USO[c])}</span></li>"
@@ -174,10 +179,12 @@ def bncc_html():
 
 
 def licenciatura_html():
+    """HTML da lista de disciplinas da licenciatura."""
     return "".join(f"<li><b>{E(t)}</b><span>{E(s)}</span></li>" for _, t, s, _ in LICENCIATURA)
 
 
 def passos_html():
+    """HTML das linhas da tabela de próximos passos, com a situação de cada um."""
     return "".join(
         f"<tr><th scope='row'><span class='n'>{i + 1}</span>{E(p[2])}</th><td>{E(p[3])}</td><td>{E(p[4])}</td>"
         f"<td class='sit'>{E(SITUACAO[i])}</td></tr>"
@@ -186,10 +193,12 @@ def passos_html():
 
 
 def perguntas_html():
+    """HTML das perguntas e respostas (um bloco recolhível por pergunta)."""
     return "".join(f"<details><summary>{E(q)}</summary><p>{E(r)}</p></details>" for q, r in PERGUNTAS)
 
 
 def main():
+    """Grava site/video/index.html e copia para lá o vídeo, a capa e as legendas que existirem."""
     dur = TL["total"]
     pagina = f"""<!doctype html>
 <html lang="pt-BR">

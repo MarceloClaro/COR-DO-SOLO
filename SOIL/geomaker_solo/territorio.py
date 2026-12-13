@@ -64,6 +64,7 @@ def fmt(x, casas=1):
 
 
 def texto_valor(v):
+    """Valor em texto para o laudo: travessão se vazio, número com vírgula decimal, texto sem espaços repetidos."""
     if v is None or isinstance(v, bool):
         return "—"
     if isinstance(v, (int, float)):
@@ -145,6 +146,7 @@ def url_fonte(fonte, lat, lon, uf=None, hoje=None):
 
 
 def consultas(lat, lon, uf=None, hoje=None):
+    """URL de consulta de cada fonte para o ponto: lista de {id, url}."""
     return [{"id": f["id"], "url": url_fonte(f, lat, lon, uf, hoje)} for f in FONTES]
 
 
@@ -154,6 +156,7 @@ def _base(f):
 
 
 def falha(fonte_id, motivo):
+    """Resultado de uma fonte que não respondeu (situação "falhou", com o motivo no texto)."""
     r = _base(POR_ID[fonte_id])
     r.update(
         {
@@ -212,6 +215,7 @@ def _ordem_app(codigo):
 
 
 def unidade_pedologica(attrs):
+    """Unidade do mapa de solos do IBGE: legenda, símbolo, código do app, componentes, ordem, textura e relevo."""
     legenda = " ".join(str(attrs.get("legenda") or "").split())
     comp = " ".join(
         "".join(str(attrs.get(k) or "") for k in ("componente", "component1", "component2", "component3")).split()
@@ -439,6 +443,7 @@ def mineralogia(codigo_app, pedologia=None, geologia=None, cor=None):
 
 
 def biomassa(lev):
+    """Resumo da cobertura vegetal (vegetação do IBGE, NDVI e NPP); None se nenhuma dessas fontes respondeu."""
     por = {r["id"]: r for r in lev["resultados"]}
     partes = []
     veg = por.get("vegetacao")
@@ -458,6 +463,7 @@ def biomassa(lev):
 
 
 def montar(lat, lon, resultados, quando):
+    """Reúne os resultados das fontes no levantamento do ponto (dados principais, alertas, falhas e biomassa)."""
     por = {r["id"]: r for r in resultados}
     lev = {"quando": quando, "lat": lat, "lon": lon,
            "municipio": (por.get("municipio") or {}).get("dados"),
@@ -494,6 +500,7 @@ def _bbox(lat, lon):
 
 
 def url_mapa(mapa, lat, lon):
+    """URL WMS (GetMap) do recorte do mapa em torno do ponto."""
     t = str(MAPAS["tamanho_px"])
     pares = [
         ("SERVICE", "WMS"),
@@ -511,6 +518,7 @@ def url_mapa(mapa, lat, lon):
 
 
 def url_legenda(mapa, lat, lon):
+    """URL WMS (GetLegendGraphic) da legenda só com as classes presentes no recorte."""
     t = str(MAPAS["tamanho_px"])
     pares = [("SERVICE", "WMS"), ("VERSION", "1.1.1"), ("REQUEST", "GetLegendGraphic"), ("LAYER", mapa["camada"]),
              ("FORMAT", "image/png"), ("WIDTH", "14"), ("HEIGHT", "14"),
@@ -604,6 +612,7 @@ def _gradiente(g, lado, mpp, i, j):
 
 
 def classe_relevo(declive):
+    """Classe de relevo do SiBCS para o declive em %."""
     for c in MAPAS["relevo"]:
         if c["ate"] is None or declive < c["ate"]:
             return c
@@ -611,6 +620,7 @@ def classe_relevo(declive):
 
 
 def intervalo_curvas(amplitude):
+    """Equidistância das curvas de nível: o menor valor redondo que dá até 12 curvas na amplitude."""
     for v in (1, 2, 5, 10, 20, 25, 50, 100, 200):
         if amplitude / v <= 12:
             return v

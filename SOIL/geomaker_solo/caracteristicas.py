@@ -27,6 +27,7 @@ def _percentil(ordenado, q):
 
 
 def extrair_caracteristicas(rgb, area=0.7, ref_branco=None, umidade="seco"):
+    """Vetor das 23 características (NOMES) do solo na foto; ValueError se houver pouco solo visível."""
     px, cw, ch = preparar_pixels(rgb, area, ref_branco)
     lab = cor.rgb_para_lab(px)
     ok = mascara_solo(lab) == 0

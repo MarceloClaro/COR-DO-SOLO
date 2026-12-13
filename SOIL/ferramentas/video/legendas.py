@@ -13,6 +13,7 @@ MINIMO = 16  # caracteres: abaixo disso a legenda pisca rápido demais
 
 
 def tempo(seg, sep=","):
+    """Tempo em segundos no formato das legendas: 00:01:02,345 (SRT) ou 00:01:02.345 (VTT)."""
     ms = int(round(seg * 1000))
     h, ms = divmod(ms, 3_600_000)
     m, ms = divmod(ms, 60_000)
@@ -25,14 +26,14 @@ def _linhas(texto, largura=LARGURA):
     if len(texto) <= largura:
         return [texto]
     pal = texto.split()
-    melhor = None
+    melhor, menor_custo = None, None
     for i in range(1, len(pal)):
         a, b = " ".join(pal[:i]), " ".join(pal[i:])
         if len(a) <= largura and len(b) <= largura:
             custo = abs(len(a) - len(b))
-            if melhor is None or custo < melhor[0]:
-                melhor = (custo, [a, b])
-    return melhor[1] if melhor else None
+            if menor_custo is None or custo < menor_custo:
+                melhor, menor_custo = [a, b], custo
+    return melhor
 
 
 def _cabe(texto, largura=LARGURA):
@@ -95,6 +96,7 @@ def blocos(texto, largura=LARGURA, minimo=MINIMO):
 
 
 def cues_da_fala(ini, fim, texto, largura=LARGURA):
+    """Legendas (início, fim, texto) de uma fala, com o tempo dividido na proporção do texto."""
     bs = blocos(texto, largura)
     pesos = [len(b.replace("\n", " ")) for b in bs]
     total = sum(pesos)
@@ -107,6 +109,7 @@ def cues_da_fala(ini, fim, texto, largura=LARGURA):
 
 
 def cues_da_timeline(tl):
+    """Legendas de todas as falas da linha do tempo, em segundos desde o início do vídeo."""
     cues = []
     for c in tl["cenas"]:
         for f in c["falas"]:
@@ -115,8 +118,10 @@ def cues_da_timeline(tl):
 
 
 def srt(cues):
+    """Legendas no formato SubRip (.srt)."""
     return "".join(f"{i}\n{tempo(a)} --> {tempo(b)}\n{txt}\n\n" for i, (a, b, txt) in enumerate(cues, 1))
 
 
 def vtt(cues):
+    """Legendas no formato WebVTT (.vtt)."""
     return "WEBVTT\n\n" + "".join(f"{tempo(a, '.')} --> {tempo(b, '.')}\n{txt}\n\n" for a, b, txt in cues)

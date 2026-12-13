@@ -11,10 +11,18 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parents[2]
 
 
+def _dentro(caminho, pasta):
+    """True se caminho é a pasta ou está dentro dela (Path.is_relative_to só existe a partir do Python 3.9)."""
+    return caminho == pasta or pasta in caminho.parents
+
+
 def montar(destino):
+    """Apaga e recria destino com o site (site/) e o app (SOIL/web em /app).
+
+    Recusa o repositório, qualquer pasta que o contenha e o que estiver em site/ ou SOIL/.
+    """
     destino = pathlib.Path(destino).resolve()
-    if destino == REPO or REPO.is_relative_to(destino) or destino.is_relative_to(REPO / "site") \
-            or destino.is_relative_to(REPO / "SOIL"):
+    if _dentro(REPO, destino) or _dentro(destino, REPO / "site") or _dentro(destino, REPO / "SOIL"):
         raise ValueError(f"destino inseguro para apagar e recriar: {destino}")
     if destino.exists():
         shutil.rmtree(destino)
