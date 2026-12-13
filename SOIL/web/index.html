@@ -40,6 +40,7 @@ https://power.larc.nasa.gov">
   <nav class="abas" role="tablist" aria-label="Modo de trabalho">
     <button role="tab" id="aba-amostra" aria-selected="true" aria-controls="painel-amostra">Amostra</button>
     <button role="tab" id="aba-lote" aria-selected="false" aria-controls="painel-lote">Lote e validação</button>
+    <button role="tab" id="aba-estatistica" aria-selected="false" aria-controls="painel-estatistica">Estatística</button>
   </nav>
 
   <main id="principal">
@@ -151,15 +152,21 @@ https://power.larc.nasa.gov">
       </label>
       <details class="lab">
         <summary>Tenho análise de laboratório (opcional)</summary>
-        <p class="dica">Com estes valores a calagem é calculada com os dados reais do seu solo.</p>
+        <p class="dica">Com estes valores a calagem é calculada com os dados reais do seu solo. Os valores ficam gravados com a análise, só no aparelho,
+          para a estatística e a validação (não vão para a pesquisa). Use as unidades indicadas: o app não converte unidade nem interpreta “&lt;1”.</p>
         <div class="grade">
           <label class="campo"><span>pH (água)</span><input id="lab-ph" inputmode="decimal"></label>
           <label class="campo"><span>V% (sat. bases)</span><input id="lab-v" inputmode="decimal"></label>
           <label class="campo"><span>CTC (T), cmolc/dm³</span><input id="lab-t" inputmode="decimal"></label>
           <label class="campo"><span>Argila (%)</span><input id="lab-argila" inputmode="decimal"></label>
           <label class="campo"><span>m% (sat. Al)</span><input id="lab-m" inputmode="decimal"></label>
+          <label class="campo"><span>Matéria orgânica, g/dm³</span><input id="lab-mo" inputmode="decimal"></label>
+          <label class="campo"><span>Fósforo (P), mg/dm³</span><input id="lab-p" inputmode="decimal"></label>
+          <label class="campo"><span>Potássio (K), mg/dm³</span><input id="lab-k" inputmode="decimal"></label>
+          <label class="campo"><span>Produtividade da área, kg/ha</span><input id="lab-prod" inputmode="decimal"></label>
           <label class="campo"><span>PRNT do calcário (%)</span><input id="prnt" inputmode="decimal" value="80"></label>
         </div>
+        <p class="alerta" id="lab-aviso" role="status" hidden></p>
         <label class="campo"><span>Classe confirmada (perfil descrito ou laboratório), se souber</span>
           <select id="classe-ref"><option value="">Não sei</option></select></label>
         <p class="dica">A classe confirmada vira rótulo de referência no banco de análises: é o que ensina o app a acertar mais (metatreino).</p>
@@ -187,7 +194,7 @@ https://power.larc.nasa.gov">
 
     <section class="cartao" aria-labelledby="t-lote-meta">
       <h2 id="t-lote-meta"><span class="passo">2</span> Planilha de metadados (opcional)</h2>
-      <p class="dica">CSV com uma linha por foto. A coluna <b>arquivo</b> liga a linha à foto. Colunas aceitas: amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, argila_a, argila_b, observacao e, para validar, <b>classe_ref</b>, <b>munsell_umida_ref</b> e munsell_seca_ref. Separador vírgula, ponto e vírgula ou tabulação.</p>
+      <p class="dica">CSV com uma linha por foto. A coluna <b>arquivo</b> liga a linha à foto. Colunas aceitas: amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, argila_a, argila_b, observacao e, para validar, <b>classe_ref</b>, <b>munsell_umida_ref</b> e munsell_seca_ref. Resultados de laboratório, se houver: lab_ph, lab_v, lab_ctc, lab_argila, lab_m, lab_mo, lab_p, lab_k e produtividade (unidades na aba Estatística). Separador vírgula, ponto e vírgula ou tabulação.</p>
       <div class="acoes">
         <label class="botao">
           <input type="file" accept=".csv,.txt,text/csv,text/plain" id="lote-meta" hidden>
@@ -232,6 +239,96 @@ https://power.larc.nasa.gov">
         </div>
         <p class="dica">O CSV tem as mesmas colunas do app Streamlit e abre em planilha, R, Python ou QGIS; o GeoJSON abre direto no QGIS.</p>
       </section>
+    </section>
+   </div>
+
+   <!-- Estatística -->
+   <div id="painel-estatistica" role="tabpanel" aria-labelledby="aba-estatistica" class="painel" hidden>
+    <section class="cartao" aria-labelledby="t-est-banco">
+      <h2 id="t-est-banco"><span class="passo">1</span> Banco do aparelho</h2>
+      <p class="dica">Tudo nesta aba é calculado no aparelho, sem internet, sobre a tabela de variáveis: uma linha por análise, com a cor da foto,
+        a meteorologia da coleta, o território, as geociências e o laboratório. Lacuna fica vazia: nada é preenchido com zero nem inventado.</p>
+      <div id="est-resumo" aria-live="polite"><p class="sub">Lendo o banco…</p></div>
+      <div class="acoes">
+        <button class="botao" id="est-completar">Completar levantamentos</button>
+        <button class="botao" id="est-parar" hidden>Parar</button>
+      </div>
+      <div class="progresso" id="est-andamento" hidden>
+        <progress id="est-progresso" max="1" value="0"></progress>
+        <p class="sub" id="est-progresso-texto" role="status"></p>
+      </div>
+      <p class="dica">“Completar levantamentos” consulta, ponto por ponto, o território (município, geologia, geomorfologia, solos, vegetação, SoilGrids,
+        produção primária e relevo) e as geociências (bacia, magnetismo e índices espectrais) das análises com coordenadas que ainda não têm.
+        Só as coordenadas e a data saem do aparelho.</p>
+      <div class="acoes">
+        <button class="botao" id="est-exportar-tabela">Tabela de variáveis (CSV)</button>
+        <button class="botao" id="est-exportar-dicionario">Dicionário das variáveis (CSV)</button>
+        <button class="botao" id="est-exportar-banco">Banco para auditoria (JSON)</button>
+      </div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-lab">
+      <h2 id="t-est-lab"><span class="passo">2</span> Resultados de laboratório</h2>
+      <p class="dica">Para os resultados que chegam depois da análise. Planilha CSV com a coluna <b>analise_id</b> (da tabela de variáveis) ou
+        <b>amostra</b> e uma ou mais destas colunas: lab_ph (pH em água), lab_v (%), lab_ctc (CTC a pH 7, cmolc/dm³), lab_argila (%), lab_m (%),
+        lab_mo (g/dm³), lab_p (mg/dm³), lab_k (mg/dm³) e produtividade (kg/ha). O app não converte unidade: argila em g/kg vira % dividindo por 10,
+        e K em cmolc/dm³ vira mg/dm³ multiplicando por 391. Valor como “&lt;1” é recusado. Antes de gravar, o app mostra o que vai entrar.</p>
+      <div class="acoes">
+        <label class="botao">
+          <input type="file" accept=".csv,.txt,text/csv,text/plain" id="est-lab-arquivo" hidden>
+          Importar planilha (CSV)
+        </label>
+        <button class="botao" id="est-lab-modelo">Baixar modelo</button>
+      </div>
+      <div id="est-lab-previa" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-cor">
+      <h2 id="t-est-cor"><span class="passo">3</span> Correlações</h2>
+      <div class="grade">
+        <label class="campo"><span>Variável</span><select id="est-cor-variavel"></select></label>
+        <label class="campo"><span>Método</span>
+          <select id="est-cor-metodo">
+            <option value="spearman">Spearman (postos)</option>
+            <option value="pearson">Pearson (linear)</option>
+            <option value="kendall">Kendall (τ-b)</option>
+          </select></label>
+      </div>
+      <div class="acoes"><button class="botao primario" id="est-cor-calcular">Calcular correlações</button></div>
+      <div id="est-cor-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-grupos">
+      <h2 id="t-est-grupos"><span class="passo">4</span> Comparação entre grupos</h2>
+      <div class="grade">
+        <label class="campo"><span>Variável numérica</span><select id="est-grupo-valor"></select></label>
+        <label class="campo"><span>Grupos</span><select id="est-grupo-categoria"></select></label>
+      </div>
+      <div class="acoes"><button class="botao" id="est-grupo-calcular">Comparar (Kruskal-Wallis)</button></div>
+      <div id="est-grupo-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-pca">
+      <h2 id="t-est-pca"><span class="passo">5</span> Componentes principais</h2>
+      <p class="dica">Das covariáveis numéricas com até 20% de lacunas, padronizadas; só as análises com todas elas entram.</p>
+      <div class="acoes"><button class="botao" id="est-pca-calcular">Calcular componentes</button></div>
+      <div id="est-pca-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-espacial">
+      <h2 id="t-est-espacial"><span class="passo">6</span> Dependência espacial</h2>
+      <label class="campo"><span>Variável</span><select id="est-esp-variavel"></select></label>
+      <div class="acoes"><button class="botao" id="est-esp-calcular">I de Moran e semivariograma</button></div>
+      <div id="est-esp-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-pred">
+      <h2 id="t-est-pred"><span class="passo">7</span> Preditores</h2>
+      <p class="dica">Procura, entre as variáveis do banco, as que ajudam a prever um resultado de laboratório ou a produtividade. Compara a média,
+        a regressão ridge e a floresta aleatória por validação cruzada em blocos espaciais e aleatória. Exige 30 análises completas.</p>
+      <label class="campo"><span>Alvo (medido)</span><select id="est-pred-alvo"></select></label>
+      <div class="acoes"><button class="botao primario" id="est-pred-calcular">Procurar preditores</button></div>
+      <div id="est-pred-resultado" aria-live="polite"></div>
     </section>
    </div>
   </main>
@@ -293,7 +390,9 @@ https://power.larc.nasa.gov">
       <p>A foto é recortada no centro, o fundo branco, os reflexos, as sombras e a vegetação são descartados e as cores do solo são agrupadas (k-means em CIELAB, com TensorFlow.js). Cada cor é comparada às fichas da carta Munsell de solos. A cor é convertida para o estado úmido, que é a referência dos critérios de cor do SiBCS. Em seguida o app combina cor, textura ao tato, horizonte coletado e o bioma do ponto (limites oficiais do IBGE) para estimar a classe de solo mais provável.</p>
       <p>A incerteza é medida simulando de 100 a 2000 vezes (padrão: 1000) o erro típico de cor de uma câmera de celular (Monte Carlo com semente fixa, resultado reproduzível): a <b>estabilidade</b> é a fração das simulações em que a mesma classe fica em primeiro lugar, com intervalo de confiança de 95% (Wilson). O app também mostra a entropia das probabilidades, a margem entre a 1ª e a 2ª classe, o ΔE2000 entre a cor medida e a ficha Munsell e uma análise de sensibilidade (a classificação é refeita com cada textura e com 3, 4 e 5 cores).</p>
       <p>O <b>laudo em PDF</b> segue a estrutura de relatório técnico da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, referências e formulário de identificação), as normas de apresentação tabular do IBGE (tabelas, quadros, fontes e sinais convencionais) e a nomenclatura do SiBCS (Embrapa). Reúne foto, mapas, cor Munsell, classificação com motivos, índices estatísticos, sensibilidade, composição provável, aptidão de 22 culturas e a correção do solo (calagem, gessagem, NPK e micronutrientes). O modo <b>Lote e validação</b> processa várias fotos com uma planilha de referência e calcula acurácia, kappa de Cohen, matriz de confusão, precisão, revocação e F1.</p>
-      <p>A análise funciona sem internet. O levantamento do território e as condições meteorológicas usam a internet quando houver; sem ela, o laudo diz o que não foi consultado.</p>
+      <p>A análise funciona sem internet. O levantamento do território, as geociências (bacia hidrográfica, anomalia magnética e índices espectrais do MODIS) e as condições meteorológicas usam a internet quando houver; sem ela, o laudo diz o que não foi consultado.</p>
+      <h3>Estatística no aparelho</h3>
+      <p>A aba <b>Estatística</b> cruza as variáveis guardadas no banco do aparelho: correlações de Spearman, Pearson e Kendall com intervalo de confiança e p ajustado por Benjamini-Hochberg, comparação entre grupos (Kruskal-Wallis), componentes principais, I de Moran e semivariograma, e a busca de preditores para resultados de laboratório e produtividade (regressão ridge e floresta aleatória, com validação cruzada em blocos espaciais, importância por permutação e intervalo de predição). Associação não é causa, e a estimativa de um modelo não é análise de laboratório.</p>
       <h3>Condições meteorológicas na coleta</h3>
       <p>Com internet, o app consulta, para o ponto e para a hora da coleta, a imagem infravermelha do GOES-19 (NOAA, com a imagem do CPTEC/INPE), a chuva das estações do INMET, os avisos oficiais do INMET e o Monitor de Secas da ANA. Cada consulta vira uma revisão com auditoria de local, horário, unidade, cobertura e fonte. O laudo só sai depois que o engenheiro aprova a revisão. Fonte fora do ar entra no laudo como limitação, e tornado, granizo ou temporal só aparecem se um aviso oficial os citar.</p>
       <label class="campo"><span>Token do INMET (chuva das estações)</span><input id="token-inmet" type="password" autocomplete="off" spellcheck="false" placeholder="token pessoal fornecido pelo INMET"></label>
@@ -315,6 +414,7 @@ https://power.larc.nasa.gov">
         <button class="botao" id="exportar-banco">Exportar banco (JSONL)</button>
         <button class="botao" id="exportar-auditoria">Banco para auditoria (JSON)</button>
         <button class="botao" id="exportar-variaveis">Variáveis para estatística (CSV)</button>
+        <button class="botao" id="exportar-dicionario">Dicionário das variáveis (CSV)</button>
         <button class="botao" id="enviar-agora" hidden>Enviar agora</button>
       </div>
       <h3>Situação técnica</h3>
@@ -344,10 +444,15 @@ https://power.larc.nasa.gov">
   <script src="mapa.js"></script>
   <script src="territorio.js"></script>
   <script src="meteorologia.js"></script>
+  <script src="geociencias.js"></script>
+  <script src="estatistica.js"></script>
+  <script src="preditores.js"></script>
+  <script src="variaveis.js"></script>
   <script src="pdf.js"></script>
   <script src="relatorio.js"></script>
   <script src="creditos.js"></script>
   <script src="coleta.js"></script>
+  <script src="aba_estatistica.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

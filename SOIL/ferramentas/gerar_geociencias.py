@@ -38,30 +38,41 @@ PONTOS = [
 def formatar(valor, nivel=0):
     """JSON com recuo de 2 espaços, como os outros arquivos de dados/; listas de números e listas curtas de textos
     ficam em linhas corridas de até LARGURA colunas, para os coeficientes do IGRF não ocuparem uma linha cada."""
-    recuo, dentro = "  " * nivel, "  " * (nivel + 1)
     if isinstance(valor, dict):
-        if not valor:
-            return "{}"
-        itens = [dentro + json.dumps(k, ensure_ascii=False) + ": " + formatar(v, nivel + 1) for k, v in valor.items()]
-        return "{\n" + ",\n".join(itens) + "\n" + recuo + "}"
+        return _formatar_objeto(valor, nivel)
     if isinstance(valor, list):
-        if not valor:
-            return "[]"
-        escalares = all(isinstance(x, (int, float, str)) and not isinstance(x, bool) for x in valor)
-        partes = [json.dumps(x, ensure_ascii=False) for x in valor] if escalares else []
-        if escalares and len(recuo) + len(", ".join(partes)) + 3 <= LARGURA:
-            return "[" + ", ".join(partes) + "]"
-        if escalares and all(isinstance(x, (int, float)) for x in valor):
-            linhas, atual = [], []
-            for parte in partes:
-                if atual and len(dentro) + len(", ".join(atual + [parte])) + 1 > LARGURA:
-                    linhas.append(", ".join(atual))
-                    atual = []
-                atual.append(parte)
-            linhas.append(", ".join(atual))
-            return "[\n" + ",\n".join(dentro + l for l in linhas) + "\n" + recuo + "]"
-        return "[\n" + ",\n".join(dentro + formatar(x, nivel + 1) for x in valor) + "\n" + recuo + "]"
+        return _formatar_lista(valor, nivel)
     return json.dumps(valor, ensure_ascii=False)
+
+
+def _formatar_objeto(valor, nivel):
+    """Objeto JSON: uma chave por linha."""
+    if not valor:
+        return "{}"
+    recuo, dentro = "  " * nivel, "  " * (nivel + 1)
+    itens = [dentro + json.dumps(k, ensure_ascii=False) + ": " + formatar(v, nivel + 1) for k, v in valor.items()]
+    return "{\n" + ",\n".join(itens) + "\n" + recuo + "}"
+
+
+def _formatar_lista(valor, nivel):
+    """Lista JSON: curta numa linha só; de números, em linhas corridas; as outras, um item por linha."""
+    if not valor:
+        return "[]"
+    recuo, dentro = "  " * nivel, "  " * (nivel + 1)
+    escalares = all(isinstance(x, (int, float, str)) and not isinstance(x, bool) for x in valor)
+    partes = [json.dumps(x, ensure_ascii=False) for x in valor] if escalares else []
+    if escalares and len(recuo) + len(", ".join(partes)) + 3 <= LARGURA:
+        return "[" + ", ".join(partes) + "]"
+    if escalares and all(isinstance(x, (int, float)) for x in valor):
+        linhas, atual = [], []
+        for parte in partes:
+            if atual and len(dentro) + len(", ".join(atual + [parte])) + 1 > LARGURA:
+                linhas.append(", ".join(atual))
+                atual = []
+            atual.append(parte)
+        linhas.append(", ".join(atual))
+        return "[\n" + ",\n".join(dentro + l for l in linhas) + "\n" + recuo + "]"
+    return "[\n" + ",\n".join(dentro + formatar(x, nivel + 1) for x in valor) + "\n" + recuo + "]"
 
 
 def ler_coeficientes(caminho):

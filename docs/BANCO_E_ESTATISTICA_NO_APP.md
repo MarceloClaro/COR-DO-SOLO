@@ -18,11 +18,11 @@ IndexedDB `geomaker_solo`, versão 3. As lojas da 1.5.0 (`analises`, `meteo` e `
 
 | Loja | Chave | Registro |
 |---|---|---|
-| `levantamentos` | `id` = `tipo│ponto│consultado_em` | `tipo` (`territorio` ou `geociencias`); `ponto` ("lat,lon" com 6 casas); `lat`; `lon`; `analises` (ids das análises que usam o levantamento); `data_referencia` e `origem_data` (só nas geociências: o dia em que termina a janela do MODIS e de onde ele veio: `exif`, `arquivo`, `informada` ou `analise`); `consultado_em`; `app_versao`; `resultado` (o levantamento sem imagens; o do território leva o relevo do ponto em `terreno`) |
+| `levantamentos` | `id` = `territorio│ponto│consultado_em` ou `geociencias│ponto│data_referencia│consultado_em` (a data entra no id porque o mesmo ponto pode ter coletas em datas diferentes) | `tipo` (`territorio` ou `geociencias`); `ponto` ("lat,lon" com 6 casas); `lat`; `lon`; `analises` (ids das análises que usam o levantamento); `data_referencia` e `origem_data` (só nas geociências: o dia em que termina a janela do MODIS e de onde ele veio: `exif`, `arquivo`, `informada` ou `analise`); `consultado_em`; `app_versao`; `resultado` (o levantamento sem imagens; o do território leva o relevo do ponto em `terreno`) |
 | `laboratorio` | `id` = id da análise | `amostra`; `valores` (só as colunas preenchidas); `origem` (`formulario`, `planilha do lote` ou `importacao`); `arquivo` (`{nome, sha256}` ou nulo); `salvo_em`; `app_versao`; `anteriores` (as versões anteriores, da mais antiga para a mais nova, cada uma sem o próprio histórico) |
 | `estatisticas` | `id` = `tipo│executado_em` | `tipo` (`correlacoes`, `grupos`, `componentes`, `espacial` ou `preditores`); `parametros`; `n`; `resultado` (sem modelo treinado, resíduos, escores nem valores por amostra); `tabela_sha256` (SHA-256 do CSV das linhas usadas); `executado_em`; `app_versao` |
 
-(O separador `│` acima é a barra vertical `|`.)
+(O separador `│` acima é a barra vertical `|`.) Um levantamento só é gravado quando ao menos uma fonte respondeu (o campo magnético principal, calculado no aparelho, não conta): sem resposta, a análise continua pendente e **Completar levantamentos** tenta de novo.
 
 ## 3. Tabela de variáveis
 
@@ -101,8 +101,11 @@ Colunas de laboratório têm sempre uso `alvo`. Na busca de preditores, outra co
 
 ### 4.2 De onde vêm os valores
 
-1. **Formulário da amostra.** A seção "Tenho análise de laboratório" ganha matéria orgânica, fósforo, potássio e produtividade. Ao analisar, os campos preenchidos são gravados com a análise. Mudança feita depois (evento de mudança do campo) atualiza o registro da análise mostrada, guardando a versão anterior. O formulário representa o estado completo: campo apagado sai dos valores.
-2. **Planilha do lote.** Colunas opcionais `lab_ph` … `produtividade` na planilha de metadados, gravadas com a origem `planilha do lote`, o nome e o SHA-256 da planilha. Valor inválido não impede a análise da foto: a coluna fica de fora e o motivo aparece no resumo do lote.
+1. **Formulário da amostra.** A seção "Tenho análise de laboratório" ganha matéria orgânica, fósforo, potássio e produtividade. Ao analisar, os campos preenchidos são gravados com a análise (com os valores e o id do momento da análise, mesmo que a gravação termine depois). Mudança feita depois (evento de mudança do campo) atualiza o registro da análise mostrada, guardando a versão anterior. O formulário representa o estado completo: campo apagado sai dos valores.
+   - Valor recusado aparece ao sair do campo e antes de o resultado ser desenhado ("Não gravado com a análise: …", com o motivo): se surgisse depois, empurraria o resultado para baixo com a tela já rolada até ele.
+   - Ao carregar outra foto, o formulário deixa de ser o da análise mostrada: mudar um campo não altera o laboratório dela. Se os campos ainda têm valores, um aviso diz que eles vêm da análise anterior e serão gravados com a nova análise.
+   - Abaixo da composição estimada, o resultado mostra "Laboratório gravado com esta análise: …", com os valores como foram informados (até 2 casas, sem zeros acrescentados).
+2. **Planilha do lote.** Colunas opcionais `lab_ph` … `produtividade` na planilha de metadados, gravadas com a origem `planilha do lote`, o nome e o SHA-256 da planilha. Valor inválido não impede a análise da foto: a coluna fica de fora e o motivo aparece no resumo do lote ("Valores de laboratório recusados"), que também conta as análises com laboratório gravado. A validação dos valores é `GeoVariaveis.valorLab(coluna, bruto)`, a mesma do formulário e da importação.
 3. **Importação na aba Estatística**, para os resultados que chegam depois da análise (seção 4.3).
 
 ### 4.3 Importação
@@ -119,7 +122,7 @@ Colunas de laboratório têm sempre uso `alvo`. Na busca de preditores, outra co
 | `duplicada` | duas ou mais linhas apontam para a mesma análise (todas ficam assim) |
 | `sem_valores` | nenhum valor aceito na linha |
 
-A amostra é comparada sem diferença de maiúsculas e sem os espaços das pontas. A tela mostra as contagens e os problemas antes de gravar, e só grava as linhas `ok`, depois da confirmação.
+A amostra é comparada sem diferença de maiúsculas e sem os espaços das pontas. A tela mostra o nome e o início do SHA-256 do arquivo, as contagens por situação, os problemas (linha a linha, com o motivo de cada valor recusado) e as linhas prontas, e só grava as linhas `ok`, depois da confirmação. **Baixar modelo** gera `modelo_laboratorio.csv` com uma linha por análise do banco (`analise_id`, `amostra` e as colunas de laboratório, já preenchidas com o que estiver gravado).
 
 `GeoVariaveis.mesclarLaboratorio(anterior, valores, info)` monta o registro novo. Na importação e na planilha do lote, as colunas trazidas substituem as do registro e as outras ficam; no formulário (`info.substituir`), os valores trazidos são o registro inteiro. A versão anterior vai para `anteriores`. Se nada mudar, o registro anterior volta como está, sem entrada nova no histórico.
 
@@ -134,12 +137,12 @@ A amostra é comparada sem diferença de maiúsculas e sem os espaços das ponta
 
 Terceira aba, depois de "Amostra" e "Lote e validação". Tudo é calculado no aparelho, sobre as linhas da tabela de variáveis.
 
-1. **Banco**: quantas análises, quantas com coordenadas, com território, com geociências e com laboratório (por coluna). Botões: completar levantamentos; importar laboratório (CSV) e baixar o modelo da planilha; exportar a tabela (CSV), o dicionário (CSV) e o banco para auditoria (JSON).
+1. **Banco**: quantas análises, quantas com coordenadas, com território, com geociências e com laboratório (por coluna), de `GeoVariaveis.resumo(tabela)`; o que está pendente, de `GeoVariaveis.pendentes(banco, dataLocal)`; e quantos cálculos já foram gravados. Botões: completar levantamentos (desativado quando nada está pendente; com progresso "Consultando i de N" e botão para parar); importar laboratório (CSV) e baixar o modelo da planilha; exportar a tabela (CSV), o dicionário (CSV) e o banco para auditoria (JSON). Os elementos da aba têm ids com o prefixo `est-`.
 2. **Correlações**: a pessoa escolhe uma variável numérica e o método (Spearman, o padrão; Pearson; Kendall). A lista traz as correlações dela com as outras variáveis numéricas de uso `alvo`, `covariavel` ou `estimativa_app`, cada uma com n, coeficiente, IC 95%, p ajustado (Benjamini-Hochberg) e a frase de `descrever`. Termina com "Associação não é causa."
 3. **Grupos**: uma variável numérica comparada entre as categorias de outra (Kruskal-Wallis), com o n e a mediana de cada grupo.
 4. **Componentes principais**: das variáveis numéricas de uso `covariavel` com até 20% de lacunas. Mostra a variância explicada e as maiores cargas.
 5. **Espacial**: I de Moran e semivariograma de uma variável numérica, nas linhas com coordenadas.
-6. **Preditores**: alvo entre as colunas de laboratório e a produtividade; candidatas são as variáveis numéricas de uso `covariavel` ou `estimativa_app` (o motor descarta as que têm mais de 20% de lacunas e diz quais). O texto "Calculando…" aparece antes da conta. Sai o texto de `relatar`, a tabela das duas validações (espacial e aleatória) dos três modelos, a importância e o intervalo. Com preditor recomendado, **Estimar para as amostras sem laboratório** lista as estimativas com o intervalo de 90% e o rótulo "estimativa do modelo, não é análise de laboratório". As estimativas não são gravadas como laboratório.
+6. **Preditores**: alvo entre as colunas de laboratório e a produtividade; candidatas são as variáveis numéricas de uso `covariavel` ou `estimativa_app` (o motor descarta as que têm mais de 20% de lacunas e diz quais). O texto "Calculando…" aparece antes da conta. Sai o texto de `relatar(a, { semDescartadas: true })`, com a conclusão primeiro, e as variáveis descartadas numa lista recolhida com o motivo de cada uma; depois, a tabela das duas validações (espacial e aleatória) dos três modelos, a importância e o intervalo. Com preditor recomendado, **Estimar para as amostras sem laboratório** lista as estimativas com o intervalo de 90% e o rótulo "estimativa do modelo, não é análise de laboratório". As estimativas não são gravadas como laboratório.
 7. Cada cálculo é gravado na loja `estatisticas`.
 
 Mínimos: correlação a partir de n = 4, marcada como amostra pequena abaixo de 10; preditores a partir de 30 linhas completas. Abaixo disso, a aba diz quantas amostras faltam (seção 8.4 de ESTATISTICA_ESPEC.md).
@@ -162,7 +165,7 @@ Fonte que falhou aparece como limitação, com o motivo. As referências novas s
 
 ## 9. Ponta a ponta
 
-O teste de ponta a ponta simula a ANA, a NOAA e o ORNL (por banda) com as respostas gravadas em `tests/geociencias/respostas.json` e confere: as linhas das geociências no cartão do território; o laudo com as três subseções e os mapas de drenagem e magnético; os valores de laboratório gravados com a análise; a aba Estatística com correlações; o JSON `geomaker-auditoria-2` com as lojas novas; e o CSV com as colunas `lab_ph` e `esp_ndvi`.
+O teste de ponta a ponta simula a ANA, a NOAA e o ORNL (por banda) com as respostas gravadas em `tests/geociencias/respostas.json` e confere: as linhas das geociências e os 8 mapas no cartão do território; os dois levantamentos da amostra no banco, com a data de referência e a mesma altitude no território e no IGRF; o laudo com as três subseções e os mapas de drenagem e magnético; os valores de laboratório gravados com a análise (vírgula decimal aceita, "<1" recusado com o motivo, correção guardada no histórico, foto nova sem alterar a análise mostrada); o resumo do lote com o valor recusado da planilha; a aba Estatística (completar 6 levantamentos, importar a planilha do laboratório com linha sem análise e valor não numérico, correlações, grupos, componentes, espacial e preditores, cada cálculo gravado com o mesmo SHA-256 da tabela); a tabela e o dicionário exportados; e o JSON `geomaker-auditoria-2` com as lojas novas. Com `GEOMAKER_CAPTURAS=pasta`, o script grava capturas da aba e do cartão do território para revisão visual.
 
 ## 10. Casos de aceite (`variaveis.js`)
 

@@ -626,7 +626,8 @@
       });
     }).catch(function () { return null; });
     return Promise.all([mapa, legenda]).then(function (p) {
-      imagens.magnetismo = { titulo: "Anomalia magnética a 4 km de altitude (EMAG2v3)", fonte: m.fonte + ". " + m.mapa.legenda,
+      imagens.magnetismo = { titulo: "Anomalia magnética a 4 km de altitude (EMAG2v3)",
+        fonte: "NOAA NCEI, EMAG2v3, Earth Magnetic Anomaly Grid de 2 minutos de arco", nota: m.mapa.legenda,
         mapa: p[0], legenda: p[1], marcador: "circulo", largura_m: 2 * m.mapa.meia_janela_graus * METROS_GRAU };
     }).catch(function () { /* serviço fora do ar: o mapa fica de fora */ }).then(function () { return { imagens: imagens }; });
   }

@@ -452,6 +452,8 @@ test("mapas: devolve o mapa magnético com legenda e nunca rejeita", async () =>
   assert.equal(mag.marcador, "circulo");
   perto(mag.largura_m, 2 * 111320, 1);
   assert.match(mag.fonte, /EMAG2v3/);
+  assert.doesNotMatch(mag.fonte, /2017|doi/, "a citação entra no laudo pelo sistema autor-data, não na fonte");
+  assert.match(mag.nota, /−200 nT/, "as cores do serviço vão para a nota da figura");
   const falha = await G.mapas(LAT, LON, { baixar: () => Promise.reject(new Error("x")), buscar: () => Promise.reject(new Error("y")),
     decodificar: () => Promise.resolve(img(1, 1)) });
   assert.deepEqual(falha.imagens, {});

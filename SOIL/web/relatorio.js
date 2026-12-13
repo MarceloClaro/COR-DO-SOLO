@@ -893,7 +893,8 @@
     if (ims.magnetismo) {
       figuraMapa(d, doc, ims.magnetismo, "Anomalia magnética a 4 km de altitude na região do ponto", ims.magnetismo.fonte + " " + cit.c("emag2v3") + ".",
         largMag, "janela de cerca de " + fmt(largMag / 1000, 0) + " km centrada no ponto da amostra (círculo), na projeção de Mercator do serviço da " +
-        "NOAA; escala gráfica válida no centro. A grade de 2 minutos de arco mostra estruturas regionais da crosta, não o ponto.");
+        "NOAA; escala gráfica válida no centro. A grade de 2 minutos de arco mostra estruturas regionais da crosta, não o ponto." +
+        (ims.magnetismo.nota ? " " + ims.magnetismo.nota : ""));
     }
     d.paragrafo(m.texto + (m.situacao === "ok" ? " A anomalia vem da grade EMAG2v3 " + cit.c("emag2v3", "meyer2017") +
       ", que combina levantamentos de satélite, de navio e aéreos; ela descreve a crosta da região e não substitui um levantamento magnético no campo." : ""));
@@ -1395,7 +1396,8 @@
       "Neossolo Litólico, Cambissolo e Vertissolo pedem confirmação no campo. A classificação definitiva exige a descrição do perfil " + cit.c("santos2015") +
       " e a análise de laboratório " + cit.c("teixeira") + ". As doses de corretivos e de adubos servem para planejamento.");
     d.paragrafo("O " + nomeApp + " é um projeto independente, sem vínculo com a Embrapa. " + (tl ? "O laudo foi gerado no aparelho; as camadas do ponto foram " +
-      "consultadas em serviços públicos em " + textoQuando(tl.lev.quando) + ", e só as coordenadas saíram do aparelho." : "O laudo foi gerado no aparelho, sem internet."));
+      "consultadas em serviços públicos em " + textoQuando(tl.lev.quando) + ", e só as coordenadas" + (tl.geo ? " e a data da coleta" : "") +
+      " saíram do aparelho." : "O laudo foi gerado no aparelho, sem internet."));
 
     // ---- referências (NBR 6023) ----
     d.tituloCentral("REFERÊNCIAS", { sumario: true });

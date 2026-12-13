@@ -21,10 +21,10 @@ Há duas formas de usar, com o mesmo motor de análise:
 | | App Android offline (APK) | App Streamlit |
 |---|---|---|
 | Onde roda | No celular, **sem internet** | Computador ou servidor (Streamlit Cloud) |
-| Arquivo | `dist/geomaker-solo-v1.5.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
+| Arquivo | `dist/geomaker-solo-v1.6.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
 | TensorFlow | TensorFlow.js (agrupamento de cores e modelo MLP treinado) | TensorFlow/Keras (treino, MLP e CNN MobileNetV2) |
 | Foto | Câmera ou galeria; GPS do celular; **lote de fotos com validação** | Upload ou webcam; **lote de fotos com validação** |
-| Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL | Laudo, CSV, GeoJSON, relatório Markdown |
+| Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL, banco para auditoria (JSON), tabela de variáveis e dicionário (CSV) | Laudo, CSV, GeoJSON, relatório Markdown |
 | Uso | Créditos: 15 análises por chave do autor, acumulativas | Livre |
 
 > É uma **triagem**. Classes como Neossolo Litólico, Cambissolo e Vertissolo dependem de profundidade, estrutura e mineralogia, que uma foto não mostra.
@@ -34,7 +34,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 
 ## Instalar o APK no celular
 
-1. Copie `dist/geomaker-solo-v1.5.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
+1. Copie `dist/geomaker-solo-v1.6.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
 2. Abra o arquivo. Se o Android pedir, permita **"instalar apps desconhecidos"** para o app que abriu o arquivo (Arquivos, Chrome, WhatsApp…).
 3. O Play Protect pode avisar que o app é de desenvolvedor desconhecido. Toque em **Mais detalhes → Instalar mesmo assim**.
 4. Abra o **GeoMaker Solo**. Ele funciona sem internet: a foto, o GPS, a análise e o histórico ficam no aparelho.
@@ -97,6 +97,22 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - kappa de Cohen, matriz de confusão e precisão, revocação e F1 por classe;
   - erro de matiz, valor e croma em relação à carta;
   - ΔE2000 entre a cor medida e a ficha de referência (só quando a foto e a referência estão no mesmo estado de umidade).
+
+### Novidades da versão 1.6.0 (geociências do ponto, laboratório e estatística no aparelho)
+
+- **Geociências do ponto** (com internet, junto com o território; só as coordenadas e a data da coleta saem do aparelho):
+  - **bacia hidrográfica e drenagem** pela Base Hidrográfica Ottocodificada da ANA: divisão hidrográfica, ottobacia, curso d'água mais próximo, ordem de Strahler, área a montante e distância até a foz, com o **mapa de drenagem** sobre o relevo;
+  - **anomalia magnética** da grade EMAG2v3 (NOAA NCEI, a 4 km de altitude, que combina levantamentos de satélite, navio e aéreos), com o mapa regional e a legenda, e o **campo magnético principal** (IGRF-14) calculado no aparelho na altitude do relevo, com a declinação para corrigir rumos de bússola;
+  - **índices espectrais** do MODIS (MOD13Q1, pixel de 250 m) na janela de 150 dias que termina na data da coleta: NDVI, EVI, SAVI, MSAVI e NBR, com média, mínimo e máximo, e as composições que ficaram de fora (nuvem, qualidade ou NDVI incoerente com as bandas). O WDVI não é calculado: ele exige a linha do solo medida no solo nu do próprio talhão, e o laudo explica isso.
+- **Laudo:** três subseções novas em "Caracterização do local" (bacia e drenagem, campo magnético e índices espectrais), com figuras, quadro e referências. Fonte que não respondeu aparece como limitação.
+- **Laboratório com a análise:** o formulário ganha matéria orgânica, fósforo, potássio e produtividade. Os valores ficam gravados com a análise, e uma correção feita depois guarda a versão anterior. A planilha do lote aceita as colunas `lab_ph` a `produtividade`, e a aba Estatística importa a planilha do laboratório que chega depois, pareada pela amostra ou pelo id da análise, com prévia antes de gravar. Valor como "<1" é recusado com o motivo: o app não inventa número nem converte unidade.
+- **Aba Estatística**, toda calculada no aparelho, sem internet:
+  - **Completar levantamentos** consulta, ponto por ponto, o território e as geociências das análises do lote (o lote em si não usa a internet);
+  - correlações (Spearman, Pearson ou Kendall) com IC 95% e p ajustado por Benjamini-Hochberg, comparação entre grupos (Kruskal-Wallis), componentes principais e dependência espacial (I de Moran e semivariograma);
+  - **preditores** de laboratório e produtividade: média, regressão ridge e floresta aleatória comparadas por **validação cruzada em blocos espaciais** e aleatória, com importância por permutação e intervalo de predição, a partir de 30 análises completas. A estimativa do modelo é rotulada como tal e nunca é gravada como laboratório;
+  - cada cálculo fica gravado no banco com os parâmetros e o SHA-256 da tabela usada.
+- **Banco e auditoria:** os levantamentos, o laboratório e os cálculos entram no banco do aparelho e no JSON `geomaker-auditoria-2`. A tabela de variáveis (CSV) ganha o território, as geociências e o laboratório, e o dicionário das variáveis (CSV) diz a origem, a unidade e o uso de cada coluna. Lacuna fica vazia, nunca 0.
+- Especificações: [`docs/BANCO_E_ESTATISTICA_NO_APP.md`](../docs/BANCO_E_ESTATISTICA_NO_APP.md), [`docs/ESTATISTICA_ESPEC.md`](../docs/ESTATISTICA_ESPEC.md) e [`docs/GEOCIENCIAS_FONTES.md`](../docs/GEOCIENCIAS_FONTES.md).
 
 ### Novidades da versão 1.5.0 (chuva sem token, medida e estimada separadas, banco para auditoria)
 

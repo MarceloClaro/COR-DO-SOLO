@@ -243,12 +243,13 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .msg-chave.erro { color: var(--baixa); }
 
 .abas {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 720px; margin: 0 auto; padding: 10px 16px 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: 720px; margin: 0 auto; padding: 10px 16px 0;
   background: var(--fundo);
 }
 .abas button {
   min-height: 44px; border: 1px solid var(--linha); border-bottom-width: 3px; border-radius: 12px 12px 0 0;
   background: var(--superficie-2); font-weight: 700; cursor: pointer; color: var(--suave);
+  padding: 4px 6px; line-height: 1.15; overflow-wrap: anywhere;
 }
 .abas button[aria-selected=true] { background: var(--superficie); color: var(--acento); border-bottom-color: var(--acento); }
 .painel { display: grid; gap: 16px; min-width: 0; }
@@ -322,3 +323,10 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 .auditoria .aud-alerta b { color: var(--media, #b07a00); }
 .auditoria .aud-bloqueio b { color: var(--baixa, #b3261e); }
 #cartao-meteo .segmentado { margin: 8px 0; }
+
+/* aba Estatística (1.6.0) */
+.correlacoes { margin: 8px 0; padding-left: 22px; font-size: .88rem; display: grid; gap: 6px; }
+.correlacoes li { line-height: 1.4; overflow-wrap: anywhere; }
+#painel-estatistica .tabela td, #painel-estatistica .tabela th { overflow-wrap: anywhere; }
+#painel-estatistica select { max-width: 100%; }
+#lab-gravado { border-left: 4px solid var(--acento); padding-left: 10px; }

@@ -8,7 +8,7 @@
 [![Site no GitHub Pages](https://img.shields.io/badge/Site-app_%2B_v%C3%ADdeo-A84E1C?logo=github&logoColor=white)](https://marceloclaro.github.io/COR-DO-SOLO/)
 [![Abrir no Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://geomaker-solo.streamlit.app)
 &nbsp;
-[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.5.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.5.0.apk)
+[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.6.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.6.0.apk)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](SOIL/requirements.txt)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras_%7C_TF.js-FF6F00?logo=tensorflow&logoColor=white)](SOIL/treinar_modelo.py)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0001--8996--2887-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0001-8996-2887)
@@ -20,7 +20,7 @@
 **[Abrir o app no navegador](https://marceloclaro.github.io/COR-DO-SOLO/app/)** ·
 **[Vídeo para a banca (6 min, narrado)](https://marceloclaro.github.io/COR-DO-SOLO/video/)** ·
 **[Versão Streamlit](https://geomaker-solo.streamlit.app)** ·
-**[Baixar o APK (0,7 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.5.0.apk)** ·
+**[Baixar o APK (0,7 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.6.0.apk)** ·
 **[Documentação técnica](SOIL/README.md)** ·
 **[Roteiro de aprendizagem](docs/ROTEIRO_DE_APRENDIZAGEM.md)**
 
@@ -44,10 +44,12 @@ Com uma foto da amostra, o ponto de coleta e o estado de umidade, o GeoMaker Sol
 | **Correção por cultura** | Calagem por saturação por bases (ou pelos dados de laboratório), gessagem, NPK e micronutrientes |
 | **Laudo completo em PDF** | Relatório técnico no formato da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, citações e referências), tabelas e mapas pelas normas do IBGE e nomenclatura do SiBCS (Embrapa). Traz foto, ponto no mapa dos biomas, cor, classe, índices estatísticos, composição, aptidão e correção por cultura, com o autor e o ORCID em todas as páginas |
 | **Mapa do Registro de Imóveis (ONR)** | Coordenadas prontas para colar em [mapa.onr.org.br](https://mapa.onr.org.br) e as camadas a conferir (CAR, APP, SIGEF, TI, UC, embargos, sítios arqueológicos, mineração). Guia completo: [`docs/MAPA_ONR_CAMADAS.md`](docs/MAPA_ONR_CAMADAS.md) |
-| **Levantamento automático do ponto** (com internet) | 21 camadas públicas e gratuitas, as mesmas do ONR, consultadas direto nos órgãos: ANM/SIGMINE, SICAR, IBAMA, IBGE BDiA, SoilGrids, MODIS e Terrain Tiles. Só as coordenadas saem do aparelho. Detalhes: [`docs/MAPA_ONR_CAMADAS.md`](docs/MAPA_ONR_CAMADAS.md#6-alternativas-gratuitas-com-consulta-automática) |
-| **Mapas no laudo** | Solos do IBGE (com cruzamento com a classe do app), geologia, topográfico com curvas de nível, declive com as classes de relevo do SiBCS, vegetação e NDVI |
+| **Levantamento automático do ponto** (com internet) | 21 camadas públicas, as mesmas do ONR, consultadas direto nos órgãos: ANM/SIGMINE, SICAR, IBAMA, IBGE BDiA, SoilGrids, MODIS e Terrain Tiles. Também as geociências: bacia hidrográfica e drenagem (Base Hidrográfica Ottocodificada da ANA), anomalia magnética (EMAG2v3, NOAA) e campo magnético principal (IGRF-14, calculado no aparelho), e os índices espectrais do MODIS (NDVI, EVI, SAVI, MSAVI e NBR) na data da coleta. Só as coordenadas e a data da coleta saem do aparelho. Detalhes: [`docs/MAPA_ONR_CAMADAS.md`](docs/MAPA_ONR_CAMADAS.md#6-alternativas-gratuitas-com-consulta-automática) |
+| **Mapas no laudo** | Solos do IBGE (com cruzamento com a classe do app), geologia, topográfico com curvas de nível, declive com as classes de relevo do SiBCS, drenagem, vegetação, NDVI e anomalia magnética |
 | **Mineralogia e biomassa** | Minerais prováveis (caulinita, gibbsita, hematita, goethita, 2:1) pela cor, classe e rocha; biomassa produzida por ano pela produção primária do MODIS |
 | **Registro científico** | Hash SHA-256 da foto, versão do motor, parâmetros e data UTC; exportação CSV e GeoJSON |
+| **Laboratório e auditoria** | Resultados de laboratório e produtividade gravados com cada análise (formulário, planilha do lote ou importação da planilha do laboratório), com o histórico de correções. Banco do aparelho exportável em JSON, tabela de variáveis e dicionário em CSV: lacuna fica vazia, nunca 0 |
+| **Estatística no aparelho** | Correlações (Spearman, Pearson ou Kendall) com IC 95% e p ajustado, Kruskal-Wallis, componentes principais, I de Moran e semivariograma, e busca de preditores de laboratório e produtividade (regressão ridge e floresta aleatória) validada em blocos espaciais, com importância por permutação e intervalo de predição. Cada cálculo fica gravado com o SHA-256 da tabela usada. Especificação: [`docs/BANCO_E_ESTATISTICA_NO_APP.md`](docs/BANCO_E_ESTATISTICA_NO_APP.md) |
 | **Banco de pesquisa** | Cada análise fica guardada e classificada no aparelho; com o consentimento da pessoa, segue todo dia às 12 h para a planilha do projeto e alimenta o metatreino |
 
 > [!IMPORTANT]
@@ -158,7 +160,7 @@ streamlit run app_streamlit.py
 
 **Publicar no Streamlit Community Cloud:** em [share.streamlit.io](https://share.streamlit.io/deploy?repository=MarceloClaro/COR-DO-SOLO&branch=master&mainModule=SOIL/app_streamlit.py), escolha o arquivo principal `SOIL/app_streamlit.py`, Python 3.12 e o subdomínio `geomaker-solo`.
 
-**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.5.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo. A versão 1.4.0 trouxe as condições meteorológicas na coleta no laudo (satélite GOES-19, chuva e avisos do INMET, seca da ANA), com auditoria e aprovação do engenheiro; a 1.5.0 obtém a chuva medida sem token, pelo arquivo de dados históricos do INMET, e mostra à parte a estimativa de modelo da NASA POWER, e guarda tudo o que baixa e calcula num banco do aparelho, exportável para auditoria e estatística. Instale por cima da anterior, sem desinstalar, que as análises e os créditos ficam guardados.
+**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.6.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo. A versão 1.4.0 trouxe as condições meteorológicas na coleta no laudo (satélite GOES-19, chuva e avisos do INMET, seca da ANA), com auditoria e aprovação do engenheiro; a 1.5.0 obtém a chuva medida sem token, pelo arquivo de dados históricos do INMET, e mostra à parte a estimativa de modelo da NASA POWER, e guarda tudo o que baixa e calcula num banco do aparelho, exportável para auditoria e estatística; a 1.6.0 traz as geociências do ponto (bacia e drenagem da ANA, anomalia e campo magnético, índices espectrais do MODIS), os resultados de laboratório gravados com cada análise e a aba Estatística, com correlações e busca de preditores validada em blocos espaciais, calculadas no aparelho. Instale por cima da anterior, sem desinstalar, que as análises e os créditos ficam guardados.
 
 **Testes** (inclui a paridade Python × JavaScript, que requer Node.js):
 
@@ -188,7 +190,7 @@ cd SOIL && pip install -r requirements-ferramentas.txt && pytest
 @software{claro_geomaker_solo_2026,
   author  = {Claro, Marcelo},
   title   = {GeoMaker Solo: triagem de solos por imagem segundo os critérios de cor do SiBCS},
-  version = {1.5.0},
+  version = {1.6.0},
   year    = {2026},
   url     = {https://github.com/MarceloClaro/COR-DO-SOLO}
 }
