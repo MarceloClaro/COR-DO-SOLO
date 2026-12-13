@@ -466,8 +466,12 @@ def lados(rng):
     espalhado = np.column_stack([-5.2 + rng.uniform(-0.3, 0.3, 60), -40.7 + rng.uniform(-0.3, 0.3, 60)])
     fazenda = np.column_stack([-12.5 + rng.uniform(-0.01, 0.01, 40), -55.7 + rng.uniform(-0.01, 0.01, 40)])
     um_ponto = np.column_stack([np.full(20, -5.2) + rng.uniform(-1e-5, 1e-5, 20), np.full(20, -40.7)])
-    return [{"nome": nome, "pontos": lista(pts), "esperado": lado_do_bloco(pts.tolist())}
-            for nome, pts in (("espalhado", espalhado), ("fazenda", fazenda), ("um_ponto", um_ponto))]
+    # 24 de 40 amostras numa área de 3 km: nos lados grandes um bloco só teria mais da metade delas
+    concentrado = np.vstack([
+        np.column_stack([-5.2 + rng.uniform(-0.013, 0.013, 24), -40.7 + rng.uniform(-0.013, 0.013, 24)]),
+        np.column_stack([-5.2 + rng.uniform(-1.0, 1.0, 16), -40.7 + rng.uniform(-1.0, 1.0, 16)])])
+    casos = (("espalhado", espalhado), ("fazenda", fazenda), ("um_ponto", um_ponto), ("concentrado", concentrado))
+    return [{"nome": nome, "pontos": lista(pts), "esperado": lado_do_bloco(pts.tolist())} for nome, pts in casos]
 
 
 def conformal(rng):

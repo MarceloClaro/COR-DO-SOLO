@@ -4,7 +4,7 @@ Esta especificação cobre o cruzamento estatístico das variáveis guardadas no
 
 Os módulos são `SOIL/web/estatistica.js` (`GeoEstatistica`) e `SOIL/web/preditores.js` (`GeoPreditores`). Os dois são puros: não acessam rede, relógio nem tela. Tudo roda no aparelho, sem internet.
 
-Os valores esperados dos testes foram calculados por `SOIL/ferramentas/gerar_fixtures_estatistica.py` com SciPy, scikit-learn e NumPy, sem usar o código do app. Onde foi possível, o script usa uma fórmula diferente da do app (por exemplo, a correlação parcial pela inversa da matriz de correlação, enquanto o app usa resíduos de regressão).
+Os valores esperados dos testes foram calculados por `SOIL/ferramentas/gerar_fixtures_estatistica.py` com SciPy, scikit-learn e NumPy, sem usar o código do app. Onde foi possível, o script usa uma fórmula diferente da do app (por exemplo, a correlação parcial pela inversa da matriz de correlação, enquanto o app usa resíduos de regressão). O I de Moran do script foi conferido com o pacote esda (PySAL). Os dados dos testes são simulados.
 
 ## 1. Regras que valem para tudo
 
@@ -57,14 +57,17 @@ Os valores esperados dos testes foram calculados por `SOIL/ferramentas/gerar_fix
 
 ## 8. Preditores
 
-Um **alvo** é uma variável medida: análise de laboratório (pH, V%, CTC, argila, m%, matéria orgânica, fósforo, potássio) ou produtividade. Estimativas do próprio app (por exemplo `argila_est`) e de modelos regionais não podem ser alvo.
+Um **alvo** é uma variável medida: análise de laboratório (pH, V%, CTC, argila, m%, matéria orgânica, fósforo, potássio) ou produtividade. No banco, os alvos são as colunas `lab_...` e `produtividade`. Estimativas do próprio app (por exemplo `argila_est`) e de modelos regionais não podem ser alvo: a resposta é `alvo_nao_permitido`.
+
+As preditoras são numéricas. Variáveis de categoria (classe de solo, bacia, geologia) entram na comparação entre grupos da seção 5.
 
 ### 8.1 Preparação
 
 `preparar(linhas, alvo, candidatas)`:
 1. fica só com as linhas em que o alvo existe;
 2. descarta candidatas sem variação ou com mais de 20% de lacunas nessas linhas, e diz quais e por quê;
-3. descarta as linhas que ainda tenham lacuna em alguma candidata restante, e diz quantas.
+3. descarta as linhas que ainda tenham lacuna em alguma candidata restante, e diz quantas;
+4. descarta a candidata que deixou de variar depois do corte de linhas.
 
 Nenhum valor é imputado.
 
@@ -73,14 +76,17 @@ Nenhum valor é imputado.
 | Modelo | Descrição |
 |---|---|
 | `media` | Linha de base: prevê a média do treino. Todo modelo é comparado com ela. |
-| `ridge` | Regressão linear com penalidade L2 sobre variáveis padronizadas no treino. O λ é escolhido dentro do treino por validação deixa-um-fora exata, na grade 0,01 · 0,1 · 1 · 10 · 100. |
-| `floresta` | Floresta aleatória de regressão (Breiman, 2001): 200 árvores, amostra com reposição, sorteio de max(1, p/3) variáveis por divisão, folhas com pelo menos 5 amostras. |
+| `ridge` | Regressão linear com penalidade L2 sobre variáveis padronizadas no treino (desvio com divisor n). Coluna constante no treino fica com coeficiente zero. O λ é escolhido dentro do treino por validação deixa-um-fora exata, na grade 0,01 · 0,1 · 1 · 10 · 100. |
+| `floresta` | Floresta aleatória de regressão (Breiman, 2001): 200 árvores, amostra com reposição, sorteio de max(1, p/3) variáveis por divisão, folhas com pelo menos 5 amostras distintas. |
+
+A árvore de cada floresta é uma CART: em cada nó, a divisão que mais reduz o erro quadrático, no ponto médio entre dois valores vizinhos. Valores iguais de uma variável nunca são separados. Quando as variáveis sorteadas não dão divisão válida, o nó tenta as outras antes de virar folha. Sem sorteio e sem reamostragem, a árvore dá as mesmas previsões da `DecisionTreeRegressor` do scikit-learn (teste número a número). A floresta é comparada com a do scikit-learn pelo erro nas mesmas dobras, porque o sorteio é outro.
 
 ### 8.3 Validação
 
-- **Espacial por blocos.** Os blocos da seção 7 são distribuídos em até 10 dobras, do maior para o menor, sempre na dobra mais leve (o algoritmo do `GroupKFold` do scikit-learn). Amostras do mesmo bloco nunca ficam ao mesmo tempo no treino e no teste.
+- **Espacial por blocos.** Os blocos da seção 7 são distribuídos em até 10 dobras, do maior para o menor, sempre na dobra mais leve (o algoritmo do `GroupKFold` do scikit-learn; no empate de tamanho vale a ordem do nome do bloco). Amostras do mesmo bloco nunca ficam ao mesmo tempo no treino e no teste.
 - **Tamanho do bloco.** O padrão é o maior lado, entre 50, 20, 10, 5, 2, 1, 0,5, 0,2 e 0,1 km, que dê pelo menos 5 blocos sem que um só bloco tenha mais da metade das amostras. O lado usado é informado.
-- **Aleatória.** Roda sempre ao lado da espacial, com a mesma quantidade de dobras. A diferença entre as duas mostra o otimismo causado pela vizinhança (Roberts et al., 2017).
+- **Aleatória.** Roda sempre ao lado da espacial, com a mesma quantidade de dobras. A diferença entre as duas mostra o otimismo causado pela vizinhança (Roberts et al., 2017). Quando o erro (RMSE) do modelo que parece melhor na validação aleatória fica 10% ou mais abaixo do erro dele na espacial, o relatório avisa e manda valer o resultado espacial.
+- **Coordenadas.** Amostra sem coordenada fica fora da análise, desde que sobrem 30 com coordenada; a quantidade deixada de fora é informada. Se não sobrarem 30, nenhuma sai e a validação espacial fica indisponível.
 - **Métricas**, sempre sobre previsões fora da amostra: R², RMSE, MAE e viés (média de previsto − observado).
 - Padronização, escolha do λ e treino acontecem só com os dados de treino de cada dobra.
 
@@ -88,16 +94,21 @@ Nenhum valor é imputado.
 
 | Situação | Resposta |
 |---|---|
-| menos de 30 linhas completas | `amostras_insuficientes`: só correlações |
+| o alvo não é variável medida | `alvo_nao_permitido` |
 | nenhuma candidata sobrou | `sem_preditoras` |
-| não dá para formar 5 blocos | validação espacial `indisponivel`; a aleatória sai marcada como otimista |
-| o melhor modelo não ganha da média na validação espacial | `sem_ganho`: nenhum preditor é recomendado |
+| menos de 30 linhas completas | `amostras_insuficientes`: só correlações, e o relatório diz quantas faltam |
+| não dá para formar 5 blocos, ou faltam coordenadas | validação espacial `indisponivel`; a aleatória sai marcada como otimista |
+| o melhor modelo reduz o RMSE em menos de 5% em relação à média, na validação espacial | `sem_ganho`: nenhum preditor é recomendado |
+
+O limite de 5% é uma convenção deste app para não recomendar um ganho que pode ser acaso. Os números das duas validações aparecem sempre, para quem lê poder julgar.
 
 ### 8.5 Importância e incerteza
 
-- **Importância por permutação**, medida nos dados de teste de cada dobra: aumento do RMSE quando a variável é embaralhada, média de 5 repetições. Valor perto de zero ou negativo quer dizer que a variável não ajudou.
-- **Intervalo de predição conformal** com os resíduos fora da amostra: o quantil ⌈(n + 1)(1 − α)⌉ dos resíduos absolutos, com α = 0,1. A cobertura de 90% vale em média, se as amostras futuras forem parecidas com as do banco.
+- **Importância por permutação**, medida nos dados de teste: a variável é embaralhada dentro de cada dobra de teste, as previsões fora da amostra são refeitas e o RMSE é recalculado. A importância é o aumento do RMSE, na média de 5 repetições. Valor perto de zero ou negativo quer dizer que a variável não ajudou. Ela é calculada para o ridge e para a floresta.
+- **Intervalo de predição conformal** com os resíduos fora da amostra do melhor modelo: o quantil ⌈(n + 1)(1 − α)⌉ dos resíduos absolutos, com α = 0,1. A cobertura de 90% vale em média, se as amostras futuras forem parecidas com as do banco.
+- **Estimativa para amostras sem a medida** (`estimar`): o melhor modelo, treinado com todas as amostras, dá o valor e o intervalo. A amostra que não tem alguma preditora fica sem estimativa. A amostra com alguma preditora fora da faixa vista no treino sai marcada como `fora_da_faixa`. A estimativa do modelo não é análise de laboratório.
 - A importância mede o que o modelo usou. Ela não mede efeito causal.
+- `relatar` escreve a análise em frases e `resumir` devolve o que vai para o banco (sem o modelo treinado e sem os resíduos).
 
 ## 9. Casos de aceite
 
@@ -105,7 +116,7 @@ Nenhum valor é imputado.
 2. Coluna constante: correlação nula com o motivo `sem_variacao`.
 3. Vinte correlações de puro ruído: depois do ajuste, nenhuma fica abaixo de 0,05 no caso de teste.
 4. Alvo que depende de uma variável e não das outras: essa variável fica em primeiro na importância dos dois modelos.
-5. Alvo com gradiente espacial e covariável sem relação: a validação aleatória fica melhor que a espacial, e o relatório diz isso.
+5. Amostras em talhões, com o alvo e as covariáveis mudando de talhão para talhão sem relação entre si: a validação aleatória mostra um acerto que a espacial desmente, o relatório diz isso e nenhum preditor é recomendado.
 6. Banco com 12 amostras: o app mostra as correlações e recusa a predição, dizendo quantas amostras faltam.
 
 ## Referências
