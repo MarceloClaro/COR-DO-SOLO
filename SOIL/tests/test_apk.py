@@ -10,9 +10,11 @@ import base64
 import csv
 import datetime
 import functools
+import hashlib
 import http.server
 import io
 import json
+import math
 import pathlib
 import re
 import shutil
@@ -25,7 +27,10 @@ import pytest
 from PIL import Image
 
 from geomaker_solo import analisar_pixels
+from geomaker_solo import laudo as laudo_md
+from geomaker_solo import territorio as T
 from geomaker_solo.cor import rgb_da_notacao
+from geomaker_solo.dados import TERRITORIO
 from geomaker_solo.imagem import abrir_imagem, reduzir
 from geomaker_solo.pesquisa import CAMPOS, avaliar, registro, sha256
 
@@ -37,7 +42,9 @@ precisa_node = pytest.mark.skipif(NODE is None, reason="Node.js não instalado")
 
 
 def _node(*args, entrada=None, timeout=240):
-    r = subprocess.run([NODE, *map(str, args)], capture_output=True, text=True, input=entrada, timeout=timeout, cwd=SOIL)
+    r = subprocess.run(
+        [NODE, *map(str, args)], capture_output=True, text=True, input=entrada, timeout=timeout, cwd=SOIL, check=False
+    )
     assert r.returncode == 0, r.stdout[-4000:] + r.stderr[-4000:]
     return r.stdout
 
@@ -70,12 +77,14 @@ def _corrido(texto):
 def _texto_pdf(caminho):
     """Texto do PDF por dois leitores independentes; o pypdf em modo estrito falha em PDF malformado.
     Devolve o leitor, o texto corrido do pypdf e o do pdftotext (com as páginas separadas por \f)."""
-    from pypdf import PdfReader
-    leitor = PdfReader(str(caminho), strict=True)
+    pypdf = pytest.importorskip("pypdf")  # requirements-ferramentas.txt
+    leitor = pypdf.PdfReader(str(caminho), strict=True)
     paginas = [p.extract_text() for p in leitor.pages]
     pdftotext = ""
     if shutil.which("pdftotext"):
-        pdftotext = subprocess.run(["pdftotext", "-layout", str(caminho), "-"], capture_output=True, text=True, check=True).stdout
+        pdftotext = subprocess.run(
+            ["pdftotext", "-layout", str(caminho), "-"], capture_output=True, text=True, check=True
+        ).stdout
     return leitor, _corrido("\n".join(paginas)), pdftotext
 
 
@@ -93,7 +102,9 @@ def _citacoes(texto):
                 if all(x and x[0].isupper() for x in autores):
                     chaves.update("; ".join(autores) + ", " + a for a in anos)
                 autores = []
-    for autor, a in re.findall(r"((?:[A-ZÁÉÍÓÚ][\w.-]+)(?: et al\.|(?:, [A-ZÁÉÍÓÚ][\w.-]+)* e [A-ZÁÉÍÓÚ][\w.-]+)?) \((" + ano + r")\)", texto):
+    for autor, a in re.findall(
+        r"((?:[A-ZÁÉÍÓÚ][\w.-]+)(?: et al\.|(?:, [A-ZÁÉÍÓÚ][\w.-]+)* e [A-ZÁÉÍÓÚ][\w.-]+)?) \((" + ano + r")\)", texto
+    ):
         nomes = autor.replace(" e ", ", ").split(", ")
         chaves.add("; ".join(nomes) + ", " + a)
     return chaves
@@ -130,10 +141,26 @@ def test_validacao_e_registro_iguais_ao_app_streamlit(tmp_path):
         res = analisar_pixels(rgb, lat, lon, umid, tex, horizonte="B", profundidade_cm=70, **perfil)
         extra = {"classe_ref": ref, "munsell_umida_ref": mref, "observacao": f"ponto {i}, teste"}
         registros.append(registro(res, arq[:-4], arq, sha256(_png(rgb)), extra))
-        casos.append({"rgb": rgb.reshape(-1).tolist(), "larg": rgb.shape[1], "alt": rgb.shape[0],
-                      "opcoes": {"lat": lat, "lon": lon, "umidade": umid, "textura": tex, "horizonte": "B", "profundidade_cm": 70,
-                                 **perfil},
-                      "amostra": arq[:-4], "arquivo": arq, "sha256": registros[-1]["sha256"], "extra": extra})
+        casos.append(
+            {
+                "rgb": rgb.reshape(-1).tolist(),
+                "larg": rgb.shape[1],
+                "alt": rgb.shape[0],
+                "opcoes": {
+                    "lat": lat,
+                    "lon": lon,
+                    "umidade": umid,
+                    "textura": tex,
+                    "horizonte": "B",
+                    "profundidade_cm": 70,
+                    **perfil,
+                },
+                "amostra": arq[:-4],
+                "arquivo": arq,
+                "sha256": registros[-1]["sha256"],
+                "extra": extra,
+            }
+        )
     # uma referência Munsell malformada não derruba a validação
     registros[0]["munsell_seca_ref"] = "5YR4-6"
     entrada = tmp_path / "entrada.json"
@@ -191,9 +218,6 @@ def test_validacao_e_registro_iguais_ao_app_streamlit(tmp_path):
 # ------------------------------------------------------------ relatórios --
 def _territorio_de_teste():
     """Levantamento do ponto de teste (respostas gravadas) e mapas sintéticos, como o app monta com internet."""
-    import datetime
-    import math
-    from geomaker_solo import territorio as T
     resp = json.loads((SOIL / "tests" / "territorio" / "respostas.json").read_text(encoding="utf-8"))
     urls = {c["url"]: c["id"] for c in T.consultas(-5.26, -40.78, "CE", datetime.date(2026, 12, 11))}
     lev = T.levantar(-5.26, -40.78, buscar=lambda u, lim: resp[urls[u]], hoje=datetime.date(2026, 12, 11))
@@ -206,7 +230,13 @@ def _territorio_de_teste():
     imagens = {}
     for m, cor in zip(T.MAPAS["wms"], [(240, 128, 128), (120, 180, 220), (230, 200, 60), (110, 170, 80)]):
         mapa = Image.new("RGB", (512, 512), cor)
-        imagens[m["id"]] = {"titulo": m["titulo"], "fonte": m["fonte"], "jpeg_b64": b64(mapa), "largura": 512, "altura": 512}
+        imagens[m["id"]] = {
+            "titulo": m["titulo"],
+            "fonte": m["fonte"],
+            "jpeg_b64": b64(mapa),
+            "largura": 512,
+            "altura": 512,
+        }
         if m["legenda"]:
             leg = Image.open(SOIL / "tests" / "territorio" / "legenda_pedologia.png").convert("RGBA")
             px = list(leg.tobytes())
@@ -219,7 +249,13 @@ def _territorio_de_teste():
     terreno = T.terreno(grade, geo)
     for modo, titulo in (("topografia", "Mapa topográfico"), ("declive", "Mapa de declive")):
         im = Image.frombytes("RGBA", (lado, lado), bytes(T.imagem_terreno(grade, geo, modo))).resize((300, 300))
-        imagens[modo] = {"titulo": titulo, "fonte": T.MAPAS["terreno"]["fonte"], "jpeg_b64": b64(im), "largura": 300, "altura": 300}
+        imagens[modo] = {
+            "titulo": titulo,
+            "fonte": T.MAPAS["terreno"]["fonte"],
+            "jpeg_b64": b64(im),
+            "largura": 300,
+            "altura": 300,
+        }
     return {"lev": lev, "terreno": terreno, "imagens": imagens}
 
 
@@ -238,9 +274,18 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
               "territorio": _territorio_de_teste()}]
     for i, (arq, notacao, umid, tex, lat, lon, ref, mref) in enumerate(LOTE):
         r = _foto(notacao, semente=i)
-        casos.append({"rgb": r.reshape(-1).tolist(), "larg": r.shape[1], "alt": r.shape[0],
-                      "opcoes": {"lat": lat, "lon": lon, "umidade": umid, "textura": tex}, "amostra": arq[:-4],
-                      "arquivo": arq, "sha256": sha256(_png(r)), "extra": {"classe_ref": ref, "munsell_umida_ref": mref}})
+        casos.append(
+            {
+                "rgb": r.reshape(-1).tolist(),
+                "larg": r.shape[1],
+                "alt": r.shape[0],
+                "opcoes": {"lat": lat, "lon": lon, "umidade": umid, "textura": tex},
+                "amostra": arq[:-4],
+                "arquivo": arq,
+                "sha256": sha256(_png(r)),
+                "extra": {"classe_ref": ref, "munsell_umida_ref": mref},
+            }
+        )
     entrada = tmp_path / "casos.json"
     entrada.write_text(json.dumps({"casos": casos, "saida": str(tmp_path)}), encoding="utf-8")
     resumo = json.loads(_node(SOIL / "tests" / "gerar_relatorios.js", entrada))
@@ -254,24 +299,83 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     assert 15 <= len(leitor.pages) <= 24
     info = leitor.metadata
     assert "Laudo" in info.title and info.author == "Prof. Marcelo Claro" and "SiBCS" in info["/Keywords"]
-    for trecho in ("LAUDO DE TRIAGEM DE SOLO", "Quixadá P3-Bi", "Barranco de estrada", "SHA-256", "Identificação",
-                   "Caatinga", "Mapa", "Cor Munsell", "NEOSSOLO LITÓLICO (RL)", "Monte Carlo", "1000 simulações",
-                   "IC 95%", "Entropia", "Sensibilidade", "Composição provável", "Argila", "Silte", "Areia",
-                   "Matéria orgânica", "pH", "CTC", "Aptidão", "Caju", "Correção do solo", "Calagem", "Gessagem",
-                   "PRNT", "Micronutrientes", "N (kg/ha)", "análise de laboratório", "Limites desta triagem", "REFERÊNCIAS",
-                   "0000-0001-8996-2887", "Conjunto de predição", "Monte Carlo (não calibrado)",
-                   "relação textural", "não atende", "Mapa do Registro de Imóveis", "ONR", "Reserva Legal",
-                   "Embargos", "Sítios arqueológicos", "Terras indígenas", "Faixa de fronteira", "-5.18000",
-                   # ABNT: elementos do relatório técnico, resumo com palavras-chave, sumário e formulário de identificação
-                   "RESUMO", "Palavras-chave: solos; classificação de solos; SiBCS;", "SUMÁRIO", "INTRODUÇÃO", "MATERIAL E MÉTODOS",
-                   "CARACTERIZAÇÃO DO LOCAL", "RESULTADOS", "APTIDÃO AGRÍCOLA E CORREÇÃO DO SOLO", "CONSIDERAÇÕES FINAIS",
-                   "FORMULÁRIO DE IDENTIFICAÇÃO", "Código de identificação: " + laudo["codigo"], "Como citar o aplicativo",
-                   "ABNT NBR 10719", "ABNT NBR 6023", "Autor do método e do aplicativo GeoMaker Solo",
-                   # IBGE: tabelas, quadros e figuras numerados, com fonte; coordenadas com hemisfério e datum
-                   "Tabela 1 –", "Quadro 1 –", "Figura 1 –", "Fonte: ", "sinais convencionais utilizados", "SIRGAS 2000",
-                   "5°10'48,0\" S, 40°40'48,0\" W", "Normas de apresentação tabular",
-                   # Embrapa: classe com símbolo, granulometria em g/kg, confirmação em laboratório, projeto independente
-                   "Símbolo", "g/kg", "Manual de métodos de análise de solo", "sem vínculo com a Embrapa"):
+    for trecho in (
+        "LAUDO DE TRIAGEM DE SOLO",
+        "Quixadá P3-Bi",
+        "Barranco de estrada",
+        "SHA-256",
+        "Identificação",
+        "Caatinga",
+        "Mapa",
+        "Cor Munsell",
+        "NEOSSOLO LITÓLICO (RL)",
+        "Monte Carlo",
+        "1000 simulações",
+        "IC 95%",
+        "Entropia",
+        "Sensibilidade",
+        "Composição provável",
+        "Argila",
+        "Silte",
+        "Areia",
+        "Matéria orgânica",
+        "pH",
+        "CTC",
+        "Aptidão",
+        "Caju",
+        "Correção do solo",
+        "Calagem",
+        "Gessagem",
+        "PRNT",
+        "Micronutrientes",
+        "N (kg/ha)",
+        "análise de laboratório",
+        "Limites desta triagem",
+        "REFERÊNCIAS",
+        "0000-0001-8996-2887",
+        "Conjunto de predição",
+        "Monte Carlo (não calibrado)",
+        "relação textural",
+        "não atende",
+        "Mapa do Registro de Imóveis",
+        "ONR",
+        "Reserva Legal",
+        "Embargos",
+        "Sítios arqueológicos",
+        "Terras indígenas",
+        "Faixa de fronteira",
+        "-5.18000",
+        # ABNT: elementos do relatório técnico, resumo com palavras-chave, sumário e formulário de identificação
+        "RESUMO",
+        "Palavras-chave: solos; classificação de solos; SiBCS;",
+        "SUMÁRIO",
+        "INTRODUÇÃO",
+        "MATERIAL E MÉTODOS",
+        "CARACTERIZAÇÃO DO LOCAL",
+        "RESULTADOS",
+        "APTIDÃO AGRÍCOLA E CORREÇÃO DO SOLO",
+        "CONSIDERAÇÕES FINAIS",
+        "FORMULÁRIO DE IDENTIFICAÇÃO",
+        "Código de identificação: " + laudo["codigo"],
+        "Como citar o aplicativo",
+        "ABNT NBR 10719",
+        "ABNT NBR 6023",
+        "Autor do método e do aplicativo GeoMaker Solo",
+        # IBGE: tabelas, quadros e figuras numerados, com fonte; coordenadas com hemisfério e datum
+        "Tabela 1 –",
+        "Quadro 1 –",
+        "Figura 1 –",
+        "Fonte: ",
+        "sinais convencionais utilizados",
+        "SIRGAS 2000",
+        "5°10'48,0\" S, 40°40'48,0\" W",
+        "Normas de apresentação tabular",
+        # Embrapa: classe com símbolo, granulometria em g/kg, confirmação em laboratório, projeto independente
+        "Símbolo",
+        "g/kg",
+        "Manual de métodos de análise de solo",
+        "sem vínculo com a Embrapa",
+    ):
         assert trecho in txt, trecho
     assert "Página 1 de" not in txt, "a paginação é a da ABNT: número no alto, à direita"
     assert "Mineralogia provável" in txt and "difratometria" in txt, "mineralogia sai mesmo sem internet"
@@ -290,7 +394,9 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
             assert cabeca not in pagina, "folha de rosto sem cabeçalho"
             continue
         assert pagina.startswith(cabeca), f"cabeçalho da página {n}"
-        assert pagina.endswith("Prof. Marcelo Claro · ORCID 0000-0001-8996-2887 · GeoMaker Solo " + autor["versao"]), f"autoria no pé da página {n}"
+        assert pagina.endswith(
+            "Prof. Marcelo Claro · ORCID 0000-0001-8996-2887 · GeoMaker Solo " + autor["versao"]
+        ), f"autoria no pé da página {n}"
         numero = re.match(re.escape(cabeca) + r" (\d+) ", pagina)
         assert (int(numero.group(1)) if numero else None) == (n if n >= 4 else None), f"número da página {n}"
     resumo_txt = corridas[1].split("RESUMO", 1)[1].split("Palavras-chave:")[0]
@@ -323,9 +429,10 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
 
     citadas = confere_citacoes(_corrido(txt2))
     # o laudo em Markdown do app Streamlit usa as mesmas referências, letra por letra
-    from geomaker_solo import laudo as laudo_md
     no_pdf = {r["texto"] for r in resumo["referencias"]}
-    em_md = laudo_md.referencias(sorted(laudo_md.REFS), datetime.datetime(2026, 12, 11, 10, 0))  # data de tests/gerar_relatorios.js
+    em_md = laudo_md.referencias(
+        sorted(laudo_md.REFS), datetime.datetime(2026, 12, 11, 10, 0)
+    )  # data de tests/gerar_relatorios.js
     assert len(em_md) >= 6
     for ref in em_md:
         assert ref.replace("*", "") in no_pdf, ref
@@ -336,29 +443,75 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     # o mesmo laudo com o levantamento automático do ponto e os mapas do meio físico
     leitor, txt, txt2 = _texto_pdf(tmp_path / "laudo_0_territorio.pdf")
     assert 20 <= len(leitor.pages) <= 30
-    for trecho in ("Levantamento automático das camadas no ponto", "Crateús – CE (IBGE 2304103)", "QUEIMADAS", "atenção",
-                   "MINÉRIO DE COBRE", "cadastro ativo", "Solos: mapa do IBGE e SoilGrids", "Mapa de solos",
-                   "Argissolo Vermelho Eutrófico", "inclusões", "SoilGrids", "Geologia do ponto", "gnaisse",
-                   "Depressão Sertaneja", "Relevo: mapa topográfico e mapa de declive", "Mapa topográfico", "Mapa de declive",
-                   "suave ondulado", "Posição na paisagem", "Vegetação e biomassa", "NDVI médio", "matéria seca",
-                   "Mineralogia provável", "feldspatos", "POGGIO, L.", "HORN, B. K. P.", "IPCC", "só as coordenadas",
-                   "Crateús – CE 2026", "no município de Crateús (CE)", "janela de 22 km × 22 km", "datum SIRGAS 2000",
-                   "(continua)", "(conclusão)"):
+    for trecho in (
+        "Levantamento automático das camadas no ponto",
+        "Crateús – CE (IBGE 2304103)",
+        "QUEIMADAS",
+        "atenção",
+        "MINÉRIO DE COBRE",
+        "cadastro ativo",
+        "Solos: mapa do IBGE e SoilGrids",
+        "Mapa de solos",
+        "Argissolo Vermelho Eutrófico",
+        "inclusões",
+        "SoilGrids",
+        "Geologia do ponto",
+        "gnaisse",
+        "Depressão Sertaneja",
+        "Relevo: mapa topográfico e mapa de declive",
+        "Mapa topográfico",
+        "Mapa de declive",
+        "suave ondulado",
+        "Posição na paisagem",
+        "Vegetação e biomassa",
+        "NDVI médio",
+        "matéria seca",
+        "Mineralogia provável",
+        "feldspatos",
+        "POGGIO, L.",
+        "HORN, B. K. P.",
+        "IPCC",
+        "só as coordenadas",
+        "Crateús – CE 2026",
+        "no município de Crateús (CE)",
+        "janela de 22 km × 22 km",
+        "datum SIRGAS 2000",
+        "(continua)",
+        "(conclusão)",
+    ):
         assert trecho in txt, trecho
     assert "Levantamento automático" in txt2
-    assert {"Poggio et al., 2021", "Horn, 1981", "IPCC, 2006", "Weiss, 2001", "Didan, 2021"} <= confere_citacoes(_corrido(txt2))
+    assert {"Poggio et al., 2021", "Horn, 1981", "IPCC, 2006", "Weiss, 2001", "Didan, 2021"} <= confere_citacoes(
+        _corrido(txt2)
+    )
     assert (tmp_path / "laudo_0_territorio.pdf").read_bytes().count(b"/Subtype /Image") == 1 + 4 + 3 + 2, \
         "foto, 4 mapas WMS, 3 legendas e 2 mapas de relevo"
     assert laudo["bytes_territorio"] < 2_500_000
     zap_t = (tmp_path / "laudo_0_territorio.txt").read_text(encoding="utf-8")
-    for trecho in ("*Levantamento automático do ponto*", "Atenção: Territórios quilombolas (1); Processos minerários (1).",
-                   "Relevo: Altitude", "*Mineralogia provável*", "NDVI médio"):
+    for trecho in (
+        "*Levantamento automático do ponto*",
+        "Atenção: Territórios quilombolas (1); Processos minerários (1).",
+        "Relevo: Altitude",
+        "*Mineralogia provável*",
+        "NDVI médio",
+    ):
         assert trecho in zap_t, trecho
 
     # texto para WhatsApp: autoria no início e no fim, código do laudo e classe na grafia do SiBCS
     zap = (tmp_path / "laudo_0.txt").read_text(encoding="utf-8")
-    for trecho in ("Quixadá P3-Bi", "NEOSSOLO LITÓLICO (RL)", "IC 95%", "Calagem", "simulações", "Conjunto",
-                   "Relação textural", "mapa.onr.org.br", "g/kg", laudo["codigo"], "Como citar: CLARO, M. GeoMaker Solo"):
+    for trecho in (
+        "Quixadá P3-Bi",
+        "NEOSSOLO LITÓLICO (RL)",
+        "IC 95%",
+        "Calagem",
+        "simulações",
+        "Conjunto",
+        "Relação textural",
+        "mapa.onr.org.br",
+        "g/kg",
+        laudo["codigo"],
+        "Como citar: CLARO, M. GeoMaker Solo",
+    ):
         assert trecho in zap, trecho
     linhas_zap = zap.split("\n")
     assert linhas_zap[0].startswith("*LAUDO DE TRIAGEM DE SOLO*")
@@ -367,12 +520,43 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
 
     # relatório de validação do lote
     leitor, txt, _ = _texto_pdf(tmp_path / "validacao.pdf")
-    for trecho in ("Relatório de validação", "RELATÓRIO DE VALIDAÇÃO", "Acurácia top-1", "Acurácia top-3", "IC 95%", "Kappa de Cohen",
-                   "Matriz de confusão", "precisão", "revocação", "F1", "Cor Munsell", "E2000", "Mapa das amostras",
-                   "lv1", "gx1", "Wilson", "1º nível (ordem)", "Acurácia ponderada", "Kappa ponderado", "Rossiter",
-                   "Brier", "ECE", "Exatidão do usuário", "Exatidão do produtor", "Calibração", "Brus",
-                   "Prof. Marcelo Claro · ORCID 0000-0001-8996-2887", "Tabela 1 – Matriz de confusão", "Quadro 1 –", "Figura 1 – Mapa das amostras",
-                   "Fonte: ", "REFERÊNCIAS", "LOTE AVALIADO", "MÉTODO", "ABNT NBR 10719"):
+    for trecho in (
+        "Relatório de validação",
+        "RELATÓRIO DE VALIDAÇÃO",
+        "Acurácia top-1",
+        "Acurácia top-3",
+        "IC 95%",
+        "Kappa de Cohen",
+        "Matriz de confusão",
+        "precisão",
+        "revocação",
+        "F1",
+        "Cor Munsell",
+        "E2000",
+        "Mapa das amostras",
+        "lv1",
+        "gx1",
+        "Wilson",
+        "1º nível (ordem)",
+        "Acurácia ponderada",
+        "Kappa ponderado",
+        "Rossiter",
+        "Brier",
+        "ECE",
+        "Exatidão do usuário",
+        "Exatidão do produtor",
+        "Calibração",
+        "Brus",
+        "Prof. Marcelo Claro · ORCID 0000-0001-8996-2887",
+        "Tabela 1 – Matriz de confusão",
+        "Quadro 1 –",
+        "Figura 1 – Mapa das amostras",
+        "Fonte: ",
+        "REFERÊNCIAS",
+        "LOTE AVALIADO",
+        "MÉTODO",
+        "ABNT NBR 10719",
+    ):
         assert trecho in txt, trecho
     met = json.loads((tmp_path / "metricas.json").read_text(encoding="utf-8"))
     assert met["classificacao"]["n"] == len(LOTE)
@@ -391,7 +575,8 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
 def _tem_playwright():
     if NODE is None:
         return False
-    return subprocess.run([NODE, "-e", "require('playwright')"], capture_output=True, cwd=SOIL).returncode == 0
+    r = subprocess.run([NODE, "-e", "require('playwright')"], capture_output=True, cwd=SOIL, check=False)
+    return r.returncode == 0
 
 
 @pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
@@ -403,9 +588,12 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     meta = ["arquivo;amostra;lat;lon;umidade;textura;horizonte;profundidade_cm;classe_ref;munsell_umida_ref"]
     for i, (arq, notacao, umid, tex, lat, lon, ref, mref) in enumerate(LOTE[:3]):
         (pasta / "lote" / arq).write_bytes(_png(_foto(notacao, semente=i)))
-        meta.append(f"{arq};{arq[:-4]};{str(lat).replace('.', ',')};{str(lon).replace('.', ',')};{umid};{tex};B;70;{ref};{mref}")
+        meta.append(
+            f"{arq};{arq[:-4]};{str(lat).replace('.', ',')};{str(lon).replace('.', ',')};{umid};{tex};B;70;{ref};{mref}"
+        )
     (pasta / "metadados.csv").write_text("\n".join(meta) + "\n", encoding="utf-8")
-    # imagens dos serviços simulados do levantamento: mapa WMS e tile de relevo (plano que sobe 3 m por pixel para leste)
+    # imagens dos serviços simulados do levantamento: mapa WMS e tile de relevo
+    # (plano que sobe 3 m por pixel para leste)
     Image.new("RGB", (512, 512), (240, 128, 128)).save(pasta / "mapa.png")
     alt = np.zeros((256, 256, 3), np.uint8)
     e = 32768 + 300 + 3 * np.arange(256)[None, :].repeat(256, 0)
@@ -429,13 +617,26 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     # autoria na tela principal: nome no cabeçalho fixo (inteiro, em uma linha) e ORCID logo abaixo e no rodapé
     autor = json.loads((SOIL / "dados" / "autor.json").read_text(encoding="utf-8"))
     aut = out["autoria"]
-    assert aut["topo"] == f"{autor['app']} {autor['autor']}" and aut["linhas_do_nome"] == 1 and not aut["autor_no_topo_cortado"]
+    assert (
+        aut["topo"] == f"{autor['app']} {autor['autor']}"
+        and aut["linhas_do_nome"] == 1
+        and not aut["autor_no_topo_cortado"]
+    )
     assert aut["faixa_visivel"] and autor["autor"] in aut["faixa"] and autor["orcid"] in aut["faixa"]
     assert aut["orcid"] == autor["orcid_url"]
     assert autor["autor"] in aut["rodape"] and autor["orcid"] in aut["rodape"] and autor["versao"] in aut["rodape"]
     # o resultado começa logo abaixo do cabeçalho fixo; atalhos entre seções e barra de ações presa ao pé da tela
     assert 0 <= out["ux_resultado"]["folga"] <= 24, out["ux_resultado"]
-    assert out["atalhos"] == ["Classificação", "Estatística", "Sensibilidade", "Mapa", "ONR e território", "Composição", "Culturas"]
+    assert out["atalhos"] == [
+        "Classificação",
+        "Estatística",
+        "Sensibilidade",
+        "Mapa",
+        "ONR e território",
+        "Meteorologia",
+        "Composição",
+        "Culturas",
+    ]
     assert out["barra_botoes"] == ["Laudo (PDF)", "Compartilhar", "Seções"]
     for tela in (out["ux_resultado"], out["ux_secao"]):
         assert tela["barra"] and tela["janela"] - 2 <= tela["barra"]["base"] <= tela["janela"] + 1, tela
@@ -455,7 +656,11 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert "reaberto" in seg["aviso"] and "modo seguro" in seg["aviso"]
     assert seg["classe"].startswith("Latossolo Vermelho") and "Modo seguro" in seg["estado"]
     ini = out["aviso_sem_iniciar"]
-    assert "não conseguiu iniciar" in ini["texto"] and ini["recarregar"] and ini["contato"].startswith(autor["whatsapp_url"])
+    assert (
+        "não conseguiu iniciar" in ini["texto"]
+        and ini["recarregar"]
+        and ini["contato"].startswith(autor["whatsapp_url"])
+    )
     # começa travado; analisar sem crédito abre a janela da chave e não analisa
     assert out["saldo_inicial"] == 0
     assert out["dialogo_creditos_aberto"] and not out["resultado_sem_credito"]
@@ -466,8 +671,19 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert out["chave_3_de_novo"]["saldo"] == 15 and "já foi usada" in out["chave_3_de_novo"]["msg"]
     # uma análise consome um crédito e mostra estatística, sensibilidade e mapa
     assert out["saldo_apos_analise"] == 14
-    for trecho in ("Estabilidade", "IC 95%", "Entropia", "Sensibilidade", "Mapa", "Cerrado", "Conjunto de predição",
-                   "Monte Carlo (não calibrado)", "Mapa do Registro de Imóveis (ONR)", "Reserva Legal", "Sítios arqueológicos"):
+    for trecho in (
+        "Estabilidade",
+        "IC 95%",
+        "Entropia",
+        "Sensibilidade",
+        "Mapa",
+        "Cerrado",
+        "Conjunto de predição",
+        "Monte Carlo (não calibrado)",
+        "Mapa do Registro de Imóveis (ONR)",
+        "Reserva Legal",
+        "Sítios arqueológicos",
+    ):
         assert trecho in out["resultado_texto"], trecho
     assert out["mapa_resultado"] >= 6 and out["ponto_no_mapa"] == 1
     # perfil com dois horizontes digitado no app (vírgula decimal) chega ao laudo e ao registro
@@ -477,8 +693,25 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert out["registro_perfil"]["conjunto_tipo"] == "monte_carlo"
     assert out["mudar_cultura_nao_cobra"] == 14
     # levantamento automático: só os serviços públicos listados, e o resultado aparece no cartão do ONR
-    from geomaker_solo.dados import TERRITORIO
-    assert set(out["hosts_externos"]) <= set(TERRITORIO["hosts"]) and "geo.anm.gov.br" in out["hosts_externos"]
+    meteo = set(
+        re.findall(
+            r'"([^"]+)"',
+            re.search(r"var HOSTS = \[([^\]]*)\]", (WEB / "meteorologia.js").read_text(encoding="utf-8")).group(1),
+        )
+    )
+    assert set(out["hosts_externos"]) <= set(TERRITORIO["hosts"]) | meteo and "geo.anm.gov.br" in out["hosts_externos"]
+    # condições meteorológicas: rascunho bloqueia o laudo; "Agora" não entra no laudo;
+    # aprovada, o laudo sai e a emissão fica registrada
+    assert (
+        "Na coleta" in out["meteo_rascunho"]
+        and "rascunho" in out["meteo_rascunho"]
+        and "Auditoria" in out["meteo_rascunho"]
+    )
+    assert "ainda não foi aprovada" in out["meteo_bloqueio"]
+    assert "Nada desta aba entra no laudo" in out["meteo_agora"]
+    assert "aprovada em" in out["meteo_aprovada"] and "Aprovar revisão" not in out["meteo_aprovada"]
+    assert "Último laudo emitido" in out["meteo_emitido"]
+    assert out["meteo_guardado"] == {"revisoes": 1, "aprovada": True, "emitidos": 1, "origem_hora": "arquivo"}
     for trecho in ("Atenção: Territórios quilombolas (1); Processos minerários (1).", "QUEIMADAS", "Crateús", "Relevo:",
                    "Vegetação e biomassa:", "Mapa de declive"):
         assert trecho in out["territorio_texto"], trecho
@@ -487,8 +720,16 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert out["laudo"]["nome"].endswith(".pdf") and "P01-Bw" in out["laudo"]["nome"]
     _, txt, _ = _texto_pdf(out["laudo"]["arquivo"])
     assert "P01-Bw" in txt and "Correção do solo" in txt and "Mapa" in txt
-    for trecho in ("Levantamento automático das camadas no ponto", "Mapa de solos", "Mapa topográfico", "Mapa de declive",
-                   "Vegetação e biomassa", "Mineralogia provável"):
+    for trecho in (
+        "Levantamento automático das camadas no ponto",
+        "Mapa de solos",
+        "Mapa topográfico",
+        "Mapa de declive",
+        "Vegetação e biomassa",
+        "Mineralogia provável",
+        "Condições meteorológicas na coleta",
+        "Limitações",
+    ):
         assert trecho in txt, trecho
     assert pathlib.Path(out["laudo"]["arquivo"]).read_bytes().count(b"/Subtype /Image") >= 1 + 6 + 3
     # chave seguinte soma ao saldo (cumulativo)
@@ -523,7 +764,9 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert len(banco) == 4 and out["banco_apos_recarregar"] == 4
     assert sorted(b["origem"] for b in banco) == ["amostra", "lote", "lote", "lote"]
     assert {b["amostra"] for b in banco} == {"P01-Bw", "lv1", "lv2", "la1"}
-    assert all(b["ordem"] and b["n_carac"] == 23 and b["foto"] and b["prioridade"] in ("alta", "media", "baixa") for b in banco)
+    assert all(
+        b["ordem"] and b["n_carac"] == 23 and b["foto"] and b["prioridade"] in ("alta", "media", "baixa") for b in banco
+    )
     assert len({b["aparelho"] for b in banco}) == 1 and banco[0]["aparelho"].startswith("ap-")
     unica = next(b for b in banco if b["origem"] == "amostra")
     assert unica["ref"] == "LV" and unica["confirmado"] and unica["bioma"] == "Cerrado"
@@ -534,6 +777,45 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert out["resumo_banco"].split("Código deste aparelho: ")[1][:19] == banco[0]["aparelho"]
     linhas = pathlib.Path(out["banco.jsonl"]["arquivo"]).read_text(encoding="utf-8").strip().split("\n")
     assert len(linhas) == 4 and all(json.loads(l)["esquema"] == 1 for l in linhas)
+    # banco local para auditoria (1.5.0): revisões meteorológicas e consultas com a proveniência de cada download
+    versao = json.loads((SOIL / "dados" / "autor.json").read_text(encoding="utf-8"))["versao"]
+    bm = out["banco_meteo"]
+    assert bm["meteo"] == 1 and bm["aprovada"] and bm["emitidos"] >= 1
+    assert bm["consultas"] >= 2 and bm["modos"] == ["agora", "coleta"] and bm["pedidos"] > 0
+    assert bm["com_sha"] and bm["com_resumo"] and bm["agora_confere"] and bm["versao"] == [versao]
+    assert out["banco_meteo_apos_recarregar"] == {"meteo": 1, "consultas": bm["consultas"]}
+    arq = pathlib.Path(out["auditoria.json"]["arquivo"])
+    m = re.fullmatch(r"banco_auditoria_.*_([0-9a-f]{12})\.json", out["auditoria.json"]["nome"])
+    assert m and hashlib.sha256(arq.read_bytes()).hexdigest().startswith(
+        m.group(1)
+    ), "o nome leva o início do SHA-256 do conteúdo"
+    aud = json.loads(arq.read_text(encoding="utf-8"))
+    assert (
+        aud["esquema"] == "geomaker-auditoria-1"
+        and aud["app_versao"] == versao
+        and aud["aparelho"] == banco[0]["aparelho"]
+    )
+    assert len(aud["analises"]) == 4 and len(aud["meteo"]) == 1 and len(aud["consultas"]) == bm["consultas"]
+    assert all("pedidos" in c and "resumo" in c for c in aud["consultas"])
+    var = {v["amostra"]: v for v in aud["variaveis"]}
+    assert len(aud["variaveis"]) == 4 and set(var) == {"P01-Bw", "lv1", "lv2", "la1"}
+    assert var["P01-Bw"]["meteo_aprovada"] is True and var["P01-Bw"]["coleta_utc"] and var["P01-Bw"]["meteo_resumo"]
+    # sem dado de chuva, a célula fica vazia: ausência de dado não é 0 mm
+    assert var["P01-Bw"]["chuva_24h_mm"] is None and var["P01-Bw"]["chuva_modelo_24h_mm"] is None
+    assert (
+        var["lv1"]["meteo_revisao"] is None
+        and var["lv1"]["latitude"] == pytest.approx(-15.78)
+        and var["lv1"]["origem"] == "lote"
+    )
+    tab = list(
+        csv.DictReader(io.StringIO(pathlib.Path(out["variaveis.csv"]["arquivo"]).read_text(encoding="utf-8-sig")))
+    )
+    assert out["variaveis.csv"]["nome"].startswith("variaveis_estatistica") and len(tab) == 4
+    assert list(tab[0])[:4] == ["analise_id", "analise_utc", "origem", "amostra"]
+    for col in ("classe_1", "L", "argila_est", "chuva_24h_mm", "chuva_modelo_72h_mm", "seca_classe", "meteo_resumo"):
+        assert col in tab[0], col
+    p01 = next(t for t in tab if t["amostra"] == "P01-Bw")
+    assert p01["meteo_aprovada"] == "1" and p01["chuva_24h_mm"] == "" and p01["classe_1"]
 
 
 # ----------------------------------------------------------------- versão --
@@ -565,7 +847,11 @@ ANDROID = SOIL / "android" / "app" / "src" / "main"
 
 
 def _permissoes_do_manifesto():
-    return set(re.findall(r'<uses-permission android:name="([^"]+)"', (ANDROID / "AndroidManifest.xml").read_text(encoding="utf-8")))
+    return set(
+        re.findall(
+            r'<uses-permission android:name="([^"]+)"', (ANDROID / "AndroidManifest.xml").read_text(encoding="utf-8")
+        )
+    )
 
 
 def _corpo_do_metodo(java, nome):
@@ -584,7 +870,9 @@ def test_android_14_ou_superior_abre_com_o_envio_diario_agendado():
     """Android 14+ (API 34) lança SecurityException em JobScheduler.schedule quando o trabalho exige rede e o
     app não declara ACCESS_NETWORK_STATE. O agendamento roda na abertura do app (com o envio autorizado):
     sem a permissão, o app fechava ao abrir no Android 14, 15 e 16."""
-    fontes = {f.name: f.read_text(encoding="utf-8") for f in (ANDROID / "java" / "org" / "geomaker" / "solo").glob("*.java")}
+    fontes = {
+        f.name: f.read_text(encoding="utf-8") for f in (ANDROID / "java" / "org" / "geomaker" / "solo").glob("*.java")
+    }
     permissoes = _permissoes_do_manifesto()
     if any(re.search(r"setRequiredNetwork(Type)?\(", t) for t in fontes.values()):
         assert "android.permission.ACCESS_NETWORK_STATE" in permissoes
@@ -607,24 +895,31 @@ def test_apk_publicado_declara_as_permissoes_do_manifesto():
     with zipfile.ZipFile(SOIL / "dist" / f"geomaker-solo-v{versao}.apk") as z:
         binario = z.read("AndroidManifest.xml")
     for p in sorted(_permissoes_do_manifesto()):
-        assert p.encode("utf-16-le") in binario or p.encode("utf-8") in binario, f"{p} não está no APK publicado: recompile"
-    assert "android.permission.ACCESS_NETWORK_STATE".encode("utf-16-le") in binario or b"android.permission.ACCESS_NETWORK_STATE" in binario
+        assert (
+            p.encode("utf-16-le") in binario or p.encode("utf-8") in binario
+        ), f"{p} não está no APK publicado: recompile"
+    assert (
+        "android.permission.ACCESS_NETWORK_STATE".encode("utf-16-le") in binario
+        or b"android.permission.ACCESS_NETWORK_STATE" in binario
+    )
 
 
 def test_paginas_do_app_carregam_os_modulos_novos():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     ordem = [m.group(1) for m in re.finditer(r'<script src="([^"]+)"', html)]
     assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js",
-                     "territorio.js", "pdf.js", "relatorio.js", "creditos.js", "coleta.js", "app.js"]
+                     "territorio.js", "meteorologia.js", "pdf.js", "relatorio.js", "creditos.js", "coleta.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro
-    assert (WEB / "vendor" / "tf.min.js").is_file() and '"vendor/tf.min.js"' in (WEB / "app.js").read_text(encoding="utf-8")
+    assert (WEB / "vendor" / "tf.min.js").is_file() and '"vendor/tf.min.js"' in (WEB / "app.js").read_text(
+        encoding="utf-8"
+    )
 
 
 
 def test_autor_e_orcid_na_tela_principal_e_no_aviso_de_erro():
-    """O nome do autor e o ORCID ficam no HTML (aparecem mesmo que o JavaScript falhe) e conferem com dados/autor.json."""
+    """O nome do autor e o ORCID ficam no HTML (aparecem mesmo sem JavaScript) e conferem com dados/autor.json."""
     autor = json.loads((SOIL / "dados" / "autor.json").read_text(encoding="utf-8"))
     html = (WEB / "index.html").read_text(encoding="utf-8")
     tela = re.sub(r"<dialog.*?</dialog>", "", html, flags=re.S)  # o que se vê sem abrir nenhuma janela
@@ -651,7 +946,9 @@ def test_sem_webview_o_app_avisa_em_vez_de_fechar():
     assert "Android System WebView" in aviso
     for metodo in ("protected void onResume", "protected void onPause", "protected void onDestroy",
                    "protected void onSaveInstanceState", "public void onBackPressed"):
-        assert "web == null" in _corpo_do_metodo(java, metodo) or "web != null" in _corpo_do_metodo(java, metodo), metodo
+        assert "web == null" in _corpo_do_metodo(java, metodo) or "web != null" in _corpo_do_metodo(
+            java, metodo
+        ), metodo
 
 
 def test_queda_do_webview_reabre_o_app_em_modo_seguro():
@@ -662,7 +959,14 @@ def test_queda_do_webview_reabre_o_app_em_modo_seguro():
     queda = _corpo_do_metodo(java, "public boolean onRenderProcessGone")
     assert "recarregarAposQueda(" in queda and "return true" in queda and "return false" not in queda
     rec = _corpo_do_metodo(java, "private void recarregarAposQueda")
-    for trecho in ("removeView(", ".destroy()", "criarWeb()", "configurarWeb(", "MODO_SEGURO, true", "avisarSemWebView("):
+    for trecho in (
+        "removeView(",
+        ".destroy()",
+        "criarWeb()",
+        "configurarWeb(",
+        "MODO_SEGURO, true",
+        "avisarSemWebView(",
+    ):
         assert trecho in rec, trecho
     assert "seguro=1" in _corpo_do_metodo(java, "private String inicio")
     assert "inicio()" in _corpo_do_metodo(java, "protected void onCreate")
@@ -671,3 +975,24 @@ def test_queda_do_webview_reabre_o_app_em_modo_seguro():
     app = (WEB / "app.js").read_text(encoding="utf-8")
     assert "seguro" in app and "GeoAndroid.modoSeguro" in app
 
+
+def test_meteorologia_pela_ponte_nativa_so_nos_hosts_permitidos():
+    """No APK, web/meteorologia.js baixa pela ponte nativa (GeoAndroid.meteoBaixar): fora da tela, só nos hosts
+    públicos de GeoMeteo.HOSTS, sem seguir redirecionamento para outro host e com o nome do app no User-Agent
+    (o INMET recusa clientes sem identificação; o app não se passa por navegador)."""
+    fontes = ANDROID / "java" / "org" / "geomaker" / "solo"
+    meteo, main = (fontes / "Meteo.java").read_text(encoding="utf-8"), (fontes / "MainActivity.java").read_text(
+        encoding="utf-8"
+    )
+    js = (WEB / "meteorologia.js").read_text(encoding="utf-8")
+    hosts_js = set(re.findall(r'"([^"]+)"', re.search(r"var HOSTS = \[([^\]]*)\]", js).group(1)))
+    bloco = re.search(r"HOSTS = new java\.util\.HashSet<>\(java\.util\.Arrays\.asList\(([^;]*)\)\);", meteo).group(1)
+    assert set(re.findall(r'"([^"]+)"', bloco)) == hosts_js
+    assert '"GeoMakerSolo/"' in meteo and not re.search(r"Mozilla|Chrome|Safari", meteo), "User-Agent honesto"
+    assert "setInstanceFollowRedirects(false)" in meteo and "permitido(destino)" in meteo
+    assert "Log." not in meteo, "nada de URL (com o token do INMET) no log"
+    corpo = _corpo_do_metodo(main, "public void meteoBaixar")
+    assert "Meteo.FILA.execute" in corpo, "fora da linha da tela"
+    assert "Meteo.permitido(url)" in corpo and "GeoMeteo.retorno" in corpo
+    assert "catch (IOException | RuntimeException" in corpo
+    assert "Meteo.inflar" in _corpo_do_metodo(main, "public String inflar")

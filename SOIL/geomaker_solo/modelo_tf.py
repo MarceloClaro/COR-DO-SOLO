@@ -36,16 +36,18 @@ def _mlp():
 def _cnn():
     if not (ARQ_CNN.exists() and ARQ_CLASSES_CNN.exists() and tensorflow_instalado()):
         return None
-    import tensorflow as tf
+    import tensorflow as tf  # pylint: disable=import-outside-toplevel  # opcional e pesado: só com um modelo CNN
     classes = json.loads(ARQ_CLASSES_CNN.read_text(encoding="utf-8"))["classes"]
     return tf.keras.models.load_model(ARQ_CNN), classes
 
 
 def modelos_disponiveis():
+    """Diz o que há para usar: modelo MLP, modelo CNN e TensorFlow instalado."""
     return {"mlp": _mlp() is not None, "cnn": ARQ_CNN.exists(), "tensorflow": tensorflow_instalado()}
 
 
 def info_mlp():
+    """Classes, métricas, data e número de amostras do modelo MLP treinado (None se não houver)."""
     m = _mlp()
     return None if m is None else {k: m.get(k) for k in ("classes", "metricas", "treinado_em", "n_amostras")}
 

@@ -15,6 +15,7 @@ ALTA = 1024  # desenha grande e reduz (antisserrilhado)
 
 
 def bezier(p0, p1, p2, p3, n=40):
+    """Pontos (n + 1) da curva de Bézier cúbica de controle p0..p3."""
     return [tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d
                   for a, b, c, d in zip(p0, p1, p2, p3)) for t in (i / n for i in range(n + 1))]
 
@@ -31,7 +32,8 @@ def desenhar_logo(dr, escala, dx, dy):
         dr.polygon([pt(x, y) for x, y in folha], fill="#4f9a4a")
 
 
-def icone(tamanho_dp, forma):
+def icone(forma):
+    """Ícone em alta resolução: "quadrado", "redondo" ou primeiro plano do adaptável."""
     img = Image.new("RGBA", (ALTA, ALTA), (0, 0, 0, 0))
     dr = ImageDraw.Draw(img)
     if forma == "quadrado":
@@ -49,14 +51,15 @@ def icone(tamanho_dp, forma):
 
 
 def main():
+    """Grava os ícones de todas as densidades e o icone.png do web."""
     for nome, fator in DENSIDADES.items():
         pasta = RES / f"mipmap-{nome}"
         pasta.mkdir(parents=True, exist_ok=True)
         for arquivo, forma, dp in (("ic_launcher.png", "quadrado", 48), ("ic_launcher_round.png", "redondo", 48),
                                    ("ic_launcher_foreground.png", "frente", 108)):
             px = round(dp * fator)
-            icone(dp, forma).resize((px, px), Image.LANCZOS).save(pasta / arquivo, optimize=True)
-    icone(48, "quadrado").resize((512, 512), Image.LANCZOS).save(RAIZ / "web" / "icone.png", optimize=True)
+            icone(forma).resize((px, px), Image.LANCZOS).save(pasta / arquivo, optimize=True)
+    icone("quadrado").resize((512, 512), Image.LANCZOS).save(RAIZ / "web" / "icone.png", optimize=True)
     print("ícones gerados em", RES)
 
 

@@ -30,6 +30,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from PIL import Image, ImageDraw
+
 from .dados import CLASSES, TERRITORIO
 from .motor import relacao_textural
 
@@ -62,6 +64,7 @@ def fmt(x, casas=1):
 
 
 def texto_valor(v):
+    """Valor em texto para o laudo: travessão se vazio, número com vírgula decimal, texto sem espaços repetidos."""
     if v is None or isinstance(v, bool):
         return "—"
     if isinstance(v, (int, float)):
@@ -143,6 +146,7 @@ def url_fonte(fonte, lat, lon, uf=None, hoje=None):
 
 
 def consultas(lat, lon, uf=None, hoje=None):
+    """URL de consulta de cada fonte para o ponto: lista de {id, url}."""
     return [{"id": f["id"], "url": url_fonte(f, lat, lon, uf, hoje)} for f in FONTES]
 
 
@@ -152,9 +156,19 @@ def _base(f):
 
 
 def falha(fonte_id, motivo):
+    """Resultado de uma fonte que não respondeu (situação "falhou", com o motivo no texto)."""
     r = _base(POR_ID[fonte_id])
-    r.update({"situacao": "falhou", "n": None, "itens": [], "alerta": False,
-              "texto": "Sem resposta do serviço (" + (" ".join(str(motivo).split()) or "erro") + "). Confira no mapa do ONR."})
+    r.update(
+        {
+            "situacao": "falhou",
+            "n": None,
+            "itens": [],
+            "alerta": False,
+            "texto": "Sem resposta do serviço ("
+            + (" ".join(str(motivo).split()) or "erro")
+            + "). Confira no mapa do ONR.",
+        }
+    )
     return r
 
 
@@ -201,9 +215,12 @@ def _ordem_app(codigo):
 
 
 def unidade_pedologica(attrs):
+    """Unidade do mapa de solos do IBGE: legenda, símbolo, código do app, componentes, ordem, textura e relevo."""
     legenda = " ".join(str(attrs.get("legenda") or "").split())
-    comp = " ".join("".join(str(attrs.get(k) or "") for k in ("componente", "component1", "component2", "component3")).split())
-    simbolo = legenda.split(" - ")[0].strip() if " - " in legenda else ""
+    comp = " ".join(
+        "".join(str(attrs.get(k) or "") for k in ("componente", "component1", "component2", "component3")).split()
+    )
+    simbolo = legenda.split(" - ", maxsplit=1)[0].strip() if " - " in legenda else ""
     componentes = []
     for parte in comp.split(" + ") if comp else []:
         c = _codigo_por_nome(parte)
@@ -256,8 +273,10 @@ def resumo_soilgrids(resposta):
         rt = b / a
         regra = relacao_textural(a, b)
         atende = regra["atende_b_textural"] if regra else None
-        partes.append(f"argila ≈ {fmt(a, 0)}% em 0–30 cm e ≈ {fmt(b, 0)}% em 30–100 cm (relação B/A ≈ {fmt(rt, 2)}"
-                      + ("; pela regra do SiBCS, sugere B textural)" if atende else "; não sugere B textural pelo gradiente)"))
+        partes.append(
+            f"argila ≈ {fmt(a, 0)}% em 0–30 cm e ≈ {fmt(b, 0)}% em 30–100 cm (relação B/A ≈ {fmt(rt, 2)}"
+            + ("; pela regra do SiBCS, sugere B textural)" if atende else "; não sugere B textural pelo gradiente)")
+        )
     if ph is not None:
         partes.append(f"pH em água ≈ {fmt(ph, 1)}")
     if co is not None:
@@ -291,16 +310,20 @@ def resumo_modis(fonte, resposta):
     vals = [v for _, v in pontos]
     media = _soma(vals) / len(vals)
     if fonte["id"] == "ndvi":
-        texto = (f"NDVI médio {fmt(media, 2)} (mínimo {fmt(min(vals), 2)}, máximo {fmt(max(vals), 2)}) em {len(vals)} "
-                 f"composições de 16 dias, de {_data_br(pontos[0][0])} a {_data_br(pontos[-1][0])}: {_classe_ndvi(media)}.")
+        texto = (
+            f"NDVI médio {fmt(media, 2)} (mínimo {fmt(min(vals), 2)}, máximo {fmt(max(vals), 2)}) em {len(vals)} "
+            f"composições de 16 dias, de {_data_br(pontos[0][0])} a {_data_br(pontos[-1][0])}: {_classe_ndvi(media)}."
+        )
         return {"media": media, "min": min(vals), "max": max(vals), "n": len(vals), "de": pontos[0][0],
                 "ate": pontos[-1][0], "ultimo": vals[-1], "classe": _classe_ndvi(media), "texto": texto}
     fc = BIOMASSA["fracao_carbono"]
     ms = media * 10 / fc
     anos = [p[0][:4] for p in pontos]
     periodo = anos[0] if len(anos) == 1 else f"{anos[0]}–{anos[-1]}"
-    texto = (f"Produção primária líquida média de {fmt(media, 2)} kg C/m² por ano ({periodo}) ≈ {fmt(ms, 1)} t de matéria "
-             f"seca/ha por ano (fração de carbono {fmt(fc, 2)}). É a biomassa produzida a cada ano, não o estoque em pé.")
+    texto = (
+        f"Produção primária líquida média de {fmt(media, 2)} kg C/m² por ano ({periodo}) ≈ {fmt(ms, 1)} t de matéria "
+        f"seca/ha por ano (fração de carbono {fmt(fc, 2)}). É a biomassa produzida a cada ano, não o estoque em pé."
+    )
     return {"media_kgc_m2": media, "ms_t_ha_ano": ms, "anos": anos, "texto": texto}
 
 
@@ -363,7 +386,10 @@ def cruzar_pedologia(unidade, codigo_app):
         texto += " (associação com " + ", ".join(outros) + ")"
     texto += ". "
     if not principal and not unidade["ordem"]:
-        return {"concordancia": "sem_solo", "texto": texto + "A unidade não tem classe de solo (área urbana, água ou rocha)."}
+        return {
+            "concordancia": "sem_solo",
+            "texto": texto + "A unidade não tem classe de solo (área urbana, água ou rocha).",
+        }
     app = f"O app indicou {nome_app} ({codigo_app})"
     ordem_mapa = _ordem_app(principal) if principal else unidade["ordem"]
     if codigo_app in (principal, unidade["codigo"]):
@@ -388,7 +414,12 @@ def mineralogia(codigo_app, pedologia=None, geologia=None, cor=None):
         itens.append({"base": f"Classe indicada pelo app ({codigo_app})", "texto": _maiuscula(tab[codigo_app]) + "."})
     cod_mapa = (pedologia or {}).get("codigo")
     if cod_mapa and cod_mapa != codigo_app and cod_mapa in tab:
-        itens.append({"base": f"Unidade do mapa do IBGE ({pedologia['simbolo'] or cod_mapa})", "texto": _maiuscula(tab[cod_mapa]) + "."})
+        itens.append(
+            {
+                "base": f"Unidade do mapa do IBGE ({pedologia['simbolo'] or cod_mapa})",
+                "texto": _maiuscula(tab[cod_mapa]) + ".",
+            }
+        )
     litos = (geologia or {}).get("litos") or []
     if litos:
         alvo = _normal(" ".join(litos))
@@ -397,7 +428,13 @@ def mineralogia(codigo_app, pedologia=None, geologia=None, cor=None):
         if regra:
             itens.append({"base": base, "texto": f"Minerais da rocha: {regra['minerais']}. No solo: {regra['solo']}."})
         else:
-            itens.append({"base": base, "texto": "O app não tem regra de mineralogia para esta rocha; veja a descrição da unidade geológica."})
+            itens.append(
+                {
+                    "base": base,
+                    "texto": "O app não tem regra de mineralogia para esta rocha; veja a descrição da unidade "
+                             "geológica.",
+                }
+            )
     if not itens:
         return None
     return {"itens": itens,
@@ -406,6 +443,7 @@ def mineralogia(codigo_app, pedologia=None, geologia=None, cor=None):
 
 
 def biomassa(lev):
+    """Resumo da cobertura vegetal (vegetação do IBGE, NDVI e NPP); None se nenhuma dessas fontes respondeu."""
     por = {r["id"]: r for r in lev["resultados"]}
     partes = []
     veg = por.get("vegetacao")
@@ -417,10 +455,15 @@ def biomassa(lev):
             partes.append(r["texto"])
     if not partes:
         return None
-    return {"texto": " ".join(partes), "ndvi": (por.get("ndvi") or {}).get("dados"), "npp": (por.get("npp") or {}).get("dados")}
+    return {
+        "texto": " ".join(partes),
+        "ndvi": (por.get("ndvi") or {}).get("dados"),
+        "npp": (por.get("npp") or {}).get("dados"),
+    }
 
 
 def montar(lat, lon, resultados, quando):
+    """Reúne os resultados das fontes no levantamento do ponto (dados principais, alertas, falhas e biomassa)."""
     por = {r["id"]: r for r in resultados}
     lev = {"quando": quando, "lat": lat, "lon": lon,
            "municipio": (por.get("municipio") or {}).get("dados"),
@@ -457,13 +500,25 @@ def _bbox(lat, lon):
 
 
 def url_mapa(mapa, lat, lon):
+    """URL WMS (GetMap) do recorte do mapa em torno do ponto."""
     t = str(MAPAS["tamanho_px"])
-    pares = [("SERVICE", "WMS"), ("VERSION", "1.1.1"), ("REQUEST", "GetMap"), ("LAYERS", mapa["camada"]), ("STYLES", ""),
-             ("SRS", "EPSG:4326"), ("BBOX", _bbox(lat, lon)), ("WIDTH", t), ("HEIGHT", t), ("FORMAT", "image/png")]
+    pares = [
+        ("SERVICE", "WMS"),
+        ("VERSION", "1.1.1"),
+        ("REQUEST", "GetMap"),
+        ("LAYERS", mapa["camada"]),
+        ("STYLES", ""),
+        ("SRS", "EPSG:4326"),
+        ("BBOX", _bbox(lat, lon)),
+        ("WIDTH", t),
+        ("HEIGHT", t),
+        ("FORMAT", "image/png"),
+    ]
     return _montar_url(mapa["url"], pares)
 
 
 def url_legenda(mapa, lat, lon):
+    """URL WMS (GetLegendGraphic) da legenda só com as classes presentes no recorte."""
     t = str(MAPAS["tamanho_px"])
     pares = [("SERVICE", "WMS"), ("VERSION", "1.1.1"), ("REQUEST", "GetLegendGraphic"), ("LAYER", mapa["camada"]),
              ("FORMAT", "image/png"), ("WIDTH", "14"), ("HEIGHT", "14"),
@@ -521,7 +576,13 @@ def tiles_terreno(lat, lon):
     tiles = []
     for ty in range(y0 // 256, (y0 + lado - 1) // 256 + 1):
         for tx in range(x0 // 256, (x0 + lado - 1) // 256 + 1):
-            tiles.append({"x": tx, "y": ty, "url": cfg["url"].replace("{z}", str(z)).replace("{x}", str(tx)).replace("{y}", str(ty))})
+            tiles.append(
+                {
+                    "x": tx,
+                    "y": ty,
+                    "url": cfg["url"].replace("{z}", str(z)).replace("{x}", str(tx)).replace("{y}", str(ty)),
+                }
+            )
     return {"z": z, "mpp": mpp, "x0": x0, "y0": y0, "lado": lado, "c": r, "tiles": tiles}
 
 
@@ -551,6 +612,7 @@ def _gradiente(g, lado, mpp, i, j):
 
 
 def classe_relevo(declive):
+    """Classe de relevo do SiBCS para o declive em %."""
     for c in MAPAS["relevo"]:
         if c["ate"] is None or declive < c["ate"]:
             return c
@@ -558,6 +620,7 @@ def classe_relevo(declive):
 
 
 def intervalo_curvas(amplitude):
+    """Equidistância das curvas de nível: o menor valor redondo que dá até 12 curvas na amplitude."""
     for v in (1, 2, 5, 10, 20, 25, 50, 100, 200):
         if amplitude / v <= 12:
             return v
@@ -602,13 +665,26 @@ def terreno(grade, geo):
         pos = "encosta"
     km = fmt(2 * MAPAS["terreno"]["raio_m"] / 1000, 0)
     intv = intervalo_curvas(amp)
-    texto = (f"Altitude de {fmt(alt, 0)} m. Declive de {fmt(d_ponto, 1)}% no ponto e {fmt(d_medio, 1)}% em média num raio "
-             f"de {fmt(MAPAS['terreno']['raio_media_m'], 0)} m: relevo {cl['classe']}. {_maiuscula(orient)}. Posição na "
-             f"paisagem: {pos} (índice de posição topográfica {fmt(tpi, 1)} m). Amplitude de {fmt(amp, 0)} m na janela de "
-             f"{km} × {km} km; curvas de nível a cada {intv} m.")
-    return {"altitude_m": alt, "declive_ponto_pct": d_ponto, "declive_medio_pct": d_medio, "classe_relevo": cl["classe"],
-            "orientacao": orient, "tpi_m": tpi, "posicao": pos, "min_m": emin, "max_m": emax, "amplitude_m": amp,
-            "intervalo_curvas_m": intv, "texto": texto}
+    texto = (
+        f"Altitude de {fmt(alt, 0)} m. Declive de {fmt(d_ponto, 1)}% no ponto e {fmt(d_medio, 1)}% em média num raio "
+        f"de {fmt(MAPAS['terreno']['raio_media_m'], 0)} m: relevo {cl['classe']}. {_maiuscula(orient)}. Posição na "
+        f"paisagem: {pos} (índice de posição topográfica {fmt(tpi, 1)} m). Amplitude de {fmt(amp, 0)} m na janela de "
+        f"{km} × {km} km; curvas de nível a cada {intv} m."
+    )
+    return {
+        "altitude_m": alt,
+        "declive_ponto_pct": d_ponto,
+        "declive_medio_pct": d_medio,
+        "classe_relevo": cl["classe"],
+        "orientacao": orient,
+        "tpi_m": tpi,
+        "posicao": pos,
+        "min_m": emin,
+        "max_m": emax,
+        "amplitude_m": amp,
+        "intervalo_curvas_m": intv,
+        "texto": texto,
+    }
 
 
 def _hipso(t):
@@ -689,7 +765,7 @@ def levantar(lat, lon, buscar=None, tempo_limite=None, hoje=None):
         try:
             limite = tempo_limite or fonte.get("tempo_limite_s") or TERRITORIO["tempo_limite_s"]
             return interpretar(fonte["id"], buscar(url, limite))
-        except Exception as e:  # rede, tempo esgotado, JSON inválido
+        except Exception as e:  # pylint: disable=broad-exception-caught  # rede, tempo, JSON: vira linha "falhou"
             return falha(fonte["id"], type(e).__name__)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
@@ -707,7 +783,6 @@ def mapas(lat, lon, baixar=None):
     Devolve {"terreno": estatísticas ou None, "imagens": {id: {"mapa": Image, "legenda": Image ou None,
     "titulo": str, "fonte": str}}}. Cada mapa que falha fica de fora; nunca lança erro.
     """
-    from PIL import Image, ImageDraw
     baixar = baixar or _baixar
     imagens, est = {}, None
 
@@ -728,21 +803,32 @@ def mapas(lat, lon, baixar=None):
                 y0 = inicio_ultima_secao(px, lw, lh)
                 if y0 >= 0:
                     fundo = Image.new("RGBA", lg.size, (255, 255, 255, 255))
-                    leg = Image.alpha_composite(fundo, lg).convert("RGB").crop((0, y0, largura_util(px, lw, lh, y0), lh))
+                    leg = (
+                        Image.alpha_composite(fundo, lg).convert("RGB").crop((0, y0, largura_util(px, lw, lh, y0), lh))
+                    )
             imagens[m["id"]] = {"mapa": im, "legenda": leg, "titulo": m["titulo"], "fonte": m["fonte"]}
-        except Exception:
+        except Exception:  # pylint: disable=broad-exception-caught  # o mapa que falha fica de fora (docstring)
             continue
     try:
         geo = tiles_terreno(lat, lon)
-        tiles = {f"{t['x']}/{t['y']}": Image.open(io.BytesIO(baixar(t["url"]))).convert("RGBA").tobytes() for t in geo["tiles"]}
+        tiles = {
+            f"{t['x']}/{t['y']}": Image.open(io.BytesIO(baixar(t["url"]))).convert("RGBA").tobytes()
+            for t in geo["tiles"]
+        }
         grade = grade_terreno(geo, tiles)
         if grade:
             est = terreno(grade, geo)
             fonte = MAPAS["terreno"]["fonte"]
             for modo, titulo in (("topografia", "Mapa topográfico"), ("declive", "Mapa de declive")):
                 im = Image.frombytes("RGBA", (geo["lado"], geo["lado"]), bytes(imagem_terreno(grade, geo, modo)))
-                imagens[modo] = {"mapa": im.convert("RGB").resize((480, 480), Image.NEAREST if modo == "declive" else Image.BILINEAR),
-                                 "legenda": None, "titulo": titulo, "fonte": fonte}
-    except Exception:
+                imagens[modo] = {
+                    "mapa": im.convert("RGB").resize(
+                        (480, 480), Image.NEAREST if modo == "declive" else Image.BILINEAR
+                    ),
+                    "legenda": None,
+                    "titulo": titulo,
+                    "fonte": fonte,
+                }
+    except Exception:  # pylint: disable=broad-exception-caught  # sem relevo, os demais mapas seguem
         pass
     return {"terreno": est, "imagens": imagens}

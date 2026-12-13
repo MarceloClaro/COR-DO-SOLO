@@ -1,15 +1,13 @@
 """Testes do roteiro e das legendas do vídeo (ferramentas/video)."""
 import pathlib
 import re
-import sys
 
 import pytest
 
-RAIZ = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "ferramentas" / "video"))
+import legendas  # ferramentas/video, no pythonpath do pytest.ini
+import roteiro
 
-import legendas  # noqa: E402
-import roteiro  # noqa: E402
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
 
 SITE_VIDEO = RAIZ.parent / "site" / "video"
 LARGURA, LINHAS, DUR_MIN, CPS_MAX = 42, 2, 0.8, 20.0

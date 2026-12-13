@@ -13,8 +13,8 @@ import warnings
 
 import numpy as np
 
-warnings.filterwarnings("ignore")
-import colour  # noqa: E402
+warnings.filterwarnings("ignore")  # o colour-science avisa muito ao importar e nas conversões
+import colour  # noqa: E402  # pylint: disable=wrong-import-position
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 SAIDA = RAIZ / "dados" / "munsell_fichas.json"
@@ -33,10 +33,12 @@ ILUM_C = colour.CCS_ILLUMINANTS["CIE 1931 2 Degree Standard Observer"]["C"]
 
 
 def fmt(x):
+    """Número como na notação Munsell: 2 em vez de 2.0, mas 2.5 como está."""
     return str(int(x)) if float(x).is_integer() else str(x)
 
 
 def para_rgb(notacao):
+    """sRGB de 8 bits da ficha (iluminante C adaptado a D65 por Bradford) e se ela sai do gamut."""
     xyY = colour.munsell_colour_to_xyY(notacao)
     XYZ = colour.xyY_to_XYZ(xyY)
     rgb = colour.XYZ_to_sRGB(XYZ, illuminant=ILUM_C,
@@ -47,12 +49,13 @@ def para_rgb(notacao):
 
 
 def main():
+    """Converte todas as fichas da carta de solos e grava as que cabem no gamut sRGB."""
     fichas = []
 
     def add(notacao, pagina, h, v, c):
         try:
             rgb, fora = para_rgb(notacao)
-        except Exception:
+        except ValueError:
             return  # ficha fora do domínio dos dados de renotação
         fichas.append({"n": notacao, "pg": pagina, "h": h, "v": v, "c": c,
                        "rgb": rgb, "fora": fora})

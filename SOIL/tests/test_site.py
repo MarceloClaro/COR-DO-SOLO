@@ -6,28 +6,32 @@ import pathlib
 import re
 import shutil
 import subprocess
-import sys
 import threading
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 import pytest
 
+from geomaker_solo import motor
+from geomaker_solo.cor import formatar_munsell
+from geomaker_solo.imagem import abrir_imagem, reduzir
+
+import montar_site  # ferramentas/ e ferramentas/video estão no pythonpath do pytest.ini
+import roteiro
+
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 REPO = RAIZ.parent
-sys.path.insert(0, str(RAIZ / "ferramentas"))
-
-import montar_site  # noqa: E402
 
 
-@pytest.fixture(scope="module")
-def site(tmp_path_factory):
+@pytest.fixture(scope="module", name="site")
+def fixture_site(tmp_path_factory):
+    """Site montado uma vez por módulo em uma pasta temporária."""
     destino = tmp_path_factory.mktemp("pages") / "COR-DO-SOLO"
     montar_site.montar(destino)
     return destino
 
 
-class _Coletor(HTMLParser):
+class _Coletor(HTMLParser):  # pylint: disable=abstract-method  # "error" só existe na base até o Python 3.9
     def __init__(self):
         super().__init__()
         self.refs, self.imgs, self.tags = [], [], []
@@ -66,6 +70,32 @@ def test_montar_substitui_destino_antigo(tmp_path):
     montar_site.montar(destino)
     assert not (destino / "lixo").exists()
     assert (destino / "app" / "index.html").is_file()
+
+
+@pytest.mark.parametrize("rel", [".", "..", "site", "site/video", "SOIL", "SOIL/web"])
+def test_montar_recusa_destino_que_apagaria_o_repositorio(rel, monkeypatch):
+    """O destino é apagado e recriado: não pode ser o repositório, uma pasta que o contém, nem site/ ou SOIL/."""
+    def proibido(*_args, **_kwargs):
+        raise AssertionError("montar não pode apagar nem copiar nada com um destino inseguro")
+
+    monkeypatch.setattr(montar_site.shutil, "rmtree", proibido)
+    monkeypatch.setattr(montar_site.shutil, "copytree", proibido)
+    with pytest.raises(ValueError):
+        montar_site.montar(REPO / rel)
+
+
+def test_montar_aceita_a_pasta_padrao_dentro_do_repositorio(monkeypatch):
+    """_site (o padrão da linha de comando) fica no repositório e é aceito; a cópia é interrompida aqui."""
+    class Passou(Exception):
+        """A verificação do destino deixou passar."""
+
+    def parar(*_args, **_kwargs):
+        raise Passou
+
+    monkeypatch.setattr(montar_site.shutil, "rmtree", parar)
+    monkeypatch.setattr(montar_site.shutil, "copytree", parar)
+    with pytest.raises(Passou):
+        montar_site.montar(REPO / "_site")
 
 
 def test_workflow_testa_e_monta_com_o_mesmo_script():
@@ -127,8 +157,6 @@ def test_pagina_inicial_tem_previa_para_redes_sociais(site):
 
 
 def test_pagina_do_video_tem_capitulos_e_legenda_padrao(site):
-    sys.path.insert(0, str(RAIZ / "ferramentas" / "video"))
-    import roteiro
     c = _analisar(site / "video" / "index.html")
     capitulos = [a for t, a in c.tags if t == "button" and "cap" in a.get("class", "").split()]
     assert len(capitulos) == len(roteiro.CENAS)
@@ -144,9 +172,6 @@ def test_video_cabe_no_repositorio(site):
 # -------------------------------------------- coerência com o motor real --
 def test_numeros_do_exemplo_batem_com_o_motor():
     """A página inicial e o vídeo mostram a análise de imagens/solo3.jpg."""
-    from geomaker_solo import motor
-    from geomaker_solo.cor import formatar_munsell
-    from geomaker_solo.imagem import abrir_imagem, reduzir
     rgb = reduzir(abrir_imagem(str(REPO / "imagens" / "solo3.jpg")))
     r = motor.analisar_pixels(rgb, -5.18, -40.68, "seco", "media", horizonte="B", profundidade_cm=80)
     est = round(100 * r["incerteza"]["estabilidade"])
@@ -168,7 +193,7 @@ def test_numeros_do_exemplo_batem_com_o_motor():
 def _playwright_ok():
     if shutil.which("node") is None:
         return False
-    return subprocess.run(["node", "-e", "require('playwright')"], capture_output=True).returncode == 0
+    return subprocess.run(["node", "-e", "require('playwright')"], capture_output=True, check=False).returncode == 0
 
 
 @pytest.mark.skipif(not _playwright_ok(), reason="Node.js com Playwright não disponível")
@@ -180,7 +205,7 @@ def test_site_no_navegador(site):
     try:
         base = f"http://127.0.0.1:{srv.server_address[1]}/{site.name}/"
         saida = subprocess.run(["node", str(RAIZ / "tests" / "site_navegador.js"), base],
-                               capture_output=True, text=True, timeout=180)
+                               capture_output=True, text=True, timeout=180, check=False)
         assert saida.returncode == 0, saida.stderr
         resultados = json.loads(saida.stdout)
     finally:

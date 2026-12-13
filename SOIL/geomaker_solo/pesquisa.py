@@ -20,6 +20,7 @@ import numpy as np
 
 from . import cor
 from .dados import CLASSES
+from .motor import VERSAO_MOTOR
 
 # ------------------------------------------------------------------ registro --
 CAMPOS = [
@@ -181,6 +182,7 @@ def delta_e2000(lab1, lab2):
 
 
 def lab_da_notacao(notacao):
+    """Coordenadas CIELAB (lista L, a, b) da ficha Munsell da notação dada."""
     return cor.rgb_para_lab(np.array(cor.rgb_da_notacao(notacao), dtype=float)).tolist()
 
 
@@ -197,6 +199,7 @@ def wilson(acertos, n, z=1.96):
 
 
 def kappa_cohen(ref, pred):
+    """Kappa de Cohen entre as classes de referência e as previstas (None se não houver amostras)."""
     rotulos = sorted(set(ref) | set(pred))
     n = len(ref)
     if n == 0:
@@ -315,11 +318,21 @@ def avaliar(registros):
             f1 = 2 * prec * rev / (prec + rev) if prec and rev else (0.0 if prec == 0 or rev == 0 else None)
             por_classe[c] = {"n_ref": vp + fn, "precisao": prec, "revocacao": rev, "f1": f1}
         out["classificacao"] = {
-            "n": n, "acuracia_top1": a1 / n, "ic95_top1": wilson(a1, n),
-            "acuracia_top3": a3 / n, "ic95_top3": wilson(a3, n),
-            "kappa": kappa_cohen(ref, pred), "matriz": matriz, "rotulos": rotulos, "por_classe": por_classe,
-            "estabilidade_media_acertos": _media([r.get("estabilidade") for r, rf in zip(com_ref, ref) if r["classe_1"] == rf]),
-            "estabilidade_media_erros": _media([r.get("estabilidade") for r, rf in zip(com_ref, ref) if r["classe_1"] != rf]),
+            "n": n,
+            "acuracia_top1": a1 / n,
+            "ic95_top1": wilson(a1, n),
+            "acuracia_top3": a3 / n,
+            "ic95_top3": wilson(a3, n),
+            "kappa": kappa_cohen(ref, pred),
+            "matriz": matriz,
+            "rotulos": rotulos,
+            "por_classe": por_classe,
+            "estabilidade_media_acertos": _media(
+                [r.get("estabilidade") for r, rf in zip(com_ref, ref) if r["classe_1"] == rf]
+            ),
+            "estabilidade_media_erros": _media(
+                [r.get("estabilidade") for r, rf in zip(com_ref, ref) if r["classe_1"] != rf]
+            ),
         }
         # rigor pedológico: erro entre subordens da mesma ordem pesa menos que erro entre ordens
         sim = [similaridade(rf, p) for rf, p in zip(ref, pred)]
@@ -336,7 +349,10 @@ def avaliar(registros):
             "calibracao": calibracao([c for c, _ in confs], [a for _, a in confs]),
         })
     cor_out = {}
-    for estado, col_ref, col_est in (("umida", "munsell_umida_ref", "munsell_umida"), ("seca", "munsell_seca_ref", "munsell_seca")):
+    for estado, col_ref, col_est in (
+        ("umida", "munsell_umida_ref", "munsell_umida"),
+        ("seca", "munsell_seca_ref", "munsell_seca"),
+    ):
         erros = []
         for r in registros:
             try:
@@ -349,7 +365,7 @@ def avaliar(registros):
             if estado == "umida":  # H/V/C contínuos da cor úmida estimada
                 est_hvc = {"h": r.get("umida_h"), "v": r.get("umida_v"), "c": r.get("umida_c")}
             else:  # cor seca: ficha da carta
-                pg, v, c = cor._decompor(r[col_est])
+                pg, v, c = cor.decompor(r[col_est])
                 est_hvc = {"h": None if pg == "N" else matiz_numerico(pg), "v": v, "c": c}
             e = {"dh_paginas": None if ref["h"] is None or est_hvc["h"] is None else abs(est_hvc["h"] - ref["h"]) / 2.5,
                  "dv": abs(est_hvc["v"] - ref["v"]), "dc": abs(est_hvc["c"] - ref["c"]),
@@ -383,28 +399,38 @@ def _num(x, casas=2):
 
 def relatorio_markdown(metricas, titulo="Validação do GeoMaker Solo"):
     """Relatório de validação em Markdown (para anexar a artigo, TCC ou relatório técnico)."""
-    from .motor import VERSAO_MOTOR
-    L = [f"# {titulo}", "", f"Motor {VERSAO_MOTOR} · {datetime.now():%d/%m/%Y %H:%M} · {metricas['n_amostras']} amostras", ""]
+    L = [
+        f"# {titulo}",
+        "",
+        f"Motor {VERSAO_MOTOR} · {datetime.now():%d/%m/%Y %H:%M} · {metricas['n_amostras']} amostras",
+        "",
+    ]
     c = metricas.get("classificacao")
     if c:
         lo1, hi1 = c["ic95_top1"]
         lo3, hi3 = c["ic95_top3"]
-        L += ["## Classificação (SiBCS, 2º nível)", "",
-              f"- Amostras com classe de referência: **{c['n']}**",
-              f"- Acurácia top-1: **{_pct(c['acuracia_top1'])}** (IC 95% Wilson: {_pct(lo1)}–{_pct(hi1)})",
-              f"- Acurácia top-3: **{_pct(c['acuracia_top3'])}** (IC 95%: {_pct(lo3)}–{_pct(hi3)})",
-              f"- Kappa de Cohen: **{_num(c['kappa'], 3)}**",
-              f"- Acurácia no 1º nível (ordem): **{_pct(c['acuracia_ordem'])}** "
-              f"(IC 95%: {_pct(c['ic95_ordem'][0])}–{_pct(c['ic95_ordem'][1])})",
-              f"- Acurácia ponderada pela distância taxonômica: **{_pct(c['acuracia_ponderada'])}**; "
-              f"Kappa ponderado: **{_num(c['kappa_ponderado'], 3)}** (similaridade pela hierarquia do SiBCS: 1 mesma classe, "
-              "0,5 mesma ordem, 0 ordens diferentes; Rossiter, Zeng & Zhang, 2017)",
-              f"- Escore de Brier (1ª, 2ª, 3ª classe e demais; 0 = perfeito, 2 = pior): **{_num(c['brier'], 3)}** "
-              f"(n = {c['n_brier']})",
-              f"- Erro de calibração esperado (ECE, 10 faixas de confiança): **{_num(c['calibracao']['ece'], 3)}**",
-              f"- Estabilidade média (Monte Carlo) nos acertos: {_pct(c['estabilidade_media_acertos'])}; "
-              f"nos erros: {_pct(c['estabilidade_media_erros'])}", "",
-              "### Matriz de confusão (linhas = referência, colunas = app)", ""]
+        L += [
+            "## Classificação (SiBCS, 2º nível)",
+            "",
+            f"- Amostras com classe de referência: **{c['n']}**",
+            f"- Acurácia top-1: **{_pct(c['acuracia_top1'])}** (IC 95% Wilson: {_pct(lo1)}–{_pct(hi1)})",
+            f"- Acurácia top-3: **{_pct(c['acuracia_top3'])}** (IC 95%: {_pct(lo3)}–{_pct(hi3)})",
+            f"- Kappa de Cohen: **{_num(c['kappa'], 3)}**",
+            f"- Acurácia no 1º nível (ordem): **{_pct(c['acuracia_ordem'])}** "
+            f"(IC 95%: {_pct(c['ic95_ordem'][0])}–{_pct(c['ic95_ordem'][1])})",
+            f"- Acurácia ponderada pela distância taxonômica: **{_pct(c['acuracia_ponderada'])}**; "
+            f"Kappa ponderado: **{_num(c['kappa_ponderado'], 3)}** "
+            "(similaridade pela hierarquia do SiBCS: 1 mesma classe, "
+            "0,5 mesma ordem, 0 ordens diferentes; Rossiter, Zeng & Zhang, 2017)",
+            f"- Escore de Brier (1ª, 2ª, 3ª classe e demais; 0 = perfeito, 2 = pior): **{_num(c['brier'], 3)}** "
+            f"(n = {c['n_brier']})",
+            f"- Erro de calibração esperado (ECE, 10 faixas de confiança): **{_num(c['calibracao']['ece'], 3)}**",
+            f"- Estabilidade média (Monte Carlo) nos acertos: {_pct(c['estabilidade_media_acertos'])}; "
+            f"nos erros: {_pct(c['estabilidade_media_erros'])}",
+            "",
+            "### Matriz de confusão (linhas = referência, colunas = app)",
+            "",
+        ]
         rot = c["rotulos"]
         L.append("| ref \\ app | " + " | ".join(rot) + " |")
         L.append("|---|" + "---|" * len(rot))
@@ -415,18 +441,34 @@ def relatorio_markdown(metricas, titulo="Validação do GeoMaker Solo"):
               "|---|---|---|---|---|"]
         for r in rot:
             pc = c["por_classe"][r]
-            L.append(f"| {r} | {pc['n_ref']} | {_pct(pc['precisao'])} | {_pct(pc['revocacao'])} | {_num(pc['f1'], 2)} |")
+            L.append(
+                f"| {r} | {pc['n_ref']} | {_pct(pc['precisao'])} | {_pct(pc['revocacao'])} | {_num(pc['f1'], 2)} |"
+            )
         faixas = [f for f in c["calibracao"]["faixas"] if f["n"]]
         if faixas:
-            L += ["", "### Calibração (confiabilidade)", "",
-                  "Em cada faixa de probabilidade da 1ª classe, a acurácia observada deveria ser parecida com a confiança média.",
-                  "", "| Faixa de confiança | n | Confiança média | Acurácia |", "|---|---|---|---|"]
+            L += [
+                "",
+                "### Calibração (confiabilidade)",
+                "",
+                "Em cada faixa de probabilidade da 1ª classe, a acurácia observada deveria ser parecida com a "
+                "confiança média.",
+                "",
+                "| Faixa de confiança | n | Confiança média | Acurácia |",
+                "|---|---|---|---|",
+            ]
             for f in faixas:
-                L.append(f"| {_pct(f['de'])}–{_pct(f['ate'])} | {f['n']} | {_pct(f['confianca_media'])} | {_pct(f['acuracia'])} |")
-        L += ["", "Exatidão do usuário: das amostras que o app chamou de X, quantas são X (erro de comissão = 1 − ela). "
-              "Exatidão do produtor: das amostras X de referência, quantas o app acertou (erro de omissão = 1 − ela). "
-              "Para estimar a acurácia sem viés, a validação deve usar amostragem probabilística, de preferência "
-              "aleatória estratificada (Brus, Kempen & Heuvelink, 2011).", ""]
+                L.append(
+                    f"| {_pct(f['de'])}–{_pct(f['ate'])} | {f['n']} | "
+                    f"{_pct(f['confianca_media'])} | {_pct(f['acuracia'])} |"
+                )
+        L += [
+            "",
+            "Exatidão do usuário: das amostras que o app chamou de X, quantas são X (erro de comissão = 1 − ela). "
+            "Exatidão do produtor: das amostras X de referência, quantas o app acertou (erro de omissão = 1 − ela). "
+            "Para estimar a acurácia sem viés, a validação deve usar amostragem probabilística, de preferência "
+            "aleatória estratificada (Brus, Kempen & Heuvelink, 2011).",
+            "",
+        ]
     for estado, m in (metricas.get("cor") or {}).items():
         L += [f"## Cor Munsell ({'úmida' if estado == 'umida' else 'seca'}) × carta", "",
               f"- Amostras: {m['n']}",
@@ -439,5 +481,8 @@ def relatorio_markdown(metricas, titulo="Validação do GeoMaker Solo"):
         L += ["## Referências Munsell não reconhecidas", ""] + [
             f"- {a or '(sem nome)'} · {col}: `{v}`" for a, col, v in metricas["referencias_invalidas"]] + [""]
     if not c and not metricas.get("cor"):
-        L.append("Sem colunas de referência (classe_ref, munsell_umida_ref, munsell_seca_ref): só os resultados foram gerados.")
+        L.append(
+            "Sem colunas de referência (classe_ref, munsell_umida_ref, munsell_seca_ref): só os resultados foram "
+            "gerados."
+        )
     return "\n".join(L)

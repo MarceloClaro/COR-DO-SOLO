@@ -37,9 +37,9 @@ RAIZ = pathlib.Path(__file__).resolve().parents[1]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-from geomaker_solo.caracteristicas import NOMES  # noqa: E402
-from geomaker_solo.dados import CLASSES  # noqa: E402
-from geomaker_solo.pesquisa import kappa_cohen, wilson  # noqa: E402
+from geomaker_solo.caracteristicas import NOMES  # noqa: E402  # pylint: disable=wrong-import-position
+from geomaker_solo.dados import CLASSES  # noqa: E402  # pylint: disable=wrong-import-position
+from geomaker_solo.pesquisa import kappa_cohen, wilson  # noqa: E402  # pylint: disable=wrong-import-position
 
 KM_POR_GRAU = 111.32
 NIVEL_ORDEM = {"alta": 0, "media": 1, "baixa": 2}
@@ -275,6 +275,7 @@ def prioridade(r):
 
 
 def fila_laboratorio(sem_rotulo, n=30):
+    """Os n registros sem rótulo mais prioritários para o laboratório (nível, escore, id)."""
     itens = []
     for r in sem_rotulo:
         p = prioridade(r.get("registro") or {})
@@ -292,6 +293,7 @@ def escore(r):
 
 
 def quantil_conformal(escores, alfa=0.1):
+    """Quantil da predição conformal: o ⌈(n + 1)(1 − α)⌉-ésimo menor escore (infinito se n for pequeno)."""
     n = len(escores)
     k = math.ceil((n + 1) * (1 - alfa) - 1e-9)
     if n == 0 or k > n:
@@ -344,6 +346,7 @@ def _tabela_por(regs, chave, titulo):
 
 
 def relatorio(info):
+    """Relatório do metatreino em Markdown: resumo, divisão em blocos, desempenho e predição conformal."""
     d, c = info["desempenho"], info["conformal"]
     L = [
         "# Metatreino do GeoMaker Solo – conjunto de dados",
@@ -453,6 +456,7 @@ def _escrever_csv(caminho, campos, linhas):
 
 
 def main(argv=None):
+    """Linha de comando: lê as entradas e grava metatreino.csv, fila_laboratorio.csv, o relatório e resumo.json."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("entradas", nargs="+", help="arquivos .jsonl (app ou e-mail) e .csv (planilha)")
     ap.add_argument("--saida", default="metatreino", help="pasta de saída (padrão: metatreino)")

@@ -16,7 +16,13 @@ from geomaker_solo.pesquisa import avaliar, para_csv, para_geojson, relatorio_ma
 from graficos import mapa_biomas
 
 MODELO_CSV = (pathlib.Path(__file__).parent / "exemplos" / "metadados_modelo.csv").read_text(encoding="utf-8")
-TEXTURAS = {"Não sei": None, "Arenosa": "arenosa", "Média": "media", "Argilosa": "argilosa", "Muito argilosa": "muito_argilosa"}
+TEXTURAS = {
+    "Não sei": None,
+    "Arenosa": "arenosa",
+    "Média": "media",
+    "Argilosa": "argilosa",
+    "Muito argilosa": "muito_argilosa",
+}
 HORIZONTES = {"Não sei": None, "A": "A", "B": "B"}
 PALETA = ["#9a3f14", "#2e7d32", "#0e7490", "#d4a017", "#5c6bc0", "#c2703d", "#6d4c41", "#ad1457", "#00838f", "#558b2f"]
 
@@ -26,6 +32,7 @@ def _pct(x):
 
 
 def pagina():
+    """Página "lote e validação" do app: várias fotos, metadados, validação, cor contra a carta e mapa."""
     ss = st.session_state
     with st.sidebar:
         st.subheader("1. Fotos")
@@ -77,7 +84,9 @@ def pagina():
         ss.lote = {"registros": registros, "erros": erros, "metricas": avaliar(registros)}
 
     if "lote" not in ss:
-        st.info("Envie as fotos (e, se tiver, a planilha de metadados) na barra lateral e clique em **Processar lote**.")
+        st.info(
+            "Envie as fotos (e, se tiver, a planilha de metadados) na barra lateral e clique em **Processar lote**."
+        )
         st.markdown("""
 **Para validar o app com seus dados**, preencha na planilha a classificação de referência de cada amostra
 (`classe_ref`, código do SiBCS até o 2º nível, como LV, PVA, RQ), obtida com descrição do perfil e análise de
@@ -102,7 +111,9 @@ O mesmo processamento roda no terminal: `python avaliar.py --fotos pasta/ --meta
     st.dataframe([{c: r.get(c) for c in colunas} for r in regs], hide_index=True, width="stretch")
 
     c1, c2, c3 = st.columns(3)
-    c1.download_button("Registros (CSV)", para_csv(regs).encode("utf-8"), "geomaker_lote.csv", "text/csv", width="stretch")
+    c1.download_button(
+        "Registros (CSV)", para_csv(regs).encode("utf-8"), "geomaker_lote.csv", "text/csv", width="stretch"
+    )
     c2.download_button("Pontos (GeoJSON)", json.dumps(para_geojson(regs), ensure_ascii=False).encode("utf-8"),
                        "geomaker_lote.geojson", "application/geo+json", width="stretch")
     rel = relatorio_markdown(met)
@@ -122,19 +133,29 @@ O mesmo processamento roda no terminal: `python avaliar.py --fotos pasta/ --meta
         n1, n2, n3, n4 = st.columns(4)
         n1.metric("Acurácia na ordem (1º nível)", _pct(cls["acuracia_ordem"]),
                   help=f"IC 95% (Wilson): {_pct(cls['ic95_ordem'][0])}–{_pct(cls['ic95_ordem'][1])}")
-        n2.metric("Kappa ponderado", "—" if cls["kappa_ponderado"] is None else f"{cls['kappa_ponderado']:.3f}".replace(".", ","),
-                  help="Crédito parcial ao erro dentro da mesma ordem do SiBCS (Rossiter, Zeng & Zhang, 2017).")
+        n2.metric(
+            "Kappa ponderado",
+            "—" if cls["kappa_ponderado"] is None else f"{cls['kappa_ponderado']:.3f}".replace(".", ","),
+            help="Crédito parcial ao erro dentro da mesma ordem do SiBCS (Rossiter, Zeng & Zhang, 2017).",
+        )
         n3.metric("Escore de Brier", "—" if cls["brier"] is None else f"{cls['brier']:.3f}".replace(".", ","),
                   help="1ª, 2ª, 3ª classe e demais: 0 = perfeito, 2 = pior.")
-        n4.metric("ECE (calibração)", "—" if cls["calibracao"]["ece"] is None else f"{cls['calibracao']['ece']:.3f}".replace(".", ","),
-                  help="Diferença média entre a probabilidade dada pelo app e a acurácia observada (10 faixas).")
+        n4.metric(
+            "ECE (calibração)",
+            "—" if cls["calibracao"]["ece"] is None else f"{cls['calibracao']['ece']:.3f}".replace(".", ","),
+            help="Diferença média entre a probabilidade dada pelo app e a acurácia observada (10 faixas).",
+        )
         rot = cls["rotulos"]
         z = [[cls["matriz"][r][p] for p in rot] for r in rot]
         fig = go.Figure(go.Heatmap(z=z, x=rot, y=rot, colorscale=[[0, "#faf7f2"], [1, "#9a3f14"]], showscale=False,
                                    text=z, texttemplate="%{text}",
                                    hovertemplate="referência %{y} · app %{x}: %{z}<extra></extra>"))
-        fig.update_layout(height=120 + 36 * len(rot), margin=dict(l=0, r=0, t=30, b=0),
-                          xaxis=dict(title="Classe do app", side="top"), yaxis=dict(title="Referência", autorange="reversed"))
+        fig.update_layout(
+            height=120 + 36 * len(rot),
+            margin={"l": 0, "r": 0, "t": 30, "b": 0},
+            xaxis={"title": "Classe do app", "side": "top"},
+            yaxis={"title": "Referência", "autorange": "reversed"},
+        )
         st.plotly_chart(fig, width="stretch")
         st.dataframe([{"Classe": c, "Nome": CLASSES.get(c, {}).get("nome", c), "n (ref.)": v["n_ref"],
                        "Precisão (exatidão do usuário)": _pct(v["precisao"]),
@@ -155,8 +176,15 @@ O mesmo processamento roda no terminal: `python avaliar.py --fotos pasta/ --meta
         fig = mapa_biomas(520)
         for i, cod in enumerate(sorted({r["classe_1"] for r in com_coord})):
             pts = [r for r in com_coord if r["classe_1"] == cod]
-            fig.add_trace(go.Scatter(x=[r["longitude"] for r in pts], y=[r["latitude"] for r in pts], mode="markers",
-                                     name=f"{cod} – {CLASSES[cod]['nome']}", text=[r["amostra"] for r in pts],
-                                     marker=dict(size=11, color=PALETA[i % len(PALETA)], line=dict(width=1.5, color="white")),
-                                     hovertemplate="%{text}<br>%{y:.4f}, %{x:.4f}<extra>" + cod + "</extra>"))
+            fig.add_trace(
+                go.Scatter(
+                    x=[r["longitude"] for r in pts],
+                    y=[r["latitude"] for r in pts],
+                    mode="markers",
+                    name=f"{cod} – {CLASSES[cod]['nome']}",
+                    text=[r["amostra"] for r in pts],
+                    marker={"size": 11, "color": PALETA[i % len(PALETA)], "line": {"width": 1.5, "color": "white"}},
+                    hovertemplate="%{text}<br>%{y:.4f}, %{x:.4f}<extra>" + cod + "</extra>",
+                )
+            )
         st.plotly_chart(fig, width="stretch")

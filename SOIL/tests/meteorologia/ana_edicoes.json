@@ -1,0 +1,100 @@
+{
+ "_fonte": "Resposta real de https://apimsbr.ana.gov.br/rest/cms-msne/mapa-monitor (12/12/2026), só os campos usados e as UFs 23 (CE) e 26 (PE).",
+ "data": {
+  "list": [
+   {
+    "id": 309,
+    "nome": "Outubro de 2026",
+    "ano": 2026,
+    "mes": 10,
+    "final": true,
+    "data_criacao": "2026-11-16T18:57:03",
+    "path": "uploads/mapas/148_outubro2026.png",
+    "relatorio": [
+     {
+      "path": "uploads/mapas/Monitor_Secas_Sintese_outubro2026.pdf"
+     }
+    ],
+    "shape": [
+     {
+      "path": "uploads/mapas/outubro2026.zip"
+     }
+    ],
+    "descricao": [
+     {
+      "tipo_area": 1,
+      "area": 23,
+      "descricao": "No Ceará, devido às chuvas abaixo da normalidade, houve avanço da seca fraca (S0) no litoral e da seca moderada (S1) no Sertão, centro, leste e sul. Ainda, houve agravamento da seca no extremo sul, passando de moderada (S1) para grave (S2). Os impactos são de curto e longo prazo (CL) no leste e sul, e de curto prazo (C) nas demais áreas."
+     },
+     {
+      "tipo_area": 1,
+      "area": 26,
+      "descricao": "Em Pernambuco, a falta de chuva e as altas temperaturas do ar registradas nos últimos meses contribuíram para o avanço da seca grave (S2) no Sertão e Agreste e das secas moderada (S1) e fraca (S0) no leste. Ademais, houve agravamento da seca no oeste, passando de grave (S2) para extrema (S3). Os impactos são de curto prazo (C) no leste e de curto e longo prazo (CL) no restante do estado."
+     }
+    ]
+   },
+   {
+    "id": 308,
+    "nome": "Setembro de 2026",
+    "ano": 2026,
+    "mes": 9,
+    "final": true,
+    "data_criacao": "2026-10-16T16:54:11",
+    "path": "uploads/mapas/147_setembro2026.png",
+    "relatorio": [
+     {
+      "path": "uploads/mapas/Monitor_Secas_Sintese_setembro2026.pdf"
+     }
+    ],
+    "shape": [
+     {
+      "path": "uploads/mapas/setembro2026.zip"
+     }
+    ],
+    "descricao": [
+     {
+      "tipo_area": 1,
+      "area": 23,
+      "descricao": "No Ceará, devido à piora nos indicadores, houve um pequeno aumento da área com seca fraca (S0) no norte do estado. Os impactos são de curto e longo prazo (CL) no leste e sul, e de curto prazo (C) nas demais áreas."
+     },
+     {
+      "tipo_area": 1,
+      "area": 26,
+      "descricao": "Em Pernambuco, a falta de chuva e as altas temperaturas registradas em setembro contribuíram para o expressivo aumento da área com seca grave (S2) e para o avanço da seca fraca (S0) e moderada (S1) em direção ao litoral. Os impactos são de curto prazo (C) no leste e de curto e longo prazo (CL) no restante do estado."
+     }
+    ]
+   },
+   {
+    "id": 307,
+    "nome": "Agosto de 2026",
+    "ano": 2026,
+    "mes": 8,
+    "final": true,
+    "data_criacao": "2026-09-16T14:47:49",
+    "path": "uploads/mapas/146_agosto2026.png",
+    "relatorio": [
+     {
+      "path": "uploads/mapas/Monitor_Secas_Sintese_agosto2026.pdf"
+     }
+    ],
+    "shape": [
+     {
+      "path": "uploads/mapas/agosto2026.zip"
+     }
+    ],
+    "descricao": [
+     {
+      "tipo_area": 1,
+      "area": 23,
+      "descricao": "No Ceará, devido à piora nos indicadores, a seca fraca (S0) avançou por quase todo o estado. Os impactos são de curto e longo prazo (CL) no leste e sul, e de curto prazo (C) nas demais áreas."
+     },
+     {
+      "tipo_area": 1,
+      "area": 26,
+      "descricao": "Em Pernambuco, devido à piora nos indicadores, a seca se agravou no oeste, passando de moderada (S1) para grave (S2). Os impactos são de curto prazo (C) no leste e de curto e longo prazo (CL) no restante do estado."
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -25,6 +25,7 @@ COLUNAS_PLANILHA = ["recebido_ms", "id", "criado_em", "aparelho", "app_versao", 
 
 def reg(sha, classe="LV", probs=(0.7, 0.2, 0.1), outras=("PV", "LA"), lat=-15.78, lon=-47.93,
         estab=0.95, entropia=0.3, ref=None, amostra="a"):
+    """Registro de análise de exemplo (campos do CSV do app), com valores ajustáveis."""
     return {
         "amostra": amostra, "arquivo": amostra + ".jpg", "sha256": sha, "data_hora_utc": "2026-12-01T12:00:00Z",
         "latitude": lat, "longitude": lon, "bioma": "Cerrado", "umidade": "umido",
@@ -37,6 +38,7 @@ def reg(sha, classe="LV", probs=(0.7, 0.2, 0.1), outras=("PV", "LA"), lat=-15.78
 
 
 def pacote(id_, aparelho, r, ref=None, prioridade=None, carac=True):
+    """Pacote de coleta de exemplo, como o app envia, feito a partir de um registro."""
     return {
         "id": id_, "esquema": 1, "criado_em": r["data_hora_utc"], "origem": "amostra", "aparelho": aparelho,
         "app_versao": "1.2.0",
@@ -52,11 +54,13 @@ def pacote(id_, aparelho, r, ref=None, prioridade=None, carac=True):
 
 
 def escrever_jsonl(caminho, objetos):
+    """Grava os objetos em um arquivo JSON Lines e devolve o caminho."""
     caminho.write_text("".join(json.dumps(o) + "\n" for o in objetos), encoding="utf-8")
     return caminho
 
 
 def escrever_planilha(caminho, pacotes):
+    """Grava os pacotes em CSV, no formato da planilha de coleta."""
     with caminho.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(COLUNAS_PLANILHA)

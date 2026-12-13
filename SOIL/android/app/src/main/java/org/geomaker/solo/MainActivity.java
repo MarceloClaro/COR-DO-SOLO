@@ -533,6 +533,14 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String versaoApp() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return "?";
+        }
+    }
+
     private class Ponte {
         /** Compartilha o laudo (WhatsApp, e-mail, etc.). */
         @JavascriptInterface
@@ -616,6 +624,38 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void abrirLink(String url) {
             runOnUiThread(() -> abrirExterno(Uri.parse(url)));
+        }
+
+        /** Condições meteorológicas na coleta (web/meteorologia.js): baixa um endereço público permitido, fora da
+         *  linha da tela, e devolve status e corpo em base64 para GeoMeteo.retorno(id, status, base64, erro). */
+        @JavascriptInterface
+        public void meteoBaixar(String id, String url, String faixa) {
+            final String ident = id == null ? "" : id.replaceAll("[^A-Za-z0-9_]", "");
+            Meteo.FILA.execute(() -> {
+                String js;
+                try {
+                    if (!Meteo.permitido(url)) throw new IOException("endereço não permitido");
+                    Meteo.Resposta r = Meteo.baixar(url, faixa, Meteo.agente(versaoApp()));
+                    js = "GeoMeteo.retorno('" + ident + "'," + r.status + ",'" + Base64.encodeToString(r.bytes, Base64.NO_WRAP) + "',null)";
+                } catch (IOException | RuntimeException e) {
+                    String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    js = "GeoMeteo.retorno('" + ident + "',0,''," + org.json.JSONObject.quote(msg) + ")";
+                }
+                final String fim = js;
+                runOnUiThread(() -> {
+                    if (web != null) web.evaluateJavascript(fim, null);
+                });
+            });
+        }
+
+        /** Descompacta deflate cru (ZIP do Monitor de Secas) quando o WebView não tem DecompressionStream. */
+        @JavascriptInterface
+        public String inflar(String base64) {
+            try {
+                return Base64.encodeToString(Meteo.inflar(Base64.decode(base64, Base64.NO_WRAP)), Base64.NO_WRAP);
+            } catch (java.util.zip.DataFormatException | RuntimeException e) {
+                return "";
+            }
         }
 
         /** "Sobre": liga ou desliga o modo seguro (sem TensorFlow.js/WebGL) e reabre a página. */

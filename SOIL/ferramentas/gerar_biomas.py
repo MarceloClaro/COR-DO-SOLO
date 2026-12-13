@@ -23,10 +23,12 @@ AREA_MINIMA = 0.004   # graus²: descarta ilhas muito pequenas
 
 
 def arredondar(anel):
+    """Arredonda as coordenadas do anel para 3 casas decimais."""
     return [[round(x, 3), round(y, 3)] for x, y in anel]
 
 
 def main(caminho_shp):
+    """Lê o shapefile de biomas do IBGE, simplifica os polígonos e grava dados/biomas_ibge.json."""
     leitor = shapefile.Reader(caminho_shp, encoding="latin1")
     saida = {}
     for sr in leitor.shapeRecords():

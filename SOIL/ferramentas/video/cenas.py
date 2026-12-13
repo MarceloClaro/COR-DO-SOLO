@@ -11,6 +11,7 @@ import os
 import pathlib
 import random
 import sys
+import time
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -19,9 +20,10 @@ AQUI = pathlib.Path(__file__).resolve().parent
 SOIL = AQUI.parents[1]
 sys.path.insert(0, str(SOIL / "ferramentas"))
 sys.path.insert(0, str(SOIL))
-import gerar_demo as gd  # noqa: E402
-from gerar_demo import W, H, suave, entre, lerp, camada, com_sombra  # noqa: E402
-from geomaker_solo import cor, dados, motor  # noqa: E402
+# os módulos do projeto entram depois de ajustar o sys.path (o script roda direto da pasta)
+import gerar_demo as gd  # noqa: E402  # pylint: disable=wrong-import-position
+from gerar_demo import W, H, suave, entre, lerp, camada, com_sombra  # noqa: E402  # pylint: disable=wrong-import-position
+from geomaker_solo import cor, dados, motor  # noqa: E402  # pylint: disable=wrong-import-position
 
 TELAS = pathlib.Path(os.environ.get("GEOMAKER_TELAS", AQUI / "telas"))
 TL = json.loads((AQUI / "timeline.json").read_text())
@@ -49,23 +51,28 @@ NIVEL = {2: VERDE, 1: OCRE, 0: VERMELHO}
 # ------------------------------------------------------------------ utilidades --
 @functools.lru_cache(None)
 def F(peso, tam):
+    """Fonte Inter do vídeo no peso e tamanho pedidos (em cache)."""
     return gd.fonte(peso, tam)
 
 
 @functools.lru_cache(None)
-def MONO(tam):
+def fonte_mono(tam):
+    """Fonte monoespaçada (DejaVu Sans Mono) no tamanho pedido, para hashes e códigos."""
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", tam)
 
 
 def rgba(c, a=255):
+    """Cor RGB(A) com a opacidade `a` (0 a 255), como tupla de inteiros."""
     return tuple(int(v) for v in c[:3]) + (int(a),)
 
 
 def ease(tl, t0, d=0.6):
+    """Progresso suavizado (0 a 1) de uma animação que começa em t0 e dura d segundos."""
     return suave(entre(tl, t0, t0 + d))
 
 
 def alfa(img, a):
+    """Cópia da imagem com a opacidade multiplicada por `a` (0 a 1)."""
     if a >= 0.999:
         return img
     out = img.copy()
@@ -74,6 +81,7 @@ def alfa(img, a):
 
 
 def colar(tela, img, x, y, a=1.0):
+    """Compõe `img` sobre a tela em (x, y) com opacidade `a`, recortando o que sai do quadro."""
     if a <= 0.004 or img is None:
         return
     x, y = int(round(x)), int(round(y))
@@ -87,12 +95,14 @@ def colar(tela, img, x, y, a=1.0):
 
 
 def colar_c(tela, img, cx, cy, a=1.0, esc=1.0):
+    """Compõe `img` centrada em (cx, cy), com escala `esc` e opacidade `a`."""
     if abs(esc - 1.0) > 0.003:
         img = img.resize((max(1, round(img.width * esc)), max(1, round(img.height * esc))), Image.BICUBIC)
     colar(tela, img, cx - img.width / 2, cy - img.height / 2, a)
 
 
 def quebrar(texto, f, largura):
+    """Quebra o texto em linhas que cabem em `largura` pixels na fonte `f`."""
     linhas, atual = [], ""
     for p in texto.split():
         teste = (atual + " " + p).strip()
@@ -108,7 +118,8 @@ def quebrar(texto, f, largura):
 
 @functools.lru_cache(maxsize=4096)
 def rotulo(texto, peso="SemiBold", tam=22, c=TINTA, espac=0, mono=False):
-    f = MONO(tam) if mono else F(peso, tam)
+    """Imagem RGBA de uma linha de texto, com espaçamento entre letras opcional (em cache)."""
+    f = fonte_mono(tam) if mono else F(peso, tam)
     asc, desc = f.getmetrics()
     w = (sum(f.getlength(ch) for ch in texto) + espac * (len(texto) - 1)) if espac else f.getlength(texto)
     img = Image.new("RGBA", (int(math.ceil(w)) + 6, asc + desc + 4), (0, 0, 0, 0))
@@ -125,6 +136,7 @@ def rotulo(texto, peso="SemiBold", tam=22, c=TINTA, espac=0, mono=False):
 
 @functools.lru_cache(maxsize=2048)
 def paragrafo(texto, peso="Regular", tam=21, largura=400, c=CLARO, passo=1.34, centro=False):
+    """Imagem RGBA de um parágrafo quebrado na largura pedida, alinhado à esquerda ou centrado."""
     f = F(peso, tam)
     linhas = quebrar(texto, f, largura)
     lh = round(tam * passo)
@@ -139,6 +151,7 @@ def paragrafo(texto, peso="Regular", tam=21, largura=400, c=CLARO, passo=1.34, c
 
 @functools.lru_cache(maxsize=512)
 def caixa(w, h, raio=18, fill=PAINEL, a_fill=228, borda=None, a_borda=255, esp=2):
+    """Retângulo arredondado RGBA com preenchimento e borda opcionais."""
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(img).rounded_rectangle((0, 0, w - 1, h - 1), raio, fill=rgba(fill, a_fill),
                                           outline=rgba(borda, a_borda) if borda else None, width=esp)
@@ -147,6 +160,7 @@ def caixa(w, h, raio=18, fill=PAINEL, a_fill=228, borda=None, a_borda=255, esp=2
 
 @functools.lru_cache(maxsize=256)
 def sombra(w, h, raio=18, forca=0.55, desf=16):
+    """Sombra desfocada de um retângulo arredondado, com 40 px de margem em volta."""
     m = 40
     img = Image.new("RGBA", (w + 2 * m, h + 2 * m), (0, 0, 0, 0))
     a = Image.new("L", img.size, 0)
@@ -156,6 +170,7 @@ def sombra(w, h, raio=18, forca=0.55, desf=16):
 
 
 def cartao(tela, x, y, w, h, a=1.0, sombrear=True, **kw):
+    """Desenha um cartão (caixa com sombra opcional) na tela."""
     if sombrear:
         colar(tela, sombra(w, h, kw.get("raio", 18)), x - 40, y - 40, a)
     colar(tela, caixa(w, h, **kw), x, y, a)
@@ -163,6 +178,7 @@ def cartao(tela, x, y, w, h, a=1.0, sombrear=True, **kw):
 
 @functools.lru_cache(maxsize=256)
 def disco(diam, c, a=255, borda=None, esp=3):
+    """Círculo RGBA suavizado (desenhado em 3x e reduzido), com borda opcional."""
     s = 3
     img = Image.new("RGBA", (diam * s, diam * s), (0, 0, 0, 0))
     ImageDraw.Draw(img).ellipse((0, 0, diam * s - 1, diam * s - 1), fill=rgba(c, a) if c else None,
@@ -172,6 +188,7 @@ def disco(diam, c, a=255, borda=None, esp=3):
 
 @functools.lru_cache(maxsize=256)
 def pilula(texto, tam=22, c=TINTA, fundo=TERRA, a_fundo=235, ic=None, borda=None):
+    """Etiqueta em forma de pílula com texto e ícone opcional."""
     f = F("SemiBold", tam)
     larg = int(f.getlength(texto)) + 2 * tam + (tam + 10 if ic else 0)
     alt = int(tam * 2.0)
@@ -186,6 +203,7 @@ def pilula(texto, tam=22, c=TINTA, fundo=TERRA, a_fundo=235, ic=None, borda=None
 
 @functools.lru_cache(maxsize=256)
 def icone(nome, s=64, c=TERRA_CL, esp=4):
+    """Ícone de traço desenhado à mão (broto, livro, lupa etc.) em `s` pixels."""
     S = 4
     img = Image.new("RGBA", (s * S, s * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -292,6 +310,7 @@ def icone(nome, s=64, c=TERRA_CL, esp=4):
 
 
 def lab_para_rgb(lab):
+    """Converte CIELAB (D65) em sRGB 0–255."""
     L, a, b = lab
     fy = (L + 16) / 116
     fx, fz = fy + a / 500, fy - b / 200
@@ -307,11 +326,13 @@ def lab_para_rgb(lab):
 
 
 def mc(notacao):
+    """Cor sRGB de uma ficha Munsell pela notação (a mais parecida, se a ficha não existir)."""
     return tuple(cor.rgb_da_notacao(notacao))
 
 
 @functools.lru_cache(maxsize=64)
 def amostra(diam, c1, c2=None, borda=(250, 244, 236)):
+    """Disco de amostra de cor, inteiro ou dividido ao meio entre duas cores."""
     s = 3
     D = diam * s
     img = Image.new("RGBA", (D, D), (0, 0, 0, 0))
@@ -327,15 +348,21 @@ def amostra(diam, c1, c2=None, borda=(250, 244, 236)):
 
 @functools.lru_cache(maxsize=64)
 def ficha(w, h, c, raio=10):
+    """Ficha de cor da carta Munsell: retângulo da cor com borda clara."""
     return caixa(w, h, raio=raio, fill=c, a_fill=255, borda=(255, 250, 244), a_borda=70, esp=2)
 
 
 # ------------------------------------------------------------------ recursos --
 class Recursos:
+    """Imagens carregadas uma vez por renderização: capturas do app, foto da amostra, máscara de pixels e QR."""
+
     def __init__(self):
         self.c = gd.Cena(TELAS)
         self.preto = Image.new("RGBA", (W, H), FUNDO + (255,))
-        cel = lambda n: Image.open(TELAS / f"web_{n}.png").convert("RGB").resize((520, 1126), Image.LANCZOS)  # noqa: E731
+
+        def cel(n):
+            return Image.open(TELAS / f"web_{n}.png").convert("RGB").resize((520, 1126), Image.LANCZOS)
+
         self.cel = {n: cel(n) for n in ("inicio", "escuro", "historico")}
         self.desk = dict(self.c.desk)
         for n in ("validacao2", "lote", "classificacao"):
@@ -367,29 +394,36 @@ class Recursos:
 
     @staticmethod
     def _qr(url):
-        import qrcode
+        import qrcode  # pylint: disable=import-outside-toplevel  # só as ferramentas do vídeo precisam dele
         q = qrcode.QRCode(border=1, box_size=10, error_correction=qrcode.constants.ERROR_CORRECT_M)
         q.add_data(url)
         q.make(fit=True)
-        return q.make_image(fill_color=(20, 16, 14), back_color=(255, 250, 244)).convert("RGBA").resize((236, 236), Image.NEAREST)
+        return (
+            q.make_image(fill_color=(20, 16, 14), back_color=(255, 250, 244))
+            .convert("RGBA")
+            .resize((236, 236), Image.NEAREST)
+        )
 
     def fundo(self, nome):
+        """Fundo desfocado e escurecido da foto do solo ('escuro', 'medio' ou 'quente'), em cache."""
         if nome not in self.fundos:
-            p = {"escuro": dict(zoom=1.1, px=40, desfoque=30, brilho=0.24),
-                 "medio": dict(zoom=1.05, px=-30, desfoque=22, brilho=0.38),
-                 "quente": dict(zoom=1.06, px=-20, desfoque=12, brilho=0.46)}[nome]
+            p = {"escuro": {"zoom": 1.1, "px": 40, "desfoque": 30, "brilho": 0.24},
+                 "medio": {"zoom": 1.05, "px": -30, "desfoque": 22, "brilho": 0.38},
+                 "quente": {"zoom": 1.06, "px": -20, "desfoque": 12, "brilho": 0.46}}[nome]
             self.fundos[nome] = self.c.fundo(**p)
         return self.fundos[nome].copy()
 
-    def foto(self, zoom=1.0, px=0.0, py=0.0, escurecer=0.0):
+    def foto(self, zoom=1.0, px=0.0, py=0.0, escuro=0.0):
+        """Foto da amostra em tela cheia, com zoom, deslocamento e escurecimento (0 a 1) sobre a vinheta."""
         s = self.c.solo
         cw, ch = 1600 / zoom, 900 / zoom
         cx, cy = s.width / 2 + px, s.height / 2 + py
         img = s.resize((W, H), Image.BICUBIC, box=(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2))
-        a = np.asarray(img, np.float32) * self.c.vinheta * (1 - escurecer)
+        a = np.asarray(img, np.float32) * self.c.vinheta * (1 - escuro)
         return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA")
 
     def celular(self, tela, cena_rgb, cx, cy, esc, rx=0.0, ry=0.0, rz=0.0, a=1.0):
+        """Desenha o celular com a captura do app em perspectiva 3D, com sombra."""
         corpo = self.c.celular(cena_rgb)
         lay = camada(corpo, cx, cy, esc, rx, ry, rz)
         if a < 0.999:
@@ -397,6 +431,7 @@ class Recursos:
         com_sombra(tela, lay, raio=26, dx=14, dy=26, forca=0.6 * a)
 
     def navegador(self, tela, nome, cx, cy, esc, rx=0.0, ry=0.0, a=1.0):
+        """Desenha a janela do navegador com a captura pedida em perspectiva, com sombra."""
         jan = self.c.navegador(self.desk[nome])
         lay = camada(jan, cx, cy, esc, rx, ry)
         if a < 0.999:
@@ -405,7 +440,8 @@ class Recursos:
 
 
 @functools.lru_cache(maxsize=8)
-def mapa_biomas(lado=400, opaco=1.0, ponto=True):
+def mapa_biomas(lado=400, opaco=1.0):
+    """Mapa dos biomas do IBGE em `lado` px; devolve a imagem, a projeção (lon, lat) → (x, y) e as cores."""
     cores = {"Amazônia": (84, 128, 82), "Mata Atlântica": (64, 118, 112), "Cerrado": (176, 146, 78),
              "Caatinga": (204, 128, 70), "Pantanal": (104, 116, 170), "Pampa": (146, 168, 96)}
     S = 3
@@ -428,24 +464,32 @@ def mapa_biomas(lado=400, opaco=1.0, ponto=True):
             if len(pts) > 2:
                 d.line(pts + [pts[0]], fill=(20, 16, 14, 200), width=S)
     img = img.resize((lado, lado), Image.LANCZOS)
-    proj = lambda lon, lat: ((lon - lon0) / (lon1 - lon0) * lado, (lat1 - lat) / (lat1 - lat0) * lado)  # noqa: E731
+
+    def proj(lon, lat):
+        return ((lon - lon0) / (lon1 - lon0) * lado, (lat1 - lat) / (lat1 - lat0) * lado)
+
     return img, proj, cores
 
 
 # --------------------------------------------------------------- linha do tempo --
 class Ctx:
+    """Uma cena da linha do tempo: início e fim de cada fala e o texto da legenda, para sincronizar a animação."""
+
     def __init__(self, cena, idx):
         self.c, self.idx, self.id, self.dur = cena, idx, cena["id"], cena["dur"]
         self.f = {x["id"]: (x["ini"], x["fim"]) for x in cena["falas"]}
         self.leg = {x["id"]: x["legenda"] for x in cena["falas"]}
 
     def ini(self, fid):
+        """Início (s, relativo à cena) da fala `fid`."""
         return self.f[fid][0]
 
     def fim(self, fid):
+        """Fim (s, relativo à cena) da fala `fid`."""
         return self.f[fid][1]
 
     def pal(self, fid, palavra, adiant=0.12):
+        """Instante aproximado em que a palavra é dita na fala `fid` (proporcional à posição na legenda)."""
         texto = self.leg[fid]
         i = texto.find(palavra)
         if i < 0:
@@ -458,12 +502,14 @@ CTX = [Ctx(c, i) for i, c in enumerate(TL["cenas"])]
 
 
 def escurecer(tela, a):
+    """Mistura a tela com o fundo escuro na proporção `a`."""
     if a <= 0.003:
         return tela
     return Image.blend(tela, Image.new("RGBA", (W, H), FUNDO + (255,)), min(1.0, a))
 
 
 def titulo(tela, texto, y, a, tam=40, c=TINTA, dy=14, centro=True, x=64):
+    """Título que sobe enquanto aparece, centrado ou alinhado em x."""
     img = rotulo(texto, "Bold", tam, c)
     if centro:
         colar(tela, img, (W - img.width) / 2, y + dy * (1 - a), a)
@@ -472,16 +518,18 @@ def titulo(tela, texto, y, a, tam=40, c=TINTA, dy=14, centro=True, x=64):
 
 
 def maiusculas(tela, texto, x, y, a, c=TERRA_CL, tam=17):
+    """Rótulo em maiúsculas espaçadas (chapéu de seção)."""
     colar(tela, rotulo(texto.upper(), "SemiBold", tam, c, espac=2), x, y, a)
 
 
 # ------------------------------------------------------------------- cenas --
 def r_gancho(R, tl, S):
+    """Cena 1: foto do solo em aproximação lenta, perguntas do gancho e marca."""
     g2, g3, g4 = S.ini("g2"), S.ini("g3"), S.ini("g4")
     tb = g3 - 0.5
     z = lerp(1.0, 1.2, suave(entre(tl, 0.0, tb + 1.0)))
     esc = lerp(0.0, 0.5, ease(tl, g2, 1.4))
-    tela = R.foto(z, px=lerp(0, -70, entre(tl, 0, tb + 1)), py=lerp(0, 36, entre(tl, 0, tb + 1)), escurecer=esc)
+    tela = R.foto(z, px=lerp(0, -70, entre(tl, 0, tb + 1)), py=lerp(0, 36, entre(tl, 0, tb + 1)), escuro=esc)
     k = ease(tl, tb, 1.1)
     if k > 0:
         tela = Image.blend(tela, R.fundo("medio"), k)
@@ -514,15 +562,11 @@ def r_gancho(R, tl, S):
         valores = [8, 7, 6, 5, 4, 3, 2.5, 2]
         cromas = [1, 2, 3, 4, 6, 8]
         for i, v in enumerate(valores):
-            colar(tela, rotulo(cor._fmt(v), "Regular", 17, MEIO), x0 + 28, y0 + 78 + i * 44, a3)
+            colar(tela, rotulo(f"{v:g}", "Regular", 17, MEIO), x0 + 28, y0 + 78 + i * 44, a3)
             for j, c in enumerate(cromas):
                 if v < 3 and c > 2:  # a carta de solos só tem cromas 1 e 2 nos valores 2 e 2,5
                     continue
-                n = f"10YR {cor._fmt(v)}/{c}"
-                try:
-                    rgb = mc(n)
-                except Exception:
-                    continue
+                rgb = mc(f"10YR {v:g}/{c}")  # ficha fora do gamut: rgb_da_notacao usa a mais parecida
                 aj = a3 * ease(tl, g3 + 0.05 * (i + j), 0.4)
                 colar(tela, ficha(50, 36, rgb, 7), x0 + 70 + j * 62, y0 + 74 + i * 44, aj)
         colar(tela, rotulo("valor ↑   croma →", "Regular", 17, MEIO), x0 + 70, y0 + 430, a3)
@@ -552,11 +596,14 @@ def r_gancho(R, tl, S):
 
 
 def r_problema(R, tl, S):
+    """Cena 2: as três barreiras (produtor, professor, pesquisador) em cartões."""
     tela = R.fundo("escuro")
     p1, p2, p3, p4 = (S.ini(x) for x in ("p1", "p2", "p3", "p4"))
     a = ease(tl, p1 - 0.2, 0.7)
     titulo(tela, "Três barreiras", 92, a, tam=56)
-    colar_c(tela, rotulo("para quem precisa conhecer o solo", "Regular", 24, CLARO), W / 2, 176, ease(tl, p1 + 0.6, 0.6))
+    colar_c(
+        tela, rotulo("para quem precisa conhecer o solo", "Regular", 24, CLARO), W / 2, 176, ease(tl, p1 + 0.6, 0.6)
+    )
     cartoes = [("broto", "Produtor rural", "Corrige a terra no escuro",
                 "Calcário demais é dinheiro enterrado; de menos, colheita perdida.", p2),
                ("quadro", "Professor", "Ensina solos com fotos de livro",
@@ -590,6 +637,7 @@ def r_problema(R, tl, S):
 
 
 def r_solucao(R, tl, S):
+    """Cena 3: revelação da marca e o app real no celular e no navegador."""
     s1, s2, s3, s4, s5 = (S.ini(x) for x in ("s1", "s2", "s3", "s4", "s5"))
     if tl < s2 - 0.1:
         tela = R.c.fundo(zoom=1.06, px=-20, desfoque=round(lerp(30, 12, ease(tl, s1 - 0.4, 1.8)), 0), brilho=0.46)
@@ -662,7 +710,9 @@ def r_solucao(R, tl, S):
     # s5: três pílulas
     if tl > s5 - 0.4:
         tela.alpha_composite(alfa(Image.new("RGBA", (W, H), FUNDO + (255,)), 0.72 * ease(tl, s5 - 0.3, 0.6)))
-        for i, (p, txt) in enumerate((("gratuito", "Gratuito"), ("código", "Código aberto"), ("auditada", "Auditável"))):
+        for i, (p, txt) in enumerate(
+            (("gratuito", "Gratuito"), ("código", "Código aberto"), ("auditada", "Auditável"))
+        ):
             ai = ease(tl, S.pal("s5", p) - 0.05, 0.5)
             img = pilula(txt, 34, TINTA, TERRA if i == 0 else PAINEL, 245, "check", None if i == 0 else TERRA_CL)
             colar_c(tela, img, W / 2 + (i - 1) * 380, 330 + 18 * (1 - ai), ai, esc=lerp(0.9, 1.0, ai))
@@ -678,6 +728,7 @@ ESTACOES = ["Foto + papel branco", "Máscaras", "k-médias em Lab", "Carta: 404 
 
 
 def r_pipeline(R, tl, S):
+    """Cena 4: as seis estações do método com os dados reais do motor."""
     tela = R.fundo("escuro")
     r1, r2, r3, r4, r5 = (S.ini(x) for x in ("r1", "r2", "r3", "r4", "r5"))
     tempos = [r2, S.pal("r2", "Reflexos"), r3, S.pal("r3", "comparadas"), r4, r5]
@@ -744,7 +795,13 @@ def r_pipeline(R, tl, S):
             colar(tela, paragrafo(txt, "Regular", 23, 560, CLARO if i < 3 else TINTA), tx + 26, py + 66 + i * 78, ai)
     elif estagio == 1:
         colar(tela, rotulo("Cores do solo agrupadas (k-médias, CIELAB)", "SemiBold", 26), px, py + 2, a_e)
-        colar(tela, rotulo("ficha da carta mais próxima", "SemiBold", 20, MEIO), 820, py + 8, a_e * ease(tl, tempos[3], 0.5))
+        colar(
+            tela,
+            rotulo("ficha da carta mais próxima", "SemiBold", 20, MEIO),
+            820,
+            py + 8,
+            a_e * ease(tl, tempos[3], 0.5),
+        )
         for i, gr in enumerate(MC["grupos"]):
             y = py + 56 + i * 80
             ai = a_e * ease(tl, tempos[2] + 0.25 * i, 0.5)
@@ -752,7 +809,9 @@ def r_pipeline(R, tl, S):
             larg = int(380 * gr["prop"] / MC["grupos"][0]["prop"] * ease(tl, tempos[2] + 0.25 * i + 0.2, 0.8))
             if larg > 4:
                 colar(tela, caixa(larg, 18, raio=9, fill=TERRA_CL, a_fill=220), px + 92, y + 22, ai)
-            colar(tela, rotulo(f"{100 * gr['prop']:.0f}%", "SemiBold", 22, TINTA), px + 92 + max(larg, 0) + 14, y + 14, ai)
+            colar(
+                tela, rotulo(f"{100 * gr['prop']:.0f}%", "SemiBold", 22, TINTA), px + 92 + max(larg, 0) + 14, y + 14, ai
+            )
             aj = a_e * ease(tl, tempos[3] + 0.3 * i, 0.5)
             colar(tela, icone("seta", 34, MEIO, 3), 730, y + 14, aj)
             colar(tela, ficha(70, 62, mc(gr["medida"]), 12), 820, y, aj)
@@ -781,10 +840,22 @@ def r_pipeline(R, tl, S):
                               esp=4), x0, y, a_e * (1.0 if destaque or kb < 0.5 else lerp(1, 0.45, kb)))
             colar(tela, rotulo(nome, "Bold", 26, TINTA), x0 + w + 20, y + h / 2 - 18, a_e)
             y += h
-        colar(tela, paragrafo("Conversão seca → úmida ajustada pela textura ao tato; critérios do SiBCS aplicados ao horizonte B diagnóstico.",
-                              "Regular", 20, 560, CLARO), 136, 604, a_e * ease(tl, tempos[4] + 1.6, 0.6))
+        colar(
+            tela,
+            paragrafo(
+                "Conversão seca → úmida ajustada pela textura ao tato; critérios do SiBCS aplicados ao horizonte B "
+                "diagnóstico.",
+                "Regular",
+                20,
+                560,
+                CLARO,
+            ),
+            136,
+            604,
+            a_e * ease(tl, tempos[4] + 1.6, 0.6),
+        )
     else:
-        mapa, proj, cores = mapa_biomas(400)
+        mapa, proj, _ = mapa_biomas(400)
         mx, my = 104, 246
         colar(tela, mapa, mx, my, a_e)
         lon, lat = -40.68, -5.18
@@ -810,6 +881,7 @@ def r_pipeline(R, tl, S):
 
 
 def r_montecarlo(R, tl, S):
+    """Cena 5: as 100 simulações de Monte Carlo no plano a*b* e a estabilidade da classe."""
     tela = R.fundo("escuro")
     m1, m2, m3 = S.ini("m1"), S.ini("m2"), S.ini("m3")
     a0 = ease(tl, 0.0, 0.6)
@@ -845,7 +917,14 @@ def r_montecarlo(R, tl, S):
         k = min(1.0, idade / 0.25)
         cor_p = VERDE if s["venc"] == MC["topo"] else OCRE
         diam = 16 if s["venc"] == MC["topo"] else 20
-        colar_c(tela, disco(diam, cor_p, 225, None if s["venc"] == MC["topo"] else TINTA, 2), x, y, a0, esc=lerp(1.8, 1.0, k))
+        colar_c(
+            tela,
+            disco(diam, cor_p, 225, None if s["venc"] == MC["topo"] else TINTA, 2),
+            x,
+            y,
+            a0,
+            esc=lerp(1.8, 1.0, k),
+        )
     cx, cy = P(A0, B0)
     colar_c(tela, disco(26, None, 255, TINTA, 3), cx, cy, a0)
     colar(tela, rotulo("cor medida", "SemiBold", 17, TINTA), cx + 18, cy - 34, a0)
@@ -858,8 +937,13 @@ def r_montecarlo(R, tl, S):
     # painel direito
     tx = 650
     colar(tela, rotulo("Monte Carlo · 100 repetições", "Bold", 34), tx, 96, ease(tl, m1, 0.6))
-    itens = [(m1 + 0.6, "Cada repetição soma à cor um erro típico de câmera de celular: σ = 2,5 em CIELAB (1,5 com papel branco)."),
-             (m1 + 3.0, "Semente fixa (12345): qualquer pessoa reproduz o mesmo resultado.")]
+    itens = [
+        (
+            m1 + 0.6,
+            "Cada repetição soma à cor um erro típico de câmera de celular: σ = 2,5 em CIELAB (1,5 com papel branco).",
+        ),
+        (m1 + 3.0, "Semente fixa (12345): qualquer pessoa reproduz o mesmo resultado."),
+    ]
     for i, (t0, txt) in enumerate(itens):
         ai = ease(tl, t0, 0.6)
         colar(tela, disco(12, TERRA_CL), tx, 166 + i * 84, ai)
@@ -881,12 +965,26 @@ def r_montecarlo(R, tl, S):
             colar(tela, rotulo(nomes.get(fq["codigo"], fq["codigo"]), "Regular", 19, CLARO), tx, y, ai)
             colar(tela, caixa(max(10, int(190 * fq["freq"])), 12, raio=6, fill=VERDE if i == 0 else OCRE, a_fill=255),
                   tx + 300, y + 9, ai)
-            colar(tela, rotulo(f"{100 * fq['freq']:.0f}%", "SemiBold", 19, TINTA), tx + 310 + int(190 * fq["freq"]), y, ai)
+            colar(
+                tela, rotulo(f"{100 * fq['freq']:.0f}%", "SemiBold", 19, TINTA), tx + 310 + int(190 * fq["freq"]), y, ai
+            )
     a3 = ease(tl, m3 - 0.2, 0.6)
     if a3 > 0:
         cartao(tela, tx, 536, 566, 100, a3, raio=18, a_fill=235, borda=OCRE, esp=2)
-        colar(tela, paragrafo("Regra do app: estabilidade abaixo de 80% rebaixa a confiança alta; abaixo de 50%, a confiança vira baixa.",
-                              "Regular", 19, 380, CLARO), tx + 20, 552, a3)
+        colar(
+            tela,
+            paragrafo(
+                "Regra do app: estabilidade abaixo de 80% rebaixa a confiança alta; abaixo de 50%, a confiança vira "
+                "baixa.",
+                "Regular",
+                19,
+                380,
+                CLARO,
+            ),
+            tx + 20,
+            552,
+            a3,
+        )
         colar_c(tela, pilula("moderada", 20, FUNDO, OCRE, 255), tx + 486, 586, a3)
         colar_c(tela, rotulo("confiança", "Regular", 17, MEIO), tx + 486, 554, a3)
         ak = ease(tl, S.pal("m3", "incerteza"), 0.7)
@@ -898,8 +996,9 @@ def r_montecarlo(R, tl, S):
 
 
 def r_validacao(R, tl, S):
+    """Cena 6: o modo lote com as métricas de validação (Wilson, kappa, matriz de confusão)."""
     tela = R.fundo("escuro")
-    v1, v2 = S.ini("v1"), S.ini("v2")
+    v2 = S.ini("v2")
     a1 = ease(tl, 0.0, 0.6) * (1 - ease(tl, v2 - 0.4, 0.5))
     if a1 > 0:
         esc = lerp(0.56, 0.62, entre(tl, 0, v2))
@@ -948,16 +1047,44 @@ def r_validacao(R, tl, S):
 
 
 METODOS = [
-    ("Perfil + laboratório", "padrão-ouro", [(0, "alto"), (0, "dias a semanas"), (0, "pedólogo"), (2, "controle analítico"), (0, "não"), (2, "definitiva")]),
-    ("Carta Munsell", "leitura visual", [(1, "carta importada"), (2, "minutos"), (1, "treino"), (0, "não declarada"), (2, "sim"), (1, "só a cor")]),
-    ("Colorímetro / NIR", "sensores", [(0, "equipamento caro"), (2, "minutos"), (1, "calibração"), (2, "modelada"), (1, "parcial"), (2, "cor e atributos")]),
-    ("Mapas digitais", "SoilGrids, 250 m", [(2, "gratuito"), (2, "imediato"), (2, "não"), (2, "por pixel"), (0, "não"), (1, "pixel, não a amostra")]),
-    ("GeoMaker Solo", "triagem por imagem", [(2, "gratuito"), (2, "segundos"), (2, "não"), (2, "Monte Carlo"), (2, "sim"), (1, "triagem")]),
+    (
+        "Perfil + laboratório",
+        "padrão-ouro",
+        [(0, "alto"), (0, "dias a semanas"), (0, "pedólogo"), (2, "controle analítico"), (0, "não"), (2, "definitiva")],
+    ),
+    (
+        "Carta Munsell",
+        "leitura visual",
+        [(1, "carta importada"), (2, "minutos"), (1, "treino"), (0, "não declarada"), (2, "sim"), (1, "só a cor")],
+    ),
+    (
+        "Colorímetro / NIR",
+        "sensores",
+        [
+            (0, "equipamento caro"),
+            (2, "minutos"),
+            (1, "calibração"),
+            (2, "modelada"),
+            (1, "parcial"),
+            (2, "cor e atributos"),
+        ],
+    ),
+    (
+        "Mapas digitais",
+        "SoilGrids, 250 m",
+        [(2, "gratuito"), (2, "imediato"), (2, "não"), (2, "por pixel"), (0, "não"), (1, "pixel, não a amostra")],
+    ),
+    (
+        "GeoMaker Solo",
+        "triagem por imagem",
+        [(2, "gratuito"), (2, "segundos"), (2, "não"), (2, "Monte Carlo"), (2, "sim"), (1, "triagem")],
+    ),
 ]
 CRITERIOS = ["Custo", "Tempo", "Especialista", "Incerteza declarada", "Em campo, offline", "Entrega"]
 
 
 def r_comparacao(R, tl, S):
+    """Cena 7: quadro comparativo com os outros meios de classificar solos."""
     tela = R.fundo("escuro")
     c1 = S.ini("c1")
     titulo(tela, "Como se compara ao que a pedologia já usa?", 84, ease(tl, c1 - 0.1, 0.6), tam=38)
@@ -975,8 +1102,20 @@ def r_comparacao(R, tl, S):
         y = 206 + i * 86
         geo = i == 4
         foco = 1.0 if (i == ativo or geo) else 0.6
-        cartao(tela, x0 - 8 + 30 * (1 - ai), y, 1168, 78, ai * (1.0 if geo else foco), raio=16, sombrear=geo,
-               fill=(70, 38, 22) if geo else PAINEL, a_fill=240, borda=TERRA if geo else (TERRA_CL if i == ativo else None), esp=3 if geo else 2)
+        cartao(
+            tela,
+            x0 - 8 + 30 * (1 - ai),
+            y,
+            1168,
+            78,
+            ai * (1.0 if geo else foco),
+            raio=16,
+            sombrear=geo,
+            fill=(70, 38, 22) if geo else PAINEL,
+            a_fill=240,
+            borda=TERRA if geo else (TERRA_CL if i == ativo else None),
+            esp=3 if geo else 2,
+        )
         colar(tela, rotulo(nome, "SemiBold", 24, TINTA), x0 + 14, y + 10, ai * foco)
         colar(tela, rotulo(sub, "Regular", 18, MEIO if not geo else TERRA_CL), x0 + 14, y + 44, ai * foco)
         for j, (nv, txt) in enumerate(cel):
@@ -985,8 +1124,15 @@ def r_comparacao(R, tl, S):
             colar_c(tela, disco(18, NIVEL[nv]), cx, y + 20, aj)
             colar(tela, paragrafo(txt, "Regular", 17, wc - 6, CLARO, 1.15, True), cx - (wc - 6) / 2 - 3, y + 32, aj)
     ak = ease(tl, S.pal("c5", "indica"), 0.7)
-    colar_c(tela, rotulo("Não substitui nenhum deles: indica onde vale investir o orçamento do laboratório.", "SemiBold", 24, TINTA),
-            W / 2, 662, ak)
+    colar_c(
+        tela,
+        rotulo(
+            "Não substitui nenhum deles: indica onde vale investir o orçamento do laboratório.", "SemiBold", 24, TINTA
+        ),
+        W / 2,
+        662,
+        ak,
+    )
     lg = ease(tl, S.ini("c2") + 1.5, 0.6)
     for j, (nv, txt) in enumerate(((2, "favorável"), (1, "parcial"), (0, "desfavorável"))):
         colar(tela, disco(12, NIVEL[nv]), 470 + j * 130, 668, lg * (1 - ease(tl, S.ini("c5") - 0.4, 0.4)))
@@ -1007,13 +1153,17 @@ VENN = [("Pedologia", TERRA_CL, (-98, -62), ["Morfologia na prática: cor, textu
 
 @functools.lru_cache(maxsize=16)
 def circulo(r, c, a_fill, esp, a_borda=255):
+    """Círculo translúcido com borda, para o diagrama de Venn."""
     S = 2
     img = Image.new("RGBA", (2 * r * S + 8, 2 * r * S + 8), (0, 0, 0, 0))
-    ImageDraw.Draw(img).ellipse((4, 4, 4 + 2 * r * S, 4 + 2 * r * S), fill=rgba(c, a_fill), outline=rgba(c, a_borda), width=esp * S)
+    ImageDraw.Draw(img).ellipse(
+        (4, 4, 4 + 2 * r * S, 4 + 2 * r * S), fill=rgba(c, a_fill), outline=rgba(c, a_borda), width=esp * S
+    )
     return img.resize((img.width // S, img.height // S), Image.LANCZOS)
 
 
 def r_banca(R, tl, S):
+    """Cena 8: diagrama de Venn de pedologia, geografia e educação, com as aplicações."""
     tela = R.fundo("escuro")
     e1, e2, e3, e4 = (S.ini(x) for x in ("e1", "e2", "e3", "e4"))
     titulo(tela, "Na sala de aula, o impacto se multiplica", 84, ease(tl, e1 - 0.1, 0.6), tam=38)
@@ -1025,7 +1175,14 @@ def r_banca(R, tl, S):
         if ai <= 0:
             continue
         on = i == ativo
-        colar_c(tela, circulo(r, c, 70, 3, 200), cx + dx, cy + dy, ai * (0.55 if (ativo >= 0 and not on) else 1.0), esc=lerp(0.6, 1.0, ai))
+        colar_c(
+            tela,
+            circulo(r, c, 70, 3, 200),
+            cx + dx,
+            cy + dy,
+            ai * (0.55 if (ativo >= 0 and not on) else 1.0),
+            esc=lerp(0.6, 1.0, ai),
+        )
         if on:
             colar_c(tela, circulo(r, c, 60, 5, 255), cx + dx, cy + dy, ease(tl, ts[i] - 0.25, 0.5))
     for i, (nome, c, (dx, dy), _) in enumerate(VENN):
@@ -1048,15 +1205,32 @@ def r_banca(R, tl, S):
     return tela
 
 
-BNCC = [("Ciências Humanas e Sociais Aplicadas", [("EM13CHS103", "hipóteses, evidências e argumentos", "investigação"),
-                                                 ("EM13CHS106", "linguagem cartográfica e tecnologias digitais", "linguagem"),
-                                                 ("EM13CHS302", "impactos das cadeias agropecuárias", "impactos"),
-                                                 ("EM13CHS304", "impactos socioambientais e consumo responsável", "impactos")]),
-        ("Ciências da Natureza", [("EM13CNT301", "hipóteses, medições e representação de dados", "investigação"),
-                                  ("EM13CNT303", "interpretar textos de divulgação científica", "investigação")]),
-        ("Matemática", [("EM13MAT202", "pesquisa amostral: tendência central e dispersão", "toda medida"),
-                        ("EM13MAT313", "toda medida é acompanhada de erro", "toda medida"),
-                        ("EM13MAT316", "medidas de tendência central e de dispersão", "toda medida")])]
+BNCC = [
+    (
+        "Ciências Humanas e Sociais Aplicadas",
+        [
+            ("EM13CHS103", "hipóteses, evidências e argumentos", "investigação"),
+            ("EM13CHS106", "linguagem cartográfica e tecnologias digitais", "linguagem"),
+            ("EM13CHS302", "impactos das cadeias agropecuárias", "impactos"),
+            ("EM13CHS304", "impactos socioambientais e consumo responsável", "impactos"),
+        ],
+    ),
+    (
+        "Ciências da Natureza",
+        [
+            ("EM13CNT301", "hipóteses, medições e representação de dados", "investigação"),
+            ("EM13CNT303", "interpretar textos de divulgação científica", "investigação"),
+        ],
+    ),
+    (
+        "Matemática",
+        [
+            ("EM13MAT202", "pesquisa amostral: tendência central e dispersão", "toda medida"),
+            ("EM13MAT313", "toda medida é acompanhada de erro", "toda medida"),
+            ("EM13MAT316", "medidas de tendência central e de dispersão", "toda medida"),
+        ],
+    ),
+]
 
 LICENCIATURA = [("camadas", "Pedologia", "morfologia e classificação", "pedologia"),
                 ("relevo", "Geomorfologia", "relevo e formação do solo", "geomorfologia"),
@@ -1068,6 +1242,7 @@ LICENCIATURA = [("camadas", "Pedologia", "morfologia e classificação", "pedolo
 
 
 def r_escola(R, tl, S):
+    """Cena 9: habilidades da BNCC no ensino médio e as disciplinas da licenciatura em Geografia."""
     tela = R.fundo("escuro")
     e5, e6 = S.ini("e5"), S.ini("e6")
     sai = 1 - ease(tl, e6 - 0.45, 0.5)
@@ -1096,11 +1271,19 @@ def r_escola(R, tl, S):
             cartao(tela, x, y + 10 * (1 - ai), 272, 156, ai, raio=18, a_fill=238)
             colar(tela, icone(ic, 40, TERRA_CL), x + 18, y + 18 + 10 * (1 - ai), ai)
             colar(tela, paragrafo(t1, "SemiBold", 22, 236, TINTA, 1.15), x + 18, y + 70 + 10 * (1 - ai), ai)
-            colar(tela, rotulo(t2, "Regular", 17, CLARO), x + 18, y + (124 if len(t1) > 20 else 100) + 10 * (1 - ai), ai)
+            colar(
+                tela, rotulo(t2, "Regular", 17, CLARO), x + 18, y + (124 if len(t1) > 20 else 100) + 10 * (1 - ai), ai
+            )
         af = ease(tl, S.pal("e6", "extensão") + 0.5, 0.6)
         colar(tela, rotulo("DCN de Geografia: Res. CNE/CES 14/2002 · DCNEA: Res. CNE/CP 2/2012 · PNEA: Lei 9.795/1999",
                            "Regular", 17, MEIO), 76, 528, af)
-        colar(tela, rotulo("Extensão: Res. CNE/CES 7/2018 · BNCC do Ensino Médio (2018)", "Regular", 17, MEIO), 76, 556, af)
+        colar(
+            tela,
+            rotulo("Extensão: Res. CNE/CES 7/2018 · BNCC do Ensino Médio (2018)", "Regular", 17, MEIO),
+            76,
+            556,
+            af,
+        )
     return tela
 
 
@@ -1111,6 +1294,7 @@ AULAS = [("camera", "Coletar e fotografar", "no pátio, na horta ou em campo", "
 
 
 def r_sequencia(R, tl, S):
+    """Cena 10: a sequência didática em quatro aulas."""
     tela = R.fundo("escuro")
     titulo(tela, "Uma sequência em quatro aulas", 96, ease(tl, 0.0, 0.6), tam=40)
     x0 = (W - (4 * 262 + 3 * 22)) / 2
@@ -1124,7 +1308,17 @@ def r_sequencia(R, tl, S):
     for i, (ic, t1, t2, p) in enumerate(AULAS):
         ai = ease(tl, tempos[i] - 0.1, 0.5)
         x, y = x0 + i * 284, 190 + 16 * (1 - ai)
-        cartao(tela, x, y, 262, 320, ai, raio=20, a_fill=238, borda=TERRA if ai > 0.5 and i == max(j for j, t in enumerate(tempos) if tl >= t - 0.1) else None)
+        cartao(
+            tela,
+            x,
+            y,
+            262,
+            320,
+            ai,
+            raio=20,
+            a_fill=238,
+            borda=TERRA if ai > 0.5 and i == max(j for j, t in enumerate(tempos) if tl >= t - 0.1) else None,
+        )
         colar(tela, rotulo(str(i + 1), "Bold", 64, TERRA_CL), x + 22, y + 10, ai)
         colar(tela, icone(ic, 46, CLARO), x + 190, y + 26, ai)
         maiusculas(tela, f"aula {i + 1}", x + 24, y + 104, ai, MEIO)
@@ -1150,7 +1344,8 @@ PASSOS = [("cartao", "Fotos rotuladas", "Conjunto de fotos rotuladas (descriçã
 
 @functools.lru_cache(maxsize=1)
 def pontos_brasil(n=26, lado=440):
-    mapa, proj, _ = mapa_biomas(lado)
+    """Pontos aleatórios (semente fixa) dentro do mapa do Brasil, para a rede de amostras."""
+    mapa, _, _ = mapa_biomas(lado)
     a = np.asarray(mapa.getchannel("A"))
     rnd = random.Random(7)
     pts = []
@@ -1162,6 +1357,7 @@ def pontos_brasil(n=26, lado=440):
 
 
 def r_futuro(R, tl, S):
+    """Cena 11: os próximos passos do projeto e a rede de amostras contribuídas."""
     tela = R.fundo("escuro")
     f1, f6 = S.ini("f1"), S.ini("f6")
     sai = 1 - ease(tl, f6 - 0.45, 0.5)
@@ -1192,7 +1388,7 @@ def r_futuro(R, tl, S):
                 colar_c(tela, disco(30, PAINEL, 255, TERRA_CL if i - 1 < ativo else LINHA, 3), x, yb, ai)
             colar_c(tela, rotulo(rot[i], "SemiBold", 19, TINTA if (i == 0 or i - 1 <= ativo) else MEIO), x, yb + 40, ai)
     if 0 <= ativo and sai > 0:
-        ic, curto, passo, exige, ganho = PASSOS[ativo]
+        ic, _, passo, exige, ganho = PASSOS[ativo]
         prox = (tempos + [f6])[ativo + 1]
         a = ease(tl, tempos[ativo] - 0.25, 0.5) * (1 - ease(tl, prox - 0.45, 0.3)) * sai
         x, y, w, h = 96, 262, 1088, 380
@@ -1210,7 +1406,7 @@ def r_futuro(R, tl, S):
     if b > 0:
         titulo(tela, "Cada amostra contribuída deixa o modelo mais preciso para todos", 84, b, tam=34)
         lado = 440
-        mapa, proj, _ = mapa_biomas(lado)
+        mapa, _, _ = mapa_biomas(lado)
         mx, my = W / 2 - lado / 2, 176
         colar(tela, mapa, mx, my, b * 0.55)
         pts = pontos_brasil(26, lado)
@@ -1233,18 +1429,25 @@ def r_futuro(R, tl, S):
         colar_c(tela, disco(60, TERRA, 120), hub[0], hub[1], b * ease(tl, f6 + 0.5, 0.6))
         colar_c(tela, R.icone.resize((44, 44), Image.LANCZOS), hub[0], hub[1], b * ease(tl, f6 + 0.5, 0.6))
         colar(tela, rotulo("ilustração", "Regular", 17, MEIO), mx + lado + 10, my + lado - 24, b)
-        colar(tela, pilula("escolas e laboratórios", 18, TINTA, PAINEL, 230, "escola"), 96, 300, b * ease(tl, f6 + 1.0, 0.5))
+        colar(
+            tela,
+            pilula("escolas e laboratórios", 18, TINTA, PAINEL, 230, "escola"),
+            96,
+            300,
+            b * ease(tl, f6 + 1.0, 0.5),
+        )
         colar(tela, pilula("modelo aberto", 18, TINTA, TERRA, 240), 960, 300, b * ease(tl, f6 + 1.6, 0.5))
     return tela
 
 
 def r_convite(R, tl, S):
-    k1, k2, k3 = S.ini("k1"), S.ini("k2"), S.ini("k3")
+    """Cena 12: o convite em três passos e o cartão final com QR, autor e repositório."""
+    k2, k3 = S.ini("k2"), S.ini("k3")
     t_fim = k3 - 0.3
     z = lerp(1.04, 1.18, entre(tl, 0, S.dur))
     escu = 0.62 if tl < k2 - 0.4 else lerp(0.62, 0.38, ease(tl, k2 - 0.4, 0.8))
     escu = lerp(escu, 0.86, ease(tl, t_fim, 0.8))
-    tela = R.foto(z, px=lerp(40, -40, tl / S.dur), py=-20, escurecer=escu)
+    tela = R.foto(z, px=lerp(40, -40, tl / S.dur), py=-20, escuro=escu)
     passos = [("hoje", "Hoje", "Fotografe um solo", "camera"), ("Amanhã", "Amanhã", "Compare com a carta", "carta"),
               ("próxima", "Na próxima aula", "Ponha a turma no mapa", "mapa")]
     sai = 1 - ease(tl, k2 - 0.5, 0.5)
@@ -1268,7 +1471,9 @@ def r_convite(R, tl, S):
         x = 96
         colar(tela, R.icone.resize((92, 92), Image.LANCZOS), x, 110, ae)
         colar(tela, rotulo("GeoMaker Solo", "Bold", 56, TINTA), x + 112, 112, ae)
-        colar(tela, rotulo("v1.1.0 · gratuito · código aberto · funciona offline", "Regular", 22, CLARO), x + 114, 180, ae)
+        colar(
+            tela, rotulo("v1.1.0 · gratuito · código aberto · funciona offline", "Regular", 22, CLARO), x + 114, 180, ae
+        )
         linhas = [("mapa", "github.com/MarceloClaro/COR-DO-SOLO"), ("check", "App web: geomaker-solo.streamlit.app"),
                   ("offline", "Android offline: SOIL/dist/geomaker-solo-v1.1.0.apk")]
         for i, (ic, txt) in enumerate(linhas):
@@ -1281,8 +1486,20 @@ def r_convite(R, tl, S):
         cartao(tela, 902, 150, 284, 330, ae, raio=22, fill=(255, 250, 244), a_fill=255)
         colar(tela, R.qr, 926, 172, ae)
         colar_c(tela, rotulo("código, APK e documentação", "SemiBold", 18, FUNDO), 1044, 444, ae)
-        colar(tela, paragrafo("Projeto independente, sem vínculo com a Embrapa. Triagem por imagem: não substitui a descrição "
-                              "de campo nem a análise de laboratório.", "Regular", 18, 1080, MEIO), x, 580, ae * ease(tl, t_fim + 1.6, 0.6))
+        colar(
+            tela,
+            paragrafo(
+                "Projeto independente, sem vínculo com a Embrapa. Triagem por imagem: não substitui a descrição "
+                "de campo nem a análise de laboratório.",
+                "Regular",
+                18,
+                1080,
+                MEIO,
+            ),
+            x,
+            580,
+            ae * ease(tl, t_fim + 1.6, 0.6),
+        )
     tela = escurecer(tela, ease(tl, S.dur - 1.2, 1.1))
     return tela
 
@@ -1294,6 +1511,7 @@ RENDER = {"gancho": r_gancho, "problema": r_problema, "solucao": r_solucao, "pip
 
 # ------------------------------------------------------------- camada global --
 def capitulo(tela, S, tl):
+    """Selo do capítulo no canto superior esquerdo (fora da abertura)."""
     if S.id == "gancho":
         return
     a = ease(tl, 0.35, 0.6)
@@ -1306,6 +1524,7 @@ def capitulo(tela, S, tl):
 
 
 def progresso(tela, t, S, tl):
+    """Barra de progresso por capítulo na base do quadro."""
     a = 1.0
     if S.id == "gancho":
         a = ease(tl, S.ini("g4"), 1.0)
@@ -1326,7 +1545,9 @@ def progresso(tela, t, S, tl):
     colar(tela, lay, 0, H - 16, a)
 
 
-R = None
+@functools.lru_cache(maxsize=1)
+def _recursos():
+    return Recursos()
 
 
 def _cena_em(t):
@@ -1337,25 +1558,27 @@ def _cena_em(t):
 
 
 def quadro(t):
-    global R
-    if R is None:
-        R = Recursos()
+    """Imagem RGB do instante t (s): a cena atual, a transição da anterior, o capítulo e a barra de progresso."""
+    rec = _recursos()
     S = _cena_em(t)
     tl = t - S.c["ini"]
-    img = RENDER[S.id](R, tl, S)
+    img = RENDER[S.id](rec, tl, S)
     if tl < TRANS and S.idx > 0:
         P = CTX[S.idx - 1]
-        ant = RENDER[P.id](R, t - P.c["ini"], P)
+        ant = RENDER[P.id](rec, t - P.c["ini"], P)
         img = Image.blend(ant, img, suave(tl / TRANS))
     capitulo(img, S, tl)
     progresso(img, t, S, tl)
     return img.convert("RGB")
 
 
+def _amostras(instantes):
+    """Grava quadros de amostra em amostras/ e mostra o tempo de cada um."""
+    for inst in instantes:
+        comeco = time.time()
+        quadro(inst).save(AQUI / "amostras" / f"q_{inst:07.2f}.png")
+        print(f"{inst:7.2f}s  {time.time() - comeco:.2f}s")
+
+
 if __name__ == "__main__":
-    import time
-    ts = [float(x) for x in sys.argv[1:]] or [2, 8, 16, 21, 30, 45]
-    for t in ts:
-        t0 = time.time()
-        quadro(t).save(AQUI / "amostras" / f"q_{t:07.2f}.png")
-        print(f"{t:7.2f}s  {time.time() - t0:.2f}s")
+    _amostras([float(x) for x in sys.argv[1:]] or [2, 8, 16, 21, 30, 45])

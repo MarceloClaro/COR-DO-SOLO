@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from geomaker_solo import analisar_pixels, detectar_bioma, recomendar
-from geomaker_solo.motor import conjunto_predicao, relacao_textural
+from geomaker_solo.motor import Aleatorio, conjunto_predicao, relacao_textural
 from geomaker_solo.caracteristicas import extrair_caracteristicas, prever_mlp
 from geomaker_solo.cor import munsell_de_lab, rgb_da_notacao, rgb_para_lab
 from geomaker_solo.dados import CLASSES, CULTURAS, FICHAS
@@ -21,6 +21,7 @@ RAIZ = pathlib.Path(__file__).resolve().parents[1]
 
 
 def imagem_ficha(notacao, ruido=6, semente=0, forma=(90, 120), fundo=None):
+    """Imagem sintética da cor de uma ficha Munsell, com ruído e moldura opcional."""
     rng = np.random.default_rng(semente)
     img = np.array(rgb_da_notacao(notacao), float) + rng.normal(0, ruido, forma + (3,))
     if fundo is not None:  # moldura de outra cor (ex.: azulejo branco)
@@ -29,6 +30,7 @@ def imagem_ficha(notacao, ruido=6, semente=0, forma=(90, 120), fundo=None):
 
 
 def imagem_mosqueada(semente=1):
+    """Imagem acinzentada (10YR 6/2) com manchas vermelhas (2.5YR 4/8): solo mosqueado."""
     img = imagem_ficha("10YR 6/2", semente=semente)
     img[::2, ::3] = rgb_da_notacao("2.5YR 4/8")
     img[1::4, 1::2] = rgb_da_notacao("2.5YR 4/8")
@@ -98,11 +100,12 @@ def test_calagem_saturacao_por_bases():
     assert rec["calagem"]["dose_t_ha"] == pytest.approx(8 * (60 - 30) / 80)
     assert rec["calagem"]["origem"] == "análise de laboratório"
     assert recomendar(r, "Soja", {"v_pct": 70, "ctc_t": 8})["calagem"]["dose_t_ha"] == 0
-    assert recomendar(r, "Soja", {"v_pct": 30, "ctc_t": 8, "argila": 50, "m_pct": 40})["gessagem"]["dose_t_ha"] == pytest.approx(2.5)
+    assert recomendar(r, "Soja", {"v_pct": 30, "ctc_t": 8, "argila": 50, "m_pct": 40})["gessagem"][
+        "dose_t_ha"
+    ] == pytest.approx(2.5)
 
 
 def test_gerador_aleatorio_reproduzivel():
-    from geomaker_solo.motor import Aleatorio
     a, b = Aleatorio(7), Aleatorio(7)
     xs = [a() for _ in range(1000)]
     assert xs == [b() for _ in range(1000)]
@@ -132,8 +135,11 @@ def test_horizonte_a_reduz_peso_da_cor():
     ra = analisar_pixels(img, lat=-15.8, lon=-47.9, umidade="umido", horizonte="A", profundidade_cm=10)
     assert ra["entrada"]["horizonte"] == "A" and ra["entrada"]["profundidade_cm"] == 10
     assert any("horizonte A" in a for a in ra["alertas"])
+
+    def ent(r):
+        return -sum(c["prob"] * np.log(c["prob"]) for c in r["classes"])
+
     # com a cor menos decisiva, a distribuição fica mais espalhada (entropia maior)
-    ent = lambda r: -sum(c["prob"] * np.log(c["prob"]) for c in r["classes"])  # noqa: E731
     assert ent(ra) > ent(rb)
 
 
@@ -148,30 +154,128 @@ def test_dados_consistentes():
 def _modelo_aleatorio(n_entrada=23, semente=3):
     rng = np.random.default_rng(semente)
     classes = list(CLASSES)[:5]
-    return {"classes": classes, "media": rng.normal(0, 10, n_entrada).tolist(),
-            "desvio": rng.uniform(1, 20, n_entrada).tolist(),
-            "camadas": [{"pesos": rng.normal(0, .3, (n_entrada, 8)).tolist(), "vies": rng.normal(0, .1, 8).tolist(), "ativacao": "relu"},
-                        {"pesos": rng.normal(0, .3, (8, 5)).tolist(), "vies": rng.normal(0, .1, 5).tolist(), "ativacao": "softmax"}]}
+    return {
+        "classes": classes,
+        "media": rng.normal(0, 10, n_entrada).tolist(),
+        "desvio": rng.uniform(1, 20, n_entrada).tolist(),
+        "camadas": [
+            {
+                "pesos": rng.normal(0, 0.3, (n_entrada, 8)).tolist(),
+                "vies": rng.normal(0, 0.1, 8).tolist(),
+                "ativacao": "relu",
+            },
+            {
+                "pesos": rng.normal(0, 0.3, (8, 5)).tolist(),
+                "vies": rng.normal(0, 0.1, 5).tolist(),
+                "ativacao": "softmax",
+            },
+        ],
+    }
 
 
 def _casos():
     return [
-        dict(img=imagem_ficha("2.5YR 3/6", semente=1), opcoes=dict(lat=-15.8, lon=-47.9, umidade="umido", textura=None, area=0.7, k=4,
-                                                                 modelo_probs={"LV": 0.6, "LA": 0.2, "RQ": 0.1, "GX": 0.05, "M": 0.05}), cultura="Soja"),
-        dict(img=imagem_ficha("10YR 5/6", semente=2, fundo=240), opcoes=dict(lat=-3.1, lon=-60.0, umidade="seco", textura="argilosa", area=0.9, k=3), cultura="Mandioca"),
-        dict(img=imagem_mosqueada(), opcoes=dict(lat=-19.0, lon=-57.6, umidade="umido", textura="media", area=0.6, k=5), cultura="Arroz irrigado"),
-        dict(img=imagem_ficha("10YR 7/3", semente=4), opcoes=dict(lat=-5.18, lon=-40.68, umidade="seco", textura="arenosa", area=0.8, k=4,
-                                                               ref_branco=[230, 222, 205]), cultura="Caju",
-             analise={"v_pct": 35, "ctc_t": 3.5, "ph": 5.2, "argila": 9}),
-        dict(img=imagem_ficha("5YR 4/4", semente=5), opcoes=dict(lat=None, lon=None, umidade="seco", textura=None, area=0.7, k=4), cultura="Café"),
-        dict(img=imagem_ficha("7.5YR 3/2", semente=6), opcoes=dict(lat=-23.5, lon=-46.6, umidade="umido", textura="argilosa", area=0.7, k=3,
-                                                               horizonte="A", profundidade_cm=10), cultura="Milho"),
-        dict(img=imagem_ficha("5YR 5/6", semente=7), opcoes=dict(lat=-15.8, lon=-47.9, umidade="seco", textura="media", area=0.7, k=4,
-                                                              horizonte="B", profundidade_cm=80, ref_branco=[240, 236, 228]), cultura="Soja"),
-        dict(img=imagem_ficha("2.5YR 4/6", semente=8), opcoes=dict(lat=-22.9, lon=-47.1, umidade="umido", textura="argilosa", area=0.7, k=4,
-                                                               horizonte="B", argila_a=18, argila_b=42, transicao_abrupta=True), cultura="Milho"),
-        dict(img=imagem_ficha("2.5YR 3/6", semente=9), opcoes=dict(lat=-15.8, lon=-47.9, umidade="umido", textura="muito_argilosa", area=0.7, k=4,
-                                                               argila_a=55, argila_b=62), cultura="Soja"),
+        {
+            "img": imagem_ficha("2.5YR 3/6", semente=1),
+            "opcoes": {
+                "lat": -15.8,
+                "lon": -47.9,
+                "umidade": "umido",
+                "textura": None,
+                "area": 0.7,
+                "k": 4,
+                "modelo_probs": {"LV": 0.6, "LA": 0.2, "RQ": 0.1, "GX": 0.05, "M": 0.05},
+            },
+            "cultura": "Soja",
+        },
+        {
+            "img": imagem_ficha("10YR 5/6", semente=2, fundo=240),
+            "opcoes": {"lat": -3.1, "lon": -60.0, "umidade": "seco", "textura": "argilosa", "area": 0.9, "k": 3},
+            "cultura": "Mandioca",
+        },
+        {
+            "img": imagem_mosqueada(),
+            "opcoes": {"lat": -19.0, "lon": -57.6, "umidade": "umido", "textura": "media", "area": 0.6, "k": 5},
+            "cultura": "Arroz irrigado",
+        },
+        {
+            "img": imagem_ficha("10YR 7/3", semente=4),
+            "opcoes": {
+                "lat": -5.18,
+                "lon": -40.68,
+                "umidade": "seco",
+                "textura": "arenosa",
+                "area": 0.8,
+                "k": 4,
+                "ref_branco": [230, 222, 205],
+            },
+            "cultura": "Caju",
+            "analise": {"v_pct": 35, "ctc_t": 3.5, "ph": 5.2, "argila": 9},
+        },
+        {
+            "img": imagem_ficha("5YR 4/4", semente=5),
+            "opcoes": {"lat": None, "lon": None, "umidade": "seco", "textura": None, "area": 0.7, "k": 4},
+            "cultura": "Café",
+        },
+        {
+            "img": imagem_ficha("7.5YR 3/2", semente=6),
+            "opcoes": {
+                "lat": -23.5,
+                "lon": -46.6,
+                "umidade": "umido",
+                "textura": "argilosa",
+                "area": 0.7,
+                "k": 3,
+                "horizonte": "A",
+                "profundidade_cm": 10,
+            },
+            "cultura": "Milho",
+        },
+        {
+            "img": imagem_ficha("5YR 5/6", semente=7),
+            "opcoes": {
+                "lat": -15.8,
+                "lon": -47.9,
+                "umidade": "seco",
+                "textura": "media",
+                "area": 0.7,
+                "k": 4,
+                "horizonte": "B",
+                "profundidade_cm": 80,
+                "ref_branco": [240, 236, 228],
+            },
+            "cultura": "Soja",
+        },
+        {
+            "img": imagem_ficha("2.5YR 4/6", semente=8),
+            "opcoes": {
+                "lat": -22.9,
+                "lon": -47.1,
+                "umidade": "umido",
+                "textura": "argilosa",
+                "area": 0.7,
+                "k": 4,
+                "horizonte": "B",
+                "argila_a": 18,
+                "argila_b": 42,
+                "transicao_abrupta": True,
+            },
+            "cultura": "Milho",
+        },
+        {
+            "img": imagem_ficha("2.5YR 3/6", semente=9),
+            "opcoes": {
+                "lat": -15.8,
+                "lon": -47.9,
+                "umidade": "umido",
+                "textura": "muito_argilosa",
+                "area": 0.7,
+                "k": 4,
+                "argila_a": 55,
+                "argila_b": 62,
+            },
+            "cultura": "Soja",
+        },
     ]
 
 
@@ -213,7 +317,9 @@ def test_paridade_python_javascript(tmp_path, usar_tf):
             assert ip["munsell_umida"][ch] == pytest.approx(ij["munsell_umida"][ch], abs=1e-6 if not usar_tf else 0.05)
         assert ip["prob_intervalo"] == pytest.approx(ij["prob_intervalo"], abs=tol * 10)
         assert [c["nome"] for c in res["culturas"]] == [c["nome"] for c in js["res"]["culturas"]]
-        assert res["composicao"]["argila"]["est"] == pytest.approx(js["res"]["composicao"]["argila"]["est"], abs=tol * 100)
+        assert res["composicao"]["argila"]["est"] == pytest.approx(
+            js["res"]["composicao"]["argila"]["est"], abs=tol * 100
+        )
         assert res["pixels"] == js["res"]["pixels"]
         assert (res["perfil"] is None) == (js["res"]["perfil"] is None)
         if res["perfil"]:
@@ -261,11 +367,14 @@ def test_mudanca_textural_abrupta_e_entradas_invalidas():
 
 def test_gradiente_textural_muda_a_classificacao():
     img = imagem_ficha("2.5YR 4/6", semente=3)
-    op = dict(lat=-22.9, lon=-47.1, umidade="umido", textura="argilosa", simulacoes=50)
+    op = {"lat": -22.9, "lon": -47.1, "umidade": "umido", "textura": "argilosa", "simulacoes": 50}
     base = analisar_pixels(img, **op)
     com_bt = analisar_pixels(img, **op, argila_a=18, argila_b=42)
     sem_bt = analisar_pixels(img, **op, argila_a=45, argila_b=50)
-    p = lambda r, cods: sum(c["prob"] for c in r["classes"] if c["codigo"] in cods)  # noqa: E731
+
+    def p(r, cods):
+        return sum(c["prob"] for c in r["classes"] if c["codigo"] in cods)
+
     arg, lat = ("PV", "PVA", "PA"), ("LV", "LVA", "LA")
     assert base["perfil"] is None
     assert com_bt["perfil"]["atende_b_textural"] and not sem_bt["perfil"]["atende_b_textural"]

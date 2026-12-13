@@ -1,0 +1,32 @@
+# Pylint do repositório. O workflow .github/workflows/pylint.yml roda `pylint $(git ls-files '*.py')` em
+# Python 3.8, 3.9 e 3.10 e exige nota 10. Aqui ficam só as convenções do projeto; o resto é corrigido no código.
+
+[MAIN]
+# O CI instala só o pylint. As bibliotecas do app, das ferramentas e dos testes não estão lá, e a falta delas
+# não é defeito do código (localmente elas vêm de SOIL/requirements*.txt).
+ignored-modules=numpy,PIL,pytest,streamlit,plotly,tensorflow,scipy,faster_whisper,sklearn,shapely,shapefile,
+                qrcode,pypdf,piper,piper_tts,matplotlib,fcmeans,cv2,colour
+
+[FORMAT]
+max-line-length=120
+
+[BASIC]
+# Notação científica de cor e de imagem: L, a, b (CIELAB), X, Y, Z, XYZ, xyY, L0, Lm, dLp/dCp/dHp (CIEDE2000),
+# matrizes e conjuntos de uma letra (M, R, S...).
+good-names-rgxs=^[A-Z][a-z]?[0-9]?$,^(XYZ|xyY|d[LCH]p)$
+# Os testes se descrevem pelo nome (test_...); funções privadas (_...) também dispensam docstring.
+no-docstring-rgx=^(_|test_)
+
+[MESSAGES CONTROL]
+# Métricas de tamanho e complexidade (variáveis locais, argumentos, comandos, ramos, atributos, linhas por módulo).
+# O cálculo de cor, o laudo e as cenas do vídeo são funções lineares e longas de propósito; reorganizá-las é uma
+# refatoração à parte, não uma correção de estilo. A regra de argumentos posicionais só existe no pylint 3.3+;
+# no 3.2 (Python 3.8) o nome é desconhecido, e unknown-option-value evita o aviso por isso.
+disable=unknown-option-value,
+        too-many-locals,
+        too-many-arguments,
+        too-many-statements,
+        too-many-branches,
+        too-many-instance-attributes,
+        too-many-lines,
+        too-many-positional-arguments

@@ -1,5 +1,6 @@
 """Linha do tempo: posição de cada fala e de cada cena, a partir das durações da narração."""
 import json
+
 import roteiro
 
 FPS = 25
@@ -9,7 +10,9 @@ LEAD, GAP, TAIL = 0.6, 0.42, 0.8
 
 
 def montar():
-    dur = json.load(open("duracoes.json"))
+    """Lê duracoes.json e devolve as cenas e as falas com início, fim e posição absoluta (s)."""
+    with open("duracoes.json", encoding="utf-8") as fh:
+        dur = json.load(fh)
     t, cenas = 0.0, []
     for i, c in enumerate(roteiro.CENAS):
         ini = t
@@ -23,13 +26,21 @@ def montar():
             if k < len(c["falas"]) - 1:
                 t += PAUSA_APOS.get(fid, GAP)
         t += 5.0 if i == len(roteiro.CENAS) - 1 else max(TAIL, PAUSA_APOS.get(c["falas"][-1][0], 0))
-        cenas.append({"id": c["id"], "capitulo": c["capitulo"], "ini": round(ini, 3), "dur": round(t - ini, 3), "falas": falas})
+        cenas.append(
+            {"id": c["id"], "capitulo": c["capitulo"], "ini": round(ini, 3), "dur": round(t - ini, 3), "falas": falas}
+        )
     return {"fps": FPS, "total": round(t, 3), "cenas": cenas}
 
 
-if __name__ == "__main__":
+def main():
+    """Grava timeline.json e mostra o início e a duração de cada cena."""
     tl = montar()
-    json.dump(tl, open("timeline.json", "w"), ensure_ascii=False, indent=1)
+    with open("timeline.json", "w", encoding="utf-8") as fh:
+        json.dump(tl, fh, ensure_ascii=False, indent=1)
     for c in tl["cenas"]:
         print(f"{c['ini']:7.2f}  {c['dur']:6.2f}  {c['id']}")
     print("total", tl["total"], "s =", round(tl["total"] / 60, 2), "min")
+
+
+if __name__ == "__main__":
+    main()
