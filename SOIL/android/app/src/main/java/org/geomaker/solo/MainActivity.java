@@ -51,11 +51,13 @@ public class MainActivity extends Activity {
 
     static final String HOST = "appassets.androidplatform.net";
     static final String INICIO = "https://" + HOST + "/index.html";
-    /* Serviços públicos do levantamento automático do território (dados/territorio.json, "hosts").
-     * Só as coordenadas do ponto vão nessas consultas; qualquer outro endereço continua bloqueado. */
+    /* Serviços públicos do levantamento automático do território e das geociências (dados/territorio.json, "hosts"):
+     * ANA (bacia hidrográfica) e NOAA (anomalia magnética) entraram na 1.6.0.
+     * Só as coordenadas do ponto e a data vão nessas consultas; qualquer outro endereço continua bloqueado. */
     static final java.util.Set<String> HOSTS_TERRITORIO = new java.util.HashSet<>(java.util.Arrays.asList(
             "geo.anm.gov.br", "pamgia.ibama.gov.br", "geoserver.car.gov.br", "geoservicos.ibge.gov.br",
-            "rest.isric.org", "modis.ornl.gov", "s3.amazonaws.com", "gibs.earthdata.nasa.gov"));
+            "rest.isric.org", "modis.ornl.gov", "s3.amazonaws.com", "gibs.earthdata.nasa.gov",
+            "www.snirh.gov.br", "gis.ngdc.noaa.gov"));
     private static final int PEDIDO_ARQUIVO = 1;
     private static final int PEDIDO_LOCAL = 2;
     private static final int PEDIDO_SALVAR = 3;

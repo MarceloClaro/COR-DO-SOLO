@@ -385,7 +385,9 @@
     "rest.isric.org",
     "modis.ornl.gov",
     "s3.amazonaws.com",
-    "gibs.earthdata.nasa.gov"
+    "gibs.earthdata.nasa.gov",
+    "www.snirh.gov.br",
+    "gis.ngdc.noaa.gov"
   ],
   "mapas": {
     "janela_graus": 0.1,
