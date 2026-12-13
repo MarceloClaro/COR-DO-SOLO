@@ -47,30 +47,32 @@ CENAS = [
         F("Fique até o fim: vou mostrar como o primeiro código libera 15 análises completas do solo.",
           "Fique até o fim: vou mostrar como o primeiro código libera quinze análises completas do solo."),
      ],
-     "tecnica": "Interrupção de padrão e lacuna de curiosidade (Loewenstein, 1994): uma ordem curta (\"olhe para o chão\") "
-                "quebra a rolagem automática, e uma pergunta sem resposta cria um vazio de informação que a pessoa quer fechar. "
-                "A promessa do que vem no fim abre um ciclo (efeito Zeigarnik, 1927: o que fica inacabado continua saliente; "
-                "as replicações são mistas, então o ciclo é fechado de verdade na cena da oferta).",
+     "tecnica": "Interrupção de padrão e lacuna de curiosidade (Loewenstein, 1994): uma ordem curta (\"olhe para o "
+                "chão\") quebra a rolagem automática, e uma pergunta sem resposta cria um vazio de informação que a "
+                "pessoa quer fechar. A promessa do que vem no fim abre um ciclo (efeito Zeigarnik, 1927: o que fica "
+                "inacabado continua saliente; as replicações são mistas, então o ciclo é fechado de verdade na cena da "
+                "oferta).",
      "efeito": "Abertura do preto com as faixas de cinema se abrindo sobre a textura do solo em macro, que se aproxima "
-               "devagar (Ken Burns). O texto cinético entra junto com a fala: palavra dita e palavra escrita ao mesmo tempo "
-               "(princípio da contiguidade temporal, Mayer, 2009)."},
+               "devagar (Ken Burns). O texto cinético entra junto com a fala: palavra dita e palavra escrita ao mesmo "
+               "tempo (princípio da contiguidade temporal, Mayer, 2009)."},
     {"cena": "dor", "titulo": "O problema", "falas": [
         F("Hoje, conhecer um solo custa caro."),
         F("O laboratório leva dias ou semanas. A carta Munsell depende do olho e da luz do momento."),
         F("E cada coleta no lugar errado é tempo, dinheiro e aula perdidos."),
      ],
-     "tecnica": "Aversão à perda (Kahneman e Tversky, 1979): perder pesa mais do que ganhar o mesmo tanto. Nomear o custo de "
-                "não agir motiva mais do que listar vantagens. Os três custos são reais e verificáveis, sem exagero.",
+     "tecnica": "Aversão à perda (Kahneman e Tversky, 1979): perder pesa mais do que ganhar o mesmo tanto. Nomear o "
+                "custo de não agir motiva mais do que listar vantagens. Os três custos são reais e verificáveis, sem "
+                "exagero.",
      "efeito": "Fundo dessaturado e mais escuro; três cartões entram um por vez, cada um no momento em que é falado "
                "(segmentação, Mayer). A paleta fria contrasta com a paleta quente que volta quando a solução aparece."},
     {"cena": "titulo", "titulo": "A revelação", "falas": [
         F("Conheça o GeoMaker Solo."),
         F("Classificação de solos por imagem, com os critérios do SiBCS, da Embrapa, na palma da sua mão."),
      ],
-     "tecnica": "Estrutura problema e solução: a tensão da cena anterior se resolve no nome do produto. Autoridade por padrões "
-                "verificáveis (SiBCS), não por endosso de alguém (Cialdini, 2001).",
-     "efeito": "Desfoque que se resolve em foco e título cujo espaçamento entre letras se fecha: o \"clique\" visual coincide "
-               "com o nome. Batida grave curta na trilha marca o momento."},
+     "tecnica": "Estrutura problema e solução: a tensão da cena anterior se resolve no nome do produto. Autoridade por "
+                "padrões verificáveis (SiBCS), não por endosso de alguém (Cialdini, 2001).",
+     "efeito": "Desfoque que se resolve em foco e título cujo espaçamento entre letras se fecha: o \"clique\" visual "
+               "coincide com o nome. Batida grave curta na trilha marca o momento."},
     {"cena": "entrada", "titulo": "Três gestos", "falas": [
         F("São só três gestos."),
         F("Fotografe a amostra. Marque o ponto com o GPS. Informe umidade, textura e horizonte."),
@@ -78,78 +80,87 @@ CENAS = [
         F("Na escola, isso já é método científico: observar, registrar e controlar variáveis.",
           aula="Método científico: observar, registrar, controlar variáveis"),
      ],
-     "tecnica": "Facilidade percebida (modelo de comportamento de Fogg, 2009: a ação acontece quando motivação, capacidade e "
-                "gatilho coincidem). \"Só três gestos\" reduz o esforço percebido; a lista em três tempos é um padrão retórico "
-                "fácil de lembrar.",
+     "tecnica": "Facilidade percebida (modelo de comportamento de Fogg, 2009: a ação acontece quando motivação, "
+                "capacidade e gatilho coincidem). \"Só três gestos\" reduz o esforço percebido; a lista em três tempos "
+                "é um padrão retórico fácil de lembrar.",
      "efeito": "Celular em perspectiva 3D com sombra e profundidade de campo: o fundo desfocado separa figura e fundo "
                "(Gestalt) e leva o olhar para a tela, que rola da foto às condições da amostra."},
     {"cena": "dolly", "titulo": "O resultado", "falas": [
         F("E então, a revelação."),
         F("A cor vira notação Munsell, seca e úmida, e o solo ganha um nome provável no SiBCS."),
      ],
-     "tecnica": "Antecipação antes da recompensa: a pausa (\"e então\") aumenta a atenção ao que vem (erro de previsão de "
-                "recompensa, Schultz, Dayan e Montague, 1997).",
-     "efeito": "Dolly-in: a câmera avança até o cartão do resultado. Aproximar é dizer \"isto importa\"; o fundo perde ainda "
-               "mais o foco."},
+     "tecnica": "Antecipação antes da recompensa: a pausa (\"e então\") aumenta a atenção ao que vem (erro de previsão "
+                "de recompensa, Schultz, Dayan e Montague, 1997).",
+     "efeito": "Dolly-in: a câmera avança até o cartão do resultado. Aproximar é dizer \"isto importa\"; o fundo perde "
+               "ainda mais o foco."},
     {"cena": "classificacao", "titulo": "Classificação provável", "falas": [
         F("Você vê as três classes mais prováveis e os motivos de cada uma."),
         F("Quando a foto não basta, o aplicativo se abstém, em vez de chutar."),
-        F("O estudante não decora a classificação: entende a lógica dela.", aula="Pedologia: a lógica do SiBCS, sem decoreba"),
+        F("O estudante não decora a classificação: entende a "
+          "lógica dela.", aula="Pedologia: a lógica do SiBCS, sem decoreba"),
      ],
-     "tecnica": "Mensagem bilateral (Allen, 1991): mostrar as alternativas e admitir quando não sabe aumenta a credibilidade "
-                "diante de um público crítico, como professores e bancas.",
-     "efeito": "Lupa: o cartão sai do celular e se amplia, ligado por um feixe de luz ao trecho exato da tela (princípio da "
-               "sinalização, Mayer). O espectador sabe de onde vem cada informação."},
+     "tecnica": "Mensagem bilateral (Allen, 1991): mostrar as alternativas e admitir quando não sabe aumenta a "
+                "credibilidade diante de um público crítico, como professores e bancas.",
+     "efeito": "Lupa: o cartão sai do celular e se amplia, ligado por um feixe de luz ao trecho exato da tela "
+               "(princípio da sinalização, Mayer). O espectador sabe de onde vem cada informação."},
     {"cena": "montecarlo", "titulo": "A incerteza, visível", "falas": [
         F("Agora, o detalhe que faz toda a diferença: a incerteza."),
         F("Mil simulações de Monte Carlo variam a cor medida pela câmera e contam quantas vezes cada classe vence."),
         F("Neste exemplo, o Neossolo Litólico venceu em quase 98 de cada 100 simulações.",
           "Neste exemplo, o Neossolo Litólico venceu em quase noventa e oito de cada cem simulações."),
      ],
-     "tecnica": "Frequências naturais (Gigerenzer e Hoffrage, 1995): \"98 de cada 100\" é entendido com mais facilidade do que "
-                "uma porcentagem ou uma probabilidade abstrata, por leigos e por especialistas.",
+     "tecnica": "Frequências naturais (Gigerenzer e Hoffrage, 1995): \"98 de cada 100\" é entendido com mais "
+                "facilidade do que uma porcentagem ou uma probabilidade abstrata, por leigos e por especialistas.",
      "efeito": "Infográfico animado: mil pontos de cor aparecem em volta da cor medida e se somam nas barras da classe "
-               "vencedora. A pessoa vê a incerteza acontecer, em vez de ouvir falar dela (aprendizagem multimídia, Mayer). "
-               "Os números são os do exemplo: estabilidade de 97,5%."},
+               "vencedora. A pessoa vê a incerteza acontecer, em vez de ouvir falar dela (aprendizagem multimídia, "
+               "Mayer). Os números são os do exemplo: estabilidade de 97,5%."},
     {"cena": "indices", "titulo": "Índices estatísticos", "falas": [
         F("Estabilidade com intervalo de confiança de Wilson, entropia e a diferença de cor ΔE2000, tudo na tela."),
         F("É a aula de estatística que faltava: toda medida tem erro, e aqui o erro aparece.",
           aula="Matemática (BNCC): toda medida tem erro"),
      ],
-     "tecnica": "Autoridade pelo método, não pela promessa: nomes técnicos verificáveis, seguidos da tradução para a sala de "
-                "aula (ancoragem curricular).",
+     "tecnica": "Autoridade pelo método, não pela promessa: nomes técnicos verificáveis, seguidos da tradução para a "
+                "sala de aula (ancoragem curricular).",
      "efeito": "Lupa com rolagem lenta dentro do cartão: o olho acompanha a tabela linha por linha, no ritmo da fala."},
     {"cena": "sensibilidade", "titulo": "Sensibilidade", "falas": [
         F("E se você tiver errado a textura?"),
-        F("O aplicativo refaz a classificação mudando uma entrada por vez. Aqui, a classe se manteve em todos os cenários."),
-        F("Pensamento crítico na prática: testar a própria hipótese.", aula="Investigação científica: testar a hipótese"),
+        F("O aplicativo refaz a classificação mudando uma entrada por vez. Aqui, a classe se manteve em todos os "
+          "cenários."),
+        F("Pensamento crítico na prática: testar a própria "
+          "hipótese.", aula="Investigação científica: testar a hipótese"),
      ],
-     "tecnica": "Pergunta na segunda pessoa (\"e se você tiver errado?\"): ativa a autorreferência; o que se liga ao \"eu\" é mais bem "
-                "lembrado (efeito de autorreferência, Rogers, Kuiper e Kirker, 1977). A dúvida é respondida antes de virar objeção.",
+     "tecnica": "Pergunta na segunda pessoa (\"e se você tiver errado?\"): ativa a autorreferência; o que se liga ao "
+                "\"eu\" é mais bem lembrado (efeito de autorreferência, Rogers, Kuiper e Kirker, 1977). A dúvida é "
+                "respondida antes de virar objeção.",
      "efeito": "Lupa sobre a tabela de cenários; o celular rola da seção anterior até esta, mantendo a continuidade."},
     {"cena": "mapa", "titulo": "Mapa", "falas": [
         F("O ponto entra no mapa dos biomas do IBGE. Aqui, na Caatinga."),
         F("Cada amostra vira um dado geográfico: é a linguagem cartográfica, da amostra ao território.",
           aula="Geografia (BNCC): linguagem cartográfica"),
      ],
-     "tecnica": "Concretude e proximidade: o dado ganha um lugar (\"aqui, na Caatinga\"), e o abstrato vira território.",
+     "tecnica": "Concretude e proximidade: o dado ganha um lugar (\"aqui, na Caatinga\"), e o abstrato vira "
+                "território.",
      "efeito": "Lupa sobre o mapa dos biomas, com o ponto da amostra em destaque."},
     {"cena": "territorio", "titulo": "Território", "falas": [
-        F("Com internet, o aplicativo consulta serviços públicos e traz ao laudo mapas de geologia, relevo e vegetação."),
-        F("Só as coordenadas saem do aparelho. E, antes de cavar, você confere o ponto no mapa do Registro de Imóveis."),
-        F("Pedologia, geologia e geomorfologia conversando na mesma página.", aula="Geologia, geomorfologia e geoprocessamento"),
+        F("Com internet, o aplicativo consulta serviços públicos e traz ao laudo mapas de geologia, relevo e "
+          "vegetação."),
+        F("Só as coordenadas saem do aparelho. E, antes de cavar, você confere o ponto no mapa do Registro de "
+          "Imóveis."),
+        F("Pedologia, geologia e geomorfologia conversando na "
+          "mesma página.", aula="Geologia, geomorfologia e geoprocessamento"),
      ],
-     "tecnica": "Redução do risco percebido: dizer exatamente o que sai do aparelho (só as coordenadas) gera confiança. "
-                "A instrução prática (\"antes de cavar, confira\") mostra cuidado com o usuário.",
-     "efeito": "Páginas do laudo giram em 3D, uma de cada vez, como uma estante (cover flow): o movimento mostra volume de "
-               "conteúdo sem exigir que se leia tudo."},
+     "tecnica": "Redução do risco percebido: dizer exatamente o que sai do aparelho (só as coordenadas) gera "
+                "confiança. A instrução prática (\"antes de cavar, confira\") mostra cuidado com o usuário.",
+     "efeito": "Páginas do laudo giram em 3D, uma de cada vez, como uma estante (cover flow): o movimento mostra "
+               "volume de conteúdo sem exigir que se leia tudo."},
     {"cena": "composicao", "titulo": "Composição", "falas": [
         F("A composição provável estima argila, silte e areia, matéria orgânica, pH, CTC e saturação por bases."),
-        F("São faixas típicas da classe, para confirmar no laboratório: química e física do solo ligadas a uma amostra real.",
+        F("São faixas típicas da classe, para confirmar no laboratório: química e física do solo ligadas a uma amostra "
+          "real.",
           aula="Química e física do solo numa amostra real"),
      ],
-     "tecnica": "Honestidade calibrada: prometer menos do que se entrega (\"faixas típicas, para confirmar\") preserva a "
-                "confiança; a frustração nasce da distância entre promessa e resultado.",
+     "tecnica": "Honestidade calibrada: prometer menos do que se entrega (\"faixas típicas, para confirmar\") preserva "
+                "a confiança; a frustração nasce da distância entre promessa e resultado.",
      "efeito": "Lupa sobre a barra de argila, silte e areia e a tabela de faixas."},
     {"cena": "culturas", "titulo": "Culturas e correção", "falas": [
         F("Escolha uma cultura e veja a aptidão do solo e a correção recomendada, com a necessidade de calagem."),
@@ -157,42 +168,46 @@ CENAS = [
         F("Na aula, isso abre o debate sobre agropecuária, corretivos e conservação do solo.",
           aula="Agropecuária, corretivos e conservação do solo"),
      ],
-     "tecnica": "Remoção de atrito (arquitetura de escolha, Thaler e Sunstein, 2008): responder \"isso gasta crédito?\" antes da "
-                "pergunta aparecer tira um obstáculo do caminho.",
+     "tecnica": "Remoção de atrito (arquitetura de escolha, Thaler e Sunstein, 2008): responder \"isso gasta "
+                "crédito?\" antes da pergunta aparecer tira um obstáculo do caminho.",
      "efeito": "Lupa com rolagem pela lista de culturas e seus selos de aptidão."},
     {"cena": "laudo", "titulo": "Laudo em PDF", "falas": [
         F("Um toque gera o laudo em PDF, na estrutura da ABNT, com tabelas do IBGE e a nomenclatura do SiBCS."),
         F("Resumo, sumário, métodos, mapas, índices, culturas e referências."),
-        F("Para o estudante, é um modelo de relatório científico para escrever o seu.", aula="Modelo de relatório científico (ABNT)"),
+        F("Para o estudante, é um modelo de relatório científico para "
+          "escrever o seu.", aula="Modelo de relatório científico (ABNT)"),
      ],
-     "tecnica": "Prova tangível: um documento formal materializa o valor do que foi feito, e a lista rápida dá a sensação de "
-                "abundância sem exagero (todas as partes existem no laudo).",
-     "efeito": "Cover flow pelas páginas reais do laudo de exemplo: capa, sumário, tabelas, índices, composição, aptidão e correção."},
+     "tecnica": "Prova tangível: um documento formal materializa o valor do que foi feito, e a lista rápida dá a "
+                "sensação de abundância sem exagero (todas as partes existem no laudo).",
+     "efeito": "Cover flow pelas páginas reais do laudo de exemplo: capa, sumário, tabelas, índices, composição, "
+               "aptidão e correção."},
     {"cena": "desktop", "titulo": "Navegador e lote", "falas": [
         F("No navegador, a versão Streamlit mostra o mapa dos biomas e valida lotes inteiros."),
         F("Acurácia com intervalo de confiança, kappa e matriz de confusão. Aqui, com seis amostras de teste."),
         F("A turma compara o aplicativo com a referência e mede o acerto, como numa pesquisa de verdade.",
           aula="Iniciação científica: medir o acerto"),
      ],
-     "tecnica": "Prova verificável no lugar de depoimento, com transparência sobre a amostra (\"seis amostras de teste\"): "
-                "quem assiste sabe o tamanho do exemplo.",
-     "efeito": "Navegador em perspectiva com troca de telas e transição por foco: o desfoque marca a passagem de um assunto a outro."},
+     "tecnica": "Prova verificável no lugar de depoimento, com transparência sobre a amostra (\"seis amostras de "
+                "teste\"): quem assiste sabe o tamanho do exemplo.",
+     "efeito": "Navegador em perspectiva com troca de telas e transição por foco: o desfoque marca a passagem de um "
+               "assunto a outro."},
     {"cena": "aparelhos", "titulo": "Offline", "falas": [
         F("No Android, tudo funciona sem internet: no campo, na escola rural, longe do sinal."),
         F("O histórico fica no aparelho e sai em planilha e GeoJSON para o QGIS."),
         F("Inclusão de verdade: escola sem sinal também faz ciência.", aula="Inclusão: escola sem sinal faz ciência"),
      ],
      "tecnica": "Identificação e pertencimento: quem trabalha longe do sinal se vê incluído (\"escola rural\").",
-     "efeito": "Rack focus entre dois aparelhos em profundidades diferentes: o foco muda de um para o outro e leva a atenção junto."},
+     "efeito": "Rack focus entre dois aparelhos em profundidades diferentes: o foco muda de um para o outro e leva a "
+               "atenção junto."},
     {"cena": "escola", "titulo": "Na sala de aula", "falas": [
         F("Agora, imagine a sua turma no pátio, cada estudante com uma amostra na mão."),
         F("O aplicativo atende habilidades da BNCC em Ciências Humanas, Ciências da Natureza e Matemática."),
         F("Na licenciatura em Geografia, integra pedologia, cartografia, estatística, educação ambiental e extensão."),
         F("Uma sequência possível em quatro aulas: coletar, comparar com a carta, mapear e debater a incerteza."),
      ],
-     "tecnica": "Simulação mental (Escalas, 2004): imaginar-se usando aumenta a intenção de usar. A âncora em documentos "
-                "oficiais (BNCC) reduz o esforço de adoção, e o plano em quatro aulas é uma intenção de implementação "
-                "(Gollwitzer, 1999): quando, onde e como.",
+     "tecnica": "Simulação mental (Escalas, 2004): imaginar-se usando aumenta a intenção de usar. A âncora em "
+                "documentos oficiais (BNCC) reduz o esforço de adoção, e o plano em quatro aulas é uma intenção de "
+                "implementação (Gollwitzer, 1999): quando, onde e como.",
      "efeito": "Selos da BNCC e da licenciatura e uma linha do tempo de quatro aulas que se desenha conforme a fala."},
     {"cena": "oferta", "titulo": "A oferta", "falas": [
         F("E agora, a promessa do começo."),
@@ -205,13 +220,14 @@ CENAS = [
      ],
      "tecnica": "Fechamento do ciclo aberto na abertura. Oferta concreta (um número) e passo a passo do que tocar: "
                 "intenções de implementação (Gollwitzer, 1999) aumentam a chance de a pessoa agir.",
-     "efeito": "Contador de 0 a 15 com impacto grave na trilha; ao lado, o celular mostra a tela real de créditos do app."},
+     "efeito": "Contador de 0 a 15 com impacto grave na trilha; ao lado, o celular mostra a tela real de créditos do "
+               "app."},
     {"cena": "convite", "titulo": "Convite", "falas": [
         F("Hoje, fotografe um solo. Amanhã, compare com a carta. Na próxima aula, coloque a turma inteira no mapa."),
         F("É triagem: não substitui o laboratório, mas mostra onde coletar e o que confirmar."),
      ],
-     "tecnica": "Pé na porta (Freedman e Fraser, 1966): um primeiro passo pequeno (uma foto hoje) prepara os maiores, e "
-                "dizer quando fazer cada passo é uma intenção de implementação. A ressalva honesta vem logo depois: "
+     "tecnica": "Pé na porta (Freedman e Fraser, 1966): um primeiro passo pequeno (uma foto hoje) prepara os maiores, "
+                "e dizer quando fazer cada passo é uma intenção de implementação. A ressalva honesta vem logo depois: "
                 "mensagem bilateral, que protege a confiança.",
      "efeito": "Três degraus (hoje, amanhã, na próxima aula) entram no ritmo da fala; a ressalva aparece num quadro "
                "com ícone de informação, sem pressa."},
@@ -401,7 +417,8 @@ def trilha(total, cortes, camadas=None, rng=None):
                                       (notas[(j * 5 + 1) % 4] + 24, 0.012, g_bri[a0])):
                 if ganho <= 0.001:
                     continue
-                p = (np.sin(2 * np.pi * _hz(nota) * tp) + 0.35 * np.sin(4 * np.pi * _hz(nota) * tp)) * np.exp(-tp / 0.32) * base * ganho
+                onda = np.sin(2 * np.pi * _hz(nota) * tp) + 0.35 * np.sin(4 * np.pi * _hz(nota) * tp)
+                p = onda * np.exp(-tp / 0.32) * base * ganho
                 lado = 0.3 if j % 2 else 0.7
                 L[a0:a1] += p[:a1 - a0] * (1 - lado) * 2
                 R[a0:a1] += p[:a1 - a0] * lado * 2
@@ -489,7 +506,8 @@ Ele serve a dois públicos: a quem vai **usar** o app (professor, estudante, té
 Cada cena tem três camadas:
 
 - **Narração**: o que a voz diz, frase por frase.
-- **Técnica (comportamento)**: o princípio de Psicologia que a narração usa, com a referência, explicado de forma simples.
+- **Técnica (comportamento)**: o princípio de Psicologia que a narração usa, com a referência, explicado de forma \
+simples.
 - **Efeito visual**: o que a imagem faz e por que isso ajuda a prestar atenção e a aprender.
 
 ## Como ler as técnicas (para quem estuda Psicologia)
@@ -525,19 +543,30 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 REFERENCIAS = """
 ## Referências
 
-- ALLEN, M. Meta-analysis comparing the persuasiveness of one-sided and two-sided messages. *Western Journal of Speech Communication*, v. 55, n. 4, p. 390-404, 1991.
+- ALLEN, M. Meta-analysis comparing the persuasiveness of one-sided and two-sided messages. *Western Journal of Speech \
+Communication*, v. 55, n. 4, p. 390-404, 1991.
 - CIALDINI, R. B. *Influence: science and practice*. 4. ed. Boston: Allyn & Bacon, 2001.
-- ESCALAS, J. E. Imagine yourself in the product: mental simulation, narrative transportation, and persuasion. *Journal of Advertising*, v. 33, n. 2, p. 37-48, 2004.
-- FOGG, B. J. A behavior model for persuasive design. In: PERSUASIVE TECHNOLOGY CONFERENCE, 4., 2009, Claremont. *Proceedings*. New York: ACM, 2009.
-- FREEDMAN, J. L.; FRASER, S. C. Compliance without pressure: the foot-in-the-door technique. *Journal of Personality and Social Psychology*, v. 4, n. 2, p. 195-202, 1966.
-- GIGERENZER, G.; HOFFRAGE, U. How to improve Bayesian reasoning without instruction: frequency formats. *Psychological Review*, v. 102, n. 4, p. 684-704, 1995.
-- GOLLWITZER, P. M. Implementation intentions: strong effects of simple plans. *American Psychologist*, v. 54, n. 7, p. 493-503, 1999.
-- KAHNEMAN, D.; TVERSKY, A. Prospect theory: an analysis of decision under risk. *Econometrica*, v. 47, n. 2, p. 263-291, 1979.
-- LOEWENSTEIN, G. The psychology of curiosity: a review and reinterpretation. *Psychological Bulletin*, v. 116, n. 1, p. 75-98, 1994.
+- ESCALAS, J. E. Imagine yourself in the product: mental simulation, narrative transportation, and persuasion. \
+*Journal of Advertising*, v. 33, n. 2, p. 37-48, 2004.
+- FOGG, B. J. A behavior model for persuasive design. In: PERSUASIVE TECHNOLOGY CONFERENCE, 4., 2009, Claremont. \
+*Proceedings*. New York: ACM, 2009.
+- FREEDMAN, J. L.; FRASER, S. C. Compliance without pressure: the foot-in-the-door technique. *Journal of Personality \
+and Social Psychology*, v. 4, n. 2, p. 195-202, 1966.
+- GIGERENZER, G.; HOFFRAGE, U. How to improve Bayesian reasoning without instruction: frequency formats. \
+*Psychological Review*, v. 102, n. 4, p. 684-704, 1995.
+- GOLLWITZER, P. M. Implementation intentions: strong effects of simple plans. *American Psychologist*, v. 54, n. 7, \
+p. 493-503, 1999.
+- KAHNEMAN, D.; TVERSKY, A. Prospect theory: an analysis of decision under risk. *Econometrica*, v. 47, n. 2, p. \
+263-291, 1979.
+- LOEWENSTEIN, G. The psychology of curiosity: a review and reinterpretation. *Psychological Bulletin*, v. 116, n. 1, \
+p. 75-98, 1994.
 - MAYER, R. E. *Multimedia learning*. 2. ed. Cambridge: Cambridge University Press, 2009.
-- ROGERS, T. B.; KUIPER, N. A.; KIRKER, W. S. Self-reference and the encoding of personal information. *Journal of Personality and Social Psychology*, v. 35, n. 9, p. 677-688, 1977.
-- SCHULTZ, W.; DAYAN, P.; MONTAGUE, P. R. A neural substrate of prediction and reward. *Science*, v. 275, n. 5306, p. 1593-1599, 1997.
-- THALER, R. H.; SUNSTEIN, C. R. *Nudge: improving decisions about health, wealth, and happiness*. New Haven: Yale University Press, 2008.
+- ROGERS, T. B.; KUIPER, N. A.; KIRKER, W. S. Self-reference and the encoding of personal information. *Journal of \
+Personality and Social Psychology*, v. 35, n. 9, p. 677-688, 1977.
+- SCHULTZ, W.; DAYAN, P.; MONTAGUE, P. R. A neural substrate of prediction and reward. *Science*, v. 275, n. 5306, p. \
+1593-1599, 1997.
+- THALER, R. H.; SUNSTEIN, C. R. *Nudge: improving decisions about health, wealth, and happiness*. New Haven: Yale \
+University Press, 2008.
 - ZEIGARNIK, B. Das Behalten erledigter und unerledigter Handlungen. *Psychologische Forschung*, v. 9, p. 1-85, 1927.
 """
 

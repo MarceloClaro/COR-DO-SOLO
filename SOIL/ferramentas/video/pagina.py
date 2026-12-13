@@ -17,9 +17,10 @@ N = round(100 * MC["incerteza"]["estabilidade"])
 E = html.escape
 
 NA_TELA = {
-    "gancho": "Foto real da amostra em movimento lento de câmera; fichas de cor do ferro, da água e da matéria orgânica; "
-              "a página 10YR calculada da renotação Munsell; o celular sobe com o app aberto.",
-    "problema": "Três cartões (produtor, professor, pesquisador) acendem um a um; a mesma cor de solo aparece sob três luzes.",
+    "gancho": "Foto real da amostra em movimento lento de câmera; fichas de cor do ferro, da água e da matéria "
+              "orgânica; a página 10YR calculada da renotação Munsell; o celular sobe com o app aberto.",
+    "problema": "Três cartões (produtor, professor, pesquisador) acendem um a um; a mesma cor de solo aparece sob três "
+                "luzes.",
     "solucao": "Revelação da marca com impacto sonoro; o app real rola do formulário ao resultado; navegador e Android "
                "sem internet; selos de gratuito, código aberto e auditável.",
     "pipeline": "Seis estações do método com dados reais do motor: pixels descartados pela máscara, grupos k-médias "
@@ -28,23 +29,27 @@ NA_TELA = {
                   "confiança; probabilidade entre 22% e 43% (intervalo de 90%).",
     "validacao": "Tela do modo lote com o selo “exemplo com imagens sintéticas”; Wilson, kappa, matriz de confusão e "
                  "ΔE2000; o SHA-256 real da foto sendo digitado; 37 testes automáticos.",
-    "comparacao": "Quadro de 5 métodos × 6 critérios em verde, âmbar e vermelho; a linha do GeoMaker em destaque, com a "
-                  "entrega “triagem” em âmbar.",
-    "banca": "Diagrama de Venn: pedologia, geografia e educação científica e ambiental, com três aplicações em cada área.",
+    "comparacao": "Quadro de 5 métodos × 6 critérios em verde, âmbar e vermelho; a linha do GeoMaker em destaque, com "
+                  "a entrega “triagem” em âmbar.",
+    "banca": "Diagrama de Venn: pedologia, geografia e educação científica e ambiental, com três aplicações em cada "
+             "área.",
     "escola": "Nove habilidades da BNCC do Ensino Médio e sete componentes da licenciatura, com a base legal.",
     "sequencia": "Quatro aulas encadeadas: coletar, comparar, mapear e debater a incerteza.",
-    "futuro": "Rota com os quatro próximos passos (o que exige e ganho esperado) e uma rede ilustrativa de escolas e laboratórios.",
+    "futuro": "Rota com os quatro próximos passos (o que exige e ganho esperado) e uma rede ilustrativa de escolas e "
+              "laboratórios.",
     "convite": "Três passos (hoje, amanhã, próxima aula), a frase-tema e o cartão final com QR do repositório, autor e "
                "aviso de independência.",
 }
 
 BNCC_USO = {
-    "EM13CHS103": "A turma formula uma hipótese sobre a classe do solo e a confronta com o resultado e a incerteza do app.",
+    "EM13CHS103": "A turma formula uma hipótese sobre a classe do solo e a confronta com o resultado e a incerteza do "
+                  "app.",
     "EM13CHS106": "Pontos GPS exportados em GeoJSON e abertos no QGIS sobre o mapa de biomas.",
     "EM13CHS302": "Aptidão por cultura e restrições do solo discutidas como parte da cadeia agropecuária.",
     "EM13CHS304": "Calagem e adubação na medida: o custo ambiental e econômico do excesso de corretivos.",
     "EM13CNT301": "Medir a cor em condições controladas (luz, papel branco) e registrar os dados.",
-    "EM13CNT303": "Ler o laudo do app como texto científico: o que significam 43% de probabilidade e 97% de estabilidade?",
+    "EM13CNT303": "Ler o laudo do app como texto científico: o que significam 43% de probabilidade e 97% de "
+                  "estabilidade?",
     "EM13MAT202": "Amostragem da turma no pátio ou na horta; média e dispersão das cores medidas.",
     "EM13MAT313": "Toda medida tem erro: o σ da câmera e as 100 simulações de Monte Carlo.",
     "EM13MAT316": "Frequências, estabilidade e intervalos calculados pelo próprio app.",
@@ -58,13 +63,15 @@ SITUACAO = ["Depende de campanhas de coleta com laboratório parceiro.",
 PERGUNTAS = [
     ("Qual é a acurácia real do app?",
      "Ainda não foi medida em campo. O modo lote já calcula acurácia com IC 95% de Wilson, kappa e matriz de confusão; "
-     "falta o banco de fotos rotuladas (passo 1). A tela de validação do vídeo usa imagens sintéticas e está sinalizada assim."),
+     "falta o banco de fotos rotuladas (passo 1). A tela de validação do vídeo usa imagens sintéticas e está "
+     "sinalizada assim."),
     ("Uma foto de celular é confiável para cor de solo?",
-     "Com incerteza declarada, sim, como triagem. O erro típico da câmera entra no Monte Carlo (σ = 2,5 em CIELAB; 1,5 com "
-     "papel branco), e a confiança é rebaixada quando a classe oscila. A calibração com cartão (passo 2) estreita esse erro."),
+     "Com incerteza declarada, sim, como triagem. O erro típico da câmera entra no Monte Carlo (σ = 2,5 em CIELAB; 1,5 "
+     "com papel branco), e a confiança é rebaixada quando a classe oscila. A calibração com cartão (passo 2) estreita "
+     "esse erro."),
     ("Por que classificar pela cor, e não pelo espectro?",
-     "Pelo acesso: a câmera já está no bolso de alunos e produtores. Espectroscopia é mais precisa, mas exige equipamento e "
-     "calibração; o app indica onde vale gastar com ela."),
+     "Pelo acesso: a câmera já está no bolso de alunos e produtores. Espectroscopia é mais precisa, mas exige "
+     "equipamento e calibração; o app indica onde vale gastar com ela."),
     ("O app substitui o pedólogo ou o laboratório?",
      "Não. Ele faz triagem: prioriza pontos, orienta a coleta e ensina a lógica do SiBCS. A classificação final segue "
      "dependendo da descrição do perfil e da análise de laboratório."),
@@ -74,8 +81,10 @@ REFS = [
     "EMBRAPA. <i>Sistema Brasileiro de Classificação de Solos</i>. 5. ed. Brasília, DF: Embrapa, 2018.",
     "SANTOS, R. D. et al. <i>Manual de descrição e coleta de solo no campo</i>. 7. ed. Viçosa: SBCS, 2015.",
     "BRASIL. Ministério da Educação. <i>Base Nacional Comum Curricular</i>: Ensino Médio. Brasília, 2018.",
-    "BRASIL. CNE/CES. Resolução nº 14, de 13 de março de 2002 (Diretrizes Curriculares Nacionais dos cursos de Geografia).",
-    "BRASIL. CNE/CP. Resolução nº 2, de 15 de junho de 2012 (Diretrizes Curriculares Nacionais para a Educação Ambiental).",
+    "BRASIL. CNE/CES. Resolução nº 14, de 13 de março de 2002 (Diretrizes Curriculares Nacionais dos cursos de "
+    "Geografia).",
+    "BRASIL. CNE/CP. Resolução nº 2, de 15 de junho de 2012 (Diretrizes Curriculares Nacionais para a Educação "
+    "Ambiental).",
     "BRASIL. Lei nº 9.795, de 27 de abril de 1999 (Política Nacional de Educação Ambiental).",
     "BRASIL. CNE/CES. Resolução nº 7, de 18 de dezembro de 2018 (Diretrizes para a Extensão na Educação Superior).",
     "DEMATTÊ, J. A. M. et al. The Brazilian Soil Spectral Library (BSSL). <i>Geoderma</i>, v. 354, 113793, 2019.",
@@ -83,7 +92,8 @@ REFS = [
     "<i>SOIL</i>, v. 7, p. 217–240, 2021.",
     "SHARMA, G.; WU, W.; DALAL, E. N. The CIEDE2000 color-difference formula. <i>Color Research &amp; Application</i>, "
     "v. 30, n. 1, p. 21–30, 2005.",
-    "WILSON, E. B. Probable inference, the law of succession, and statistical inference. <i>JASA</i>, v. 22, p. 209–212, 1927.",
+    "WILSON, E. B. Probable inference, the law of succession, and statistical inference. <i>JASA</i>, v. 22, p. "
+    "209–212, 1927.",
     "COHEN, J. A coefficient of agreement for nominal scales. <i>Educational and Psychological Measurement</i>, v. 20, "
     "n. 1, p. 37–46, 1960.",
     "LOEWENSTEIN, G. The psychology of curiosity. <i>Psychological Bulletin</i>, v. 116, n. 1, p. 75–98, 1994.",
@@ -119,7 +129,8 @@ def roteiro_html():
         out.append(f"""
       <article class="cena" id="cena-{c['id']}">
         <div class="cena-tempo">
-          <button class="ir" data-t="{c['ini']:.2f}" aria-label="Ir para {E(c['capitulo'])} em {mmss(c['ini'])}">{mmss(c['ini'])}</button>
+          <button class="ir" data-t="{c['ini']:.2f}" aria-label="Ir para {E(c['capitulo'])} em \
+{mmss(c['ini'])}">{mmss(c['ini'])}</button>
           <span class="cena-num">{i:02d}</span>
         </div>
         <div class="cena-corpo">
@@ -167,8 +178,11 @@ def licenciatura_html():
 
 
 def passos_html():
-    return "".join(f"<tr><th scope='row'><span class='n'>{i + 1}</span>{E(p[2])}</th><td>{E(p[3])}</td><td>{E(p[4])}</td>"
-                   f"<td class='sit'>{E(SITUACAO[i])}</td></tr>" for i, p in enumerate(PASSOS))
+    return "".join(
+        f"<tr><th scope='row'><span class='n'>{i + 1}</span>{E(p[2])}</th><td>{E(p[3])}</td><td>{E(p[4])}</td>"
+        f"<td class='sit'>{E(SITUACAO[i])}</td></tr>"
+        for i, p in enumerate(PASSOS)
+    )
 
 
 def perguntas_html():
@@ -183,8 +197,10 @@ def main():
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GeoMaker Solo na banca</title>
-<meta name="description" content="Vídeo narrado em português (6 min) e roteiro: rigor do método, comparação com outros meios de classificação, uso na educação e próximos passos do GeoMaker Solo.">
-<meta name="claude:search" content="GeoMaker Solo vídeo banca pedologia geografia educação ambiental SiBCS Munsell Monte Carlo BNCC licenciatura roteiro">
+<meta name="description" content="Vídeo narrado em português (6 min) e roteiro: rigor do método, comparação com outros \
+meios de classificação, uso na educação e próximos passos do GeoMaker Solo.">
+<meta name="claude:search" content="GeoMaker Solo vídeo banca pedologia geografia educação ambiental SiBCS Munsell \
+Monte Carlo BNCC licenciatura roteiro">
 <link rel="icon" href="../app/icone.png">
 <style>
 @font-face {{
@@ -217,50 +233,64 @@ body {{ margin: 0; background: var(--bg); color: var(--tinta); font: 400 17px/1.
 a {{ color: var(--acento); text-underline-offset: 3px; }}
 .casca {{ max-width: 1040px; margin: 0 auto; padding: 0 16px; }}
 header.topo {{ padding: 48px 0 24px; }}
-.chapeu {{ font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--acento); margin: 0 0 12px; }}
-h1 {{ font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 16px; font-weight: 800; text-wrap: balance; }}
+.chapeu {{ font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--acento); \
+margin: 0 0 12px; }}
+h1 {{ font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 16px; font-weight: 800; \
+text-wrap: balance; }}
 .lead {{ font-size: 19px; color: var(--suave); max-width: 760px; margin: 0; }}
-.video {{ margin: 28px 0 0; background: #000; border-radius: 16px; overflow: hidden; box-shadow: var(--sombra); aspect-ratio: 16 / 9; }}
+.video {{ margin: 28px 0 0; background: #000; border-radius: 16px; overflow: hidden; box-shadow: var(--sombra); \
+aspect-ratio: 16 / 9; }}
 .video video {{ display: block; width: 100%; height: 100%; }}
 .meta-video {{ display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 14px 0 0; font-size: 14px; color: var(--suave); }}
 .meta-video a {{ font-weight: 600; }}
-.caps {{ list-style: none; padding: 0; margin: 22px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }}
-button.ir {{ font: inherit; cursor: pointer; border: 1px solid var(--linha); background: var(--sup); color: var(--tinta); border-radius: 10px; }}
+.caps {{ list-style: none; padding: 0; margin: 22px 0 0; display: grid; grid-template-columns: repeat(auto-fill, \
+minmax(176px, 1fr)); gap: 8px; }}
+button.ir {{ font: inherit; cursor: pointer; border: 1px solid var(--linha); background: var(--sup); color: \
+var(--tinta); border-radius: 10px; }}
 button.ir:hover {{ border-color: var(--acento); }}
 button.ir:focus-visible {{ outline: 2px solid var(--acento); outline-offset: 2px; }}
-.cap {{ width: 100%; display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; text-align: left; font-size: 15px; }}
+.cap {{ width: 100%; display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; text-align: left; font-size: \
+15px; }}
 .cap .t {{ font-variant-numeric: tabular-nums; color: var(--acento); font-weight: 600; min-width: 34px; }}
 .cap.atual {{ background: var(--acento-sup); border-color: var(--acento); }}
 section {{ padding: 56px 0 8px; }}
 h2 {{ font-size: clamp(24px, 3.4vw, 32px); letter-spacing: -.015em; line-height: 1.2; margin: 0 0 10px; }}
 .intro {{ color: var(--suave); max-width: 760px; margin: 0 0 24px; }}
-.cena {{ display: grid; grid-template-columns: 84px 1fr; gap: 16px; padding: 22px 0; border-top: 1px solid var(--linha); }}
+.cena {{ display: grid; grid-template-columns: 84px 1fr; gap: 16px; padding: 22px 0; border-top: 1px solid \
+var(--linha); }}
 .cena-tempo {{ display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }}
-.cena-tempo .ir {{ padding: 4px 10px; font-size: 14px; font-weight: 600; color: var(--acento); font-variant-numeric: tabular-nums; }}
+.cena-tempo .ir {{ padding: 4px 10px; font-size: 14px; font-weight: 600; color: var(--acento); font-variant-numeric: \
+tabular-nums; }}
 .cena-num {{ font-size: 13px; color: var(--suave); padding-left: 2px; }}
 .cena h3 {{ margin: 0 0 6px; font-size: 19px; }}
 .fala {{ margin: 0 0 12px; font-size: 17px; }}
 .cena dl {{ display: grid; grid-template-columns: 92px 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }}
 .cena dt {{ color: var(--suave); font-weight: 600; }}
 .cena dd {{ margin: 0; color: var(--suave); }}
-.rolagem {{ position: relative; overflow-x: auto; border: 1px solid var(--linha); border-radius: 14px; background: var(--sup); }}
+.rolagem {{ position: relative; overflow-x: auto; border: 1px solid var(--linha); border-radius: 14px; background: \
+var(--sup); }}
 table {{ border-collapse: collapse; width: 100%; font-size: 15px; }}
 .comp {{ min-width: 820px; }}
 th, td {{ padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--linha); }}
-thead th {{ font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); font-weight: 600; background: var(--sup2); }}
+thead th {{ font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); font-weight: 600; \
+background: var(--sup2); }}
 tbody tr:last-child th, tbody tr:last-child td {{ border-bottom: 0; }}
 tbody th {{ font-weight: 600; }}
 tbody th small {{ display: block; font-weight: 400; color: var(--suave); font-size: 13px; }}
 .comp td {{ white-space: nowrap; }}
-.ponto {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }}
-.ponto.bom {{ background: var(--bom); }} .ponto.medio {{ background: var(--medio); }} .ponto.ruim {{ background: var(--ruim); }}
+.ponto {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: \
+1px; }}
+.ponto.bom {{ background: var(--bom); }} .ponto.medio {{ background: var(--medio); }} .ponto.ruim {{ background: \
+var(--ruim); }}
 tr.destaque {{ background: var(--acento-sup); }}
 tr.destaque th {{ color: var(--acento); }}
 .legenda {{ display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--suave); margin: 12px 0 0; }}
-.nota {{ margin: 16px 0 0; padding: 14px 16px; border-left: 3px solid var(--acento); background: var(--sup); border-radius: 0 10px 10px 0; font-size: 15px; }}
+.nota {{ margin: 16px 0 0; padding: 14px 16px; border-left: 3px solid var(--acento); background: var(--sup); \
+border-radius: 0 10px 10px 0; font-size: 15px; }}
 .sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
 .colunas {{ display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; align-items: start; }}
-.grupo h4, .lic h4 {{ margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); }}
+.grupo h4, .lic h4 {{ margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: \
+var(--suave); }}
 .grupo + .grupo {{ margin-top: 22px; }}
 ul.hab {{ list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }}
 ul.hab li {{ background: var(--sup); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; }}
@@ -272,7 +302,8 @@ ul.hab .uso {{ display: block; color: var(--suave); font-size: 15px; margin-top:
 .lic li b {{ display: block; }}
 .lic li span {{ color: var(--suave); font-size: 15px; }}
 .base {{ font-size: 14px; color: var(--suave); margin: 14px 0 0; }}
-.passos th .n {{ display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--acento); color: var(--sup); font-size: 13px; margin-right: 10px; }}
+.passos th .n {{ display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: \
+var(--acento); color: var(--sup); font-size: 13px; margin-right: 10px; }}
 .passos {{ min-width: 760px; }}
 .passos .sit {{ color: var(--suave); }}
 details {{ border-top: 1px solid var(--linha); padding: 14px 0; }}
@@ -281,7 +312,8 @@ summary {{ cursor: pointer; font-weight: 600; }}
 details p {{ margin: 8px 0 0; color: var(--suave); }}
 ol.refs {{ font-size: 14px; color: var(--suave); padding-left: 20px; }}
 ol.refs li {{ margin: 0 0 6px; }}
-footer {{ margin: 56px 0 0; padding: 28px 0 48px; border-top: 1px solid var(--linha); font-size: 14px; color: var(--suave); overflow-wrap: anywhere; }}
+footer {{ margin: 56px 0 0; padding: 28px 0 48px; border-top: 1px solid var(--linha); font-size: 14px; color: \
+var(--suave); overflow-wrap: anywhere; }}
 footer p {{ margin: 0 0 6px; }}
 .nav {{ display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 20px 0 0; font-size: 15px; font-weight: 600; }}
 .nav a {{ text-decoration: none; }}
@@ -305,8 +337,10 @@ footer p {{ margin: 0 0 6px; }}
   <header class="topo">
     <p class="chapeu">Vídeo · {int(dur // 60)} min · narração em português do Brasil</p>
     <h1>GeoMaker Solo: rigor, comparação e sala de aula</h1>
-    <p class="lead">Apresentação para uma banca de pedologia, geografia e educação científica e ambiental: o que o app faz,
-      como mede a própria incerteza, onde se encaixa entre os métodos atuais e como entra no ensino médio e na licenciatura.</p>
+    <p class="lead">Apresentação para uma banca de pedologia, geografia e educação científica e ambiental: o que o app \
+faz,
+      como mede a própria incerteza, onde se encaixa entre os métodos atuais e como entra no ensino médio e na \
+licenciatura.</p>
     <div class="video">
       <video id="video" controls playsinline preload="metadata" poster="capa.jpg">
         <source src="geomaker-solo-banca.mp4" type="video/mp4">
@@ -331,7 +365,8 @@ footer p {{ margin: 0 0 6px; }}
     <p class="intro">Os mesmos critérios do vídeo. O GeoMaker Solo não substitui nenhum método: ocupa o espaço da
       triagem gratuita, imediata e com incerteza declarada.</p>
     {comparacao_html()}
-    <p class="legenda"><span><span class="ponto bom"></span>favorável</span><span><span class="ponto medio"></span>parcial</span>
+    <p class="legenda"><span><span class="ponto bom"></span>favorável</span><span><span class="ponto \
+medio"></span>parcial</span>
       <span><span class="ponto ruim"></span>desfavorável</span></p>
     <p class="nota">Uso recomendado: triar muitos pontos com o app e enviar ao laboratório os que mudam a decisão
       (classe instável, confiança baixa ou conflito com o relevo).</p>
@@ -355,7 +390,8 @@ footer p {{ margin: 0 0 6px; }}
     <h2>Próximos passos</h2>
     <p class="intro">O roteiro técnico apresentado no vídeo, com o que cada passo exige e o que ele entrega.</p>
     <div class="rolagem"><table class="passos"><thead><tr><th scope="col">Passo</th><th scope="col">O que exige</th>
-      <th scope="col">Ganho esperado</th><th scope="col">Situação</th></tr></thead><tbody>{passos_html()}</tbody></table></div>
+      <th scope="col">Ganho esperado</th><th \
+scope="col">Situação</th></tr></thead><tbody>{passos_html()}</tbody></table></div>
   </section>
 
   <section id="perguntas">
@@ -369,16 +405,20 @@ footer p {{ margin: 0 0 6px; }}
       máscara de pixels, fichas Munsell, biomas do IBGE) e de capturas do app. Narração com voz sintética em português
       do Brasil, conferida por transcrição automática; trilha sonora original sintetizada. A tela de validação usa
       imagens sintéticas e está sinalizada no vídeo. Os scripts que geram o vídeo e esta página estão em
-      <a href="https://github.com/MarceloClaro/COR-DO-SOLO/tree/master/SOIL/ferramentas/video">SOIL/ferramentas/video</a>.</p>
+      <a \
+href="https://github.com/MarceloClaro/COR-DO-SOLO/tree/master/SOIL/ferramentas/video">SOIL/ferramentas/video</a>.</p>
     <ol class="refs">{''.join(f'<li>{r}</li>' for r in REFS)}</ol>
   </section>
 
   <footer>
-    <p><b>GeoMaker Solo</b> · Prof. Marcelo Claro · ORCID <a href="https://orcid.org/0000-0001-8996-2887">0000-0001-8996-2887</a>
+    <p><b>GeoMaker Solo</b> · Prof. Marcelo Claro · ORCID <a \
+href="https://orcid.org/0000-0001-8996-2887">0000-0001-8996-2887</a>
       · WhatsApp (88) 98158-7145</p>
     <p>App no navegador (funciona offline depois de aberto): <a href="../app/">abrir o GeoMaker Solo</a> ·
-      Código, APK e documentação: <a href="https://github.com/MarceloClaro/COR-DO-SOLO">github.com/MarceloClaro/COR-DO-SOLO</a></p>
-    <p>Projeto independente, sem vínculo com a Embrapa. Triagem por imagem: não substitui a descrição de campo nem a análise de laboratório.</p>
+      Código, APK e documentação: <a \
+href="https://github.com/MarceloClaro/COR-DO-SOLO">github.com/MarceloClaro/COR-DO-SOLO</a></p>
+    <p>Projeto independente, sem vínculo com a Embrapa. Triagem por imagem: não substitui a descrição de campo nem a \
+análise de laboratório.</p>
   </footer>
 </div>
 <script>

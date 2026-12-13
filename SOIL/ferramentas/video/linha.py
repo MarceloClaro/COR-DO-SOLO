@@ -23,7 +23,9 @@ def montar():
             if k < len(c["falas"]) - 1:
                 t += PAUSA_APOS.get(fid, GAP)
         t += 5.0 if i == len(roteiro.CENAS) - 1 else max(TAIL, PAUSA_APOS.get(c["falas"][-1][0], 0))
-        cenas.append({"id": c["id"], "capitulo": c["capitulo"], "ini": round(ini, 3), "dur": round(t - ini, 3), "falas": falas})
+        cenas.append(
+            {"id": c["id"], "capitulo": c["capitulo"], "ini": round(ini, 3), "dur": round(t - ini, 3), "falas": falas}
+        )
     return {"fps": FPS, "total": round(t, 3), "cenas": cenas}
 
 

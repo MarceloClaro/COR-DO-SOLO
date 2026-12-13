@@ -1,18 +1,17 @@
 """Testes do roteiro do vídeo narrado de demonstração (ferramentas/narracao_demo.py e gerar_demo.py)."""
 import pathlib
 import re
-import sys
 
 import pytest
 
+# gerar_demo e narracao_demo importam SciPy e Pillow no topo: sem eles, o arquivo é pulado em vez de falhar.
 pytest.importorskip("scipy")
 pytest.importorskip("PIL")
 
-RAIZ = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "ferramentas"))
+import gerar_demo as G  # noqa: E402  # pylint: disable=wrong-import-position
+import narracao_demo as N  # noqa: E402  # pylint: disable=wrong-import-position
 
-import gerar_demo as G  # noqa: E402
-import narracao_demo as N  # noqa: E402
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
 
 TEXTO = " ".join(f["texto"] + " " + (f["fala"] or "") for c in N.CENAS for f in c["falas"])
 
@@ -30,7 +29,9 @@ def test_oferta_bate_com_os_creditos_do_app():
     oferta = " ".join(f["texto"] for f in N.FALAS["oferta"])
     assert f"O primeiro código libera {por_chave} análises completas" in oferta
     assert f"soma mais {por_chave}" in oferta
-    botao = re.search(r'id="pedir-chave"[^>]*>([^<]+)<', (RAIZ / "web" / "index.html").read_text(encoding="utf-8")).group(1)
+    botao = re.search(
+        r'id="pedir-chave"[^>]*>([^<]+)<', (RAIZ / "web" / "index.html").read_text(encoding="utf-8")
+    ).group(1)
     assert botao in oferta  # o nome do botão é o mesmo da tela
 
 

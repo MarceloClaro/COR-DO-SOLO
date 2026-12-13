@@ -98,12 +98,14 @@ soil_dict = {
         "sistema_munsell": "2.5YR 5/8",
         "solo_embrapa": "Latossolo Vermelho",
         "descricao": "Solos profundos, com horizonte B latossólico e alta saturação por bases.",
-        "caracteristicas": "Textura predominantemente argilosa, boa capacidade de retenção de água e alta fertilidade natural.",
+        "caracteristicas": "Textura predominantemente argilosa, boa capacidade de retenção de água e alta fertilidade "
+                           "natural.",
         "vegetacao_tipica": "Floresta Amazônica, Mata Atlântica e Cerrado.",
         "cultivos_manejo_recomendado": {
             "recomendados": ["Soja", "Milho", "Café", "Cana-de-açúcar"],
             "condicionantes": "Adubação e irrigação podem ser necessárias para maximizar a produtividade.",
-            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura vegetal, são recomendadas para preservar a qualidade do solo."
+            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura "
+                      "vegetal, são recomendadas para preservar a qualidade do solo."
         },
         "ph": "5.5 - 6.0",
         "condutividade_eletrica": "Baixa",
@@ -116,12 +118,15 @@ soil_dict = {
         "sistema_munsell": "7.5YR 6/6",
         "solo_embrapa": "Argissolo Amarelo",
         "descricao": "Solos com horizonte B textural e média a alta saturação por alumínio.",
-        "caracteristicas": "Textura média a argilosa, moderada capacidade de retenção de água e média fertilidade natural.",
+        "caracteristicas": "Textura média a argilosa, moderada capacidade de retenção de água e média fertilidade "
+                           "natural.",
         "vegetacao_tipica": "Floresta Amazônica, Mata Atlântica e Cerrado.",
         "cultivos_manejo_recomendado": {
             "recomendados": ["Milho", "Feijão", "Mandioca", "Cana-de-açúcar"],
-            "condicionantes": "Calagem e adubação podem ser necessárias para melhorar a fertilidade e reduzir a acidez do solo.",
-            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura vegetal, são recomendadas para preservar a qualidade do solo."
+            "condicionantes": "Calagem e adubação podem ser necessárias para melhorar a fertilidade e reduzir a acidez "
+                              "do solo.",
+            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura "
+                      "vegetal, são recomendadas para preservar a qualidade do solo."
         },
         "ph": "4.5 - 5.5",
         "condutividade_eletrica": "Baixa",
@@ -139,7 +144,8 @@ soil_dict = {
         "cultivos_manejo_recomendado": {
             "recomendados": ["Coco", "Cajueiro", "Pinus", "Eucalipto"],
             "condicionantes": "Irrigação e adubação são necessárias para melhorar a produtividade.",
-            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura vegetal, são recomendadas para preservar a qualidade do solo."
+            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura "
+                      "vegetal, são recomendadas para preservar a qualidade do solo."
         },
         "ph": "5.0 - 6.0",
         "condutividade_eletrica": "Baixa",
@@ -157,7 +163,8 @@ soil_dict = {
         "cultivos_manejo_recomendado": {
             "recomendados": ["Milho", "Feijão", "Mandioca", "Hortaliças"],
             "condicionantes": "Adubação e correção do solo podem ser necessárias para melhorar a fertilidade.",
-            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura vegetal, são recomendadas para preservar a qualidade do solo."
+            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura "
+                      "vegetal, são recomendadas para preservar a qualidade do solo."
         },
         "ph": "5.5 - 6.5",
         "condutividade_eletrica": "Baixa",
@@ -175,7 +182,8 @@ soil_dict = {
         "cultivos_manejo_recomendado": {
             "recomendados": ["Soja", "Milho", "Café", "Cana-de-açúcar"],
             "condicionantes": "Adubação e irrigação podem ser necessárias para maximizar a produtividade.",
-            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura vegetal, são recomendadas para preservar a qualidade do solo."
+            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura "
+                      "vegetal, são recomendadas para preservar a qualidade do solo."
         },
         "ph": "6.0 - 6.5",
         "condutividade_eletrica": "Baixa",
@@ -193,7 +201,8 @@ soil_dict = {
         "cultivos_manejo_recomendado": {
             "recomendados": ["Arroz", "Pastagens", "Canola", "Soja"],
             "condicionantes": "Drenagem e adubação podem ser necessárias para melhorar a produtividade.",
-            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura vegetal, são recomendadas para preservar a qualidade do solo."
+            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura "
+                      "vegetal, são recomendadas para preservar a qualidade do solo."
         },
         "ph": "5.0 - 6.0",
         "condutividade_eletrica": "Baixa",
@@ -211,7 +220,8 @@ soil_dict = {
         "cultivos_manejo_recomendado": {
             "recomendados": ["Arroz", "Taro", "Açaí", "Pupunha"],
             "condicionantes": "Drenagem e adubação podem ser necessárias para melhorar a produtividade.",
-            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura vegetal, são recomendadas para preservar a qualidade do solo."
+            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura "
+                      "vegetal, são recomendadas para preservar a qualidade do solo."
         },
         "ph": "4.5 - 6.0",
         "condutividade_eletrica": "Baixa",
@@ -229,7 +239,8 @@ soil_dict = {
         "cultivos_manejo_recomendado": {
             "recomendados": ["Algodão", "Milho", "Sorgo", "Pastagens"],
             "condicionantes": "Correção do solo e adubação podem ser necessárias para melhorar a produtividade.",
-            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura vegetal, são recomendadas para preservar a qualidade do solo."
+            "manejo": "Práticas conservacionistas, como plantio direto, rotação de culturas e uso de cobertura "
+                      "vegetal, são recomendadas para preservar a qualidade do solo."
         },
         "ph": "5.5 - 6.5",
         "condutividade_eletrica": "Baixa",
@@ -370,7 +381,8 @@ def main():
         # Scikit-learn KMeans expects 2D array.
         # Image is (H, W, 3). Flatten to (H*W, 3).
         flat_image_array = image_array.reshape((image_array.shape[0] * image_array.shape[1], 3))
-        # Ensure it's float for some operations if needed, but 0-255 int is fine for KMeans usually (it converts internally)
+        # Ensure it's float for some operations if needed, but 0-255 int is fine for KMeans usually
+        # (it converts internally)
         # But for centroids we want float.
         flat_image_array_float = flat_image_array.astype(np.float64)
 
@@ -389,7 +401,9 @@ def main():
 
                 munsell_colors = convert_cluster_centers_to_munsell(cluster_centers)
 
-                segmented_image = create_segmented_image(flat_image_array, labels, cluster_centers, resize_dim, resize_dim)
+                segmented_image = create_segmented_image(
+                    flat_image_array, labels, cluster_centers, resize_dim, resize_dim
+                )
 
                 with col2:
                     st.image(segmented_image, caption=f"Imagem segmentada ({cluster_method})", use_column_width=True)
@@ -416,9 +430,10 @@ def main():
                             st.write(f"**Características:** {soil_info['caracteristicas']}")
                             st.write(f"**Vegetação típica:** {soil_info['vegetacao_tipica']}")
                             st.write("**Cultivos e manejo recomendado:**")
-                            st.write(f"  - Recomendados: {', '.join(soil_info['cultivos_manejo_recomendado']['recomendados'])}")
-                            st.write(f"  - Condicionantes: {soil_info['cultivos_manejo_recomendado']['condicionantes']}")
-                            st.write(f"  - Manejo: {soil_info['cultivos_manejo_recomendado']['manejo']}")
+                            cultivos = soil_info['cultivos_manejo_recomendado']
+                            st.write(f"  - Recomendados: {', '.join(cultivos['recomendados'])}")
+                            st.write(f"  - Condicionantes: {cultivos['condicionantes']}")
+                            st.write(f"  - Manejo: {cultivos['manejo']}")
                             st.write(f"**pH:** {soil_info['ph']}")
                             st.write(f"**Condutividade elétrica:** {soil_info['condutividade_eletrica']}")
                             st.write(f"**Teor de nutrientes:** {soil_info['teor_nutrientes']}")
@@ -466,12 +481,18 @@ def main():
     # Documentation section
     with st.expander("Sobre o aplicativo"):
         st.write("""
-        Este aplicativo utiliza a notação Munsell para classificar as cores do solo. Ele utiliza algoritmos de clusterização, como K-Means e Fuzzy C-Means, para identificar e agrupar cores semelhantes presentes na imagem do solo. Em seguida, ele converte as cores médias dos clusters para a notação Munsell e exibe informações relevantes sobre a classificação do solo, como a descrição, características, vegetação típica e cultivos e manejo recomendado, de acordo com os padrões estabelecidos pela Embrapa.
-        O código apresentado consiste em um aplicativo para classificação de cores de solo baseado na notação Munsell e na clusterização de cores. O aplicativo tem como funcionalidades principais:
+        Este aplicativo utiliza a notação Munsell para classificar as cores do solo. Ele utiliza algoritmos de \
+clusterização, como K-Means e Fuzzy C-Means, para identificar e agrupar cores semelhantes presentes na imagem do solo. \
+Em seguida, ele converte as cores médias dos clusters para a notação Munsell e exibe informações relevantes sobre a \
+classificação do solo, como a descrição, características, vegetação típica e cultivos e manejo recomendado, de acordo \
+com os padrões estabelecidos pela Embrapa.
+        O código apresentado consiste em um aplicativo para classificação de cores de solo baseado na notação Munsell \
+e na clusterização de cores. O aplicativo tem como funcionalidades principais:
         - Conversão de cores RGB para notação Munsell de acordo com a classificação de cores de solo da Embrapa;
         - Implementação de algoritmos de clusterização, K-Means e Fuzzy C-Means;
         - Cálculo da margem de erro e desvio padrão da clusterização;
-        - Exibição de informações sobre a classificação do solo, como descrição, características, vegetação típica e cultivos e manejo recomendado;
+        - Exibição de informações sobre a classificação do solo, como descrição, características, vegetação típica e \
+cultivos e manejo recomendado;
         - Exibição de gráficos, como distribuição das cores Munsell, margem de erro e desvio padrão.
         """)
 
@@ -481,14 +502,16 @@ def main():
         2. Selecione o método de clusterização que você deseja usar (K-Means ou Fuzzy C-Means).
         3. Selecione o número de clusters que você deseja usar na análise.
         4. Clique no botão 'Classificar cores' para iniciar a análise.
-        5. O aplicativo exibirá a imagem segmentada, a classificação do solo, gráficos e informações adicionais sobre a margem de erro e desvio padrão.
+        5. O aplicativo exibirá a imagem segmentada, a classificação do solo, gráficos e informações adicionais sobre \
+a margem de erro e desvio padrão.
         6. Explore os resultados e ajuste as configurações conforme necessário para obter os melhores resultados.
         """)
 
     with st.expander("Créditos e Referências"):
         st.write("""
         **Créditos:**
-        Este aplicativo foi desenvolvido usando a biblioteca Streamlit para Python. Agradecimentos especiais à Embrapa pelo fornecimento das informações sobre a classificação de solos e notação Munsell.
+        Este aplicativo foi desenvolvido usando a biblioteca Streamlit para Python. Agradecimentos especiais à Embrapa \
+pelo fornecimento das informações sobre a classificação de solos e notação Munsell.
 
         Desenvolvedor: [professor Marcelo Claro]
         Contato: [marceloclaro@gmail.com]
@@ -496,7 +519,8 @@ def main():
 
         **Referências:**
         1. Munsell Soil Color Charts. [https://www.munsell.com/color-services/color-standards/soil-color-charts/]
-        2. Embrapa. Sistema Brasileiro de Classificação de Solos. [https://www.embrapa.br/solos/sistema-brasileiro-de-classificacao-de-solos]
+        2. Embrapa. Sistema Brasileiro de Classificação de Solos. \
+[https://www.embrapa.br/solos/sistema-brasileiro-de-classificacao-de-solos]
         3. Streamlit. [https://www.streamlit.io/]
         """)
 

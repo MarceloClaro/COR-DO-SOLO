@@ -5,12 +5,14 @@ Uso:
 
 metadados.csv (todas as colunas são opcionais, exceto `arquivo`):
     arquivo, amostra, lat, lon, umidade (seco|umido), textura (arenosa|media|argilosa|muito_argilosa),
-    horizonte (A|B), profundidade_cm, argila_a, argila_b (% de argila dos horizontes A e B), ref_branco_x, ref_branco_y (posição relativa 0–1 do papel branco),
+    horizonte (A|B), profundidade_cm, argila_a, argila_b (% de argila dos horizontes A e B),
+    ref_branco_x, ref_branco_y (posição relativa 0–1 do papel branco),
     classe_ref (código do SiBCS: LV, PVA...), munsell_umida_ref, munsell_seca_ref (ex.: 5YR 4/6)
 
 Sem metadados, processa todas as fotos da pasta com os valores padrão dos argumentos.
 Gera resultados.csv, resultados.geojson e relatorio.md (métricas de validação).
 """
+
 import argparse
 import csv
 import io
@@ -34,8 +36,11 @@ def linhas_csv(texto):
     """Lê o CSV de metadados (separador vírgula, ponto e vírgula ou tabulação)."""
     texto = texto.lstrip("\ufeff")
     dialeto = csv.Sniffer().sniff(texto[:4096], delimiters=",;\t")
-    return [{(k or "").strip(): (v or "").strip() for k, v in linha.items()}
-            for linha in csv.DictReader(io.StringIO(texto), dialect=dialeto) if any((v or "").strip() for v in linha.values())]
+    return [
+        {(k or "").strip(): (v or "").strip() for k, v in linha.items()}
+        for linha in csv.DictReader(io.StringIO(texto), dialect=dialeto)
+        if any((v or "").strip() for v in linha.values())
+    ]
 
 
 def ler_metadados(caminho):
@@ -61,7 +66,9 @@ def processar(fotos, linhas, padrao, area, k, progresso=None):
                 horizonte=(m.get("horizonte") or padrao.get("horizonte") or "").upper() or None,
                 profundidade_cm=numero(m.get("profundidade_cm")),
                 argila_a=numero(m.get("argila_a")), argila_b=numero(m.get("argila_b")))
-            extra = {c: m.get(c) for c in ("classe_ref", "munsell_umida_ref", "munsell_seca_ref", "observacao") if m.get(c)}
+            extra = {
+                c: m.get(c) for c in ("classe_ref", "munsell_umida_ref", "munsell_seca_ref", "observacao") if m.get(c)
+            }
             registros.append(registro(res, m.get("amostra") or pathlib.Path(m["arquivo"]).stem, m["arquivo"],
                                       sha256(dados), extra))
         except (OSError, ValueError) as e:
@@ -97,7 +104,9 @@ def main(argv=None):
     print(file=sys.stderr)
     a.saida.mkdir(parents=True, exist_ok=True)
     (a.saida / "resultados.csv").write_text(para_csv(registros), encoding="utf-8")
-    (a.saida / "resultados.geojson").write_text(json.dumps(para_geojson(registros), ensure_ascii=False), encoding="utf-8")
+    (a.saida / "resultados.geojson").write_text(
+        json.dumps(para_geojson(registros), ensure_ascii=False), encoding="utf-8"
+    )
     metricas = avaliar(registros)
     rel = relatorio_markdown(metricas)
     if erros:

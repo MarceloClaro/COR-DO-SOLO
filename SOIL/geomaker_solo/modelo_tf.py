@@ -36,7 +36,7 @@ def _mlp():
 def _cnn():
     if not (ARQ_CNN.exists() and ARQ_CLASSES_CNN.exists() and tensorflow_instalado()):
         return None
-    import tensorflow as tf
+    import tensorflow as tf  # pylint: disable=import-outside-toplevel  # opcional e pesado: só com um modelo CNN
     classes = json.loads(ARQ_CLASSES_CNN.read_text(encoding="utf-8"))["classes"]
     return tf.keras.models.load_model(ARQ_CNN), classes
 

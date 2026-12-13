@@ -34,8 +34,8 @@ def foto(notacao, semente=0, forma=(90, 120)):
     ((22.7233, 20.0904, -46.6940), (23.0331, 14.9730, -42.5619), 2.0373),
 ])
 def test_ciede2000_valores_de_referencia(lab1, lab2, esperado):
-    assert delta_e2000(lab1, lab2) == pytest.approx(esperado, abs=1e-4)
-    assert delta_e2000(lab2, lab1) == pytest.approx(esperado, abs=1e-4)
+    for x, y in ((lab1, lab2), (lab2, lab1)):  # a fórmula é simétrica
+        assert delta_e2000(x, y) == pytest.approx(esperado, abs=1e-4)
 
 
 def test_ler_munsell_aceita_formatos_de_campo():
@@ -110,7 +110,7 @@ def test_lote_e_validacao_ponta_a_ponta():
 def test_lote_registra_erro_de_foto_invalida():
     linhas = [{"arquivo": "x.png", "_bytes": b"nao e imagem"}]
     registros, erros = processar(None, linhas, {}, 0.7, 4)
-    assert registros == [] and erros and erros[0][0] == "x.png"
+    assert not registros and erros and erros[0][0] == "x.png"
 
 
 # --------------------------------------------- rigor: distância taxonômica --

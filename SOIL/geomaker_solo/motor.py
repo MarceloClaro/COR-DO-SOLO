@@ -191,6 +191,11 @@ def _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_model
     return pontos
 
 
+def _vencedora(pts):
+    """Classe de maior pontuação; no empate, a que vem antes em CLASSES."""
+    return max(pts, key=lambda c: (pts[c], -list(CLASSES).index(c)))
+
+
 def _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma,
                sigma_lab, topo, n=N_SIMULACOES, semente=SEMENTE, fator_perfil=None):
     """Propaga o erro de medição da cor (ruído gaussiano em CIELAB) até a classificação."""
@@ -203,7 +208,7 @@ def _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_m
             grupos_umida.append((g["prop"], _umida_hvc(cor.munsell_de_lab(lab), estado, textura)))
         pts = _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma, fator_perfil)
         soma = sum(pts.values())
-        venc = max(pts, key=lambda c: (pts[c], -list(CLASSES).index(c)))
+        venc = _vencedora(pts)
         vencedoras[venc] = vencedoras.get(venc, 0) + 1
         prob_topo.append(pts[topo] / soma)
         dom = grupos_umida[0][1]
@@ -211,7 +216,10 @@ def _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_m
         vs.append(dom["v"])
         cs.append(dom["c"])
     freq = sorted(((c, k / n) for c, k in vencedoras.items()), key=lambda x: (-x[1], x[0]))
-    faixa = lambda xs: [_percentil(xs, 0.05), _percentil(xs, 0.95)]  # noqa: E731
+
+    def faixa(xs):
+        return [_percentil(xs, 0.05), _percentil(xs, 0.95)]
+
     return {"metodo": "Monte Carlo (erro de cor em CIELAB)", "n": n, "semente": semente,
             "sigma_lab": sigma_lab, "estabilidade": vencedoras.get(topo, 0) / n,
             "frequencia": [{"codigo": c, "freq": f} for c, f in freq],
@@ -261,12 +269,17 @@ def relacao_textural(argila_a, argila_b, transicao_abrupta=False, regras=None):
     if abrupta:
         for c, f in regras["fatores_mudanca_abrupta"].items():
             fatores[c] = fatores.get(c, 1.0) * f
-    texto = (f"Relação textural B/A = {_dec(rt, 2)} (argila {_dec(a, 0)}% no A e {_dec(b, 0)}% no B); o SiBCS pede mais de "
-             f"{_dec(limite, 1)} quando o A tem {faixa} de argila: "
-             + ("atende ao B textural, o que favorece Argissolos, Luvissolos e Planossolos e desfavorece Latossolos e Nitossolos."
-                if atende else
-                "não atende ao B textural pelo gradiente, o que favorece Latossolos e Nitossolos (Argissolos ainda são "
-                "possíveis se houver cerosidade)."))
+    texto = (
+        f"Relação textural B/A = {_dec(rt, 2)} (argila {_dec(a, 0)}% no A e {_dec(b, 0)}% no B); o SiBCS pede mais de "
+        f"{_dec(limite, 1)} quando o A tem {faixa} de argila: "
+        + (
+            "atende ao B textural, o que favorece Argissolos, Luvissolos e Planossolos e desfavorece Latossolos e "
+            "Nitossolos."
+            if atende
+            else "não atende ao B textural pelo gradiente, o que favorece Latossolos e Nitossolos (Argissolos ainda "
+            "são possíveis se houver cerosidade)."
+        )
+    )
     if abrupta:
         texto += " Mudança textural abrupta: favorece Planossolos."
     elif abrupta is False:
@@ -315,8 +328,10 @@ def conjunto_predicao(classes, incerteza, conformal=None):
         texto = (f"Conjunto Monte Carlo (não calibrado): {lista} reúne(m) {_dec(100 * ALVO_MC, 0)}% das simulações; "
                  "sem garantia estatística de cobertura até a calibração com amostras de referência.")
     if motivo:
-        texto += (f" Abstenção: não identificável só pela imagem com a confiança exigida ({motivo}); "
-                  "descreva o perfil (horizontes A e B, textura, estrutura, cerosidade) ou envie amostra ao laboratório.")
+        texto += (
+            f" Abstenção: não identificável só pela imagem com a confiança exigida ({motivo}); "
+            "descreva o perfil (horizontes A e B, textura, estrutura, cerosidade) ou envie amostra ao laboratório."
+        )
     elif len(membros) == 1:
         texto += " Classe única: identificação firme para esta foto."
     elif ordem:
@@ -480,10 +495,12 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
                 item["motivos"].append("Cores variegadas (mosqueados) detectadas na imagem")
             fp = fator_perfil.get(codigo, 1.0) if fator_perfil else 1.0
             if fp != 1.0:
-                item["motivos"].append(f"Relação textural B/A {_dec(perfil['relacao'], 2)} "
-                                       + ("(gradiente de B textural)" if perfil["atende_b_textural"] else "(sem gradiente de B textural)")
-                                       + (" e mudança textural abrupta" if perfil["mudanca_abrupta"] else "")
-                                       + (": favorece a classe" if fp > 1 else ": desfavorece a classe"))
+                item["motivos"].append(
+                    f"Relação textural B/A {_dec(perfil['relacao'], 2)} "
+                    + ("(gradiente de B textural)" if perfil["atende_b_textural"] else "(sem gradiente de B textural)")
+                    + (" e mudança textural abrupta" if perfil["mudanca_abrupta"] else "")
+                    + (": favorece a classe" if fp > 1 else ": desfavorece a classe")
+                )
             if modelo_probs:
                 item["motivos"].append(f"Modelo treinado (TensorFlow): {100 * modelo_probs[codigo]:.0f}%"
                                        if codigo in modelo_probs else "Modelo treinado: classe sem fotos de treino")

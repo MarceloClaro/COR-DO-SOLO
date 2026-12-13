@@ -26,6 +26,8 @@ Requer ffmpeg no PATH para montar o GIF (e o MP4 opcional).
 import argparse
 import json
 import math
+import multiprocessing as mp
+import os
 import pathlib
 import shutil
 import subprocess
@@ -44,6 +46,7 @@ FONTES = pathlib.Path("/usr/share/fonts/opentype/inter")
 
 
 def fonte(peso, tam):
+    """Fonte Inter (Display, se houver) no peso e tamanho pedidos; sem ela, a fonte padrão do Pillow."""
     for nome in (f"InterDisplay-{peso}.otf", f"Inter-{peso}.otf"):
         p = FONTES / nome
         if p.exists():
@@ -53,15 +56,18 @@ def fonte(peso, tam):
 
 # ------------------------------------------------------------------ utilidades --
 def suave(t):
+    """Curva smootherstep: progresso t (0 a 1) com aceleração e frenagem suaves."""
     t = min(max(t, 0.0), 1.0)
     return t * t * t * (t * (6 * t - 15) + 10)
 
 
 def entre(t, a, b):
+    """Fração (0 a 1) de t no intervalo [a, b], saturada nas pontas."""
     return min(max((t - a) / (b - a), 0.0), 1.0) if b > a else float(t >= b)
 
 
 def lerp(a, b, t):
+    """Interpolação linear de a até b na fração t."""
     return a + (b - a) * t
 
 
@@ -107,6 +113,7 @@ def camada(tex, cx, cy, escala, rx=0.0, ry=0.0, rz=0.0):
 
 
 def com_sombra(tela, lay, raio=28, dx=18, dy=30, forca=0.55, desfoque=0.0):
+    """Compõe a camada sobre a tela com sombra projetada desfocada (e desfoque opcional da própria camada)."""
     if desfoque > 0.3:
         lay = lay.filter(ImageFilter.GaussianBlur(desfoque))
     a = lay.getchannel("A").filter(ImageFilter.GaussianBlur(raio)).point(lambda v: int(v * forca))
@@ -117,6 +124,7 @@ def com_sombra(tela, lay, raio=28, dx=18, dy=30, forca=0.55, desfoque=0.0):
 
 
 def arredondar(img, raio):
+    """Cópia RGBA da imagem com os cantos arredondados no raio dado."""
     m = Image.new("L", img.size, 0)
     ImageDraw.Draw(m).rounded_rectangle((0, 0, img.width - 1, img.height - 1), raio, fill=255)
     out = img.convert("RGBA")
@@ -138,11 +146,14 @@ def desfoque_movimento(img, intensidade, direcao=1):
 
 # -------------------------------------------------------------------- cenário --
 class Cena:
+    """Recursos do vídeo: fundo de solo, capturas do app, páginas do laudo, ícone e versão."""
     def __init__(self, telas):
         self.t = telas
         solo = Image.open(RAIZ.parent / "imagens" / "solo3.jpg").convert("RGB")
         sw, sh = solo.size
-        self.solo = solo.crop((int(sw * 0.24), int(sh * 0.22), int(sw * 0.84), int(sh * 0.86))).resize((1700, 1180), Image.LANCZOS)
+        self.solo = solo.crop((int(sw * 0.24), int(sh * 0.22), int(sw * 0.84), int(sh * 0.86))).resize(
+            (1700, 1180), Image.LANCZOS
+        )
         y, x = np.mgrid[0:H, 0:W]
         d = np.sqrt(((x - W / 2) / (W / 2)) ** 2 + ((y - H / 2) / (H / 2)) ** 2)
         self.vinheta = np.clip(1.08 - 0.42 * d ** 2, 0.45, 1.0)[..., None].astype(np.float32)
@@ -170,6 +181,7 @@ class Cena:
     # fundo de solo com profundidade de campo (e Ken Burns/paralaxe onde a câmera anda).
     # Fundo parado nas cenas de interface: o GIF só regrava a área que muda e fica leve.
     def fundo(self, zoom=1.0, px=0.0, py=0.0, desfoque=18.0, brilho=0.55):
+        """Fundo de solo com profundidade de campo e Ken Burns/paralaxe; parado nas cenas de interface (em cache)."""
         chave = tuple(round(v, 2) for v in (zoom, px, py, desfoque, brilho))
         if chave not in self._cache:
             if len(self._cache) > 8:
@@ -181,7 +193,9 @@ class Cena:
         sw, sh = self.solo.size
         cw, ch = 1280 / zoom * 1.25, 720 / zoom * 1.25
         cx, cy = sw / 2 + px, sh / 2 + py
-        img = self.solo.crop((int(cx - cw / 2), int(cy - ch / 2), int(cx + cw / 2), int(cy + ch / 2))).resize((W // 2, H // 2), Image.BILINEAR)
+        img = self.solo.crop((int(cx - cw / 2), int(cy - ch / 2), int(cx + cw / 2), int(cy + ch / 2))).resize(
+            (W // 2, H // 2), Image.BILINEAR
+        )
         if desfoque > 0.3:
             img = img.filter(ImageFilter.GaussianBlur(desfoque / 2))
         a = np.asarray(img.resize((W, H), Image.BICUBIC), np.float32) * brilho
@@ -204,15 +218,19 @@ class Cena:
 
     @staticmethod
     def celular(tela):
+        """Moldura do aparelho (bordas e câmera frontal) em volta da captura da tela."""
         bz = 20
         corpo = Image.new("RGBA", (520 + 2 * bz, 1126 + 2 * bz), (0, 0, 0, 0))
         d = ImageDraw.Draw(corpo)
-        d.rounded_rectangle((0, 0, corpo.width - 1, corpo.height - 1), 76, fill=(16, 16, 18, 255), outline=(70, 70, 76, 255), width=3)
+        d.rounded_rectangle(
+            (0, 0, corpo.width - 1, corpo.height - 1), 76, fill=(16, 16, 18, 255), outline=(70, 70, 76, 255), width=3
+        )
         corpo.alpha_composite(arredondar(tela, 58), (bz, bz))
         d.rounded_rectangle((corpo.width / 2 - 52, bz + 14, corpo.width / 2 + 52, bz + 44), 15, fill=(5, 5, 6, 255))
         return corpo
 
     def navegador(self, conteudo):
+        """Janela de navegador com a barra de endereço do Streamlit em volta do conteúdo."""
         barra = 46
         jan = Image.new("RGBA", (1152, 648 + barra), (0, 0, 0, 0))
         d = ImageDraw.Draw(jan)
@@ -249,6 +267,7 @@ def legenda(tela, texto, t, sub=None, cima=False, x0=58):
 
 
 def faixas(tela, abertura=1.0):
+    """Faixas pretas de cinema; com abertura < 1 elas fecham sobre o quadro."""
     h = int(BARRA + (H / 2 - BARRA) * (1 - abertura))
     d = ImageDraw.Draw(tela)
     d.rectangle((0, 0, W, h), fill=(0, 0, 0, 255))
@@ -256,6 +275,7 @@ def faixas(tela, abertura=1.0):
 
 
 def texto_centro(tela, texto, y, f, cor, alfa, dy=0.0, espac=0):
+    """Texto centralizado na linha y, com opacidade, deslocamento vertical e espaçamento opcional entre letras."""
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     if espac:
@@ -272,6 +292,7 @@ def texto_centro(tela, texto, y, f, cor, alfa, dy=0.0, espac=0):
 
 # --------------------------------------------------------------------- cenas --
 def cena_titulo(c, t):
+    """Cartão de título: o nome entra com o espaçamento das letras fechando e o fundo ganhando foco."""
     tela = c.fundo(zoom=1.06, px=-20, desfoque=lerp(28, 9, suave(entre(t, 0.0, 0.5))), brilho=0.48)
     a = suave(entre(t, 0.12, 0.45))
     texto_centro(tela, "GeoMaker Solo", H / 2 - 38, fonte("Bold", 92), (255, 250, 243, 255), a,
@@ -291,8 +312,12 @@ def cena_titulo(c, t):
 
 def cena_celular(c, t):
     """Aparelho entra em perspectiva; a tela rola da foto ao horizonte e ao resultado."""
-    return _celular(c, t, ("Foto, GPS, umidade, textura e horizonte", "Recorte, balanço de branco e máscaras de sombra/vegetação"),
-                    ("Classe SiBCS com incerteza", "Monte Carlo: 1000 simulações do erro de cor da câmera"))
+    return _celular(
+        c,
+        t,
+        ("Foto, GPS, umidade, textura e horizonte", "Recorte, balanço de branco e máscaras de sombra/vegetação"),
+        ("Classe SiBCS com incerteza", "Monte Carlo: 1000 simulações do erro de cor da câmera"),
+    )
 
 
 def _celular(c, t, leg1, leg2):
@@ -303,7 +328,12 @@ def _celular(c, t, leg1, leg2):
         if t <= t1:
             rol = lerp(y0, y1, suave(entre(t, t0, t1)))
             break
-    tela = c.fundo(zoom=1.06, px=-20, desfoque=lerp(9, 22, suave(entre(t, 0, 0.3))), brilho=lerp(0.48, 0.5, suave(entre(t, 0, 0.3))))
+    tela = c.fundo(
+        zoom=1.06,
+        px=-20,
+        desfoque=lerp(9, 22, suave(entre(t, 0, 0.3))),
+        brilho=lerp(0.48, 0.5, suave(entre(t, 0, 0.3))),
+    )
     e = suave(entre(t, 0.0, 0.32))
     ry = lerp(-38, -14, e) + 6 * suave(entre(t, 0.4, 1.0))
     cx = lerp(W + 260, W * 0.69, e) - 25 * t
@@ -319,6 +349,7 @@ def _celular(c, t, leg1, leg2):
 
 
 def texto_titulo_pequeno(tela, a):
+    """O nome do app sobreposto, que some enquanto a cena seguinte entra."""
     if a > 0.01:
         texto_centro(tela, "GeoMaker Solo", H / 2 - 38, fonte("Bold", 92), (255, 250, 243, 255), a, espac=2)
 
@@ -345,17 +376,33 @@ def cena_desktop(c, t):
     """Navegador em perspectiva com troca de telas do Streamlit (amostra, mapa e lote)."""
     seq = [("topo", 0.0), ("resumo", 0.24), ("mapa", 0.5), ("validacao", 0.75)]
     conteudo = c.desk["topo"]
-    for (n0, t0), (n1, t1) in zip(seq, seq[1:]):
+    for (n0, _), (n1, t1) in zip(seq, seq[1:]):
         if t >= t1 - 0.05:
-            conteudo = c.desk[n1] if t >= t1 + 0.05 else Image.blend(c.desk[n0], c.desk[n1], entre(t, t1 - 0.05, t1 + 0.05))
+            conteudo = (
+                c.desk[n1] if t >= t1 + 0.05 else Image.blend(c.desk[n0], c.desk[n1], entre(t, t1 - 0.05, t1 + 0.05))
+            )
     e = suave(t)
     tela = c.fundo(zoom=1.08, px=30, py=-40, desfoque=20, brilho=0.46)
-    lay = camada(c.navegador(conteudo), W / 2 + lerp(50, 20, e), H / 2 - 10, lerp(0.84, 0.9, e), rx=lerp(7, 3, e), ry=lerp(16, 7, e))
+    lay = camada(
+        c.navegador(conteudo),
+        W / 2 + lerp(50, 20, e),
+        H / 2 - 10,
+        lerp(0.84, 0.9, e),
+        rx=lerp(7, 3, e),
+        ry=lerp(16, 7, e),
+    )
     com_sombra(tela, lay, raio=34, dy=36)
     if t < 0.72:  # a legenda do lote só entra com a tela de validação
-        legenda(tela, "App Streamlit: laudo, mapa dos biomas (IBGE)", entre(t, 0.0, 0.72), "geomaker-solo.streamlit.app")
+        legenda(
+            tela, "App Streamlit: laudo, mapa dos biomas (IBGE)", entre(t, 0.0, 0.72), "geomaker-solo.streamlit.app"
+        )
     else:
-        legenda(tela, "Lote e validação científica", entre(t, 0.72, 1.0), "Exemplo com 6 amostras de teste · IC 95%, kappa, matriz de confusão, ΔE2000")
+        legenda(
+            tela,
+            "Lote e validação científica",
+            entre(t, 0.72, 1.0),
+            "Exemplo com 6 amostras de teste · IC 95%, kappa, matriz de confusão, ΔE2000",
+        )
     faixas(tela)
     return tela
 
@@ -370,7 +417,9 @@ def cena_laudo(c, t):
         lay = camada(c.paginas[nome], W / 2 + lado * lerp(40, 310, abre) + lado * 8 * z, H / 2 - 34 + lerp(8, 16, abre),
                      lerp(0.3, 0.28, abre), rx=3, ry=-lado * lerp(4, 24, abre), rz=lado * lerp(1, 3, abre))
         com_sombra(tela, lay, raio=26, dx=16 * lado, dy=26, forca=0.5)
-    capa = camada(c.paginas["capa"], W / 2, H / 2 - 40 - 6 * z, lerp(0.3, 0.315, z), rx=lerp(6, 2, e), ry=lerp(-8, 0, e))
+    capa = camada(
+        c.paginas["capa"], W / 2, H / 2 - 40 - 6 * z, lerp(0.3, 0.315, z), rx=lerp(6, 2, e), ry=lerp(-8, 0, e)
+    )
     com_sombra(tela, capa, raio=30, dx=0, dy=34, forca=0.6)
     legenda(tela, "Laudo em PDF nas normas ABNT, IBGE e Embrapa", t,
             "Capa com autor e ORCID · tabelas do IBGE · classes do SiBCS · mapas do ponto")
@@ -385,7 +434,9 @@ def cena_aparelhos(c, t):
     foco = suave(entre(t, 0.25, 0.7))
     tras = camada(c.celular(c.historico), lerp(W * 0.37, W * 0.35, e), H / 2 - 4, 0.42, rx=3, ry=lerp(20, 16, e), rz=-2)
     com_sombra(tela, tras, raio=26, forca=0.45, desfoque=lerp(0, 5, foco))
-    frente = camada(c.celular(c.escuro), lerp(W * 0.63, W * 0.65, e), H / 2 + 4, 0.49, rx=4, ry=lerp(-16, -12, e), rz=1.5)
+    frente = camada(
+        c.celular(c.escuro), lerp(W * 0.63, W * 0.65, e), H / 2 + 4, 0.49, rx=4, ry=lerp(-16, -12, e), rz=1.5
+    )
     com_sombra(tela, frente, raio=32, dx=26, dy=38, desfoque=lerp(5, 0, foco))
     legenda(tela, "APK Android 100% offline", t, "Histórico no aparelho · CSV e GeoJSON para o QGIS", cima=True)
     faixas(tela)
@@ -393,6 +444,7 @@ def cena_aparelhos(c, t):
 
 
 def cena_final(c, t):
+    """Cartão final: ícone, nome, endereço do app, versão do APK, autor, ORCID e WhatsApp."""
     tela = c.fundo(zoom=1.04, px=0, desfoque=26, brilho=0.36)
     a = suave(entre(t, 0.0, 0.25))
     ic = c.icone.resize((96, 96), Image.LANCZOS)
@@ -410,7 +462,14 @@ def cena_final(c, t):
     lay.putalpha(lay.getchannel("A").point(lambda v: int(v * b)))
     tela.alpha_composite(lay)
     g = suave(entre(t, 0.3, 0.55))
-    texto_centro(tela, f"APK offline v{c.versao} em SOIL/dist  ·  código aberto", H / 2 + 74, fonte("Medium", 24), (236, 218, 198, 255), g)
+    texto_centro(
+        tela,
+        f"APK offline v{c.versao} em SOIL/dist  ·  código aberto",
+        H / 2 + 74,
+        fonte("Medium", 24),
+        (236, 218, 198, 255),
+        g,
+    )
     h = suave(entre(t, 0.42, 0.67))
     texto_centro(tela, "Prof. Marcelo Claro  ·  ORCID 0000-0001-8996-2887  ·  WhatsApp (88) 98158-7145",
                  H / 2 + 116, fonte("Regular", 22), (214, 198, 180, 255), h)
@@ -421,15 +480,15 @@ def cena_final(c, t):
     return tela
 
 
-ROTEIRO = [  # (função, segundos)
+ROTEIRO = (  # (função, segundos)
     (cena_titulo, 2.4), (cena_celular, 4.6), (cena_dolly, 2.4), (cena_laudo, 3.0), (cena_desktop, 4.6),
     (cena_aparelhos, 2.6), (cena_final, 3.2),
-]
+)
 
 
 def quadros(c, roteiro=ROTEIRO):
     """Gera os quadros com as transições entre cenas."""
-    for i, (fn, seg) in enumerate(roteiro):
+    for fn, seg in roteiro:
         n = round(seg * FPS)
         for k in range(n):
             t = k / (n - 1)
@@ -480,15 +539,23 @@ def carregar_extras(c):
     d = rng.standard_normal((1000, 3)) * 2.5
     outras = np.zeros(1000, bool)
     outras[np.argsort(-np.linalg.norm(d, axis=1))[:25]] = True
-    c.mc = {"d": d, "cores": lab_rgb(27 + d[:, 0], 3.6 + d[:, 1], 7.5 + d[:, 2]), "outras": outras,
-            "ordem": rng.permutation(1000), "base": tuple(int(v) for v in lab_rgb(np.array([27.0]), np.array([3.6]), np.array([7.5]))[0])}
+    c.mc = {
+        "d": d,
+        "cores": lab_rgb(27 + d[:, 0], 3.6 + d[:, 1], 7.5 + d[:, 2]),
+        "outras": outras,
+        "ordem": rng.permutation(1000),
+        "base": tuple(int(v) for v in lab_rgb(np.array([27.0]), np.array([3.6]), np.array([7.5]))[0]),
+    }
 
 
 def lab_rgb(L, a, b):
     """CIELAB (D65) para sRGB de 8 bits."""
     fy = (L + 16) / 116
     fx, fz = fy + a / 500, fy - b / 200
-    inv = lambda v: np.where(v > 6 / 29, v ** 3, 3 * (6 / 29) ** 2 * (v - 4 / 29))  # noqa: E731
+
+    def inv(v):
+        return np.where(v > 6 / 29, v ** 3, 3 * (6 / 29) ** 2 * (v - 4 / 29))
+
     X, Y, Z = 0.95047 * inv(fx), inv(fy), 1.08883 * inv(fz)
     rgb = np.stack([3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z,
                     0.0557 * X - 0.2040 * Y + 1.0570 * Z], -1)
@@ -504,19 +571,23 @@ def ini_frase(c, i, padrao=None):
 
 
 def fim_frase(c, i):
+    """Fim (s) da frase i da cena atual; sem ela, o fim da cena."""
     return c.frases[i]["fim"] if i < len(c.frases) else c.seg
 
 
 def surge(ts, t0, dur=0.45):
+    """Progresso suavizado de algo que surge em t0 e leva dur segundos para aparecer."""
     return suave(entre(ts, t0, t0 + dur))
 
 
 def camada_texto():
+    """Camada transparente do tamanho do quadro e o ImageDraw para desenhar nela."""
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     return lay, ImageDraw.Draw(lay)
 
 
 def rgba(cor, a):
+    """Cor com a opacidade multiplicada por a (0 a 1), como tupla RGBA de inteiros."""
     return tuple(cor[:3]) + (int(255 * max(0.0, min(1.0, a)) * (cor[3] / 255 if len(cor) > 3 else 1)),)
 
 
@@ -533,29 +604,28 @@ def pilula(d, xy, texto, f, fundo, cor, a, pad=(20, 10), raio=None, anchor="mm")
 
 def selo_aula(tela, c, ts, esquerda=False):
     """Selo "NA AULA · ..." no canto superior (direito, ou esquerdo), a partir da frase pedagógica da cena."""
-    for fr in c.frases:
-        if not fr.get("aula"):
-            continue
-        a = surge(ts, fr["ini"], 0.5) * (1 - suave(entre(ts, c.seg - 0.35, c.seg)))
-        if a < 0.01:
-            return
-        lay, d = camada_texto()
-        f1, f2 = fonte("Bold", 17), fonte("Medium", 22)
-        rot, txt = "NA AULA", fr["aula"]
-        w1, w2 = d.textlength(rot, font=f1), d.textlength(txt, font=f2)
-        x1 = W - 40
-        x0 = x1 - (w1 + w2 + 66)
-        if esquerda:
-            x0, x1 = 40, 40 + (w1 + w2 + 66)
-        y0 = BARRA + 16 - 10 * (1 - a)
-        y1 = y0 + 44
-        d.rounded_rectangle((x0, y0, x1, y1), 22, fill=(14, 12, 10, 205))
-        d.rounded_rectangle((x0 + 6, y0 + 6, x0 + 30 + w1, y1 - 6), 16, fill=ACENTO + (255,))
-        d.text((x0 + 18 + w1 / 2, (y0 + y1) / 2), rot, font=f1, fill=(255, 255, 255, 255), anchor="mm")
-        d.text((x0 + 44 + w1, (y0 + y1) / 2), txt, font=f2, fill=(255, 244, 232, 255), anchor="lm")
-        lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
-        tela.alpha_composite(lay)
+    fr = next((fr for fr in c.frases if fr.get("aula")), None)
+    if fr is None:
         return
+    a = surge(ts, fr["ini"], 0.5) * (1 - suave(entre(ts, c.seg - 0.35, c.seg)))
+    if a < 0.01:
+        return
+    lay, d = camada_texto()
+    f1, f2 = fonte("Bold", 17), fonte("Medium", 22)
+    rot, txt = "NA AULA", fr["aula"]
+    w1, w2 = d.textlength(rot, font=f1), d.textlength(txt, font=f2)
+    x1 = W - 40
+    x0 = x1 - (w1 + w2 + 66)
+    if esquerda:
+        x0, x1 = 40, 40 + (w1 + w2 + 66)
+    y0 = BARRA + 16 - 10 * (1 - a)
+    y1 = y0 + 44
+    d.rounded_rectangle((x0, y0, x1, y1), 22, fill=(14, 12, 10, 205))
+    d.rounded_rectangle((x0 + 6, y0 + 6, x0 + 30 + w1, y1 - 6), 16, fill=ACENTO + (255,))
+    d.text((x0 + 18 + w1 / 2, (y0 + y1) / 2), rot, font=f1, fill=(255, 255, 255, 255), anchor="mm")
+    d.text((x0 + 44 + w1, (y0 + y1) / 2), txt, font=f2, fill=(255, 244, 232, 255), anchor="lm")
+    lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
+    tela.alpha_composite(lay)
 
 
 def zoom_lento(img, z):
@@ -563,12 +633,15 @@ def zoom_lento(img, z):
     if z <= 1.001:
         return img
     cw, ch = W / z, H / z
-    out = img.crop((round((W - cw) / 2), round((H - ch) / 2), round((W + cw) / 2), round((H + ch) / 2))).resize((W, H), Image.BICUBIC)
+    out = img.crop((round((W - cw) / 2), round((H - ch) / 2), round((W + cw) / 2), round((H + ch) / 2))).resize(
+        (W, H), Image.BICUBIC
+    )
     faixas(out)
     return out
 
 
 def com_alfa(lay, a):
+    """A própria camada com a opacidade multiplicada por a (inalterada se a ≈ 1)."""
     if a < 0.999:
         lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
     return lay
@@ -592,9 +665,27 @@ def cena_gancho(c, t):
         sobe = -46 * surge(ts, ini_frase(c, 3, 0.75), 0.6) if i == 2 else 0
         if i == 2:
             texto_centro(tela, l1, H / 2 - 64 + sobe, fonte("SemiBold", 50), (236, 218, 198, 255), a, dy=14 * (1 - a))
-            texto_centro(tela, l2, H / 2 + 8 + sobe, fonte("Bold", 86), (255, 250, 243, 255), a, dy=18 * (1 - a), espac=int(lerp(10, 1, a)))
+            texto_centro(
+                tela,
+                l2,
+                H / 2 + 8 + sobe,
+                fonte("Bold", 86),
+                (255, 250, 243, 255),
+                a,
+                dy=18 * (1 - a),
+                espac=int(lerp(10, 1, a)),
+            )
         else:
-            texto_centro(tela, l1, H / 2 - 24, fonte("Bold", 78), (255, 250, 243, 255), a, dy=18 * (1 - a), espac=int(lerp(12, 1, a)))
+            texto_centro(
+                tela,
+                l1,
+                H / 2 - 24,
+                fonte("Bold", 78),
+                (255, 250, 243, 255),
+                a,
+                dy=18 * (1 - a),
+                espac=int(lerp(12, 1, a)),
+            )
             if l2:
                 texto_centro(tela, l2, H / 2 + 50, fonte("Medium", 30), (236, 218, 198, 255), surge(ts, t0 + 0.9) * a)
     a = surge(ts, ini_frase(c, 3, 0.75), 0.6)
@@ -640,18 +731,29 @@ def cena_dor(c, t):
     arr = (g + (arr - g) * 0.22) * np.array([0.9, 0.95, 1.04], np.float32)
     tela = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert("RGBA")
     a0 = surge(ts, ini_frase(c, 0, 0.0), 0.5)
-    texto_centro(tela, "Hoje, conhecer um solo custa caro.", 150, fonte("Bold", 52), (255, 250, 243, 255), a0, dy=12 * (1 - a0))
+    texto_centro(
+        tela, "Hoje, conhecer um solo custa caro.", 150, fonte("Bold", 52), (255, 250, 243, 255), a0, dy=12 * (1 - a0)
+    )
     d1 = fim_frase(c, 1) - ini_frase(c, 1, 0.3)
     momentos = [ini_frase(c, 1, 0.3), ini_frase(c, 1, 0.3) + 0.47 * d1, ini_frase(c, 2, 0.7)]
-    cartoes = [("relogio", "Dias ou semanas", "de espera pelo laboratório"), ("olho", "Cor no olho", "depende da luz e de quem olha"),
-               ("alfinete", "Coleta no lugar errado", "tempo, dinheiro e aula perdidos")]
+    cartoes = [
+        ("relogio", "Dias ou semanas", "de espera pelo laboratório"),
+        ("olho", "Cor no olho", "depende da luz e de quem olha"),
+        ("alfinete", "Coleta no lugar errado", "tempo, dinheiro e aula perdidos"),
+    ]
     lay, d = camada_texto()
     for (tipo, tit, sub), x, m in zip(cartoes, (240, 640, 1040), momentos):
         a = surge(ts, m, 0.5)
         if a < 0.01:
             continue
         y = 420 + 26 * (1 - a)
-        d.rounded_rectangle((x - 180, y - 135, x + 180, y + 125), 22, fill=(20, 20, 24, int(215 * a)), outline=(140, 140, 150, int(110 * a)), width=2)
+        d.rounded_rectangle(
+            (x - 180, y - 135, x + 180, y + 125),
+            22,
+            fill=(20, 20, 24, int(215 * a)),
+            outline=(140, 140, 150, int(110 * a)),
+            width=2,
+        )
         _icone(d, tipo, x, y - 62, (232, 126, 96, int(255 * a)))
         d.text((x, y + 22), tit, font=fonte("SemiBold", 29), fill=rgba(CLARO, a), anchor="mm")
         d.text((x, y + 66), sub, font=fonte("Regular", 21), fill=rgba((210, 205, 200), a), anchor="mm")
@@ -667,6 +769,7 @@ def cena_titulo_n(c, t):
 
 
 def cena_entrada(c, t):
+    """O aparelho na entrada dos dados: foto, GPS, condições e processamento da imagem."""
     return _celular(c, t, ("Três gestos: foto, GPS e condições", "Umidade, textura ao tato e horizonte coletado"),
                     ("Processamento da imagem", "Recorte, balanço de branco, máscaras de sombra e vegetação"))
 
@@ -680,7 +783,16 @@ def cena_montecarlo(c, t):
     # 1) a palavra, sozinha
     a = surge(ts, ini_frase(c, 0, 0.0) + 0.6, 0.5) * (1 - suave(entre(ts, s1 - 0.4, s1)))
     if a > 0.01:
-        texto_centro(tela, "a incerteza", H / 2 - 10, fonte("Bold", 96), (255, 250, 243, 255), a, dy=16 * (1 - a), espac=int(lerp(16, 2, a)))
+        texto_centro(
+            tela,
+            "a incerteza",
+            H / 2 - 10,
+            fonte("Bold", 96),
+            (255, 250, 243, 255),
+            a,
+            dy=16 * (1 - a),
+            espac=int(lerp(16, 2, a)),
+        )
     # 2) o painel com o experimento
     e = surge(ts, s1 - 0.2, 0.7)
     if e < 0.01:
@@ -710,8 +822,16 @@ def cena_montecarlo(c, t):
         if m["outras"][j]:
             d.ellipse((x - 7, y - 7, x + 7, y + 7), outline=(60, 110, 170, 255), width=3)
         d.ellipse((x - 4.5, y - 4.5, x + 4.5, y + 4.5), fill=cor + (235,))
-    d.rounded_rectangle((cx - 20, cy - 20, cx + 20, cy + 20), 6, fill=m["base"] + (255,), outline=(255, 255, 255, 255), width=3)
-    d.text((cx, cy + 186), "cor medida: 7,5YR 2,5/2 (úmida)", font=fonte("Medium", 20), fill=(110, 96, 86, 255), anchor="mm")
+    d.rounded_rectangle(
+        (cx - 20, cy - 20, cx + 20, cy + 20), 6, fill=m["base"] + (255,), outline=(255, 255, 255, 255), width=3
+    )
+    d.text(
+        (cx, cy + 186),
+        "cor medida: 7,5YR 2,5/2 (úmida)",
+        font=fonte("Medium", 20),
+        fill=(110, 96, 86, 255),
+        anchor="mm",
+    )
     n_out = int(m["outras"][vis].sum()) if n else 0
     n_rl = n - n_out
     x0 = 650
@@ -719,7 +839,9 @@ def cena_montecarlo(c, t):
     d.text((x0, 274 + dy), f"{n}", font=fonte("Bold", 62), fill=TINTA + (255,), anchor="ls")
     wn = d.textlength(f"{n}", font=fonte("Bold", 62))
     d.text((x0 + wn + 10, 274 + dy), "/ 1000", font=fonte("Medium", 28), fill=(140, 124, 110, 255), anchor="ls")
-    for i, (rot, cont, cor) in enumerate((("Neossolo Litólico (RL)", n_rl, ACENTO), ("Outras classes", n_out, (60, 110, 170)))):
+    for i, (rot, cont, cor) in enumerate(
+        (("Neossolo Litólico (RL)", n_rl, ACENTO), ("Outras classes", n_out, (60, 110, 170)))
+    ):
         y = 330 + 92 * i + dy
         d.text((x0, y), rot, font=fonte("SemiBold", 24), fill=TINTA + (255,), anchor="ls")
         d.rounded_rectangle((x0, y + 14, x0 + 420, y + 42), 14, fill=(232, 224, 214, 255))
@@ -744,6 +866,7 @@ LUPA = {"cx": 890, "cy": 316, "escala": 0.83, "janela": 260}  # janela em px CSS
 
 
 def rolagem_secao(c, nome):
+    """Rolagem (px CSS) que põe a seção do resultado logo abaixo do cabeçalho fixo."""
     return c.pos["secoes"][nome]["y"] - c.pos["topo"] - 12
 
 
@@ -786,31 +909,37 @@ def _cena_secao(c, t, nome, anterior, titulo, sub, max_css=None):
 
 
 def cena_classificacao(c, t):
+    """Lupa sobre a classificação provável (SiBCS), com os motivos e a abstenção."""
     return _cena_secao(c, t, "classificacao", None, "Classificação provável (SiBCS)",
                        "Três classes com os motivos · abstenção quando falta base")
 
 
 def cena_indices(c, t):
+    """Lupa sobre os índices estatísticos (IC de Wilson, entropia, ΔE2000)."""
     return _cena_secao(c, t, "indices", "classificacao", "Índices estatísticos",
                        "IC 95% de Wilson · entropia · ΔE2000 · 1000 simulações")
 
 
 def cena_sensibilidade(c, t):
+    """Lupa sobre a sensibilidade: uma entrada muda por vez."""
     return _cena_secao(c, t, "sensibilidade", "indices", "Sensibilidade da classificação",
                        "Uma entrada muda por vez · aqui, RL em 100% dos cenários")
 
 
 def cena_mapa(c, t):
+    """Lupa sobre o mapa de localização nos biomas do IBGE."""
     return _cena_secao(c, t, "mapa", "sensibilidade", "Mapa de localização",
                        "Biomas do IBGE (1:5.000.000) · ponto na Caatinga")
 
 
 def cena_composicao(c, t):
+    """Lupa sobre a composição provável (granulometria e química, em faixas típicas)."""
     return _cena_secao(c, t, "composicao", "mapa", "Composição provável",
                        "Argila, silte, areia, MO, pH, CTC, V% e m% · faixas típicas")
 
 
 def cena_culturas(c, t):
+    """Lupa sobre a aptidão das culturas e a correção do solo."""
     return _cena_secao(c, t, "culturas", "composicao", "Culturas e correção do solo",
                        "Aptidão · calagem · trocar de cultura não gasta crédito", max_css=900)
 
@@ -845,13 +974,20 @@ def _cena_paginas(c, t, nomes, titulo, sub):
 
 
 def cena_territorio(c, t):
+    """Páginas do território no laudo: ONR, geologia, mapa e vegetação."""
     return _cena_paginas(c, t, ["onr", "geologia", "mapa", "vegetacao"], "Território: geologia, relevo e vegetação",
                          "Com internet · só as coordenadas saem do aparelho · mapa do ONR")
 
 
 def cena_laudo_paginas(c, t):
-    return _cena_paginas(c, t, ["capa", "sumario", "tabela", "indices", "composicao", "aptidao", "correcao"],
-                         "Laudo em PDF: ABNT, IBGE e SiBCS", "Capa com autor e ORCID · sumário · tabelas · índices · culturas")
+    """Páginas do laudo em leque: capa, sumário, tabelas, índices e culturas."""
+    return _cena_paginas(
+        c,
+        t,
+        ["capa", "sumario", "tabela", "indices", "composicao", "aptidao", "correcao"],
+        "Laudo em PDF: ABNT, IBGE e SiBCS",
+        "Capa com autor e ORCID · sumário · tabelas · índices · culturas",
+    )
 
 
 def cena_desktop_n(c, t):
@@ -868,10 +1004,25 @@ def cena_escola(c, t):
     tela = c.fundo(zoom=1.12 + 0.03 * t, px=20, py=-10, desfoque=24, brilho=0.38)
     a = surge(ts, ini_frase(c, 0, 0.0), 0.5)
     texto_centro(tela, "Na sala de aula", 146, fonte("Bold", 56), (255, 250, 243, 255), a, dy=12 * (1 - a))
-    texto_centro(tela, "imagine a turma no pátio, cada estudante com uma amostra", 198, fonte("Regular", 24), (236, 218, 198, 255), surge(ts, ini_frase(c, 0) + 0.8) * a)
+    texto_centro(
+        tela,
+        "imagine a turma no pátio, cada estudante com uma amostra",
+        198,
+        fonte("Regular", 24),
+        (236, 218, 198, 255),
+        surge(ts, ini_frase(c, 0) + 0.8) * a,
+    )
     lay, d = camada_texto()
-    grupos = [(1, 262, "BNCC · ensino médio", ["Ciências Humanas", "Ciências da Natureza", "Matemática"], 23),
-              (2, 374, "Licenciatura em Geografia", ["pedologia", "cartografia", "estatística", "educação ambiental", "extensão"], 21)]
+    grupos = [
+        (1, 262, "BNCC · ensino médio", ["Ciências Humanas", "Ciências da Natureza", "Matemática"], 23),
+        (
+            2,
+            374,
+            "Licenciatura em Geografia",
+            ["pedologia", "cartografia", "estatística", "educação ambiental", "extensão"],
+            21,
+        ),
+    ]
     for i, y, rot, chips, tam in grupos:
         t0 = ini_frase(c, i, i / 4)
         ar = surge(ts, t0, 0.4)
@@ -891,7 +1042,13 @@ def cena_escola(c, t):
     dur = fim_frase(c, 3) - t3
     a3 = surge(ts, t3, 0.4)
     if a3 > 0.01:
-        d.text((W / 2, 488), "Uma sequência possível em 4 aulas", font=fonte("SemiBold", 22), fill=rgba(ACENTO_CLARO, a3), anchor="mm")
+        d.text(
+            (W / 2, 488),
+            "Uma sequência possível em 4 aulas",
+            font=fonte("SemiBold", 22),
+            fill=rgba(ACENTO_CLARO, a3),
+            anchor="mm",
+        )
         passos = ["Coletar", "Comparar com a carta", "Mapear", "Debater a incerteza"]
         xs = [250, 510, 770, 1030]
         marcas = [t3 + dur * f for f in (0.42, 0.55, 0.7, 0.82)]
@@ -902,7 +1059,12 @@ def cena_escola(c, t):
             if ap < 0.01:
                 continue
             r = 24 * (0.6 + 0.4 * ap)
-            d.ellipse((x - r, 546 - r, x + r, 546 + r), fill=ACENTO + (int(255 * ap),), outline=(255, 230, 210, int(255 * ap)), width=3)
+            d.ellipse(
+                (x - r, 546 - r, x + r, 546 + r),
+                fill=ACENTO + (int(255 * ap),),
+                outline=(255, 230, 210, int(255 * ap)),
+                width=3,
+            )
             d.text((x, 546), str(j + 1), font=fonte("Bold", 24), fill=rgba((255, 255, 255), ap), anchor="mm")
             d.text((x, 600), rot, font=fonte("Medium", 23), fill=rgba(CLARO, ap), anchor="mm")
     tela.alpha_composite(lay)
@@ -915,7 +1077,9 @@ def cena_oferta(c, t):
     ts = t * c.seg
     tela = c.fundo(zoom=1.1 + 0.03 * t, px=-10, py=0, desfoque=24, brilho=0.4)
     e = surge(ts, 0.0, 0.9)
-    lay_f = camada(c.celular(c.creditos), lerp(-220, W * 0.25, e), H / 2 + 6, 0.5, rx=3, ry=lerp(30, 12, e), rz=lerp(-4, -1, e))
+    lay_f = camada(
+        c.celular(c.creditos), lerp(-220, W * 0.25, e), H / 2 + 6, 0.5, rx=3, ry=lerp(30, 12, e), rz=lerp(-4, -1, e)
+    )
     com_sombra(tela, lay_f, raio=28, dx=22, dy=32)
     X = 880
     a0 = surge(ts, ini_frase(c, 0, 0.0), 0.4) * (1 - surge(ts, ini_frase(c, 1, 0.2) - 0.3, 0.3))
@@ -929,8 +1093,16 @@ def cena_oferta(c, t):
         brilho = 1 - entre(ts, s1 + 1.0, s1 + 1.6)
         cor = tuple(int(lerp(v, 255, brilho * (n == 15))) for v in (255, 196, 150))
         d.text((X, 212), str(n), font=fonte("Bold", 190), fill=cor + (int(255 * a1),), anchor="mm")
-        d.text((X, 318), "análises completas", font=fonte("SemiBold", 40), fill=rgba(CLARO, surge(ts, s1 + 0.6)), anchor="mm")
-        d.text((X, 362), "no primeiro código", font=fonte("Medium", 28), fill=rgba(AREIA, surge(ts, s1 + 0.9)), anchor="mm")
+        d.text(
+            (X, 318),
+            "análises completas",
+            font=fonte("SemiBold", 40),
+            fill=rgba(CLARO, surge(ts, s1 + 0.6)),
+            anchor="mm",
+        )
+        d.text(
+            (X, 362), "no primeiro código", font=fonte("Medium", 28), fill=rgba(AREIA, surge(ts, s1 + 0.9)), anchor="mm"
+        )
     s2 = ini_frase(c, 2, 0.45)
     dur2 = fim_frase(c, 2) - s2
     itens = ["classe", "estatística", "mapa", "composição", "culturas", "laudo"]
@@ -948,11 +1120,32 @@ def cena_oferta(c, t):
     s3 = ini_frase(c, 3, 0.65)
     a3 = surge(ts, s3 + 0.3, 0.4)
     if a3 > 0.01:
-        pilula(d, (X, 542 + 8 * (1 - a3)), "Pedir chave no WhatsApp", fonte("SemiBold", 26), VERDE_WHATS + (255,), (255, 255, 255), a3, pad=(30, 13))
-        d.text((X, 594), "cada nova chave soma +15", font=fonte("Medium", 23), fill=rgba(AREIA, surge(ts, fim_frase(c, 3) - 1.6)), anchor="mm")
+        pilula(
+            d,
+            (X, 542 + 8 * (1 - a3)),
+            "Pedir chave no WhatsApp",
+            fonte("SemiBold", 26),
+            VERDE_WHATS + (255,),
+            (255, 255, 255),
+            a3,
+            pad=(30, 13),
+        )
+        d.text(
+            (X, 594),
+            "cada nova chave soma +15",
+            font=fonte("Medium", 23),
+            fill=rgba(AREIA, surge(ts, fim_frase(c, 3) - 1.6)),
+            anchor="mm",
+        )
     a4 = surge(ts, ini_frase(c, 4, 0.9), 0.4)
     if a4 > 0.01:
-        d.text((X, 634), "baixar o laudo ou exportar não gasta crédito", font=fonte("Regular", 22), fill=rgba((214, 198, 180), a4), anchor="mm")
+        d.text(
+            (X, 634),
+            "baixar o laudo ou exportar não gasta crédito",
+            font=fonte("Regular", 22),
+            fill=rgba((214, 198, 180), a4),
+            anchor="mm",
+        )
     tela.alpha_composite(lay)
     faixas(tela)
     return tela
@@ -965,7 +1158,11 @@ def cena_convite(c, t):
     lay, d = camada_texto()
     t0 = ini_frase(c, 0, 0.0)
     dur = fim_frase(c, 0) - t0
-    degraus = [("HOJE", "fotografe um solo"), ("AMANHÃ", "compare com a carta Munsell"), ("NA PRÓXIMA AULA", "a turma inteira no mapa")]
+    degraus = [
+        ("HOJE", "fotografe um solo"),
+        ("AMANHÃ", "compare com a carta Munsell"),
+        ("NA PRÓXIMA AULA", "a turma inteira no mapa"),
+    ]
     f1, f2 = fonte("Bold", 20), fonte("SemiBold", 38)
     for j, ((rot, txt), m) in enumerate(zip(degraus, (0.0, 0.3, 0.58))):
         a = surge(ts, t0 + dur * m, 0.45)
@@ -977,11 +1174,29 @@ def cena_convite(c, t):
     a = surge(ts, ini_frase(c, 1, 0.6), 0.5)
     if a > 0.01:
         y = 510 + 10 * (1 - a)
-        d.rounded_rectangle((250, y - 62, 1030, y + 62), 20, fill=(14, 12, 10, int(205 * a)), outline=(255, 196, 150, int(150 * a)), width=2)
+        d.rounded_rectangle(
+            (250, y - 62, 1030, y + 62),
+            20,
+            fill=(14, 12, 10, int(205 * a)),
+            outline=(255, 196, 150, int(150 * a)),
+            width=2,
+        )
         d.ellipse((282, y - 24, 330, y + 24), outline=rgba(ACENTO_CLARO, a), width=4)
         d.text((306, y + 1), "i", font=fonte("Bold", 30), fill=rgba(ACENTO_CLARO, a), anchor="mm")
-        d.text((356, y - 18), "É triagem: não substitui o laboratório.", font=fonte("SemiBold", 30), fill=rgba(CLARO, a), anchor="lm")
-        d.text((356, y + 24), "Mostra onde coletar e o que confirmar.", font=fonte("Regular", 25), fill=rgba(AREIA, a), anchor="lm")
+        d.text(
+            (356, y - 18),
+            "É triagem: não substitui o laboratório.",
+            font=fonte("SemiBold", 30),
+            fill=rgba(CLARO, a),
+            anchor="lm",
+        )
+        d.text(
+            (356, y + 24),
+            "Mostra onde coletar e o que confirmar.",
+            font=fonte("Regular", 25),
+            fill=rgba(AREIA, a),
+            anchor="lm",
+        )
     tela.alpha_composite(lay)
     faixas(tela)
     return tela
@@ -991,23 +1206,37 @@ SELO_ESQUERDA = {"entrada"}  # o celular desta cena fica à direita
 
 
 def cena_dolly_n(c, t):
+    """O dolly-in do GIF, sem legenda (no MP4 a voz explica e a legenda cobriria o cartão)."""
     return cena_dolly(c, t, com_legenda=False)  # no MP4 a voz explica; a legenda cobriria o cartão ampliado
 
 
 ROTEIRO_NARRADO = [  # (nome da cena em narracao_demo.CENAS, função, transição de chegada)
-    ("gancho", cena_gancho, None), ("dor", cena_dor, "foco"), ("titulo", cena_titulo_n, "foco"),
-    ("entrada", cena_entrada, None), ("dolly", cena_dolly_n, None), ("classificacao", cena_classificacao, "whip"),
-    ("montecarlo", cena_montecarlo, "foco"), ("indices", cena_indices, "foco"), ("sensibilidade", cena_sensibilidade, "foco"),
-    ("mapa", cena_mapa, "foco"), ("territorio", cena_territorio, "whip"), ("composicao", cena_composicao, "whip"),
-    ("culturas", cena_culturas, "foco"), ("laudo", cena_laudo_paginas, "whip"), ("desktop", cena_desktop_n, "foco"),
-    ("aparelhos", cena_aparelhos, "foco"), ("escola", cena_escola, "foco"), ("oferta", cena_oferta, "whip"),
-    ("convite", cena_convite, "foco"), ("final", cena_final, "foco"),
+    ("gancho", cena_gancho, None),
+    ("dor", cena_dor, "foco"),
+    ("titulo", cena_titulo_n, "foco"),
+    ("entrada", cena_entrada, None),
+    ("dolly", cena_dolly_n, None),
+    ("classificacao", cena_classificacao, "whip"),
+    ("montecarlo", cena_montecarlo, "foco"),
+    ("indices", cena_indices, "foco"),
+    ("sensibilidade", cena_sensibilidade, "foco"),
+    ("mapa", cena_mapa, "foco"),
+    ("territorio", cena_territorio, "whip"),
+    ("composicao", cena_composicao, "whip"),
+    ("culturas", cena_culturas, "foco"),
+    ("laudo", cena_laudo_paginas, "whip"),
+    ("desktop", cena_desktop_n, "foco"),
+    ("aparelhos", cena_aparelhos, "foco"),
+    ("escola", cena_escola, "foco"),
+    ("oferta", cena_oferta, "whip"),
+    ("convite", cena_convite, "foco"),
+    ("final", cena_final, "foco"),
 ]
 
 
 def planejar(info):
     """Duração de cada cena (em quadros inteiros) a partir da fala, e o instante em que começa."""
-    import narracao_demo as N
+    import narracao_demo as N  # pylint: disable=import-outside-toplevel  # só o MP4 narrado precisa (SciPy)
     plano, t, g = [], 0.0, 0
     for nome, fn, chegada in ROTEIRO_NARRADO:
         n = round(N.duracao_cena(info, nome, N.MINIMO, N.EXTRA.get(nome, 0.0)) * FPS)
@@ -1019,6 +1248,7 @@ def planejar(info):
 
 
 def quadro_narrado(c, plano, i, k):
+    """Quadro k da cena i do plano narrado, com o selo "Na aula" quando a frase tem um."""
     p = plano[i]
     c.seg, c.frases = p["seg"], p["frases"]
     t = k / (p["n"] - 1)
@@ -1053,9 +1283,7 @@ def _render_trecho(args):
 
 def mp4_narrado(c, pasta_voz, tmp, saida, processos=None):
     """MP4 longo e narrado: uma cena por função, trilha com ducking e crescendo, legendas embutidas."""
-    import multiprocessing as mp
-    import os
-    import narracao_demo as N
+    import narracao_demo as N  # pylint: disable=import-outside-toplevel  # só o MP4 narrado precisa (SciPy)
     carregar_extras(c)
     info = json.loads((pasta_voz / "falas.json").read_text(encoding="utf-8"))
     plano, total = planejar(info)
@@ -1072,9 +1300,11 @@ def mp4_narrado(c, pasta_voz, tmp, saida, processos=None):
     cortes = [(p["t0"], "whoosh") for p in plano if p["chegada"] == "whip"]
     cortes += [(ini["titulo"]["t0"] + 0.5, "impacto"), (ini["final"]["t0"] + 0.2, "impacto"),
                (ini["oferta"]["t0"] + ini["oferta"]["frases"][1]["ini"] + 1.0, "impacto")]
-    camadas = {"arpejo": [(ini["titulo"]["t0"], total + 1, 1.0)],
-               "pulso": [(ini["entrada"]["t0"], ini["escola"]["t0"], 0.6), (ini["oferta"]["t0"], ini["convite"]["t0"], 1.0)],
-               "brilho": [(ini["oferta"]["t0"], ini["final"]["t0"] + 3, 1.0)]}
+    camadas = {
+        "arpejo": [(ini["titulo"]["t0"], total + 1, 1.0)],
+        "pulso": [(ini["entrada"]["t0"], ini["escola"]["t0"], 0.6), (ini["oferta"]["t0"], ini["convite"]["t0"], 1.0)],
+        "brilho": [(ini["oferta"]["t0"], ini["final"]["t0"] + 3, 1.0)],
+    }
     mix, cues = N.mixar(info, inicios, total, cortes, pasta_voz, camadas)
     srt = N.legendas_srt(cues, tmp / "legendas.srt")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(tmp / "n%05d.png"),
@@ -1088,6 +1318,7 @@ def mp4_narrado(c, pasta_voz, tmp, saida, processos=None):
 
 
 def main():
+    """Lê as capturas, gera o GIF e, se pedido, o MP4 (simples ou narrado)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--telas", type=pathlib.Path, required=True)
     ap.add_argument("--saida", type=pathlib.Path, default=RAIZ.parent / "docs" / "demo.gif")
@@ -1098,19 +1329,24 @@ def main():
     c = Cena(a.telas)
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="demo_"))
     try:
+        n_quadros = 0
         for i, q in enumerate(quadros(c)):
             if not a.narracao:
                 q.save(tmp / f"q{i:04d}.png")
             q.resize(SAIDA_WH, Image.LANCZOS).save(tmp / f"g{i:04d}.png")
+            n_quadros = i + 1
         a.saida.parent.mkdir(parents=True, exist_ok=True)
         filtro = ("split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];"
                   "[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(tmp / "g%04d.png"),
                         "-vf", filtro, "-loop", "0", str(a.saida)], check=True)
-        print(f"{a.saida}: {i + 1} quadros, {a.saida.stat().st_size / 1e6:.1f} MB")
+        print(f"{a.saida}: {n_quadros} quadros, {a.saida.stat().st_size / 1e6:.1f} MB")
         if a.mp4 and a.narracao:
             dur = mp4_narrado(c, a.narracao, tmp, a.mp4)
-            print(f"{a.mp4}: narrado, {dur:.1f} s, {a.mp4.stat().st_size / 1e6:.1f} MB (+ {a.mp4.with_suffix('.srt').name})")
+            print(
+                f"{a.mp4}: narrado, {dur:.1f} s, {a.mp4.stat().st_size / 1e6:.1f} MB "
+                f"(+ {a.mp4.with_suffix('.srt').name})"
+            )
         elif a.mp4:
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(tmp / "q%04d.png"),
                             "-vf", "fps=24,format=yuv420p", "-c:v", "libx264", "-crf", "22", "-preset", "slow",

@@ -9,8 +9,7 @@ DISTANCIA_MAX_KM = 100  # pontos no litoral/água até 100 km recebem o bioma ma
 def _dentro(x, y, anel):
     dentro = False
     j = len(anel) - 1
-    for i in range(len(anel)):
-        xi, yi = anel[i]
+    for i, (xi, yi) in enumerate(anel):
         xj, yj = anel[j]
         if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
             dentro = not dentro

@@ -63,29 +63,110 @@ def legendas():
     return SAIDA / "legendas_pt-BR.srt"
 
 
-META = ["-metadata", "title=GeoMaker Solo: rigor, comparação e educação (apresentação à banca)",
-        "-metadata", "artist=Prof. Marcelo Claro", "-metadata", "language=por",
-        "-metadata:s:a:0", "language=por", "-metadata:s:s:0", "language=por", "-metadata:s:s:0", "title=Português (Brasil)"]
+META = [
+    "-metadata",
+    "title=GeoMaker Solo: rigor, comparação e educação (apresentação à banca)",
+    "-metadata",
+    "artist=Prof. Marcelo Claro",
+    "-metadata",
+    "language=por",
+    "-metadata:s:a:0",
+    "language=por",
+    "-metadata:s:s:0",
+    "language=por",
+    "-metadata:s:s:0",
+    "title=Português (Brasil)",
+]
 
 
 def master():
     srt = legendas()
     out = SAIDA / "GeoMaker_Solo_banca.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(AQUI / "video.mp4"), "-i", str(AQUI / "audio" / "mix.wav"),
-                    "-i", str(srt), "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-                    "-c:s", "mov_text", *META, "-movflags", "+faststart", str(out)], check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            str(AQUI / "video.mp4"),
+            "-i",
+            str(AQUI / "audio" / "mix.wav"),
+            "-i",
+            str(srt),
+            "-map",
+            "0:v",
+            "-map",
+            "1:a",
+            "-map",
+            "2:s",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-c:s",
+            "mov_text",
+            *META,
+            "-movflags",
+            "+faststart",
+            str(out),
+        ],
+        check=True,
+    )
     print(out, out.stat().st_size / 1e6, "MB")
 
 
 def web(crf="27"):
     srt = legendas()
     out = SAIDA / "GeoMaker_Solo_banca_web.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(AQUI / "video.mp4"), "-i", str(AQUI / "audio" / "mix.wav"),
-                    "-i", str(srt), "-map", "0:v", "-map", "1:a", "-map", "2:s",
-                    "-c:v", "libx264", "-preset", "veryslow", "-tune", "animation", "-crf", str(crf),
-                    "-x264-params", "keyint=250:min-keyint=25", "-profile:v", "high", "-pix_fmt", "yuv420p", *COR,
-                    "-c:a", "aac", "-b:a", "80k", "-c:s", "mov_text", *META, "-movflags", "+faststart", str(out)],
-                   check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            str(AQUI / "video.mp4"),
+            "-i",
+            str(AQUI / "audio" / "mix.wav"),
+            "-i",
+            str(srt),
+            "-map",
+            "0:v",
+            "-map",
+            "1:a",
+            "-map",
+            "2:s",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryslow",
+            "-tune",
+            "animation",
+            "-crf",
+            str(crf),
+            "-x264-params",
+            "keyint=250:min-keyint=25",
+            "-profile:v",
+            "high",
+            "-pix_fmt",
+            "yuv420p",
+            *COR,
+            "-c:a",
+            "aac",
+            "-b:a",
+            "80k",
+            "-c:s",
+            "mov_text",
+            *META,
+            "-movflags",
+            "+faststart",
+            str(out),
+        ],
+        check=True,
+    )
     print(out, out.stat().st_size / 1e6, "MB")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "50.5", "-i", str(out), "-frames:v", "1", "-q:v", "3",
                     str(SAIDA / "capa.jpg")], check=True)

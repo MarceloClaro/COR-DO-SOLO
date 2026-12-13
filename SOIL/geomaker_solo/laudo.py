@@ -10,6 +10,7 @@ from datetime import datetime
 
 from .cor import formatar_munsell
 from .dados import AUTOR
+from . import territorio as T
 
 
 HORIZONTE = {"A": "A (superficial)", "B": "B (subsuperficial)"}
@@ -19,15 +20,43 @@ MESES_ABNT = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "s
 # Referências (ABNT NBR 6023): id → (autoria, título em destaque, restante). O mesmo texto do laudo em PDF do aplicativo
 # (REFS em web/relatorio.js); tests/test_apk.py confere letra por letra.
 REFS = {
-    "claro": ("CLARO, M. ", "GeoMaker Solo", ": triagem de solos por imagem segundo os critérios de cor do SiBCS. Versão {versao}. "
-              "GeoMaker, {ano}. Aplicativo para Android. Disponível em: {projeto}. Acesso em: {acesso}."),
-    "ibge2004": ("IBGE. ", "Mapa de biomas do Brasil", ": primeira aproximação. Rio de Janeiro: IBGE, 2004. 1 mapa. Escala 1:5.000.000."),
-    "ibge2015": ("IBGE. ", "Manual técnico de pedologia", ". 3. ed. Rio de Janeiro: IBGE, 2015. (Manuais técnicos em geociências, n. 4)."),
+    "claro": (
+        "CLARO, M. ",
+        "GeoMaker Solo",
+        ": triagem de solos por imagem segundo os critérios de cor do SiBCS. Versão {versao}. "
+        "GeoMaker, {ano}. Aplicativo para Android. Disponível em: {projeto}. Acesso em: {acesso}.",
+    ),
+    "ibge2004": (
+        "IBGE. ",
+        "Mapa de biomas do Brasil",
+        ": primeira aproximação. Rio de Janeiro: IBGE, 2004. 1 mapa. Escala 1:5.000.000.",
+    ),
+    "ibge2015": (
+        "IBGE. ",
+        "Manual técnico de pedologia",
+        ". 3. ed. Rio de Janeiro: IBGE, 2015. (Manuais técnicos em geociências, n. 4).",
+    ),
     "munsell": ("MUNSELL COLOR. ", "Munsell soil color charts", ". Grand Rapids: Munsell Color, 2009."),
-    "santos2015": ("SANTOS, R. D. dos et al. ", "Manual de descrição e coleta de solo no campo", ". 7. ed. rev. e ampl. Viçosa, MG: SBCS, 2015."),
-    "santos2018": ("SANTOS, H. G. dos et al. ", "Sistema Brasileiro de Classificação de Solos", ". 5. ed. rev. e ampl. Brasília, DF: Embrapa, 2018."),
-    "sousa": ("SOUSA, D. M. G. de; LOBATO, E. (ed.). ", "Cerrado", ": correção do solo e adubação. 2. ed. Brasília, DF: Embrapa Informação Tecnológica, 2004."),
-    "teixeira": ("TEIXEIRA, P. C. et al. (ed.). ", "Manual de métodos de análise de solo", ". 3. ed. rev. e ampl. Brasília, DF: Embrapa, 2017."),
+    "santos2015": (
+        "SANTOS, R. D. dos et al. ",
+        "Manual de descrição e coleta de solo no campo",
+        ". 7. ed. rev. e ampl. Viçosa, MG: SBCS, 2015.",
+    ),
+    "santos2018": (
+        "SANTOS, H. G. dos et al. ",
+        "Sistema Brasileiro de Classificação de Solos",
+        ". 5. ed. rev. e ampl. Brasília, DF: Embrapa, 2018.",
+    ),
+    "sousa": (
+        "SOUSA, D. M. G. de; LOBATO, E. (ed.). ",
+        "Cerrado",
+        ": correção do solo e adubação. 2. ed. Brasília, DF: Embrapa Informação Tecnológica, 2004.",
+    ),
+    "teixeira": (
+        "TEIXEIRA, P. C. et al. (ed.). ",
+        "Manual de métodos de análise de solo",
+        ". 3. ed. rev. e ampl. Brasília, DF: Embrapa, 2017.",
+    ),
 }
 
 
@@ -63,13 +92,13 @@ def _graus_min_seg(v, pos, neg):
 
 
 def coordenadas(lat, lon):
-    """Coordenadas geográficas como o IBGE apresenta: graus decimais, graus-minutos-segundos com hemisfério e o datum."""
+    """Coordenadas como o IBGE apresenta: graus decimais, graus-minutos-segundos com hemisfério e o datum."""
     return (f"{_br(lat, 5)}°, {_br(lon, 5)}° ({_graus_min_seg(lat, 'N', 'S')}, {_graus_min_seg(lon, 'E', 'W')}; "
             "WGS 84, compatível com o SIRGAS 2000 na precisão deste trabalho)")
 
 
 def referencias(ids, data=None):
-    """Referências em Markdown no formato da ABNT NBR 6023: ordem alfabética, título em negrito e "et al." em itálico."""
+    """Referências em Markdown na ABNT NBR 6023: ordem alfabética, título em negrito e "et al." em itálico."""
     data = data or datetime.now()
     campos = {"versao": AUTOR["versao"], "ano": data.year, "projeto": AUTOR["projeto"],
               "acesso": f"{data.day} {MESES_ABNT[data.month - 1]} {data.year}"}
@@ -82,27 +111,48 @@ def referencias(ids, data=None):
 
 def _secoes_territorio(res, territorio):
     """Mineralogia provável (sempre) e, com o levantamento automático do ponto, as camadas, solos, relevo e biomassa."""
-    from . import territorio as T
     lev = (territorio or {}).get("lev")
     top = res["classes"][0]["codigo"]
     linhas = []
-    mi = T.mineralogia(top, (lev or {}).get("pedologia"), (lev or {}).get("geologia"), res["indice_avermelhamento"]["interpretacao"])
+    mi = T.mineralogia(
+        top, (lev or {}).get("pedologia"), (lev or {}).get("geologia"), res["indice_avermelhamento"]["interpretacao"]
+    )
     if mi:
-        linhas += ["", "## Mineralogia provável"] + [f"- **{i['base']}:** {i['texto']}" for i in mi["itens"]] + [f"- {mi['nota']}"]
+        linhas += (
+            ["", "## Mineralogia provável"]
+            + [f"- **{i['base']}:** {i['texto']}" for i in mi["itens"]]
+            + [f"- {mi['nota']}"]
+        )
     if not lev or res["entrada"]["lat"] is None:
         return linhas
     mun = lev.get("municipio")
-    linhas += ["", "## Levantamento automático do ponto",
-               f"*Consulta de {lev['quando']} a serviços públicos (só as coordenadas saíram do computador).*", "",
-               (f"- Município: {mun['nome']} – {mun['uf']} (IBGE {mun['ibge']})" if mun else "- Município: não identificado"),
-               f"- {T.resumo(lev)}", "", "| Camada | Resultado |", "|---|---|"]
-    linhas += [f"| {'**' if r['alerta'] else ''}{r['camada']}{'**' if r['alerta'] else ''} | {r['texto'].replace('|', '/')} |"
-               for r in lev["resultados"]]
+    linhas += [
+        "",
+        "## Levantamento automático do ponto",
+        f"*Consulta de {lev['quando']} a serviços públicos (só as coordenadas saíram do computador).*",
+        "",
+        (f"- Município: {mun['nome']} – {mun['uf']} (IBGE {mun['ibge']})" if mun else "- Município: não identificado"),
+        f"- {T.resumo(lev)}",
+        "",
+        "| Camada | Resultado |",
+        "|---|---|",
+    ]
+    linhas += [
+        f"| {'**' if r['alerta'] else ''}{r['camada']}{'**' if r['alerta'] else ''} | {r['texto'].replace('|', '/')} |"
+        for r in lev["resultados"]
+    ]
     cruz = T.cruzar_pedologia(lev.get("pedologia"), top)
-    extras = [("Solos", cruz["texto"] if cruz else None), ("SoilGrids", (lev.get("soilgrids") or {}).get("texto")),
-              ("Relevo", (territorio.get("terreno") or {}).get("texto")), ("Vegetação e biomassa", (lev.get("biomassa") or {}).get("texto"))]
+    extras = [
+        ("Solos", cruz["texto"] if cruz else None),
+        ("SoilGrids", (lev.get("soilgrids") or {}).get("texto")),
+        ("Relevo", (territorio.get("terreno") or {}).get("texto")),
+        ("Vegetação e biomassa", (lev.get("biomassa") or {}).get("texto")),
+    ]
     linhas += [""] + [f"- **{k}:** {v}" for k, v in extras if v]
-    linhas.append("- O levantamento orienta a vistoria e não substitui a certidão de matrícula nem o mapa do ONR (mapa.onr.org.br).")
+    linhas.append(
+        "- O levantamento orienta a vistoria e não substitui a certidão de matrícula nem o mapa do ONR "
+        "(mapa.onr.org.br)."
+    )
     return linhas
 
 
@@ -112,7 +162,11 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
     e, b, comp, q = res["entrada"], res["bioma"], res["composicao"], res["quimica"]
     dom = res["grupos"][0]
     data = data or datetime.now()
-    citadas = ["santos2018", "munsell", "teixeira", "santos2015"] + (["ibge2004"] if b["nome"] else []) + (["sousa"] if rec else [])
+    citadas = (
+        ["santos2018", "munsell", "teixeira", "santos2015"]
+        + (["ibge2004"] if b["nome"] else [])
+        + (["sousa"] if rec else [])
+    )
     linhas = [
         f"# Laudo de triagem de solo – {AUTOR['app']}",
         f"**Autor do método e do aplicativo:** {AUTOR['autor']} · ORCID [{AUTOR['orcid']}]({AUTOR['orcid_url']})",
@@ -120,7 +174,11 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
         "",
         "## Amostra",
         f"- Identificação: {nome_amostra}",
-        f"- Coordenadas: {coordenadas(e['lat'], e['lon'])}" if e["lat"] is not None else "- Coordenadas: não informadas",
+        (
+            f"- Coordenadas: {coordenadas(e['lat'], e['lon'])}"
+            if e["lat"] is not None
+            else "- Coordenadas: não informadas"
+        ),
         f"- Bioma (IBGE, 2004): {b['nome'] or 'não identificado'}",
         f"- Estado da amostra: {'úmida' if e['umidade'] == 'umido' else 'seca'}",
         f"- Textura ao tato: {ROTULO_TEXTURA.get(e['textura'], 'não informada')}",
@@ -129,7 +187,8 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
         "",
         "## Cor (Munsell Color, 2009)",
         f"- Cor predominante medida: **{formatar_munsell(dom['medida']['notacao'])}** ({_pct(dom['prop'])} da área)",
-        f"- Cor úmida: {formatar_munsell(dom['umida']['notacao'])} · Cor seca: {formatar_munsell(dom['seca']['notacao'])}",
+        f"- Cor úmida: {formatar_munsell(dom['umida']['notacao'])} · "
+        f"Cor seca: {formatar_munsell(dom['seca']['notacao'])}",
         f"- Índice de avermelhamento: {res['indice_avermelhamento']['valor']:.1f} – "
         f"{res['indice_avermelhamento']['interpretacao']}",
         "",
@@ -142,20 +201,24 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
     inc = res.get("incerteza")
     if inc:
         mu = inc["munsell_umida"]
-        linhas.append(f"- Incerteza ({inc['n']} simulações Monte Carlo do erro de cor, σ = {inc['sigma_lab']} por canal "
-                      f"CIELAB): estabilidade da classe {_pct(inc['estabilidade'])}; probabilidade "
-                      f"{_pct(inc['prob_intervalo'][0])}–{_pct(inc['prob_intervalo'][1])}; cor úmida valor "
-                      f"{mu['v'][0]:.1f}–{mu['v'][1]:.1f}, croma {mu['c'][0]:.1f}–{mu['c'][1]:.1f} (90%)")
+        linhas.append(
+            f"- Incerteza ({inc['n']} simulações Monte Carlo do erro de cor, σ = {inc['sigma_lab']} por canal "
+            f"CIELAB): estabilidade da classe {_pct(inc['estabilidade'])}; probabilidade "
+            f"{_pct(inc['prob_intervalo'][0])}–{_pct(inc['prob_intervalo'][1])}; cor úmida valor "
+            f"{mu['v'][0]:.1f}–{mu['v'][1]:.1f}, croma {mu['c'][0]:.1f}–{mu['c'][1]:.1f} (90%)"
+        )
     linhas += [
         "",
         "## Composição provável",
-        f"- Argila: {_g_kg(comp['argila']['est'])} (faixa {10 * comp['argila']['min']:.0f}–{_g_kg(comp['argila']['max'])})",
+        f"- Argila: {_g_kg(comp['argila']['est'])} "
+        f"(faixa {10 * comp['argila']['min']:.0f}–{_g_kg(comp['argila']['max'])})",
         f"- Silte: {_g_kg(comp['silte']['est'])} · Areia: {_g_kg(comp['areia']['est'])}",
         f"- Grupo textural: {comp['grupo_textural']}",
         f"- Matéria orgânica: {10 * comp['mo']['min']:.0f}–{_g_kg(comp['mo']['max'])} · {res['materia_organica_cor']}",
         f"- pH (água): {q['ph']['min']:.1f}–{q['ph']['max']:.1f} · V%: {q['v_pct']['est']:.0f}% · "
         f"CTC (T): {q['ctc_t']['est']:.1f} cmolc/dm³",
-        "- Faixas típicas das classes prováveis, não medições: confirme com análise de laboratório (Teixeira *et al.*, 2017).",
+        "- Faixas típicas das classes prováveis, não medições: confirme com análise de laboratório (Teixeira *et al.*, "
+        "2017).",
         "",
         "## Culturas mais aptas",
     ]
@@ -176,10 +239,17 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
     linhas += _secoes_territorio(res, territorio)
     if res["alertas"]:
         linhas += ["", "## Alertas"] + [f"- {a}" for a in res["alertas"]]
-    linhas += ["", "## Como citar", referencias(["claro"], data)[0],
-               "", "## Referências", "\n\n".join(referencias(citadas, data)),
-               "", "---",
-               "Triagem por imagem: não substitui a descrição do perfil no campo (Santos *et al.*, 2015) nem a análise de "
-               "laboratório (Teixeira *et al.*, 2017). Projeto independente, sem vínculo com a Embrapa.",
-               f"{AUTOR['app']} · {AUTOR['autor']} · ORCID {AUTOR['orcid']} · WhatsApp {AUTOR['whatsapp']}"]
+    linhas += [
+        "",
+        "## Como citar",
+        referencias(["claro"], data)[0],
+        "",
+        "## Referências",
+        "\n\n".join(referencias(citadas, data)),
+        "",
+        "---",
+        "Triagem por imagem: não substitui a descrição do perfil no campo (Santos *et al.*, 2015) nem a análise de "
+        "laboratório (Teixeira *et al.*, 2017). Projeto independente, sem vínculo com a Embrapa.",
+        f"{AUTOR['app']} · {AUTOR['autor']} · ORCID {AUTOR['orcid']} · WhatsApp {AUTOR['whatsapp']}",
+    ]
     return "\n".join(linhas)

@@ -99,7 +99,7 @@ def notacao_munsell(h, v, c, gley_ref=None):
     return f"{pagina} {_fmt(vv)}/{_mais_proximo(CROMAS, c)}"
 
 
-def _decompor(notacao):
+def decompor(notacao):
     """'2.5YR 3/6' -> ('2.5YR', 3.0, 6.0); 'N5' -> ('N', 5.0, 0.0)."""
     if notacao.startswith("N"):
         return "N", float(notacao[1:]), 0.0
@@ -112,10 +112,10 @@ def rgb_da_notacao(notacao):
     """Cor sRGB de uma ficha; se não existir (fora do gamut), usa a mais parecida."""
     if notacao in _POR_NOTACAO:
         return _POR_NOTACAO[notacao]["rgb"]
-    pagina, v, c = _decompor(notacao)
+    pagina, v, c = decompor(notacao)
     melhor, dist = None, math.inf
     for f in FICHAS:
-        pf, vf, cf = _decompor(f["n"])
+        pf, vf, cf = decompor(f["n"])
         dd = abs(vf - v) * 2 + abs(cf - c) + (0 if pf == pagina else 3)
         if dd < dist:
             melhor, dist = f, dd

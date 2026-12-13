@@ -16,9 +16,9 @@ def mapa_biomas(altura=560):
             xs += [p[0] for p in pol[0]] + [None]
             ys += [p[1] for p in pol[0]] + [None]
         cor = CORES_BIOMA.get(nome, "#888")
-        fig.add_trace(go.Scatter(x=xs, y=ys, fill="toself", mode="lines", name=nome, line=dict(width=0.6, color=cor),
+        fig.add_trace(go.Scatter(x=xs, y=ys, fill="toself", mode="lines", name=nome, line={"width": 0.6, "color": cor},
                                  fillcolor=cor, opacity=0.5, hoverinfo="name"))
-    fig.update_layout(height=altura, margin=dict(l=0, r=0, t=10, b=0),
-                      xaxis=dict(title="Longitude", range=[-75, -33]),
-                      yaxis=dict(title="Latitude", range=[-35, 6], scaleanchor="x", scaleratio=1))
+    fig.update_layout(height=altura, margin={"l": 0, "r": 0, "t": 10, "b": 0},
+                      xaxis={"title": "Longitude", "range": [-75, -33]},
+                      yaxis={"title": "Latitude", "range": [-35, 6], "scaleanchor": "x", "scaleratio": 1})
     return fig

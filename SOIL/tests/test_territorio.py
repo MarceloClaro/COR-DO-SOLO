@@ -14,9 +14,11 @@ import shutil
 import subprocess
 import urllib.parse
 
+import numpy as np
 import pytest
 from PIL import Image
 
+from geomaker_solo import AUTOR, analisar_pixels, gerar_laudo, recomendar
 from geomaker_solo import territorio as T
 from geomaker_solo.dados import TERRITORIO
 
@@ -28,7 +30,17 @@ LAT, LON = -5.26, -40.78
 NODE = shutil.which("node")
 
 # Campos que identificam pessoas: nunca podem ser pedidos aos serviços
-PESSOAIS = {"nome_embargado", "cpf_cnpj_embargado", "cpf", "cnpj", "NOME", "nome", "titular", "TITULAR", "nome_proprietario"}
+PESSOAIS = {
+    "nome_embargado",
+    "cpf_cnpj_embargado",
+    "cpf",
+    "cnpj",
+    "NOME",
+    "nome",
+    "titular",
+    "TITULAR",
+    "nome_proprietario",
+}
 
 
 def _buscar_fixo(uf_esperada="CE"):
@@ -77,8 +89,12 @@ def test_todas_as_fontes_tem_host_liberado_e_nao_pedem_dados_pessoais():
 
 
 def test_apk_e_pagina_liberam_exatamente_os_hosts_do_levantamento():
-    java = (SOIL / "android" / "app" / "src" / "main" / "java" / "org" / "geomaker" / "solo" / "MainActivity.java").read_text(encoding="utf-8")
-    bloco = re.search(r"HOSTS_TERRITORIO = new java\.util\.HashSet<>\(java\.util\.Arrays\.asList\(([^;]*)\)\);", java).group(1)
+    java = (
+        SOIL / "android" / "app" / "src" / "main" / "java" / "org" / "geomaker" / "solo" / "MainActivity.java"
+    ).read_text(encoding="utf-8")
+    bloco = re.search(
+        r"HOSTS_TERRITORIO = new java\.util\.HashSet<>\(java\.util\.Arrays\.asList\(([^;]*)\)\);", java
+    ).group(1)
     assert set(re.findall(r'"([^"]+)"', bloco)) == set(TERRITORIO["hosts"])
     assert 'return vazio(403, "Forbidden")' in java, "o resto da internet continua bloqueado"
     html = (SOIL / "web" / "index.html").read_text(encoding="utf-8")
@@ -87,7 +103,9 @@ def test_apk_e_pagina_liberam_exatamente_os_hosts_do_levantamento():
     # no navegador a página também consulta as fontes meteorológicas (no APK elas vão pela ponte nativa)
     js = (SOIL / "web" / "meteorologia.js").read_text(encoding="utf-8")
     meteo = set(re.findall(r'"([^"]+)"', re.search(r"var HOSTS = \[([^\]]*)\]", js).group(1)))
-    assert {urllib.parse.urlsplit(h).hostname for h in conectar if h.startswith("https://")} == set(TERRITORIO["hosts"]) | meteo
+    assert {urllib.parse.urlsplit(h).hostname for h in conectar if h.startswith("https://")} == set(
+        TERRITORIO["hosts"]
+    ) | meteo
     assert html.index("territorio.js") < html.index("relatorio.js") < html.index("app.js")
 
 
@@ -138,10 +156,17 @@ def test_interpreta_as_respostas_reais_do_ponto_de_teste():
     geo = r["geologia"]["dados"]
     assert geo["litos"][0] == "gnaisse" and geo["sigla"] == "NP2NP3(G)tsq"
     sg = r["soilgrids"]["dados"]
-    assert 20 < sg["argila_a"] < 30 and 30 < sg["argila_b"] < 40 and sg["relacao"] == pytest.approx(sg["argila_b"] / sg["argila_a"])
+    assert (
+        20 < sg["argila_a"] < 30 < sg["argila_b"] < 40
+        and sg["relacao"] == pytest.approx(sg["argila_b"] / sg["argila_a"])
+    )
     assert sg["atende_b_textural"] is False and "não sugere B textural" in r["soilgrids"]["texto"]
     nd = r["ndvi"]["dados"]
-    assert nd["n"] == 7 and 0.26 < nd["min"] <= nd["media"] <= nd["max"] < 0.38 and nd["classe"] == "vegetação rala ou seca"
+    assert (
+        nd["n"] == 7
+        and 0.26 < nd["min"] <= nd["media"] <= nd["max"] < 0.38
+        and nd["classe"] == "vegetação rala ou seca"
+    )
     npp = r["npp"]["dados"]
     assert npp["anos"] == ["2022", "2023", "2024", "2025"]
     assert npp["ms_t_ha_ano"] == pytest.approx(npp["media_kgc_m2"] * 10 / 0.47)
@@ -149,8 +174,12 @@ def test_interpreta_as_respostas_reais_do_ponto_de_teste():
 
 def test_lista_longa_e_limitada_a_cinco_itens():
     f = T.POR_ID["ucs"]
-    resp = {"features": [{"attributes": {"NMUnidadeConservacao": f"UC {i}", "TPUnidadeConservacao": "APA", "DSDominio": "estadual"}}
-                         for i in range(8)]}
+    resp = {
+        "features": [
+            {"attributes": {"NMUnidadeConservacao": f"UC {i}", "TPUnidadeConservacao": "APA", "DSDominio": "estadual"}}
+            for i in range(8)
+        ]
+    }
     r = T.interpretar("ucs", resp)
     assert r["n"] == 8 and len(r["itens"]) == 5 and r["texto"].endswith("UC 4 (APA, estadual) e mais 3.")
     assert r["alerta"] and f["atencao"]
@@ -339,16 +368,45 @@ def test_paridade_python_javascript(tmp_path):
     valores = [None, True, 0, 7, 2.0, 1.25, " x  y ", "", 2304103, -3.75]
     ped = T.interpretar("pedologia", RESP["pedologia"])["dados"]
     geo = T.interpretar("geologia", RESP["geologia"])["dados"]
-    extremos = [["ucs", {"error": {"message": "falhou\tfeio"}}], ["ucs", {"error": "texto"}], ["ucs", {"features": None}],
-                ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [40000]}]}],
-                ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [5000]}]}],
-                ["soilgrids", {"properties": {"layers": [{"name": "phh2o", "unit_measure": {"d_factor": 10},
-                                                          "depths": [{"label": l, "values": {"mean": 55}} for l in ("0-5cm", "5-15cm", "15-30cm")]}]}}],
-                ["ucs", {"features": [{"attributes": {"NMUnidadeConservacao": f"UC {i}", "TPUnidadeConservacao": None,
-                                                      "DSDominio": 1.5}} for i in range(7)]}]]
-    cruzar = [[ped, c] for c in ("PV", "LVA", "PVA", "RQ", "LV")] + [[T.unidade_pedologica({"legenda": "Área Urbana"}), "PV"]]
-    mineral = [["LVA", ped, geo, "Hematita."], ["PV", ped, None, None], ["XX", None, {"litos": ["basalto", "diabásio"]}, None],
-               ["XX", None, None, None]]
+    extremos = [
+        ["ucs", {"error": {"message": "falhou\tfeio"}}],
+        ["ucs", {"error": "texto"}],
+        ["ucs", {"features": None}],
+        ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [40000]}]}],
+        ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [5000]}]}],
+        [
+            "soilgrids",
+            {
+                "properties": {
+                    "layers": [
+                        {
+                            "name": "phh2o",
+                            "unit_measure": {"d_factor": 10},
+                            "depths": [{"label": l, "values": {"mean": 55}} for l in ("0-5cm", "5-15cm", "15-30cm")],
+                        }
+                    ]
+                }
+            },
+        ],
+        [
+            "ucs",
+            {
+                "features": [
+                    {"attributes": {"NMUnidadeConservacao": f"UC {i}", "TPUnidadeConservacao": None, "DSDominio": 1.5}}
+                    for i in range(7)
+                ]
+            },
+        ],
+    ]
+    cruzar = [[ped, c] for c in ("PV", "LVA", "PVA", "RQ", "LV")] + [
+        [T.unidade_pedologica({"legenda": "Área Urbana"}), "PV"]
+    ]
+    mineral = [
+        ["LVA", ped, geo, "Hematita."],
+        ["PV", ped, None, None],
+        ["XX", None, {"litos": ["basalto", "diabásio"]}, None],
+        ["XX", None, None, None],
+    ]
     grades = []
     for lado, f in ((21, lambda i, j: 300 + 7 * math.sin(i / 3) * math.cos(j / 4) + 0.37 * j),
                     (25, lambda i, j: 500 - 1.3 * math.hypot(i - 12, j - 12)),
@@ -362,15 +420,17 @@ def test_paridade_python_javascript(tmp_path):
     arq = tmp_path / "entrada.json"
     arq.write_text(json.dumps(entrada, ensure_ascii=False), encoding="utf-8")
     r = subprocess.run([NODE, str(SOIL / "tests" / "territorio_paridade.js"), str(arq)], capture_output=True, text=True,
-                       timeout=120, cwd=SOIL)
+                       timeout=120, cwd=SOIL, check=False)
     assert r.returncode == 0, r.stderr[-3000:]
     js = json.loads(r.stdout)
 
     assert js["fmt"] == [[T.fmt(x, 0), T.fmt(x, 1), T.fmt(x, 2)] for x in numeros]
     assert js["texto_valor"] == [T.texto_valor(v) for v in valores]
     assert js["consultas"] == [T.consultas(p["lat"], p["lon"], p["uf"], HOJE) for p in pontos]
-    assert js["mapas"] == [[[T.url_mapa(m, p["lat"], p["lon"]), T.url_legenda(m, p["lat"], p["lon"])] for m in T.MAPAS["wms"]]
-                           for p in pontos]
+    assert js["mapas"] == [
+        [[T.url_mapa(m, p["lat"], p["lon"]), T.url_legenda(m, p["lat"], p["lon"])] for m in T.MAPAS["wms"]]
+        for p in pontos
+    ]
     py_int = [T.interpretar(i, RESP[i]) for i in RESP]
     assert _aprox(js["interpretar"], py_int)
     assert _aprox(js["extremos"], [T.interpretar(i, x) for i, x in extremos])
@@ -382,7 +442,9 @@ def test_paridade_python_javascript(tmp_path):
         assert gj["declive"] == T.imagem_terreno(g["grade"], g["geo"], "declive")
     assert _aprox(js["tiles"], [T.tiles_terreno(p["lat"], p["lon"]) for p in pontos])
     y0 = T.inicio_ultima_secao(entrada["legenda"]["px"], im.size[0], im.size[1])
-    assert js["legenda"] == y0 and js["largura_legenda"] == T.largura_util(entrada["legenda"]["px"], im.size[0], im.size[1], y0)
+    assert js["legenda"] == y0 and js["largura_legenda"] == T.largura_util(
+        entrada["legenda"]["px"], im.size[0], im.size[1], y0
+    )
     lev = T.montar(LAT, LON, py_int, "2026-12-11T12:00:00Z")
     assert _aprox(js["montar"], lev)
     assert js["resumo"] == T.resumo(lev)
@@ -394,7 +456,12 @@ def _aprox(a, b, tol=1e-9):
         return a.keys() == b.keys() and all(_aprox(a[k], b[k], tol) for k in a)
     if isinstance(a, list) and isinstance(b, (list, tuple)):
         return len(a) == len(b) and all(_aprox(x, y, tol) for x, y in zip(a, b))
-    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool):
+    if (
+        isinstance(a, (int, float))
+        and isinstance(b, (int, float))
+        and not isinstance(a, bool)
+        and not isinstance(b, bool)
+    ):
         return math.isclose(a, b, rel_tol=tol, abs_tol=tol)
     if a != b:
         print("diferente:", repr(a)[:300], "!=", repr(b)[:300])
@@ -402,8 +469,6 @@ def _aprox(a, b, tol=1e-9):
 
 
 def test_laudo_markdown_traz_mineralogia_e_levantamento():
-    from geomaker_solo import analisar_pixels, gerar_laudo
-    import numpy as np
     rgb = np.full((40, 50, 3), (150, 70, 40), np.uint8)
     res = analisar_pixels(rgb, LAT, LON, "seco", "media", simulacoes=50)
     sem = gerar_laudo(res)
@@ -412,28 +477,39 @@ def test_laudo_markdown_traz_mineralogia_e_levantamento():
     lev = T.levantar(LAT, LON, buscar=buscar, hoje=HOJE)
     geo = _geo()
     md = gerar_laudo(res, territorio={"lev": lev, "terreno": T.terreno(_plano(geo, leste=0.05), geo)})
-    for trecho in ("## Levantamento automático do ponto", "Crateús – CE (IBGE 2304103)", "| **Territórios quilombolas** |",
-                   "Rocha de origem: gnaisse", "**Relevo:** Altitude", "**Vegetação e biomassa:**", "mapa.onr.org.br"):
+    for trecho in (
+        "## Levantamento automático do ponto",
+        "Crateús – CE (IBGE 2304103)",
+        "| **Territórios quilombolas** |",
+        "Rocha de origem: gnaisse",
+        "**Relevo:** Altitude",
+        "**Vegetação e biomassa:**",
+        "mapa.onr.org.br",
+    ):
         assert trecho in md, trecho
 
 
 def test_laudo_markdown_identifica_o_autor_e_segue_embrapa_ibge_e_abnt():
     """As mesmas regras do laudo em PDF do app: autor e ORCID no topo, nomenclatura do SiBCS (Embrapa), granulometria em
-    g/kg, coordenadas com o sistema geodésico (IBGE), citações autor-data e referências no formato da ABNT (NBR 6023)."""
-    from geomaker_solo import AUTOR, analisar_pixels, gerar_laudo, recomendar
-    import numpy as np
+    g/kg, coordenadas com o sistema geodésico (IBGE), citações autor-data e referências no formato da ABNT (NBR 6023).
+    """
     rgb = np.full((40, 50, 3), (150, 70, 40), np.uint8)
     res = analisar_pixels(rgb, LAT, LON, "seco", "media", simulacoes=50)
-    md = gerar_laudo(res, recomendar(res, res["culturas"][0]["nome"]), "P01-Bw", data=datetime.datetime(2026, 12, 11, 9, 30))
+    md = gerar_laudo(
+        res, recomendar(res, res["culturas"][0]["nome"]), "P01-Bw", data=datetime.datetime(2026, 12, 11, 9, 30)
+    )
     linhas = md.split("\n")
     assert linhas[0] == "# Laudo de triagem de solo – GeoMaker Solo"
     assert linhas[1] == ("**Autor do método e do aplicativo:** Prof. Marcelo Claro · "
                          "ORCID [0000-0001-8996-2887](https://orcid.org/0000-0001-8996-2887)")
     assert f"*Gerado em 11/12/2026 09:30 · {AUTOR['app']} {AUTOR['versao']} · motor " in linhas[2]
-    # Embrapa (SiBCS): classe em maiúsculas com o símbolo; granulometria e matéria orgânica em g/kg; confirmação em laboratório
+    # Embrapa (SiBCS): classe em maiúsculas com o símbolo; granulometria e matéria orgânica em g/kg;
+    # confirmação em laboratório
     top = res["classes"][0]
     assert f"- **{top['nome'].upper()} ({top['codigo']})** – " in md and f"**{top['nome']} (" not in md
-    assert re.search(r"- Argila: \d+ g/kg \(faixa \d+–\d+ g/kg\)", md) and re.search(r"- Silte: \d+ g/kg · Areia: \d+ g/kg", md)
+    assert re.search(r"- Argila: \d+ g/kg \(faixa \d+–\d+ g/kg\)", md) and re.search(
+        r"- Silte: \d+ g/kg · Areia: \d+ g/kg", md
+    )
     assert re.search(r"- Matéria orgânica: \d+–\d+ g/kg", md)
     assert "(Santos *et al.*, 2018)" in md and "(Teixeira *et al.*, 2017)" in md
     assert "Projeto independente, sem vínculo com a Embrapa." in md
@@ -445,9 +521,14 @@ def test_laudo_markdown_identifica_o_autor_e_segue_embrapa_ibge_e_abnt():
             f"Versão {AUTOR['versao']}. GeoMaker, 2026.") in md and "Acesso em: 11 dez. 2026." in md
     refs = md.split("## Referências\n")[1].split("\n---")[0].strip().split("\n\n")
     assert refs == sorted(refs, key=lambda r: r.replace("*", "").upper()) and len(refs) >= 5
-    assert "SANTOS, H. G. dos *et al.* **Sistema Brasileiro de Classificação de Solos**. 5. ed. rev. e ampl. Brasília, DF: Embrapa, 2018." in refs
-    assert any(r.startswith("SOUSA, D. M. G. de; LOBATO, E. (ed.). **Cerrado**") for r in refs), "a correção cita a sua fonte"
+    assert (
+        "SANTOS, H. G. dos *et al.* **Sistema Brasileiro de Classificação de Solos**. 5. ed. rev. e ampl. Brasília, "
+        "DF: Embrapa, 2018."
+        in refs
+    )
+    assert any(
+        r.startswith("SOUSA, D. M. G. de; LOBATO, E. (ed.). **Cerrado**") for r in refs
+    ), "a correção cita a sua fonte"
     sem_correcao = gerar_laudo(res)
     assert "SOUSA, D. M. G." not in sem_correcao, "só entra na lista o que o texto citou"
     assert linhas[-1] == f"{AUTOR['app']} · {AUTOR['autor']} · ORCID {AUTOR['orcid']} · WhatsApp {AUTOR['whatsapp']}"
-

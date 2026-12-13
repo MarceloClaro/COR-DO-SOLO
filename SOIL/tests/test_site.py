@@ -6,22 +6,21 @@ import pathlib
 import re
 import shutil
 import subprocess
-import sys
 import threading
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 import pytest
 
+import montar_site  # ferramentas/ e ferramentas/video estão no pythonpath do pytest.ini
+import roteiro
+
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 REPO = RAIZ.parent
-sys.path.insert(0, str(RAIZ / "ferramentas"))
-
-import montar_site  # noqa: E402
 
 
-@pytest.fixture(scope="module")
-def site(tmp_path_factory):
+@pytest.fixture(scope="module", name="site")
+def fixture_site(tmp_path_factory):
     destino = tmp_path_factory.mktemp("pages") / "COR-DO-SOLO"
     montar_site.montar(destino)
     return destino
@@ -127,8 +126,6 @@ def test_pagina_inicial_tem_previa_para_redes_sociais(site):
 
 
 def test_pagina_do_video_tem_capitulos_e_legenda_padrao(site):
-    sys.path.insert(0, str(RAIZ / "ferramentas" / "video"))
-    import roteiro
     c = _analisar(site / "video" / "index.html")
     capitulos = [a for t, a in c.tags if t == "button" and "cap" in a.get("class", "").split()]
     assert len(capitulos) == len(roteiro.CENAS)
@@ -168,7 +165,7 @@ def test_numeros_do_exemplo_batem_com_o_motor():
 def _playwright_ok():
     if shutil.which("node") is None:
         return False
-    return subprocess.run(["node", "-e", "require('playwright')"], capture_output=True).returncode == 0
+    return subprocess.run(["node", "-e", "require('playwright')"], capture_output=True, check=False).returncode == 0
 
 
 @pytest.mark.skipif(not _playwright_ok(), reason="Node.js com Playwright não disponível")
@@ -180,7 +177,7 @@ def test_site_no_navegador(site):
     try:
         base = f"http://127.0.0.1:{srv.server_address[1]}/{site.name}/"
         saida = subprocess.run(["node", str(RAIZ / "tests" / "site_navegador.js"), base],
-                               capture_output=True, text=True, timeout=180)
+                               capture_output=True, text=True, timeout=180, check=False)
         assert saida.returncode == 0, saida.stderr
         resultados = json.loads(saida.stdout)
     finally:
