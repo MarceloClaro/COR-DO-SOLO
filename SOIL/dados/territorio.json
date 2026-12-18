@@ -434,7 +434,9 @@
     "www.snirh.gov.br",
     "gis.ngdc.noaa.gov",
     "smapas.florestal.gov.br",
-    "geoportal.incra.gov.br"
+    "geoportal.incra.gov.br",
+    "servicodados.ibge.gov.br",
+    "api.bcb.gov.br"
   ],
   "mapas": {
     "janela_graus": 0.1,

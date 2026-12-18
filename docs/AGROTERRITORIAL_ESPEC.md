@@ -2,7 +2,7 @@
 
 Esta especificação leva ao app a extensão GeoAgroTerritorial do SDD GeoMaker Solo 2.0 (seções 21 a 30, do autor) e o protótipo `geoagro.py`. O app passa a montar um **dossiê de triagem**: o checklist das normas do crédito rural, a triagem territorial do ponto, as calculadoras de solo (ZARC), água e viabilidade, e uma minuta em PDF. As normas usadas e a data em que foram conferidas estão em [AGROTERRITORIAL_FONTES.md](AGROTERRITORIAL_FONTES.md).
 
-Os módulos são `SOIL/web/agro.js` (`GeoAgro`), puro (sem rede, relógio nem tela), e o gêmeo `SOIL/geomaker_solo/agro.py`. O registro de normas e perfis fica em `SOIL/dados/agro.json`. Os testes ficam em `SOIL/tests/js/agro.test.js` e em `SOIL/tests/test_agro.py`, que também confere a paridade entre Python e JavaScript (`SOIL/tests/agro_paridade.js`). As bases oficiais e os cálculos das seções 4.13 a 4.16 têm testes próprios, em `SOIL/tests/js/agro_bases.test.js` e em `SOIL/tests/test_agro_bases.py`, com paridade em `SOIL/tests/agro_bases_paridade.js`. Os dados dos testes são sintéticos, exceto a tabela oficial de água disponível do MAPA (seção 4.5), as bases oficiais (seção 5.1), os exemplos do boletim FAO-56 (seção 4.15) e as respostas reais do território.
+Os módulos são `SOIL/web/agro.js` (`GeoAgro`), puro (sem rede, relógio nem tela), e o gêmeo `SOIL/geomaker_solo/agro.py`. O registro de normas e perfis fica em `SOIL/dados/agro.json`. Os testes ficam em `SOIL/tests/js/agro.test.js` e em `SOIL/tests/test_agro.py`, que também confere a paridade entre Python e JavaScript (`SOIL/tests/agro_paridade.js`). As bases oficiais e os cálculos das seções 4.13 a 4.16 têm testes próprios, em `SOIL/tests/js/agro_bases.test.js` e em `SOIL/tests/test_agro_bases.py`, com paridade em `SOIL/tests/agro_bases_paridade.js`. As fontes online da seção 10 também, em `SOIL/tests/js/agro_online.test.js` e em `SOIL/tests/test_agro_online.py`, com paridade em `SOIL/tests/agro_online_paridade.js`. Os dados dos testes são sintéticos, exceto a tabela oficial de água disponível do MAPA (seção 4.5), as bases oficiais (seção 5.1), os exemplos do boletim FAO-56 (seção 4.15), as respostas reais do território e as respostas reais das fontes online (seção 10).
 
 ## 1. Regras que valem para tudo
 
@@ -367,7 +367,8 @@ O banco passa à versão 4, com a loja `dossies` (índice `atualizado_em`). Um d
   evidencias: [{ id, tipo, sha256, bytes, anexado_em }],
   requisitos: { id: { estado, evidencias: [id], conferido_em, justificativa } },
   extras: [{ id, titulo, base, resumo }],
-  calculos: { solo, irrigacao, viabilidade } }
+  calculos: { solo, irrigacao, viabilidade },
+  fontes: { lista_mma, power, soilgrids, pam, sgs_<série> } }   // { url, consultado_em, resultado } (seção 10)
 ```
 
 - `evidencia(tipo, sha256, bytes, anexado_em, registro)` valida o registro: tipo existente no registro de normas, SHA-256 com 64 dígitos hexadecimais minúsculos, tamanho inteiro de pelo menos 1 byte e data e hora ISO 8601 com fuso. O identificador é "ev-" seguido dos 12 primeiros dígitos do SHA-256. O mesmo arquivo anexado duas vezes é uma evidência só. Nenhum nome de arquivo é guardado.
@@ -413,65 +414,103 @@ Dos 19 testes do protótipo, 13 foram portados para `agro`: calendário, granulo
 
 ## 10. Fontes online do dossiê
 
-Parte 3 da 1.7.0. Cada fonte tem duas funções puras em `agro.js`, com paridade no Python: uma monta o endereço da consulta e a outra lê a resposta. A rede fica no app. Ele usa `fetch` quando o serviço manda CORS válido e a ponte nativa do APK (`Meteo.java`) quando não manda; a ponte só aceita os hosts de `GeoMeteo.HOSTS`. Os testes usam respostas reais gravadas em Crateús, com a data da gravação.
+Parte 3 da 1.7.0. Cada fonte tem duas funções puras em `agro.js`, com paridade no Python: uma monta o endereço da consulta e a outra lê a resposta. A rede fica no app:
 
-- Uma resposta que não se lê vira falha com o motivo, nunca zero nem "nada consta".
-- O valor que vem de fonte online fica editável e entra no dossiê com a fonte, o endereço e a data da consulta.
+- `fetch` direto quando o serviço manda CORS válido. Os hosts entram na lista `hosts` de `dados/territorio.json`, que é igual a `HOSTS_TERRITORIO` do APK: `rest.isric.org` (já liberado), `servicodados.ibge.gov.br` e `api.bcb.gov.br`.
+- Ponte nativa do APK (`Meteo.java`) quando não manda. A ponte só aceita os hosts de `GeoMeteo.HOSTS`: `power.larc.nasa.gov` (já liberado) e `terrabrasilis.dpi.inpe.br`.
+- O `connect-src` do CSP continua igual à união das duas listas.
+
+Regras comuns:
+
+- Endereço com entrada inválida é erro, com mensagem igual no JS e no Python.
+- A leitura devolve `{ situacao: "ok", … }` ou `{ situacao: "falha", motivo }`. Uma resposta que não se lê vira falha com o motivo, nunca zero nem "nada consta".
+- O dossiê guarda cada consulta em `fontes.<id>` como `{ url, consultado_em, resultado }`. O valor que vem de fonte online fica editável.
+- Os testes usam respostas reais gravadas em 18/12/2026 em `SOIL/tests/agro/online/`, com o endereço de cada uma em `capturas.json`.
 
 ### 10.1 Lista do MMA/INPE pelo CAR do ponto (MCR 2-9-17)
 
-- `urlListaMma(codigo_car)` monta `https://terrabrasilis.dpi.inpe.br/app/prodes/mcr/download_txt.php?k=10&car_imovel=<código>`. O código segue o formato do SICAR: UF, 7 dígitos do município e 32 caracteres hexadecimais, separados por hífen. Outro formato é erro. O INPE não manda CORS, então a consulta vai pela ponte nativa (host `terrabrasilis.dpi.inpe.br` em `GeoMeteo.HOSTS` e no CSP).
+- `urlListaMma(codigo_car)`:
+  - monta `https://terrabrasilis.dpi.inpe.br/app/prodes/mcr/download_txt.php?k=10&car_imovel=<código>`;
+  - o código é aparado e passado a maiúsculas e tem de seguir o formato do SICAR: UF, 7 dígitos do município e 32 caracteres hexadecimais, separados por hífen. Outro formato é erro.
+- A resposta por código (conferida em 18/12/2026) é texto com uma linha `chave;valor` por campo, com fim de linha CRLF. A chave `uuids_prodes` se repete, uma vez por polígono. O código que não consta devolve corpo vazio.
 - `lerListaMma(texto, codigo_car)`:
-  - corpo vazio ou só com espaços → `{ consta: false }`;
-  - linhas `chave;valor` → `{ consta: true, situacao, area_ha, modulos, supressao_ha: { "2019": ha, … }, total_ha, processado_em }`;
-  - texto sem `cod_imovel`, ou com outro código, é falha.
-- Triagem do 2-9-17:
-  - consta → `INDICIO_REVISAR`, com os hectares por ano e a data do processamento;
-  - não consta → continua `PENDENTE`. A nota diz que a lista desta data só tem imóveis acima de 15 módulos fiscais e que não constar não prova nada.
+  - corpo vazio ou só com espaços → `{ situacao: "ok", consta: false, codigo_car }`;
+  - caso contrário: `{ situacao: "ok", consta: true, codigo_car, status_car, condicao, cod_ibge, municipio, bioma, area_ha, modulos, supressao_ha: { "2019": ha, … }, total_ha, poligonos, processado_em }`;
+  - `supressao_ha` junta os campos `prodes_<ano>_ha`. `total_ha` vem do campo `total_prodes_<ano>_<ano>_ha`, cujo nome muda com os anos. `processado_em` é o texto do campo, sem conversão;
+  - número que não se lê sai nulo;
+  - resposta que não é texto, sem `cod_imovel` ou com outro código é falha.
+- Triagem do 2-9-17. `avaliarDossie` passa `fontes` à triagem, e o cálculo do marco continua o mesmo:
+  - consta → `INDICIO_REVISAR`, com o total e os hectares por ano, a data do processamento e a da consulta, mesmo antes do marco;
+  - não consta → continua `PENDENTE`. A nota diz que, até 18/12/2026, a lista só trazia imóveis acima de 15 módulos fiscais e que não constar não prova que não houve supressão;
+  - consulta que falhou, ou feita com código diferente do CAR do ponto, não muda o estado. A nota diz o motivo;
+  - quando o ponto não tem exatamente um CAR (nenhum ou mais de um), vale o código consultado;
+  - resultado sem `situacao`, `codigo_car` ou `consta` legíveis é falha, com o motivo "consulta ilegível". Consulta sem data sai como "data não registrada";
+  - a saída da triagem ganha `lista_mma`, só quando `fontes.lista_mma` existe: `{ situacao: "ok", codigo_car, consta, total_ha, processado_em, consultado_em }`, `{ situacao: "outro_car", codigo_car, consultado_em }` ou `{ situacao: "falha", motivo, consultado_em }`.
 
 ### 10.2 Clima mensal da NASA POWER: ET0 e chuva
 
-- `urlPowerMensal(lat, lon, ano_ini, ano_fim)` usa o endpoint mensal (`/api/temporal/monthly/point`), comunidade AG. Os parâmetros são `T2M_MAX_AVG`, `T2M_MIN_AVG`, `T2MDEW`, `WS2M`, `ALLSKY_SFC_SW_DWN`, `PS` e `PRECTOTCORR`. O período tem de 1 a 30 anos completos e termina no máximo no ano anterior ao da consulta.
+- `urlPowerMensal(lat, lon, ano_ini, ano_fim, hoje)`:
+  - usa o endpoint mensal (`/api/temporal/monthly/point`), comunidade AG;
+  - parâmetros: `T2M_MAX_AVG`, `T2M_MIN_AVG`, `T2MDEW`, `WS2M`, `ALLSKY_SFC_SW_DWN`, `PS` e `PRECTOTCORR`;
+  - o período tem de 1 a 30 anos completos, de 1984 (antes disso a radiação vem como −999, conferido em 18/12/2026) até o ano anterior ao de `hoje`.
 - **Armadilha (conferida em 18/12/2026):** no endpoint mensal, `T2M_MAX` e `T2M_MIN` são a máxima e a mínima absolutas do mês. Em janeiro de 2016, em Crateús, `T2M_MAX` deu 37,65 °C, a maior máxima diária do mês. A média das máximas diárias, que o FAO-56 pede, é `T2M_MAX_AVG`: 31,67 °C.
 - `climaPower(resposta)` tira a média de cada mês nos anos pedidos:
-  - ignora o mês 13 (o ano) e o valor de preenchimento (`fill_value`, −999);
-  - devolve, por mês, os valores, o número de anos usados e a chuva em mm/mês (mm/dia × dias do mês; fevereiro com 28,25 dias);
+  - usa só os anos em que os sete parâmetros têm valor no mês;
+  - ignora o mês 13 (o ano) e o valor de preenchimento (`header.fill_value`, −999);
+  - saída: `{ situacao: "ok", lat, lon, altitude_m, inicio, fim, meses }`. `altitude_m` é a altitude da célula, que vem na geometria; `inicio` e `fim` são os anos de `header.start` e `header.end`;
+  - cada mês sai como `{ mes, anos, tmax, tmin, tdew, u2, rs, ps, chuva_mm_dia, chuva_mm }`. A chuva em mm/mês é mm/dia × dias do mês, com fevereiro de 28,25 dias;
   - mês sem nenhum ano válido sai nulo;
-  - devolve também a altitude da célula, que vem na geometria da resposta.
-- `et0Mensal(clima, lat)` aplica `et0Fao56` a cada mês, no dia 15 (`diaDoMes15`):
-  - entradas: a pressão `PS`, a altitude da célula para o Rso, o ponto de orvalho e o G de `gMensal` com os meses vizinhos (dezembro e janeiro são vizinhos);
-  - saídas: a ET0 em mm/dia e em mm/mês, e o total do ano.
-- Aviso fixo: os dados são reanálise de cerca de 50 km. Em Crateús, a ET0 assim calculada fica cerca de 17% acima da calculada com as normais do INMET de 1981 a 2010. O valor entra editável na demanda de irrigação (4.6).
+  - resposta sem os sete parâmetros é falha.
+- `et0Mensal(clima)` aplica `et0Fao56` a cada mês, no dia 15 (`diaDoMes15`), na latitude da consulta:
+  - entradas: a pressão `PS`, a altitude da célula para o Rso, o ponto de orvalho e o G de `gMensal` com a temperatura média dos meses vizinhos (dezembro e janeiro são vizinhos). Sem o mês seguinte, usa só o anterior. Sem o anterior, G = 0, com alerta;
+  - saída: por mês, `{ mes, et0_mm_dia, et0_mm, chuva_mm, alertas }`, ou nulo; e os totais do ano de ET0 e de chuva, nulos se faltar algum mês. `et0_mm` usa os mesmos dias do mês da chuva;
+  - um mês que o FAO-56 recusa (por exemplo, mínima maior que a máxima) sai com ET0 nula e a mensagem nos alertas, sem derrubar os outros meses;
+  - entrada que não é a saída de `climaPower` (situação ok, 12 meses) é erro.
+  - aviso fixo: os dados são reanálise de cerca de 50 km. Em Crateús, a ET0 assim calculada fica cerca de 17% acima da calculada com as normais do INMET de 1981 a 2010. O valor entra editável na demanda de irrigação (4.6).
+- Com a série de 2001 a 2025 em Crateús: janeiro 5,76 mm/dia, setembro 8,80 e o ano cerca de 2.342 mm, perto do cálculo independente feito na pesquisa das fontes (5,74, 8,83 e cerca de 2.346). Chuva: janeiro 106,2 mm e setembro 1,4 mm.
 
 ### 10.3 Água disponível pelo SoilGrids
 
-- `urlSoilgridsAgua(lat, lon)` pede `wv0033` e `wv1500`, o conteúdo volumétrico de água a 33 e a 1.500 kPa, nas seis profundidades, valor médio. O host já está liberado. Os valores vêm multiplicados por 10, em % do volume (`d_factor` 10, conferido em 18/12/2026).
-- `aguaSoilgrids(resposta, prof_cm)` devolve, por camada até `prof_cm` (padrão 100), θ33, θ1500 e a água disponível θ33 − θ1500 em mm/cm, mais o total em mm. Camada sem valor torna o total nulo, com o motivo.
+- `urlSoilgridsAgua(lat, lon)` pede `wv0033` e `wv1500`, o conteúdo volumétrico de água a 33 e a 1.500 kPa, nas seis profundidades, valor médio. Os valores vêm multiplicados pelo `d_factor` (10, conferido em 18/12/2026), em % do volume.
+- `aguaSoilgrids(resposta, prof_cm)`, com `prof_cm` acima de 0 e até 200 (padrão 100):
+  - devolve, por camada até `prof_cm`, `{ de, ate, espessura_cm, theta33, theta1500, ad_mm_cm, ad_mm }`. A camada que passa de `prof_cm` entra só com a parte de cima;
+  - a água disponível é θ33 − θ1500: 1% do volume vale 0,1 mm por cm de solo;
+  - devolve também o total em mm. Camada sem valor, camadas que não emendam ou resposta que não chega a `prof_cm` tornam o total nulo, com o motivo;
+  - resposta sem as duas propriedades ou sem `d_factor` é falha.
+- Em Crateús: 130,9 mm até 100 cm, 72,0 mm até 50 cm e 259,9 mm até 200 cm.
 - Nota fixa: é estimativa do mapa global de 250 m, não análise de laboratório. A classe de AD do ZARC continua vindo da granulometria (4.5).
 
 ### 10.4 Produção do município (IBGE, PAM)
 
-- `urlPam(cod_ibge, produtos, anos)` usa a API de agregados do IBGE (`https://servicodados.ibge.gov.br/api/v3/agregados/5457`), com os últimos 1 a 10 anos. As variáveis são:
-  - 8331: área plantada (ha);
-  - 216: área colhida (ha);
-  - 214: produção (t);
-  - 112: rendimento (kg/ha);
-  - 215: valor da produção (mil R$).
-
-  A classificação é a 782, com os códigos dos produtos (por exemplo, milho 40122 e feijão 40112).
-- `lerPam(resposta)` devolve os valores por produto e ano:
-  - "-" vale zero;
-  - "..", "..." e "X" saem nulos com o motivo: não se aplica, indisponível ou sigilo.
-- Para o rendimento, saem o mínimo, a média, o máximo e o coeficiente de variação dos anos com valor. A nota lembra que a média do município não é a produtividade do imóvel.
+- `urlPam(cod_ibge, produtos, anos)`:
+  - usa a API de agregados do IBGE, tabela 5457: `https://servicodados.ibge.gov.br/api/v3/agregados/5457/periodos/-<anos>/variaveis/8331|216|214|112|215?localidades=N6[<código>]&classificacao=782[<produtos>]`;
+  - `anos` vai de 1 a 10. `produtos` é uma lista de 1 a 10 códigos da classificação 782 (por exemplo, milho 40122, feijão 40112, soja 40124, mandioca 40119). A ordem é mantida e os repetidos saem;
+  - as variáveis são 8331 (área plantada, ha), 216 (área colhida, ha), 214 (produção, t), 112 (rendimento, kg/ha) e 215 (valor da produção, mil R$).
+- `lerPam(resposta)` devolve `{ situacao: "ok", cod_ibge, municipio, anos, produtos, nota }`. Cada produto sai como `{ codigo, nome, valores, ausentes, rendimento, anos_sem_colheita }`:
+  - `valores` tem, por ano, `{ area_plantada_ha, area_colhida_ha, producao_t, rendimento_kg_ha, valor_mil_reais }`;
+  - os sinais do IBGE: "-" vale zero; "..", "..." e "X" saem nulos e entram em `ausentes` com o motivo (não se aplica, indisponível ou sigilo). Outro texto que não é número também sai nulo, como "valor não reconhecido";
+  - os produtos saem na ordem da resposta. Resposta fora da forma da API (lista de variáveis, cada uma com `resultados`, cada resultado com a categoria do produto e as séries) é falha;
+  - `rendimento` traz o mínimo, a média, o máximo e o coeficiente de variação (desvio padrão amostral sobre a média, em %), só dos anos com rendimento acima de zero. Sem esses anos, sai nulo;
+  - `anos_sem_colheita` lista os anos com área plantada e sem área colhida;
+  - a nota lembra que a média do município não é a produtividade do imóvel.
+- Em Crateús, de 2021 a 2025: milho com média de 881,2 kg/ha (CV de 19,0%); feijão com 270,4 kg/ha (CV de 24,7%). Soja só tem "-" e caju só "...".
 
 ### 10.5 Taxas de referência (BCB, SGS)
 
-- `urlSgs(serie, inicio, fim)` monta `https://api.bcb.gov.br/dados/serie/bcdata.sgs.<série>/dados?formato=json&dataInicial=dd/mm/aaaa&dataFinal=dd/mm/aaaa`, sempre com intervalo de datas, porque a forma `ultimos/N` falhou sem CORS. As séries são:
+- `urlSgs(serie, inicio, fim)`:
+  - monta `https://api.bcb.gov.br/dados/serie/bcdata.sgs.<série>/dados?formato=json&dataInicial=dd/mm/aaaa&dataFinal=dd/mm/aaaa`;
+  - usa sempre o intervalo de datas, porque a forma `ultimos/N` falhou sem CORS;
+  - o início não pode passar do fim, e o fim vai no máximo até o mesmo dia e mês, dez anos depois do início.
+- Séries aceitas (`SERIES_SGS`, com o nome e a unidade de cada uma):
   - 432: meta Selic (% a.a.);
   - 433: IPCA mensal (%);
   - 13522: IPCA em 12 meses (%);
   - 20770: juros médios do crédito rural a pessoas físicas com taxas reguladas (% a.a.).
-- `lerSgs(resposta, hoje)` devolve a lista de `{ data, valor }` sem datas futuras, porque a série 432 traz as próximas reuniões, e o último valor.
+- `lerSgs(resposta, hoje)` devolve `{ situacao: "ok", valores: [{ data, valor }], ultimo, futuros }`:
+  - as datas saem em ISO;
+  - as datas depois de `hoje` saem e são contadas em `futuros`, porque a série 432 traz as próximas reuniões quando o pedido passa de hoje;
+  - item sem data ou valor legível torna a resposta inteira falha.
+- Em 18/12/2026: meta Selic 13,75%, IPCA de novembro 0,36%, IPCA em 12 meses 4,82%, crédito rural com taxas reguladas 9,04% (outubro).
 - A taxa de desconto da viabilidade (4.7) continua sendo escolha de quem faz o projeto. As séries aparecem só como referência.
 
 ### 10.6 Fica para depois

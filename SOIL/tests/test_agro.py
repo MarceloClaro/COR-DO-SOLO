@@ -629,6 +629,22 @@ def _diferencas(js, py, caminho="$"):
     return [] if igual else [f"{caminho}: JS {js!r} e Python {py!r}"]
 
 
+def _comparar_com_js(tmp_path, script, casos, python):
+    """Roda os mesmos casos no Python (função `python`) e no JS (tests/<script>), confere que dão o mesmo resultado e
+    devolve as duas saídas. O Python recebe exatamente o JSON que o JS recebe."""
+    texto = json.dumps(casos, ensure_ascii=False, allow_nan=False)
+    arquivo = tmp_path / "casos.json"
+    arquivo.write_text(texto, encoding="utf-8")
+    proc = subprocess.run([NODE, str(SOIL / "tests" / script), str(arquivo)], capture_output=True, text=True,
+                          timeout=120, cwd=SOIL, check=False)
+    assert proc.returncode == 0, proc.stderr[-3000:]
+    js = json.loads(proc.stdout)
+    py = json.loads(json.dumps(python(json.loads(texto)), ensure_ascii=False))
+    dif = _diferencas(js, py)
+    assert not dif, "\n".join(dif[:20])
+    return js, py
+
+
 @pytest.mark.skipif(NODE is None, reason="Node.js não instalado")
 def test_paridade_python_javascript(tmp_path):
     texto = json.dumps({**_casos_calculadoras(), **_casos_dossie()}, ensure_ascii=False, allow_nan=False)

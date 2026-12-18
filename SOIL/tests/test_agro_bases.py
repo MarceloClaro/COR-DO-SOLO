@@ -7,18 +7,14 @@ dois lados (tests/agro_bases_paridade.js).
 
     cd SOIL && python -m pytest -q tests/test_agro_bases.py
 """
-import json
-import pathlib
 import shutil
-import subprocess
 
 import pytest
 
 from geomaker_solo import agro as A
 from geomaker_solo.dados import BASES_AGRO, ZARC_CE
-from test_agro import _diferencas
+from test_agro import _comparar_com_js
 
-SOIL = pathlib.Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
 MILHO = "12015080000011"          # Milho 1ª Safra
 CAJU = "12011780437041"           # Caju Anão Produção (perene)
@@ -309,15 +305,5 @@ def _python(casos):
 
 @pytest.mark.skipif(NODE is None, reason="Node.js não instalado")
 def test_paridade_python_javascript(tmp_path):
-    texto = json.dumps(_casos(), ensure_ascii=False, allow_nan=False)
-    casos = json.loads(texto)          # o Python recebe exatamente o que o JS recebe
-    arquivo = tmp_path / "bases.json"
-    arquivo.write_text(texto, encoding="utf-8")
-    proc = subprocess.run([NODE, str(SOIL / "tests" / "agro_bases_paridade.js"), str(arquivo)], capture_output=True,
-                          text=True, timeout=120, cwd=SOIL, check=False)
-    assert proc.returncode == 0, proc.stderr[-3000:]
-    js = json.loads(proc.stdout)
-    py = json.loads(json.dumps(_python(casos), ensure_ascii=False))
-    dif = _diferencas(js, py)
-    assert not dif, "\n".join(dif[:20])
+    _, py = _comparar_com_js(tmp_path, "agro_bases_paridade.js", _casos(), _python)
     assert sum("ok" in r for r in py["zarc_janela"]) > 150 and sum("erro" in r for r in py["et0_fao56"]) >= 10

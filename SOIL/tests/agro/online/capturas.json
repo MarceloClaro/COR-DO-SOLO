@@ -1,0 +1,90 @@
+{
+ "lista_mma_consta.txt": {
+  "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/mcr/download_txt.php?k=10&car_imovel=AC-1200013-216D04BF92C04FBEAA086058D52739C6",
+  "status": 200,
+  "tipo": "application/octet-stream",
+  "cors": null,
+  "bytes": 1127,
+  "gravado_em": "2026-12-18T13:30:12+00:00"
+ },
+ "lista_mma_crateus.txt": {
+  "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/mcr/download_txt.php?k=10&car_imovel=CE-2304103-E3D86FADDA3F40E49546F0A108BBC5A2",
+  "status": 200,
+  "tipo": "application/octet-stream",
+  "cors": null,
+  "bytes": 0,
+  "gravado_em": "2026-12-18T13:30:12+00:00"
+ },
+ "power_mensal_2001_2025.json": {
+  "url": "https://power.larc.nasa.gov/api/temporal/monthly/point?parameters=T2M_MAX_AVG%2CT2M_MIN_AVG%2CT2MDEW%2CWS2M%2CALLSKY_SFC_SW_DWN%2CPS%2CPRECTOTCORR&community=AG&longitude=-40.780000&latitude=-5.260000&start=2001&end=2025&format=JSON",
+  "status": 200,
+  "tipo": "application/json",
+  "cors": "*",
+  "bytes": 34298,
+  "gravado_em": "2026-12-18T13:30:14+00:00"
+ },
+ "power_mensal_1983_1984.json": {
+  "url": "https://power.larc.nasa.gov/api/temporal/monthly/point?parameters=T2M_MAX_AVG%2CT2M_MIN_AVG%2CT2MDEW%2CWS2M%2CALLSKY_SFC_SW_DWN%2CPS%2CPRECTOTCORR&community=AG&longitude=-40.780000&latitude=-5.260000&start=1983&end=1984&format=JSON",
+  "status": 200,
+  "tipo": "application/json",
+  "cors": "*",
+  "bytes": 3709,
+  "gravado_em": "2026-12-18T13:30:14+00:00"
+ },
+ "soilgrids_agua.json": {
+  "url": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-40.780000&lat=-5.260000&property=wv0033&property=wv1500&depth=0-5cm&depth=5-15cm&depth=15-30cm&depth=30-60cm&depth=60-100cm&depth=100-200cm&value=mean",
+  "status": 200,
+  "tipo": "application/json",
+  "cors": "*",
+  "bytes": 1672,
+  "gravado_em": "2026-12-18T13:30:15+00:00"
+ },
+ "pam_crateus.json": {
+  "url": "https://servicodados.ibge.gov.br/api/v3/agregados/5457/periodos/-5/variaveis/8331|216|214|112|215?localidades=N6[2304103]&classificacao=782[40122,40112,40124,40330]",
+  "status": 200,
+  "tipo": "application/json",
+  "cors": "*",
+  "bytes": 6673,
+  "gravado_em": "2026-12-18T13:30:16+00:00"
+ },
+ "sgs_432.json": {
+  "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados?formato=json&dataInicial=18/12/2025&dataFinal=18/12/2026",
+  "status": 200,
+  "tipo": "application/json; charset=utf-8",
+  "cors": "*",
+  "bytes": 13909,
+  "gravado_em": "2026-12-18T13:30:17+00:00"
+ },
+ "sgs_433.json": {
+  "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json&dataInicial=18/12/2024&dataFinal=18/12/2026",
+  "status": 200,
+  "tipo": "application/json; charset=utf-8",
+  "cors": "*",
+  "bytes": 891,
+  "gravado_em": "2026-12-18T13:30:17+00:00"
+ },
+ "sgs_13522.json": {
+  "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.13522/dados?formato=json&dataInicial=18/12/2024&dataFinal=18/12/2026",
+  "status": 200,
+  "tipo": "application/json; charset=utf-8",
+  "cors": "*",
+  "bytes": 889,
+  "gravado_em": "2026-12-18T13:30:18+00:00"
+ },
+ "sgs_20770.json": {
+  "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.20770/dados?formato=json&dataInicial=18/12/2024&dataFinal=18/12/2026",
+  "status": 200,
+  "tipo": "application/json; charset=utf-8",
+  "cors": "*",
+  "bytes": 854,
+  "gravado_em": "2026-12-18T13:30:18+00:00"
+ },
+ "sgs_432_com_futuro.json": {
+  "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados?formato=json&dataInicial=01/01/2026&dataFinal=31/12/2027",
+  "status": 200,
+  "tipo": "application/json; charset=utf-8",
+  "cors": "*",
+  "bytes": 14897,
+  "gravado_em": "2026-12-18"
+ }
+}

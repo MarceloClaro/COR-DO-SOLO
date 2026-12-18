@@ -1,7 +1,8 @@
 """Triagem para crédito rural (docs/AGROTERRITORIAL_ESPEC.md).
 
 Dossiê por requisito, calculadoras (calendário da verificação de supressão, granulometria, tipo de solo e água
-disponível do ZARC, demanda de irrigação, viabilidade e amortização) e a avaliação do dossiê. As regras são
+disponível do ZARC, demanda de irrigação, viabilidade e amortização), a avaliação do dossiê e a leitura das fontes
+online (lista do MMA/INPE, NASA POWER, SoilGrids, IBGE e BCB). As regras são
 determinísticas e cada requisito traz a cláusula de origem (dados/agro.json).
 
 Nada aqui aprova crédito. A triagem automática nunca marca um requisito como atendido: dado que falta não é
@@ -11,9 +12,11 @@ Espelho de web/agro.js, com teste de paridade (tests/test_agro.py). Funções pu
 parâmetro. Entradas inválidas levantam ValueError com a mesma mensagem do app.
 """
 import datetime
+import decimal
 import math
 import re
 import unicodedata
+import urllib.parse
 
 from .territorio import fmt
 
@@ -853,7 +856,7 @@ def car_do_ponto(lev):
     return {**{k: i.get(k) for k in campos}, "coletivo": i.get("tipo") in COLETIVOS}
 
 
-def _triagem_supressao(lev, operacao):
+def _marco_supressao(lev, operacao):
     operacao = _opcoes(operacao)
     car = car_do_ponto(lev)
     if operacao.get("modulos_fiscais") is not None:
@@ -886,6 +889,13 @@ def _triagem_supressao(lev, operacao):
     return _saida("PENDENTE", nota + calc["nota"], {"calculo": calc})
 
 
+def _triagem_supressao(lev, operacao, fontes):
+    """4.9 e 10.1: o marco do 2-9-17 e, por cima, a consulta à lista do MMA/INPE guardada no dossiê."""
+    s = _marco_supressao(lev, operacao)
+    f = fontes.get("lista_mma") if isinstance(fontes, dict) else None
+    return _com_lista_mma(s, car_do_ponto(lev), f) if isinstance(f, dict) else s
+
+
 def _tipos_evidencia(registro):
     lista = registro.get("tipos_evidencia") if isinstance(registro, dict) else None
     return [t for t in lista if isinstance(t, dict) and isinstance(t.get("id"), str)] if isinstance(lista, list) else []
@@ -899,8 +909,9 @@ def _triagem_documento(req, registro):
     return _saida("PENDENTE", f"Requisito documental: anexe {pedido}.")
 
 
-def triagem(req, lev, hoje, operacao=None, registro=None):
-    """Estado inicial de um requisito pelo levantamento do ponto, pela operação ou pelo tipo de documento.
+def triagem(req, lev, hoje, operacao=None, registro=None, fontes=None):
+    """Estado inicial de um requisito pelo levantamento do ponto, pela operação, pelas fontes online do dossiê (seção
+    10) ou pelo tipo de documento.
 
     Nunca devolve ATENDIDO_DOCUMENTADO: quem atende é a evidência anexada e conferida.
     """
@@ -914,7 +925,7 @@ def triagem(req, lev, hoje, operacao=None, registro=None):
     if tipo == "documento":
         return _triagem_documento(req, registro)
     if tipo == "supressao":
-        return _triagem_supressao(lev, operacao)
+        return _triagem_supressao(lev, operacao, fontes)
     if tipo == "car":
         return _triagem_car(req, lev, hoje, validade)
     if tipo == "camada":
@@ -1033,6 +1044,7 @@ def avaliar_dossie(d, registro, hoje):
     operacao = d.get("operacao") if isinstance(d.get("operacao"), dict) else {}
     data = None if operacao.get("data") in (None, "") else _data_iso(operacao["data"], "data da operação")
     lev = d.get("levantamento") if isinstance(d.get("levantamento"), dict) else None
+    fontes = d.get("fontes") if isinstance(d.get("fontes"), dict) else None
     evidencias, parecer = _evidencias_do_dossie(d)
     vig_perfil, linhas, ids = _vigente(perfil, data), [], set()
     extras = d.get("extras") if isinstance(d.get("extras"), list) else []
@@ -1043,7 +1055,7 @@ def avaliar_dossie(d, registro, hoje):
                 if req["id"] in ids:
                     raise ValueError("requisito repetido no registro: " + req["id"])
                 ids.add(req["id"])
-                linhas.append(_linha(req, "registro", p["id"], triagem(req, lev, hoje, operacao, registro),
+                linhas.append(_linha(req, "registro", p["id"], triagem(req, lev, hoje, operacao, registro, fontes),
                                      _registro_de(d, req["id"]), evidencias, vig))
         for x in extras:
             ident = _texto(x.get("id")) if isinstance(x, dict) else ""
@@ -1446,3 +1458,553 @@ def zarc_janela(zarc, consulta):
                                 _js_str(portarias[x[0][5]] if 0 <= x[0][5] < len(portarias) else None)))
     r["linhas"] = [_linha_zarc(zarc, c, rs) for c, rs in achadas]
     return fim("INDICADO", "")
+
+
+# ------------------------------------------------------- 10 fontes online do dossiê --
+_RE_CAR = re.compile(r"[A-Za-z]{2}-[0-9]{7}-[0-9A-Fa-f]{32}", re.ASCII)
+_RE_NUMERO = re.compile(r"-?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?", re.ASCII)
+_RE_DECIMAL = re.compile(r"-?[0-9]+(\.[0-9]+)?", re.ASCII)
+_RE_INTEIRO = re.compile(r"[0-9]+", re.ASCII)
+_RE_ANO_PRODES = re.compile(r"prodes_([0-9]{4})_ha", re.ASCII)
+_RE_TOTAL_PRODES = re.compile(r"total_prodes_[0-9]{4}_[0-9]{4}(_ha)?", re.ASCII)
+_RE_ANO = re.compile(r"[0-9]{4}", re.ASCII)
+_RE_ANO_MES = re.compile(r"([0-9]{4})(0[1-9]|1[0-2])", re.ASCII)
+_RE_DATA_BR = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})", re.ASCII)
+_RE_PRODUTO = re.compile(r"[0-9]{1,6}", re.ASCII)
+_URI_SEGURO = "-_.!~*'()"            # o que o encodeURIComponent não codifica
+URL_LISTA_MMA = "https://terrabrasilis.dpi.inpe.br/app/prodes/mcr/download_txt.php?k=10&car_imovel="
+URL_POWER_MENSAL = "https://power.larc.nasa.gov/api/temporal/monthly/point"
+URL_SOILGRIDS = "https://rest.isric.org/soilgrids/v2.0/properties/query"
+URL_PAM = "https://servicodados.ibge.gov.br/api/v3/agregados/5457/periodos/-"
+URL_SGS = "https://api.bcb.gov.br/dados/serie/bcdata.sgs."
+_ERRO_CAR = "código do CAR: use o formato do SICAR (UF-0000000-32 caracteres hexadecimais)"
+
+
+def _to_fixed(x, casas):
+    """Number.prototype.toFixed do JavaScript: arredonda o valor binário exato, com empate para longe do zero."""
+    d = decimal.Decimal(x if x != 0 else 0)
+    return format(d.quantize(decimal.Decimal(1).scaleb(-casas), rounding=decimal.ROUND_HALF_UP), "f")
+
+
+def _longitude(lon):
+    if not _finito(lon) or lon < -180 or lon > 180:
+        raise ValueError("longitude: informe um valor de -180 a 180")
+    return lon
+
+
+def _coordenadas(lat, lon):
+    """Latitude e longitude validadas, com seis casas."""
+    return _to_fixed(_latitude(lat), 6), _to_fixed(_longitude(lon), 6)
+
+
+def _somar(valores):
+    """Soma da esquerda para a direita, como no JavaScript (o sum do Python 3.12 compensa o arredondamento)."""
+    s = 0.0
+    for v in valores:
+        s += v
+    return s
+
+
+# ------------------------------------------------------------ 10.1 lista do MMA/INPE --
+def _car_valido(v):
+    """Código do CAR em maiúsculas, ou None. A conferência é em ASCII, antes da troca de caixa."""
+    t = _texto(v)
+    return t.upper() if _RE_CAR.fullmatch(t) else None
+
+
+def _codigo_car(v):
+    c = _car_valido(v)
+    if c is None:
+        raise ValueError(_ERRO_CAR)
+    return c
+
+
+def url_lista_mma(codigo_car):
+    """Consulta da lista do MMA/INPE (MCR 2-9-17) pelo código do CAR (10.1)."""
+    return URL_LISTA_MMA + _codigo_car(codigo_car)
+
+
+def _numero_texto(v):
+    """Número escrito com ponto decimal (e expoente, se houver), ou None."""
+    t = _texto(v)
+    if not _RE_NUMERO.fullmatch(t):
+        return None
+    x = float(t)
+    return x if math.isfinite(x) else None
+
+
+def _campos_lista(texto):
+    """Pares chave;valor da resposta, valendo o primeiro de cada chave."""
+    campos = {}
+    for linha in texto.split("\n"):
+        i = linha.find(";")
+        if i >= 0 and _texto(linha[:i]) not in campos:
+            campos[_texto(linha[:i])] = _texto(linha[i + 1:])
+    return campos
+
+
+def ler_lista_mma(texto, codigo_car):
+    """Resposta da lista do MMA/INPE para um CAR: consta ou não, com a supressão por ano (10.1)."""
+    codigo = _codigo_car(codigo_car)
+    if not isinstance(texto, str):
+        return {"situacao": "falha", "motivo": "resposta não é texto"}
+    corpo = _texto(texto)
+    if not corpo:
+        return {"situacao": "ok", "consta": False, "codigo_car": codigo}
+    campos = _campos_lista(corpo)
+    if "cod_imovel" not in campos:
+        return {"situacao": "falha", "motivo": "resposta sem o código do imóvel"}
+    if _car_valido(campos["cod_imovel"]) != codigo:
+        return {"situacao": "falha", "motivo": "a resposta é de outro imóvel"}
+    anos = {}
+    for chave, valor in campos.items():
+        m = _RE_ANO_PRODES.fullmatch(chave)
+        if m:
+            anos[m.group(1)] = _numero_texto(valor)
+    totais = [v for k, v in campos.items() if _RE_TOTAL_PRODES.fullmatch(k)]
+    pols = campos.get("qtd_pols_prodes", "")
+
+    def texto_campo(k):
+        return campos.get(k) or None
+    return {"situacao": "ok", "consta": True, "codigo_car": codigo, "status_car": texto_campo("status_imovel"),
+            "condicao": texto_campo("condicao"), "cod_ibge": texto_campo("cod_municipio"),
+            "municipio": texto_campo("municipio"), "bioma": texto_campo("bioma"),
+            "area_ha": _numero_texto(campos.get("area_imovel_ha")), "modulos": _numero_texto(campos.get("m_fiscal")),
+            "supressao_ha": {a: anos[a] for a in sorted(anos)},
+            "total_ha": _numero_texto(totais[0]) if totais else None,
+            "poligonos": int(pols) if _RE_INTEIRO.fullmatch(pols) else None,
+            "processado_em": texto_campo("data_processamento")}
+
+
+def _data_texto(t):
+    """DD/MM/AAAA de um texto que começa com uma data ISO, ou None."""
+    return data_br(t) if isinstance(t, str) and data_valida(t[:10]) else None
+
+
+def _nota_consta(res, quando):
+    proc = _data_texto(res.get("processado_em"))
+    total = res.get("total_ha")
+    supressao_txt = (f"{fmt(total, 2)} ha de supressão de vegetação nativa após 31/07/2019" if _finito(total) else
+                     "supressão de vegetação nativa após 31/07/2019, sem o total na resposta")
+    sup = res.get("supressao_ha") if isinstance(res.get("supressao_ha"), dict) else {}
+    anos = [f"{a}: {fmt(sup[a], 2)} ha" for a in sorted(k for k in sup if _RE_ANO.fullmatch(k))
+            if _finito(sup[a]) and sup[a] > 0]
+    return (f"O CAR {res['codigo_car']} consta da lista do MMA/INPE (consulta de {quando}"
+            f"{'; processamento de ' + proc if proc else ''}): {supressao_txt}"
+            f"{' (' + '; '.join(anos) + ')' if anos else ''}. Confira no painel do INPE e anexe a consulta, ou um "
+            "documento de regularidade aceito (MCR 2-9-18). ")
+
+
+def _com_lista_mma(s, car, f):
+    """10.1: a consulta à lista do MMA/INPE muda a triagem só quando o imóvel consta e o código é o do ponto (ou o
+    ponto não tem um CAR só)."""
+    quando = _data_texto(f.get("consultado_em")) or "data não registrada"
+    consultado = f["consultado_em"] if isinstance(f.get("consultado_em"), str) else None
+    res = f.get("resultado")
+    if not (isinstance(res, dict) and res.get("situacao") == "ok" and isinstance(res.get("codigo_car"), str) and
+            isinstance(res.get("consta"), bool)):
+        falha = isinstance(res, dict) and res.get("situacao") == "falha"
+        motivo = (_texto(res.get("motivo")) if falha else "") or "consulta ilegível"
+        s["lista_mma"] = {"situacao": "falha", "motivo": motivo, "consultado_em": consultado}
+        s["nota"] += f" A consulta à lista do MMA/INPE de {quando} falhou ({motivo}): refaça a consulta."
+        return s
+    codigo = res["codigo_car"]
+    if car is not None and car.get("codigo") != codigo:
+        s["lista_mma"] = {"situacao": "outro_car", "codigo_car": codigo, "consultado_em": consultado}
+        s["nota"] += f" A consulta à lista do MMA/INPE de {quando} é de outro CAR ({codigo}) e não foi usada."
+        return s
+    s["lista_mma"] = {"situacao": "ok", "codigo_car": codigo, "consta": res["consta"],
+                      "total_ha": res["total_ha"] if _finito(res.get("total_ha")) else None,
+                      "processado_em": res["processado_em"] if isinstance(res.get("processado_em"), str) else None,
+                      "consultado_em": consultado}
+    if res["consta"]:
+        s["estado"] = "INDICIO_REVISAR"
+        s["nota"] = _nota_consta(res, quando) + s["nota"]
+    else:
+        s["nota"] += (f" Lista do MMA/INPE consultada em {quando}: o CAR {codigo} não consta. Até 18/12/2026, a lista "
+                      "só trazia imóveis acima de 15 módulos fiscais, e não constar não prova que não houve supressão.")
+    return s
+
+
+# -------------------------------------------------------------- 10.2 NASA POWER --
+PARAMETROS_POWER = ["T2M_MAX_AVG", "T2M_MIN_AVG", "T2MDEW", "WS2M", "ALLSKY_SFC_SW_DWN", "PS", "PRECTOTCORR"]
+_CAMPOS_POWER = ["tmax", "tmin", "tdew", "u2", "rs", "ps", "chuva_mm_dia"]
+DIAS_MES = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+PRIMEIRO_ANO_POWER = 1984
+AVISO_POWER = ("Reanálise da NASA POWER, com células de cerca de 50 km: não é medição no imóvel. Em Crateús, a ET0 "
+               "assim calculada ficou cerca de 17% acima da calculada com as normais do INMET de 1981 a 2010. Use o "
+               "valor como estimativa editável na demanda de irrigação.")
+_ERRO_ANOS_POWER = "anos da série: use de 1 a 30 anos completos, de 1984 até o ano passado"
+_ERRO_CLIMA = "clima mensal: use a saída de climaPower (situação ok, 12 meses)"
+
+
+def url_power_mensal(lat, lon, ano_ini, ano_fim, hoje):
+    """Clima mensal da NASA POWER (comunidade AG) para a ET0 e a chuva (10.2)."""
+    la, lo = _coordenadas(lat, lon)
+    _data_iso(hoje, "data de hoje")
+    if not _inteiro_exato(ano_ini) or not _inteiro_exato(ano_fim):
+        raise ValueError(_ERRO_ANOS_POWER)
+    if not PRIMEIRO_ANO_POWER <= ano_ini <= ano_fim <= int(hoje[:4]) - 1 or ano_fim - ano_ini >= 30:
+        raise ValueError(_ERRO_ANOS_POWER)
+    parametros = urllib.parse.quote(",".join(PARAMETROS_POWER), safe=_URI_SEGURO)
+    return (f"{URL_POWER_MENSAL}?parameters={parametros}&community=AG&longitude={lo}&latitude={la}"
+            f"&start={int(ano_ini)}&end={int(ano_fim)}&format=JSON")
+
+
+def _ano_de(t):
+    return int(t[:4]) if isinstance(t, str) and _RE_ANO.fullmatch(t[:4]) else None
+
+
+def _mes_power(series, anos, mes, vazio):
+    """Médias de um mês nos anos em que os sete parâmetros têm valor, ou None."""
+    somas, n = [0.0] * len(series), 0
+    for ano in anos:
+        valores = [s.get(f"{ano}{mes:02d}") for s in series]
+        if all(_finito(v) and v != vazio for v in valores):
+            for i, v in enumerate(valores):
+                somas[i] += v
+            n += 1
+    if n == 0:
+        return None
+    m = {"mes": mes, "anos": n}
+    for i, campo in enumerate(_CAMPOS_POWER):
+        m[campo] = somas[i] / n
+    m["chuva_mm"] = m["chuva_mm_dia"] * DIAS_MES[mes - 1]
+    return m
+
+
+def clima_power(resposta):
+    """Médias mensais da NASA POWER nos anos em que os sete parâmetros têm valor (10.2)."""
+    props = resposta.get("properties") if isinstance(resposta, dict) else None
+    param = props.get("parameter") if isinstance(props, dict) else None
+    if not isinstance(param, dict):
+        return {"situacao": "falha", "motivo": "resposta da POWER inválida"}
+    series = [param.get(p) for p in PARAMETROS_POWER]
+    if any(not isinstance(s, dict) for s in series):
+        return {"situacao": "falha", "motivo": "resposta da POWER sem os parâmetros pedidos"}
+    cab = resposta["header"] if isinstance(resposta.get("header"), dict) else {}
+    vazio = cab["fill_value"] if _finito(cab.get("fill_value")) else -999
+    anos = sorted({int(m.group(1)) for m in (_RE_ANO_MES.fullmatch(k) for k in series[0]) if m})
+    geo = resposta["geometry"] if isinstance(resposta.get("geometry"), dict) else {}
+    coord = geo["coordinates"] if isinstance(geo.get("coordinates"), list) else []
+
+    def coordenada(i):
+        return coord[i] if len(coord) > i and _finito(coord[i]) else None
+    return {"situacao": "ok", "lat": coordenada(1), "lon": coordenada(0), "altitude_m": coordenada(2),
+            "inicio": _ano_de(cab.get("start")), "fim": _ano_de(cab.get("end")),
+            "meses": [_mes_power(series, anos, mes, vazio) for mes in range(1, 13)]}
+
+
+def _tmedia_mes(m):
+    if isinstance(m, dict) and _finito(m.get("tmax")) and _finito(m.get("tmin")):
+        return (m["tmax"] + m["tmin"]) / 2
+    return None
+
+
+def _et0_do_mes(meses, i, lat, altitude):
+    """ET0 do mês i (0 a 11) no dia 15, com o G dos meses vizinhos; um mês que o FAO-56 recusa sai com ET0 nula."""
+    m, alertas = meses[i], []
+    t_ant, t = _tmedia_mes(meses[i - 1]), _tmedia_mes(m)
+    if t_ant is None:
+        g = 0
+        alertas.append("G = 0: falta o mês anterior.")
+    elif t is None:
+        g = None
+    else:
+        g = g_mensal(t_ant, t, _tmedia_mes(meses[(i + 1) % 12]))
+    try:
+        r = et0_fao56({"tmax": m.get("tmax"), "tmin": m.get("tmin"), "tdew": m.get("tdew"), "u2": m.get("u2"),
+                       "rs": m.get("rs"), "lat": lat, "dia_ano": DIAS_15[i], "altitude": altitude,
+                       "pressao_kpa": m.get("ps"), "g": g})
+        et0 = r["et0"]
+        alertas += r["alertas"]
+    except ValueError as erro:
+        et0 = None
+        alertas.append(str(erro))
+    return {"mes": i + 1, "et0_mm_dia": et0, "et0_mm": None if et0 is None else et0 * DIAS_MES[i],
+            "chuva_mm": m["chuva_mm"] if _finito(m.get("chuva_mm")) else None, "alertas": alertas}
+
+
+def _total_12(valores):
+    """Soma dos 12 meses, ou None se faltar algum."""
+    return _somar(valores) if all(_finito(v) for v in valores) else None
+
+
+def et0_mensal(clima):
+    """ET0 de cada mês pela FAO-56 (dia 15), com o clima da NASA POWER, e os totais do ano (10.2)."""
+    meses = clima.get("meses") if isinstance(clima, dict) and clima.get("situacao") == "ok" else None
+    if not isinstance(meses, list) or len(meses) != 12 or any(m is not None and not isinstance(m, dict)
+                                                              for m in meses):
+        raise ValueError(_ERRO_CLIMA)
+    lat = _latitude(clima.get("lat"))
+
+    def numero(k):
+        return clima[k] if _finito(clima.get(k)) else None
+    saida = [None if meses[i] is None else _et0_do_mes(meses, i, lat, numero("altitude_m")) for i in range(12)]
+    return {"situacao": "ok", "lat": lat, "lon": numero("lon"), "altitude_m": numero("altitude_m"),
+            "inicio": numero("inicio"), "fim": numero("fim"), "meses": saida,
+            "total_et0_mm": _total_12([m["et0_mm"] if m else None for m in saida]),
+            "total_chuva_mm": _total_12([m["chuva_mm"] if m else None for m in saida]), "aviso": AVISO_POWER}
+
+
+# --------------------------------------------------------------- 10.3 SoilGrids --
+PROFUNDIDADES_SOILGRIDS = ["0-5cm", "5-15cm", "15-30cm", "30-60cm", "60-100cm", "100-200cm"]
+NOTA_SOILGRIDS = ("Estimativa do mapa global SoilGrids (ISRIC, 250 m), não análise de laboratório. A classe de AD do "
+                  "ZARC continua vindo da granulometria (seção 4.5).")
+
+
+def url_soilgrids_agua(lat, lon):
+    """Conteúdo de água a 33 e a 1.500 kPa nas seis profundidades do SoilGrids, valor médio (10.3)."""
+    la, lo = _coordenadas(lat, lon)
+    prof = "".join("&depth=" + p for p in PROFUNDIDADES_SOILGRIDS)
+    return f"{URL_SOILGRIDS}?lon={lo}&lat={la}&property=wv0033&property=wv1500{prof}&value=mean"
+
+
+def _propriedade_soilgrids(camadas, nome):
+    """{(topo, base): valor em % do volume} da propriedade, ou None sem d_factor válido. Vale a primeira de cada
+    faixa."""
+    camada = next((c for c in camadas if isinstance(c, dict) and c.get("name") == nome), None)
+    um = camada.get("unit_measure") if camada is not None else None
+    fator = um.get("d_factor") if isinstance(um, dict) else None
+    if not _finito(fator) or fator <= 0:
+        return None
+    valores = {}
+    for d in camada["depths"] if isinstance(camada.get("depths"), list) else []:
+        faixa = d.get("range") if isinstance(d, dict) else None
+        topo = faixa.get("top_depth") if isinstance(faixa, dict) else None
+        base = faixa.get("bottom_depth") if isinstance(faixa, dict) else None
+        if _finito(topo) and _finito(base) and 0 <= topo < base and (topo, base) not in valores:
+            v = d.get("values")
+            media = v.get("mean") if isinstance(v, dict) else None
+            valores[(topo, base)] = media / fator if _finito(media) else None
+    return valores
+
+
+def _somar_camadas(v33, v1500, prof):
+    """Camadas até prof (a última cortada), o total em mm e o motivo de não haver total."""
+    camadas, motivo, fim = [], None, 0
+    for topo, base in sorted(v33):
+        if topo >= prof:
+            break
+        if motivo is None and topo != fim:
+            motivo = "as camadas da resposta não são contínuas"
+        ate, t33, t1500 = min(base, prof), v33[(topo, base)], v1500.get((topo, base))
+        ad = (t33 - t1500) / 10 if t33 is not None and t1500 is not None else None
+        if ad is None and motivo is None:
+            motivo = f"camada {fmt(topo, 1)}-{fmt(base, 1)} cm sem valor"
+        camadas.append({"de": topo, "ate": ate, "espessura_cm": ate - topo, "theta33": t33, "theta1500": t1500,
+                        "ad_mm_cm": ad, "ad_mm": None if ad is None else ad * (ate - topo)})
+        fim = base
+    if motivo is None and fim < prof:
+        motivo = f"a resposta não chega a {fmt(prof, 1)} cm"
+    return camadas, (_somar(c["ad_mm"] for c in camadas) if motivo is None else None), motivo
+
+
+def agua_soilgrids(resposta, prof_cm=100):
+    """Água disponível (θ33 − θ1500) por camada do SoilGrids até a profundidade pedida (10.3)."""
+    prof = 100 if prof_cm is None else prof_cm
+    if not _finito(prof) or prof <= 0 or prof > 200:
+        raise ValueError("profundidade (cm): use um valor acima de 0 e até 200")
+    props = resposta.get("properties") if isinstance(resposta, dict) else None
+    lista = props.get("layers") if isinstance(props, dict) else None
+    if not isinstance(lista, list):
+        return {"situacao": "falha", "motivo": "resposta do SoilGrids inválida"}
+    nomes = {c.get("name") for c in lista if isinstance(c, dict)}
+    if "wv0033" not in nomes or "wv1500" not in nomes:
+        return {"situacao": "falha", "motivo": "resposta do SoilGrids sem wv0033 e wv1500"}
+    v33, v1500 = _propriedade_soilgrids(lista, "wv0033"), _propriedade_soilgrids(lista, "wv1500")
+    if v33 is None or v1500 is None:
+        return {"situacao": "falha", "motivo": "resposta do SoilGrids sem d_factor"}
+    camadas, total, motivo = _somar_camadas(v33, v1500, prof)
+    return {"situacao": "ok", "prof_cm": prof, "camadas": camadas, "total_mm": total, "motivo": motivo,
+            "nota": NOTA_SOILGRIDS}
+
+
+# --------------------------------------------------------------- 10.4 IBGE, PAM --
+VARIAVEIS_PAM = [["8331", "area_plantada_ha"], ["216", "area_colhida_ha"], ["214", "producao_t"],
+                 ["112", "rendimento_kg_ha"], ["215", "valor_mil_reais"]]
+_CAMPO_PAM = dict((k, v) for k, v in VARIAVEIS_PAM)
+SINAIS_IBGE = {"..": "não se aplica", "...": "indisponível", "X": "sigilo"}
+NOTA_PAM = ("Médias do município na Produção Agrícola Municipal (IBGE): não são a produtividade do imóvel nem "
+            "substituem o histórico do produtor.")
+_ERRO_PRODUTOS = "produtos da PAM: use uma lista de 1 a 10 códigos da classificação 782"
+
+
+def _produto_pam(v):
+    if _inteiro_exato(v) and 0 <= v <= 999999:
+        return str(int(v))
+    if _RE_PRODUTO.fullmatch(_texto(v)):
+        return str(int(_texto(v)))
+    raise ValueError(_ERRO_PRODUTOS)
+
+
+def url_pam(cod_ibge, produtos, anos):
+    """Área, produção, rendimento e valor dos produtos no município, nos últimos anos da PAM (10.4)."""
+    c = _codigo_ibge(cod_ibge)
+    if not isinstance(produtos, _LISTA) or not 1 <= len(produtos) <= 10:
+        raise ValueError(_ERRO_PRODUTOS)
+    codigos = []
+    for p in produtos:
+        k = _produto_pam(p)
+        if k not in codigos:
+            codigos.append(k)
+    if not _inteiro_exato(anos) or not 1 <= anos <= 10:
+        raise ValueError("anos da PAM: informe um número inteiro de 1 a 10")
+    variaveis = "|".join(k for k, _ in VARIAVEIS_PAM)
+    return f"{URL_PAM}{int(anos)}/variaveis/{variaveis}?localidades=N6[{c}]&classificacao=782[{','.join(codigos)}]"
+
+
+def _categoria_pam(res):
+    """(código, nome) do produto de um resultado, ou None se o resultado não tiver a forma da API."""
+    if not isinstance(res, dict) or not isinstance(res.get("classificacoes"), list) or \
+            not isinstance(res.get("series"), list):
+        return None
+    for c in res["classificacoes"]:
+        cat = c.get("categoria") if isinstance(c, dict) else None
+        if isinstance(cat, dict) and len(cat) == 1:
+            codigo, nome = next(iter(cat.items()))
+            return codigo, nome if isinstance(nome, str) else codigo
+    return None
+
+
+def _id_variavel(v):
+    if isinstance(v, str):
+        return _texto(v)
+    return str(int(v)) if _inteiro_exato(v) else None
+
+
+def _series_pam(resposta):
+    """(campo, produto, nome, localidade, série) de cada série das variáveis conhecidas, ou None se a estrutura não
+    for a da API."""
+    if not isinstance(resposta, list):
+        return None
+    saida = []
+    for var in resposta:
+        if not isinstance(var, dict) or not isinstance(var.get("resultados"), list):
+            return None
+        campo = _CAMPO_PAM.get(_id_variavel(var.get("id")))
+        for res in var["resultados"]:
+            cat = _categoria_pam(res)
+            if cat is None or any(not isinstance(s, dict) or not isinstance(s.get("serie"), dict)
+                                  for s in res["series"]):
+                return None
+            saida.extend((campo, cat[0], cat[1], s.get("localidade"), s["serie"]) for s in res["series"] if campo)
+    return saida
+
+
+def _valor_pam(v):
+    """(valor, motivo da ausência) de um valor da PAM, com os sinais do IBGE."""
+    if _finito(v):
+        return v, None
+    t = _texto(v)
+    if isinstance(v, str) and t == "-":
+        return 0, None
+    if isinstance(v, str) and t in SINAIS_IBGE:
+        return None, SINAIS_IBGE[t]
+    if _RE_DECIMAL.fullmatch(t):
+        return (float(t) if "." in t else int(t)), None
+    return None, "valor não reconhecido"
+
+
+def _rendimento_pam(valores):
+    """Mínimo, média, máximo e CV (desvio padrão amostral) dos anos com rendimento acima de zero."""
+    serie = [v["rendimento_kg_ha"] for v in valores.values() if _finito(v["rendimento_kg_ha"]) and
+             v["rendimento_kg_ha"] > 0]
+    if not serie:
+        return None
+    n = len(serie)
+    media = _somar(serie) / n
+    cv = math.sqrt(_somar((x - media) * (x - media) for x in serie) / (n - 1)) / media * 100 if n > 1 else None
+    return {"anos": n, "min": min(serie), "media": media, "max": max(serie), "cv_pct": cv}
+
+
+def ler_pam(resposta):
+    """Produção dos produtos no município, ano a ano, com os sinais do IBGE e o resumo do rendimento (10.4)."""
+    series = _series_pam(resposta)
+    if series is None:
+        return {"situacao": "falha", "motivo": "resposta da PAM inválida"}
+    loc = series[0][3] if series and isinstance(series[0][3], dict) else {}
+    produtos, anos = {}, set()
+    for campo, codigo, nome, _, serie in series:
+        p = produtos.setdefault(codigo, {"codigo": codigo, "nome": nome, "valores": {}, "ausentes": []})
+        for ano in sorted(k for k in serie if _RE_ANO.fullmatch(k)):
+            anos.add(ano)
+            v, motivo = _valor_pam(serie[ano])
+            p["valores"].setdefault(ano, {})[campo] = v
+            if motivo:
+                p["ausentes"].append({"ano": ano, "variavel": campo,
+                                      "simbolo": _texto(serie[ano]) if isinstance(serie[ano], str) else None,
+                                      "motivo": motivo})
+    lista_anos = sorted(anos)
+    saida = []
+    for p in produtos.values():
+        valores = {a: {c: p["valores"].get(a, {}).get(c) for _, c in VARIAVEIS_PAM} for a in lista_anos}
+        sem_colheita = [a for a in lista_anos if _finito(valores[a]["area_plantada_ha"]) and
+                        valores[a]["area_plantada_ha"] > 0 and valores[a]["area_colhida_ha"] == 0]
+        saida.append({"codigo": p["codigo"], "nome": p["nome"], "valores": valores, "ausentes": p["ausentes"],
+                      "rendimento": _rendimento_pam(valores), "anos_sem_colheita": sem_colheita})
+    return {"situacao": "ok", "cod_ibge": loc["id"] if isinstance(loc.get("id"), str) else None,
+            "municipio": loc["nome"] if isinstance(loc.get("nome"), str) else None, "anos": lista_anos,
+            "produtos": saida, "nota": NOTA_PAM}
+
+
+# ----------------------------------------------------------------- 10.5 BCB, SGS --
+SERIES_SGS = {
+    "432": {"nome": "Meta Selic definida pelo Copom", "unidade": "% a.a."},
+    "433": {"nome": "IPCA, variação mensal", "unidade": "%"},
+    "13522": {"nome": "IPCA acumulado em 12 meses", "unidade": "%"},
+    "20770": {"nome": "Juros médios do crédito rural a pessoas físicas com taxas reguladas", "unidade": "% a.a."},
+}
+
+
+def _serie_sgs(serie):
+    if isinstance(serie, str):
+        k = _texto(serie)
+    else:
+        k = str(int(serie)) if _inteiro_exato(serie) else None
+    if k not in SERIES_SGS:
+        raise ValueError("série do SGS: use 432, 433, 13522 ou 20770")
+    return k
+
+
+def url_sgs(serie, inicio, fim):
+    """Valores de uma série do SGS entre duas datas, no máximo 10 anos (10.5)."""
+    k = _serie_sgs(serie)
+    _data_iso(inicio, "data inicial")
+    _data_iso(fim, "data final")
+    if inicio > fim or f"{int(inicio[:4]) + 10}{inicio[4:]}" < fim:
+        raise ValueError("período do SGS: a data inicial não pode passar da final, e o intervalo tem no máximo 10 "
+                         "anos")
+    return f"{URL_SGS}{k}/dados?formato=json&dataInicial={data_br(inicio)}&dataFinal={data_br(fim)}"
+
+
+def _item_sgs(item):
+    """(data ISO, valor) de um item da série, ou None se não se lê."""
+    if not isinstance(item, dict):
+        return None
+    m = _RE_DATA_BR.fullmatch(_texto(item.get("data")))
+    iso = f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else ""
+    v = item.get("valor")
+    if isinstance(v, str):
+        v = float(_texto(v)) if _RE_DECIMAL.fullmatch(_texto(v)) else None
+    elif not _finito(v):
+        v = None
+    return (iso, v) if data_valida(iso) and v is not None else None
+
+
+def ler_sgs(resposta, hoje):
+    """Série do SGS com as datas em ISO, sem as datas depois de hoje (contadas em futuros), e o último valor (10.5)."""
+    _data_iso(hoje, "data de hoje")
+    if not isinstance(resposta, list):
+        return {"situacao": "falha", "motivo": "resposta do SGS inválida"}
+    valores, futuros = [], 0
+    for i, item in enumerate(resposta, start=1):
+        par = _item_sgs(item)
+        if par is None:
+            return {"situacao": "falha", "motivo": f"item {i} da série sem data ou valor legível"}
+        if par[0] > hoje:
+            futuros += 1
+        else:
+            valores.append({"data": par[0], "valor": par[1]})
+    valores.sort(key=lambda x: x["data"])
+    return {"situacao": "ok", "valores": valores, "ultimo": valores[-1] if valores else None, "futuros": futuros}

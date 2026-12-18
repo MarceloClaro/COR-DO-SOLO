@@ -2,8 +2,9 @@
  * GeoMaker Solo – triagem para crédito rural (docs/AGROTERRITORIAL_ESPEC.md).
  *
  * Dossiê por requisito, calculadoras (calendário da verificação de supressão, granulometria, tipo de solo e água
- * disponível do ZARC, demanda de irrigação, viabilidade e amortização) e a avaliação do dossiê. As regras são
- * determinísticas e cada requisito traz a cláusula de origem (dados/agro.json).
+ * disponível do ZARC, demanda de irrigação, viabilidade e amortização), a avaliação do dossiê e a leitura das fontes
+ * online (lista do MMA/INPE, NASA POWER, SoilGrids, IBGE e BCB). As regras são determinísticas e cada requisito traz a
+ * cláusula de origem (dados/agro.json).
  *
  * Nada aqui aprova crédito. A triagem automática nunca marca um requisito como atendido: dado que falta não é
  * ausência de impedimento, e o ponto da amostra não é o perímetro do imóvel. O laudo sai como minuta.
@@ -621,7 +622,7 @@
       modulos_fiscais: nulo(i.modulos_fiscais), criado_em: nulo(i.criado_em), coletivo: COLETIVOS.indexOf(i.tipo) >= 0 };
   }
 
-  function triagemSupressao(lev, operacao) {
+  function marcoSupressao(lev, operacao) {
     operacao = objeto(operacao) ? operacao : {};
     var car = carDoPonto(lev);
     var mf = !vazio(operacao.modulos_fiscais) ? operacao.modulos_fiscais : car ? car.modulos_fiscais : null;
@@ -646,6 +647,12 @@
     return saida("PENDENTE", nota + calc.nota, { calculo: calc });
   }
 
+  /* 4.9 e 10.1: o marco do 2-9-17 e, por cima, a consulta à lista do MMA/INPE guardada no dossiê. */
+  function triagemSupressao(lev, operacao, fontes) {
+    var s = marcoSupressao(lev, operacao), f = objeto(fontes) ? fontes.lista_mma : null;
+    return objeto(f) ? comListaMma(s, carDoPonto(lev), f) : s;
+  }
+
   function tiposEvidencia(registro) {
     var lista = objeto(registro) && Array.isArray(registro.tipos_evidencia) ? registro.tipos_evidencia : [];
     return lista.filter(function (t) { return objeto(t) && typeof t.id === "string"; });
@@ -660,13 +667,13 @@
     return saida("PENDENTE", "Requisito documental: anexe " + (aceitas.length ? aceitas.join(" ou ") : "a evidência pedida") + ".");
   }
 
-  function triagem(req, lev, hoje, operacao, registro) {
+  function triagem(req, lev, hoje, operacao, registro, fontes) {
     dataISO(hoje, "data de hoje");
     if (!objeto(req) || !objeto(req.verificacao)) erro("requisito inválido");
     var v = req.verificacao;
     var validade = vazio(v.validade_dias) ? VALIDADE_PADRAO : inteiro(v.validade_dias, "validade da consulta (dias)", 1);
     if (v.tipo === "documento") return triagemDocumento(req, registro);
-    if (v.tipo === "supressao") return triagemSupressao(lev, operacao);
+    if (v.tipo === "supressao") return triagemSupressao(lev, operacao, fontes);
     if (v.tipo === "car") return triagemCar(req, lev, hoje, validade);
     if (v.tipo === "camada") return triagemCamada(req, lev, hoje, validade);
     return erro("tipo de verificação desconhecido: " + v.tipo);
@@ -739,6 +746,7 @@
     var operacao = objeto(d.operacao) ? d.operacao : {};
     var data = vazio(operacao.data) || operacao.data === "" ? null : dataISO(operacao.data, "data da operação");
     var lev = objeto(d.levantamento) ? d.levantamento : null, evidencias = {}, parecer = false;
+    var fontes = objeto(d.fontes) ? d.fontes : null;
     (Array.isArray(d.evidencias) ? d.evidencias : []).forEach(function (e) {
       if (!objeto(e) || typeof e.id !== "string" || !e.id) erro("evidência sem identificador");
       evidencias[e.id] = e;
@@ -752,7 +760,8 @@
         (Array.isArray(p.requisitos) ? p.requisitos : []).forEach(function (req) {
           if (tem(ids, req.id)) erro("requisito repetido no registro: " + req.id);
           ids[req.id] = true;
-          linhas.push(linha(req, "registro", p.id, triagem(req, lev, hoje, operacao, registro), registroDe(d, req.id), evidencias, vig));
+          linhas.push(linha(req, "registro", p.id, triagem(req, lev, hoje, operacao, registro, fontes), registroDe(d, req.id),
+            evidencias, vig));
         });
       });
       extras.forEach(function (x) {
@@ -1040,6 +1049,479 @@
     return fim("INDICADO", "");
   }
 
+  // ------------------------------------------------------- 10 fontes online do dossiê --
+  var RE_CAR = /^[A-Za-z]{2}-[0-9]{7}-[0-9A-Fa-f]{32}$/;
+  var RE_NUMERO = /^-?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?$/;
+  var RE_DECIMAL = /^-?[0-9]+(\.[0-9]+)?$/;
+  var RE_INTEIRO = /^[0-9]+$/;
+  var RE_ANO_PRODES = /^prodes_([0-9]{4})_ha$/;
+  var RE_TOTAL_PRODES = /^total_prodes_[0-9]{4}_[0-9]{4}(_ha)?$/;
+  var RE_ANO = /^[0-9]{4}$/;
+  var RE_ANO_MES = /^([0-9]{4})(0[1-9]|1[0-2])$/;
+  var RE_DATA_BR = /^([0-9]{2})\/([0-9]{2})\/([0-9]{4})$/;
+  var RE_PRODUTO = /^[0-9]{1,6}$/;
+  var URL_LISTA_MMA = "https://terrabrasilis.dpi.inpe.br/app/prodes/mcr/download_txt.php?k=10&car_imovel=";
+  var URL_POWER_MENSAL = "https://power.larc.nasa.gov/api/temporal/monthly/point";
+  var URL_SOILGRIDS = "https://rest.isric.org/soilgrids/v2.0/properties/query";
+  var URL_PAM = "https://servicodados.ibge.gov.br/api/v3/agregados/5457/periodos/-";
+  var URL_SGS = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.";
+  var ERRO_CAR = "código do CAR: use o formato do SICAR (UF-0000000-32 caracteres hexadecimais)";
+
+  function inteiroExato(v) { return finito(v) && Math.floor(v) === v; }
+
+  function longitude(lon) {
+    if (!finito(lon) || lon < -180 || lon > 180) erro("longitude: informe um valor de -180 a 180");
+    return lon;
+  }
+
+  /* Latitude e longitude validadas, com seis casas (toFixed: valor binário exato, empate para longe do zero). */
+  function coordenadas(lat, lon) { return [latitude(lat).toFixed(6), longitude(lon).toFixed(6)]; }
+
+  function somar(valores) {
+    var s = 0;
+    for (var i = 0; i < valores.length; i++) s += valores[i];
+    return s;
+  }
+
+  // ------------------------------------------------------------ 10.1 lista do MMA/INPE --
+  /* Código do CAR em maiúsculas, ou null. A conferência é em ASCII, antes da troca de caixa. */
+  function carValido(v) {
+    var t = texto(v);
+    return RE_CAR.test(t) ? t.toUpperCase() : null;
+  }
+
+  function codigoCar(v) {
+    var c = carValido(v);
+    if (c === null) erro(ERRO_CAR);
+    return c;
+  }
+
+  function urlListaMma(codigo) { return URL_LISTA_MMA + codigoCar(codigo); }
+
+  function numeroTexto(v) {
+    var t = texto(v);
+    if (!RE_NUMERO.test(t)) return null;
+    var x = Number(t);
+    return isFinite(x) ? x : null;
+  }
+
+  /* Pares chave;valor da resposta, valendo o primeiro de cada chave. */
+  function camposLista(corpo) {
+    var campos = Object.create(null);
+    corpo.split("\n").forEach(function (l) {
+      var i = l.indexOf(";");
+      if (i >= 0 && !(l.slice(0, i).trim() in campos)) campos[l.slice(0, i).trim()] = l.slice(i + 1).trim();
+    });
+    return campos;
+  }
+
+  function lerListaMma(resposta, codigo) {
+    codigo = codigoCar(codigo);
+    if (typeof resposta !== "string") return { situacao: "falha", motivo: "resposta não é texto" };
+    var corpo = resposta.trim();
+    if (!corpo) return { situacao: "ok", consta: false, codigo_car: codigo };
+    var campos = camposLista(corpo);
+    if (!("cod_imovel" in campos)) return { situacao: "falha", motivo: "resposta sem o código do imóvel" };
+    if (carValido(campos.cod_imovel) !== codigo) return { situacao: "falha", motivo: "a resposta é de outro imóvel" };
+    var anos = {}, supressaoHa = {}, totais = [];
+    Object.keys(campos).forEach(function (k) {
+      var m = RE_ANO_PRODES.exec(k);
+      if (m) anos[m[1]] = numeroTexto(campos[k]);
+      if (RE_TOTAL_PRODES.test(k)) totais.push(campos[k]);
+    });
+    Object.keys(anos).sort().forEach(function (a) { supressaoHa[a] = anos[a]; });
+    var pols = "qtd_pols_prodes" in campos ? campos.qtd_pols_prodes : "";
+    function campo(k) { return k in campos && campos[k] !== "" ? campos[k] : null; }
+    return { situacao: "ok", consta: true, codigo_car: codigo, status_car: campo("status_imovel"), condicao: campo("condicao"),
+      cod_ibge: campo("cod_municipio"), municipio: campo("municipio"), bioma: campo("bioma"),
+      area_ha: numeroTexto(campos.area_imovel_ha), modulos: numeroTexto(campos.m_fiscal), supressao_ha: supressaoHa,
+      total_ha: totais.length ? numeroTexto(totais[0]) : null, poligonos: RE_INTEIRO.test(pols) ? Number(pols) : null,
+      processado_em: campo("data_processamento") };
+  }
+
+  /* DD/MM/AAAA de um texto que começa com uma data ISO, ou null. */
+  function dataTexto(t) { return typeof t === "string" && dataValida(t.slice(0, 10)) ? dataBR(t) : null; }
+
+  function notaConsta(res, quando) {
+    var proc = dataTexto(res.processado_em), total = res.total_ha, sup = objeto(res.supressao_ha) ? res.supressao_ha : {};
+    var anos = Object.keys(sup).filter(function (a) { return RE_ANO.test(a); }).sort()
+      .filter(function (a) { return finito(sup[a]) && sup[a] > 0; })
+      .map(function (a) { return a + ": " + fmt(sup[a], 2) + " ha"; });
+    return "O CAR " + res.codigo_car + " consta da lista do MMA/INPE (consulta de " + quando +
+      (proc ? "; processamento de " + proc : "") + "): " +
+      (finito(total) ? fmt(total, 2) + " ha de supressão de vegetação nativa após 31/07/2019" :
+        "supressão de vegetação nativa após 31/07/2019, sem o total na resposta") +
+      (anos.length ? " (" + anos.join("; ") + ")" : "") + ". Confira no painel do INPE e anexe a consulta, ou um documento " +
+      "de regularidade aceito (MCR 2-9-18). ";
+  }
+
+  /* 10.1: a consulta à lista do MMA/INPE muda a triagem só quando o imóvel consta e o código é o do ponto (ou o ponto não
+     tem um CAR só). */
+  function comListaMma(s, car, f) {
+    var quando = dataTexto(f.consultado_em) || "data não registrada";
+    var consultado = typeof f.consultado_em === "string" ? f.consultado_em : null, res = f.resultado;
+    if (!(objeto(res) && res.situacao === "ok" && typeof res.codigo_car === "string" && typeof res.consta === "boolean")) {
+      var motivo = (objeto(res) && res.situacao === "falha" ? texto(res.motivo) : "") || "consulta ilegível";
+      s.lista_mma = { situacao: "falha", motivo: motivo, consultado_em: consultado };
+      s.nota += " A consulta à lista do MMA/INPE de " + quando + " falhou (" + motivo + "): refaça a consulta.";
+      return s;
+    }
+    var codigo = res.codigo_car;
+    if (car !== null && car.codigo !== codigo) {
+      s.lista_mma = { situacao: "outro_car", codigo_car: codigo, consultado_em: consultado };
+      s.nota += " A consulta à lista do MMA/INPE de " + quando + " é de outro CAR (" + codigo + ") e não foi usada.";
+      return s;
+    }
+    s.lista_mma = { situacao: "ok", codigo_car: codigo, consta: res.consta, total_ha: finito(res.total_ha) ? res.total_ha : null,
+      processado_em: typeof res.processado_em === "string" ? res.processado_em : null, consultado_em: consultado };
+    if (res.consta) {
+      s.estado = "INDICIO_REVISAR";
+      s.nota = notaConsta(res, quando) + s.nota;
+    } else {
+      s.nota += " Lista do MMA/INPE consultada em " + quando + ": o CAR " + codigo + " não consta. Até 18/12/2026, a lista só " +
+        "trazia imóveis acima de 15 módulos fiscais, e não constar não prova que não houve supressão.";
+    }
+    return s;
+  }
+
+  // -------------------------------------------------------------- 10.2 NASA POWER --
+  var PARAMETROS_POWER = ["T2M_MAX_AVG", "T2M_MIN_AVG", "T2MDEW", "WS2M", "ALLSKY_SFC_SW_DWN", "PS", "PRECTOTCORR"];
+  var CAMPOS_POWER = ["tmax", "tmin", "tdew", "u2", "rs", "ps", "chuva_mm_dia"];
+  var DIAS_MES = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  var PRIMEIRO_ANO_POWER = 1984;
+  var AVISO_POWER = "Reanálise da NASA POWER, com células de cerca de 50 km: não é medição no imóvel. Em Crateús, a ET0 assim " +
+    "calculada ficou cerca de 17% acima da calculada com as normais do INMET de 1981 a 2010. Use o valor como estimativa " +
+    "editável na demanda de irrigação.";
+  var ERRO_ANOS_POWER = "anos da série: use de 1 a 30 anos completos, de 1984 até o ano passado";
+  var ERRO_CLIMA = "clima mensal: use a saída de climaPower (situação ok, 12 meses)";
+
+  function urlPowerMensal(lat, lon, anoIni, anoFim, hoje) {
+    var c = coordenadas(lat, lon);
+    dataISO(hoje, "data de hoje");
+    if (!inteiroExato(anoIni) || !inteiroExato(anoFim)) erro(ERRO_ANOS_POWER);
+    var ultimo = Number(hoje.slice(0, 4)) - 1;
+    if (!(PRIMEIRO_ANO_POWER <= anoIni && anoIni <= anoFim && anoFim <= ultimo) || anoFim - anoIni >= 30) erro(ERRO_ANOS_POWER);
+    return URL_POWER_MENSAL + "?parameters=" + encodeURIComponent(PARAMETROS_POWER.join(",")) + "&community=AG&longitude=" +
+      c[1] + "&latitude=" + c[0] + "&start=" + anoIni + "&end=" + anoFim + "&format=JSON";
+  }
+
+  function anoDe(t) { return typeof t === "string" && RE_ANO.test(t.slice(0, 4)) ? Number(t.slice(0, 4)) : null; }
+
+  /* Médias de um mês nos anos em que os sete parâmetros têm valor, ou null. */
+  function mesPower(series, anos, mes, preenchimento) {
+    var somas = series.map(function () { return 0; }), n = 0;
+    anos.forEach(function (ano) {
+      var k = ano + (mes < 10 ? "0" : "") + mes;
+      var valores = series.map(function (s) { return tem(s, k) ? s[k] : null; });
+      if (valores.every(function (v) { return finito(v) && v !== preenchimento; })) {
+        valores.forEach(function (v, i) { somas[i] += v; });
+        n++;
+      }
+    });
+    if (n === 0) return null;
+    var m = { mes: mes, anos: n };
+    CAMPOS_POWER.forEach(function (campo, i) { m[campo] = somas[i] / n; });
+    m.chuva_mm = m.chuva_mm_dia * DIAS_MES[mes - 1];
+    return m;
+  }
+
+  function climaPower(resposta) {
+    var props = objeto(resposta) ? resposta.properties : null, param = objeto(props) ? props.parameter : null;
+    if (!objeto(param)) return { situacao: "falha", motivo: "resposta da POWER inválida" };
+    var series = PARAMETROS_POWER.map(function (p) { return tem(param, p) ? param[p] : null; });
+    if (series.some(function (s) { return !objeto(s); })) return { situacao: "falha", motivo: "resposta da POWER sem os parâmetros pedidos" };
+    var cab = objeto(resposta.header) ? resposta.header : {}, preenchimento = finito(cab.fill_value) ? cab.fill_value : -999;
+    var vistos = {};
+    Object.keys(series[0]).forEach(function (k) { var m = RE_ANO_MES.exec(k); if (m) vistos[m[1]] = true; });
+    var anos = Object.keys(vistos).map(Number).sort(function (a, b) { return a - b; });
+    var geo = objeto(resposta.geometry) ? resposta.geometry : {}, coord = Array.isArray(geo.coordinates) ? geo.coordinates : [];
+    function coordenada(i) { return coord.length > i && finito(coord[i]) ? coord[i] : null; }
+    var meses = [];
+    for (var mes = 1; mes <= 12; mes++) meses.push(mesPower(series, anos, mes, preenchimento));
+    return { situacao: "ok", lat: coordenada(1), lon: coordenada(0), altitude_m: coordenada(2), inicio: anoDe(cab.start),
+      fim: anoDe(cab.end), meses: meses };
+  }
+
+  function tmediaMes(m) { return objeto(m) && finito(m.tmax) && finito(m.tmin) ? (m.tmax + m.tmin) / 2 : null; }
+
+  /* ET0 do mês i (0 a 11) no dia 15, com o G dos meses vizinhos; um mês que o FAO-56 recusa sai com ET0 nula. */
+  function et0DoMes(meses, i, lat, altitude) {
+    var m = meses[i], alertas = [], g, et0;
+    var tAnt = tmediaMes(meses[(i + 11) % 12]), t = tmediaMes(m);
+    if (tAnt === null) { g = 0; alertas.push("G = 0: falta o mês anterior."); }
+    else if (t === null) g = null;
+    else g = gMensal(tAnt, t, tmediaMes(meses[(i + 1) % 12]));
+    try {
+      var r = et0Fao56({ tmax: m.tmax, tmin: m.tmin, tdew: m.tdew, u2: m.u2, rs: m.rs, lat: lat, dia_ano: DIAS_15[i],
+        altitude: altitude, pressao_kpa: m.ps, g: g });
+      et0 = r.et0;
+      alertas = alertas.concat(r.alertas);
+    } catch (e) {
+      et0 = null;
+      alertas.push(e.message);
+    }
+    return { mes: i + 1, et0_mm_dia: et0, et0_mm: et0 === null ? null : et0 * DIAS_MES[i],
+      chuva_mm: finito(m.chuva_mm) ? m.chuva_mm : null, alertas: alertas };
+  }
+
+  /* Soma dos 12 meses, ou null se faltar algum. */
+  function total12(valores) { return valores.every(function (v) { return finito(v); }) ? somar(valores) : null; }
+
+  function et0Mensal(clima) {
+    var meses = objeto(clima) && clima.situacao === "ok" ? clima.meses : null;
+    if (!Array.isArray(meses) || meses.length !== 12 || meses.some(function (m) { return m !== null && !objeto(m); })) erro(ERRO_CLIMA);
+    var lat = latitude(clima.lat);
+    function num(k) { return finito(clima[k]) ? clima[k] : null; }
+    var lista = meses.map(function (m, i) { return m === null ? null : et0DoMes(meses, i, lat, num("altitude_m")); });
+    return { situacao: "ok", lat: lat, lon: num("lon"), altitude_m: num("altitude_m"), inicio: num("inicio"), fim: num("fim"),
+      meses: lista, total_et0_mm: total12(lista.map(function (m) { return m ? m.et0_mm : null; })),
+      total_chuva_mm: total12(lista.map(function (m) { return m ? m.chuva_mm : null; })), aviso: AVISO_POWER };
+  }
+
+  // --------------------------------------------------------------- 10.3 SoilGrids --
+  var PROFUNDIDADES_SOILGRIDS = ["0-5cm", "5-15cm", "15-30cm", "30-60cm", "60-100cm", "100-200cm"];
+  var NOTA_SOILGRIDS = "Estimativa do mapa global SoilGrids (ISRIC, 250 m), não análise de laboratório. A classe de AD do ZARC " +
+    "continua vindo da granulometria (seção 4.5).";
+
+  function urlSoilgridsAgua(lat, lon) {
+    var c = coordenadas(lat, lon);
+    return URL_SOILGRIDS + "?lon=" + c[1] + "&lat=" + c[0] + "&property=wv0033&property=wv1500" +
+      PROFUNDIDADES_SOILGRIDS.map(function (p) { return "&depth=" + p; }).join("") + "&value=mean";
+  }
+
+  /* Faixas e valores (% do volume) da propriedade, ou null sem d_factor válido. Vale a primeira de cada faixa. */
+  function propriedadeSoilgrids(camadas, nome) {
+    var camada = null;
+    for (var i = 0; i < camadas.length && camada === null; i++) {
+      if (objeto(camadas[i]) && camadas[i].name === nome) camada = camadas[i];
+    }
+    var um = camada !== null ? camada.unit_measure : null, fator = objeto(um) ? um.d_factor : null;
+    if (!finito(fator) || fator <= 0) return null;
+    var faixas = [], valores = {};
+    (Array.isArray(camada.depths) ? camada.depths : []).forEach(function (d) {
+      var faixa = objeto(d) ? d.range : null;
+      var topo = objeto(faixa) ? faixa.top_depth : null, base = objeto(faixa) ? faixa.bottom_depth : null;
+      var chave = topo + "|" + base;
+      if (finito(topo) && finito(base) && topo >= 0 && topo < base && !tem(valores, chave)) {
+        var media = objeto(d.values) ? d.values.mean : null;
+        valores[chave] = finito(media) ? media / fator : null;
+        faixas.push([topo, base]);
+      }
+    });
+    return { faixas: faixas, valores: valores };
+  }
+
+  /* Camadas até prof (a última cortada), o total em mm e o motivo de não haver total. */
+  function somarCamadas(v33, v1500, prof) {
+    var camadas = [], motivo = null, fim = 0;
+    var faixas = v33.faixas.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    for (var i = 0; i < faixas.length; i++) {
+      var topo = faixas[i][0], base = faixas[i][1];
+      if (topo >= prof) break;
+      if (motivo === null && topo !== fim) motivo = "as camadas da resposta não são contínuas";
+      var chave = topo + "|" + base, ate = Math.min(base, prof), t33 = v33.valores[chave];
+      var t1500 = tem(v1500.valores, chave) ? v1500.valores[chave] : null;
+      var ad = t33 !== null && t1500 !== null ? (t33 - t1500) / 10 : null;
+      if (ad === null && motivo === null) motivo = "camada " + fmt(topo, 1) + "-" + fmt(base, 1) + " cm sem valor";
+      camadas.push({ de: topo, ate: ate, espessura_cm: ate - topo, theta33: t33, theta1500: t1500, ad_mm_cm: ad,
+        ad_mm: ad === null ? null : ad * (ate - topo) });
+      fim = base;
+    }
+    if (motivo === null && fim < prof) motivo = "a resposta não chega a " + fmt(prof, 1) + " cm";
+    return { camadas: camadas, total: motivo === null ? somar(camadas.map(function (c) { return c.ad_mm; })) : null, motivo: motivo };
+  }
+
+  function aguaSoilgrids(resposta, profCm) {
+    var prof = vazio(profCm) ? 100 : profCm;
+    if (!finito(prof) || prof <= 0 || prof > 200) erro("profundidade (cm): use um valor acima de 0 e até 200");
+    var props = objeto(resposta) ? resposta.properties : null, lista = objeto(props) ? props.layers : null;
+    if (!Array.isArray(lista)) return { situacao: "falha", motivo: "resposta do SoilGrids inválida" };
+    var nomes = lista.filter(objeto).map(function (c) { return c.name; });
+    if (nomes.indexOf("wv0033") < 0 || nomes.indexOf("wv1500") < 0) {
+      return { situacao: "falha", motivo: "resposta do SoilGrids sem wv0033 e wv1500" };
+    }
+    var v33 = propriedadeSoilgrids(lista, "wv0033"), v1500 = propriedadeSoilgrids(lista, "wv1500");
+    if (v33 === null || v1500 === null) return { situacao: "falha", motivo: "resposta do SoilGrids sem d_factor" };
+    var r = somarCamadas(v33, v1500, prof);
+    return { situacao: "ok", prof_cm: prof, camadas: r.camadas, total_mm: r.total, motivo: r.motivo, nota: NOTA_SOILGRIDS };
+  }
+
+  // --------------------------------------------------------------- 10.4 IBGE, PAM --
+  var VARIAVEIS_PAM = [["8331", "area_plantada_ha"], ["216", "area_colhida_ha"], ["214", "producao_t"],
+    ["112", "rendimento_kg_ha"], ["215", "valor_mil_reais"]];
+  var CAMPO_PAM = {};
+  VARIAVEIS_PAM.forEach(function (v) { CAMPO_PAM[v[0]] = v[1]; });
+  var SINAIS_IBGE = { "..": "não se aplica", "...": "indisponível", X: "sigilo" };
+  var NOTA_PAM = "Médias do município na Produção Agrícola Municipal (IBGE): não são a produtividade do imóvel nem substituem " +
+    "o histórico do produtor.";
+  var ERRO_PRODUTOS = "produtos da PAM: use uma lista de 1 a 10 códigos da classificação 782";
+
+  function produtoPam(v) {
+    if (inteiroExato(v) && v >= 0 && v <= 999999) return String(v);
+    if (RE_PRODUTO.test(texto(v))) return String(Number(texto(v)));
+    return erro(ERRO_PRODUTOS);
+  }
+
+  function urlPam(cod, produtos, anos) {
+    var c = codigoIbge(cod), codigos = [];
+    if (!Array.isArray(produtos) || produtos.length < 1 || produtos.length > 10) erro(ERRO_PRODUTOS);
+    produtos.forEach(function (p) { var k = produtoPam(p); if (codigos.indexOf(k) < 0) codigos.push(k); });
+    if (!inteiroExato(anos) || anos < 1 || anos > 10) erro("anos da PAM: informe um número inteiro de 1 a 10");
+    return URL_PAM + anos + "/variaveis/" + VARIAVEIS_PAM.map(function (v) { return v[0]; }).join("|") + "?localidades=N6[" + c +
+      "]&classificacao=782[" + codigos.join(",") + "]";
+  }
+
+  /* [código, nome] do produto de um resultado, ou null se o resultado não tiver a forma da API. */
+  function categoriaPam(res) {
+    if (!objeto(res) || !Array.isArray(res.classificacoes) || !Array.isArray(res.series)) return null;
+    for (var i = 0; i < res.classificacoes.length; i++) {
+      var c = res.classificacoes[i], cat = objeto(c) ? c.categoria : null;
+      if (objeto(cat) && Object.keys(cat).length === 1) {
+        var codigo = Object.keys(cat)[0];
+        return [codigo, typeof cat[codigo] === "string" ? cat[codigo] : codigo];
+      }
+    }
+    return null;
+  }
+
+  function idVariavel(v) {
+    if (typeof v === "string") return v.trim();
+    return inteiroExato(v) ? String(v) : null;
+  }
+
+  function serieValida(s) { return objeto(s) && objeto(s.serie); }
+
+  /* [campo, produto, nome, localidade, série] de cada série das variáveis conhecidas, ou null se a estrutura não for a da
+     API. */
+  function seriesPam(resposta) {
+    if (!Array.isArray(resposta)) return null;
+    var lista = [];
+    for (var i = 0; i < resposta.length; i++) {
+      var v = resposta[i];
+      if (!objeto(v) || !Array.isArray(v.resultados)) return null;
+      var id = idVariavel(v.id), campo = id !== null && tem(CAMPO_PAM, id) ? CAMPO_PAM[id] : null;
+      for (var j = 0; j < v.resultados.length; j++) {
+        var res = v.resultados[j], cat = categoriaPam(res);
+        if (cat === null || !res.series.every(serieValida)) return null;
+        for (var k = 0; k < res.series.length && campo !== null; k++) {
+          lista.push([campo, cat[0], cat[1], res.series[k].localidade, res.series[k].serie]);
+        }
+      }
+    }
+    return lista;
+  }
+
+  /* [valor, motivo da ausência] de um valor da PAM, com os sinais do IBGE. */
+  function valorPam(v) {
+    if (finito(v)) return [v, null];
+    var t = texto(v);
+    if (t === "-") return [0, null];
+    if (tem(SINAIS_IBGE, t)) return [null, SINAIS_IBGE[t]];
+    if (RE_DECIMAL.test(t)) return [Number(t), null];
+    return [null, "valor não reconhecido"];
+  }
+
+  /* Mínimo, média, máximo e CV (desvio padrão amostral) dos anos com rendimento acima de zero. */
+  function rendimentoPam(valores) {
+    var serie = Object.keys(valores).map(function (a) { return valores[a].rendimento_kg_ha; })
+      .filter(function (x) { return finito(x) && x > 0; });
+    if (!serie.length) return null;
+    var n = serie.length, media = somar(serie) / n;
+    var cv = n > 1 ? Math.sqrt(somar(serie.map(function (x) { return (x - media) * (x - media); })) / (n - 1)) / media * 100 : null;
+    return { anos: n, min: Math.min.apply(null, serie), media: media, max: Math.max.apply(null, serie), cv_pct: cv };
+  }
+
+  function produtoSaida(p, anos) {
+    var valores = {};
+    anos.forEach(function (a) {
+      valores[a] = {};
+      VARIAVEIS_PAM.forEach(function (v) {
+        valores[a][v[1]] = tem(p.valores, a) && tem(p.valores[a], v[1]) ? p.valores[a][v[1]] : null;
+      });
+    });
+    return { codigo: p.codigo, nome: p.nome, valores: valores, ausentes: p.ausentes, rendimento: rendimentoPam(valores),
+      anos_sem_colheita: anos.filter(function (a) {
+        var v = valores[a];
+        return finito(v.area_plantada_ha) && v.area_plantada_ha > 0 && v.area_colhida_ha === 0;
+      }) };
+  }
+
+  function lerPam(resposta) {
+    var series = seriesPam(resposta);
+    if (series === null) return { situacao: "falha", motivo: "resposta da PAM inválida" };
+    var loc = series.length && objeto(series[0][3]) ? series[0][3] : {};
+    var produtos = [], porCodigo = Object.create(null), vistos = {};
+    series.forEach(function (x) {
+      var campo = x[0], codigo = x[1], serie = x[4];
+      if (!(codigo in porCodigo)) {
+        porCodigo[codigo] = { codigo: codigo, nome: x[2], valores: {}, ausentes: [] };
+        produtos.push(porCodigo[codigo]);
+      }
+      var p = porCodigo[codigo];
+      Object.keys(serie).filter(function (k) { return RE_ANO.test(k); }).sort().forEach(function (ano) {
+        var r = valorPam(serie[ano]);
+        vistos[ano] = true;
+        if (!tem(p.valores, ano)) p.valores[ano] = {};
+        p.valores[ano][campo] = r[0];
+        if (r[1]) {
+          p.ausentes.push({ ano: ano, variavel: campo, simbolo: typeof serie[ano] === "string" ? serie[ano].trim() : null,
+            motivo: r[1] });
+        }
+      });
+    });
+    var anos = Object.keys(vistos).sort();
+    return { situacao: "ok", cod_ibge: typeof loc.id === "string" ? loc.id : null,
+      municipio: typeof loc.nome === "string" ? loc.nome : null, anos: anos,
+      produtos: produtos.map(function (p) { return produtoSaida(p, anos); }), nota: NOTA_PAM };
+  }
+
+  // ----------------------------------------------------------------- 10.5 BCB, SGS --
+  var SERIES_SGS = {
+    "432": { nome: "Meta Selic definida pelo Copom", unidade: "% a.a." },
+    "433": { nome: "IPCA, variação mensal", unidade: "%" },
+    "13522": { nome: "IPCA acumulado em 12 meses", unidade: "%" },
+    "20770": { nome: "Juros médios do crédito rural a pessoas físicas com taxas reguladas", unidade: "% a.a." }
+  };
+
+  function serieSgs(serie) {
+    var k = typeof serie === "string" ? serie.trim() : inteiroExato(serie) ? String(serie) : null;
+    if (k === null || !tem(SERIES_SGS, k)) erro("série do SGS: use 432, 433, 13522 ou 20770");
+    return k;
+  }
+
+  function urlSgs(serie, inicio, fim) {
+    var k = serieSgs(serie);
+    dataISO(inicio, "data inicial");
+    dataISO(fim, "data final");
+    if (inicio > fim || (Number(inicio.slice(0, 4)) + 10) + inicio.slice(4) < fim) {
+      erro("período do SGS: a data inicial não pode passar da final, e o intervalo tem no máximo 10 anos");
+    }
+    return URL_SGS + k + "/dados?formato=json&dataInicial=" + dataBR(inicio) + "&dataFinal=" + dataBR(fim);
+  }
+
+  /* [data ISO, valor] de um item da série, ou null se não se lê. */
+  function itemSgs(item) {
+    if (!objeto(item)) return null;
+    var m = RE_DATA_BR.exec(texto(item.data)), iso = m ? m[3] + "-" + m[2] + "-" + m[1] : "", v = item.valor;
+    if (typeof v === "string") v = RE_DECIMAL.test(v.trim()) ? Number(v.trim()) : null;
+    else if (!finito(v)) v = null;
+    return dataValida(iso) && v !== null ? [iso, v] : null;
+  }
+
+  function lerSgs(resposta, hoje) {
+    dataISO(hoje, "data de hoje");
+    if (!Array.isArray(resposta)) return { situacao: "falha", motivo: "resposta do SGS inválida" };
+    var valores = [], futuros = 0;
+    for (var i = 0; i < resposta.length; i++) {
+      var par = itemSgs(resposta[i]);
+      if (par === null) return { situacao: "falha", motivo: "item " + (i + 1) + " da série sem data ou valor legível" };
+      if (par[0] > hoje) futuros++;
+      else valores.push({ data: par[0], valor: par[1] });
+    }
+    valores.sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
+    return { situacao: "ok", valores: valores, ultimo: valores.length ? valores[valores.length - 1] : null, futuros: futuros };
+  }
+
   return {
     ESTADOS: ESTADOS, SITUACOES: SITUACOES, ROTULOS: ROTULOS, ROTULOS_MOTIVO: ROTULOS_MOTIVO, ROTULO_CAR: ROTULO_CAR,
     FAIXAS_AD: FAIXAS_AD, INICIO_SUPRESSAO: INICIO_SUPRESSAO, NOTA_AVALIACAO: NOTA_AVALIACAO,
@@ -1051,6 +1533,9 @@
     avaliar: avaliar, triagem: triagem, carDoPonto: carDoPonto, avaliarDossie: avaliarDossie, evidencia: evidencia,
     ROTULO_CLASSE: ROTULO_CLASSE, moduloFiscal: moduloFiscal, classeImovel: classeImovel, conferirModulosCar: conferirModulosCar,
     contextoMunicipio: contextoMunicipio, diaDoMes15: diaDoMes15, radiacaoExtraterrestre: radiacaoExtraterrestre, gMensal: gMensal,
-    et0Fao56: et0Fao56, zarcJanela: zarcJanela
+    et0Fao56: et0Fao56, zarcJanela: zarcJanela,
+    PARAMETROS_POWER: PARAMETROS_POWER, VARIAVEIS_PAM: VARIAVEIS_PAM, SERIES_SGS: SERIES_SGS, urlListaMma: urlListaMma,
+    lerListaMma: lerListaMma, urlPowerMensal: urlPowerMensal, climaPower: climaPower, et0Mensal: et0Mensal,
+    urlSoilgridsAgua: urlSoilgridsAgua, aguaSoilgrids: aguaSoilgrids, urlPam: urlPam, lerPam: lerPam, urlSgs: urlSgs, lerSgs: lerSgs
   };
 });
