@@ -2,7 +2,7 @@
 
 Esta especificação leva ao app a extensão GeoAgroTerritorial do SDD GeoMaker Solo 2.0 (seções 21 a 30, do autor) e o protótipo `geoagro.py`. O app passa a montar um **dossiê de triagem**: o checklist das normas do crédito rural, a triagem territorial do ponto, as calculadoras de solo (ZARC), água e viabilidade, e uma minuta em PDF. As normas usadas e a data em que foram conferidas estão em [AGROTERRITORIAL_FONTES.md](AGROTERRITORIAL_FONTES.md).
 
-Os módulos são `SOIL/web/agro.js` (`GeoAgro`), puro (sem rede, relógio nem tela), e o gêmeo `SOIL/geomaker_solo/agro.py`. O registro de normas e perfis fica em `SOIL/dados/agro.json`. Os testes ficam em `SOIL/tests/js/agro.test.js` e em `SOIL/tests/test_agro.py`, que também confere a paridade entre Python e JavaScript (`SOIL/tests/agro_paridade.js`). As bases oficiais e os cálculos das seções 4.13 a 4.16 têm testes próprios, em `SOIL/tests/js/agro_bases.test.js` e em `SOIL/tests/test_agro_bases.py`, com paridade em `SOIL/tests/agro_bases_paridade.js`. As fontes online da seção 10 também, em `SOIL/tests/js/agro_online.test.js` e em `SOIL/tests/test_agro_online.py`, com paridade em `SOIL/tests/agro_online_paridade.js`. Os dados dos testes são sintéticos, exceto a tabela oficial de água disponível do MAPA (seção 4.5), as bases oficiais (seção 5.1), os exemplos do boletim FAO-56 (seção 4.15), as respostas reais do território e as respostas reais das fontes online (seção 10).
+Os módulos são `SOIL/web/agro.js` (`GeoAgro`), puro (sem rede, relógio nem tela), e o gêmeo `SOIL/geomaker_solo/agro.py`. O registro de normas e perfis fica em `SOIL/dados/agro.json`. Os testes ficam em `SOIL/tests/js/agro.test.js` e em `SOIL/tests/test_agro.py`, que também confere a paridade entre Python e JavaScript (`SOIL/tests/agro_paridade.js`). As bases oficiais e os cálculos das seções 4.13 a 4.16 têm testes próprios, em `SOIL/tests/js/agro_bases.test.js` e em `SOIL/tests/test_agro_bases.py`, com paridade em `SOIL/tests/agro_bases_paridade.js`. As fontes online da seção 10 também, em `SOIL/tests/js/agro_online.test.js` e em `SOIL/tests/test_agro_online.py`, com paridade em `SOIL/tests/agro_online_paridade.js`. A integração no app (seção 11) fica em `SOIL/web/dossie.js` (`GeoDossie`), `SOIL/web/minuta.js` (`GeoMinuta`) e `SOIL/web/aba_credito.js`, com testes em `SOIL/tests/js/dossie.test.js`, `SOIL/tests/js/minuta.test.js` e no teste de ponta a ponta de `SOIL/tests/test_apk.py`. Os dados dos testes são sintéticos, exceto a tabela oficial de água disponível do MAPA (seção 4.5), as bases oficiais (seção 5.1), os exemplos do boletim FAO-56 (seção 4.15), as respostas reais do território e as respostas reais das fontes online (seção 10).
 
 ## 1. Regras que valem para tudo
 
@@ -373,6 +373,7 @@ O banco passa à versão 4, com a loja `dossies` (índice `atualizado_em`). Um d
 
 - `evidencia(tipo, sha256, bytes, anexado_em, registro)` valida o registro: tipo existente no registro de normas, SHA-256 com 64 dígitos hexadecimais minúsculos, tamanho inteiro de pelo menos 1 byte e data e hora ISO 8601 com fuso. O identificador é "ev-" seguido dos 12 primeiros dígitos do SHA-256. O mesmo arquivo anexado duas vezes é uma evidência só. Nenhum nome de arquivo é guardado.
 - A exportação de auditoria passa ao esquema `geomaker-auditoria-3`, com as sete lojas. A aba também exporta um dossiê sozinho em JSON.
+- As operações sobre o dossiê ficam no módulo `GeoDossie`, e o banco e as exportações estão detalhados na seção 11.
 
 ## 7. Aba "Crédito rural"
 
@@ -383,9 +384,11 @@ O banco passa à versão 4, com a loja `dossies` (índice `atualizado_em`). Um d
 5. **Calculadoras:** granulometria e ZARC, irrigação mensal e viabilidade com cenários.
 6. **Resultado:** a situação do dossiê, as pendências com os motivos, a caixa "conferi as regras deste perfil com o texto vigente", e os botões para salvar, exportar o dossiê e gerar a minuta em PDF.
 
+O comportamento de cada parte da aba está na seção 11.3.
+
 ## 8. Minuta em PDF
 
-Documento separado do laudo da amostra, no mesmo padrão ABNT. Tem a marca MINUTA em todas as páginas e as seções que o app consegue preencher: identificação (perfil, data, município, código do dossiê), resumo (situação e pendências), CAR do ponto, matriz de requisitos (triagem, registro e evidências com SHA-256), solo e ZARC, demanda de irrigação, viabilidade e cenários, parecer (em branco, a cargo do profissional habilitado) e referências (normas com link e data de conferência). As seções do laudo mestre do SDD que o app não elabora aparecem listadas como não elaboradas (A14). Valor ausente usa o sinal convencional do IBGE.
+Documento separado do laudo da amostra, no mesmo padrão ABNT. Tem a marca MINUTA em todas as páginas e as seções que o app consegue preencher: identificação (perfil, data, município, código do dossiê), resumo (situação e pendências), CAR do ponto, matriz de requisitos (triagem, registro e evidências com SHA-256), solo e ZARC, demanda de irrigação, viabilidade e cenários, parecer (em branco, a cargo do profissional habilitado) e referências (normas com link e data de conferência). As seções do laudo mestre do SDD que o app não elabora aparecem listadas como não elaboradas (A14). Valor ausente usa o sinal convencional do IBGE. A estrutura completa está na seção 11.5.
 
 ## 9. Casos de aceite
 
@@ -404,10 +407,10 @@ Documento separado do laudo da amostra, no mesmo padrão ABNT. Tem a marca MINUT
 | A11: dados insuficientes → insuficiente | adiado com a aptidão por cultura |
 | A12: VPL 41,3223 | `vpl` |
 | A13: regra sem cláusula → rascunho | requisito do edital sem cláusula → pendente `sem_clausula` |
-| A14: falta de dado marcada no laudo | seções não elaboradas listadas na minuta; teste de ponta a ponta |
-| A15: nunca "crédito aprovado" | nenhuma saída do motor, do registro, da tela ou da minuta tem "aprovado" ou "aprovada" |
+| A14: falta de dado marcada no laudo | seções não elaboradas listadas na minuta (`minuta.test.js`); teste de ponta a ponta |
+| A15: nunca "crédito aprovado" | nenhuma saída do motor, do registro, da tela, da exportação ou da minuta tem "aprovado" ou "aprovada" (`agro.test.js`, `dossie.test.js`, `minuta.test.js` e o teste de ponta a ponta) |
 | A16: vazamento espacial e temporal | não se aplica ao motor (sem ML); os preditores da 1.6.0 já usam validação cruzada espacial |
-| A17: autorização e cópia de segurança | dossiê sem dado pessoal; a exportação de auditoria leva os dossiês |
+| A17: autorização e cópia de segurança | dossiê sem dado pessoal (`GeoDossie.normalizar` descarta o que não é da seção 6); a exportação de auditoria leva os dossiês |
 | A18: formato da instituição | adiado |
 
 Dos 19 testes do protótipo, 13 foram portados para `agro`: calendário, granulometria, irrigação, VPL e DSCR, e avaliação. Os 2 de NDVI não foram portados. A fórmula e o denominador nulo já são testados em `geociencias`, e a máscara e a grade não se aplicam, porque o app lê o MOD13Q1 num ponto, não uma grade. Os 4 de território entram com o perímetro do imóvel.
@@ -521,3 +524,171 @@ Estas fontes ficam como link nesta versão (lista de fontes, seção 6):
 - **Chuva da FUNCEME:** a API não é documentada.
 - **Água disponível da Embrapa (`ad_brasil`):** a licença CC BY-NC exige aviso de uso não comercial em toda saída.
 - **Snapshot da CONAB:** são arquivos inteiros em Windows-1252, sem filtro por município.
+
+## 11. Integração no app
+
+Parte 4 da 1.7.0: a aba "Crédito rural", o banco na versão 4, as exportações e a minuta. Os módulos novos seguem o padrão do app (ES5, UMD, sem dependências):
+
+- `web/dossie.js` (`GeoDossie`): operações puras sobre o dossiê da seção 6. Sem rede, relógio nem tela: o app passa a hora (`agora`, ISO 8601 com fuso) e o registro de normas.
+- `web/minuta.js` (`GeoMinuta`): a minuta em PDF, com a diagramação ABNT do laudo (`GeoRelatorio.Diagramacao`).
+- `web/aba_credito.js` (`GeoAbaCredito`): a tela, no padrão de `aba_estatistica.js`. A rede, o banco e os arquivos chegam por dependência, vindos de `app.js`.
+
+Os três não têm gêmeo em Python: são da tela e do aparelho. As regras continuam todas em `GeoAgro`.
+
+### 11.1 Módulo GeoDossie
+
+Toda função que muda o dossiê devolve uma cópia nova, passada por `normalizar`, com `atualizado_em = agora`. Entrada fora do domínio é erro, com a mensagem em português.
+
+- `novo(perfil, agora, aleatorio, registro)`:
+  - devolve o dossiê vazio. O identificador é "dos-", a data de `agora` (AAAAMMDD), um hífen e `aleatorio`, com 6 dígitos hexadecimais minúsculos que o app sorteia;
+  - a operação começa com os cinco campos nulos, `calculos` com os três nulos, e `evidencias`, `requisitos`, `extras` e `fontes` vazios;
+  - perfil desconhecido é erro.
+- `codigo(d)`: o código do dossiê na minuta, "GMS-DC-AAAAMMDD-XXXXXX", com o sufixo em maiúsculas.
+- `operacao(d, campos, agora, registro)` muda só os campos presentes:
+  - `data`: AAAA-MM-DD ou nula;
+  - `recursos`: `controlados`, `direcionados`, `outros` ou nulo ("não sei");
+  - `finalidade`: um identificador de `registro.finalidades` ou nula;
+  - `modulos_fiscais`: número finito maior que zero ou nulo. Nulo quer dizer "usar o do CAR do ponto";
+  - `coletivo`: booleano ou nulo ("não sei").
+- `perfil(d, id, agora, registro)`: troca o perfil e apaga `perfil_revisado_em`, porque a conferência valia para o perfil anterior. Os registros dos requisitos ficam.
+- `ponto(d, analise_id, levantamento, agora)`: guarda a análise e a cópia do levantamento do território. Levantamento nulo apaga os dois.
+- `anexar(d, ev, agora)`: devolve `{ dossie, nova }`. `ev` vem de `GeoAgro.evidencia`. Evidência com o mesmo identificador já anexada não entra de novo (`nova` falso).
+- `remover(d, ev_id, agora)`: tira a evidência e as marcas dela nos requisitos.
+- `registrar(d, req_id, campos, agora)` grava `requisitos[req_id]`:
+  - `estado`: um dos sete estados, ou nulo ou vazio para usar a triagem do app;
+  - `evidencias`: identificadores de evidências do dossiê, sem repetir. Identificador que não existe no dossiê é erro;
+  - `conferido`: verdadeiro grava `conferido_em = agora`; falso apaga;
+  - `justificativa`: texto aparado.
+- `revisarPerfil(d, sim, agora)`: grava ou apaga `perfil_revisado_em`.
+- `adicionarExtra(d, { titulo, base, resumo }, agora)`: requisito do edital com identificador "edital-N", N o maior já usado mais um. Título vazio é erro. Cláusula vazia é aceita: a avaliação o deixa pendente (A13).
+- `removerExtra(d, id, agora)`: tira o requisito do edital e o registro dele.
+- `calculo(d, tipo, valor, agora)`: `tipo` é `solo`, `irrigacao` ou `viabilidade`; `valor` é um objeto ou nulo.
+- `fonte(d, id, url, consultado_em, resultado, agora)`: grava `fontes[id] = { url, consultado_em, resultado }`. Os identificadores aceitos são `lista_mma`, `power`, `soilgrids`, `pam`, `sgs_432`, `sgs_433`, `sgs_13522` e `sgs_20770`.
+- `normalizar(d)`: copia só as chaves da seção 6, em todos os níveis (operação, evidências, registros e requisitos do edital). O que mais vier é descartado. É a garantia da regra 7: nome de arquivo, nome de pessoa, CPF ou CNPJ não chegam ao banco, à exportação nem à minuta.
+- `escolherLevantamento(levantamentos, ponto)`: entre os registros de território do ponto (loja `levantamentos`), o mais recente que consultou a camada do CAR. Sem nenhum assim, o mais recente do ponto, ou nulo.
+- `exportar(d, avaliacao, registro, app, agora, aparelho)`: o dossiê sozinho, no esquema `geomaker-dossie-1`:
+
+```text
+{ esquema, gerado_em, app_versao, aparelho, registro_normas: { versao, conferido_em },
+  dossie, avaliacao: { situacao, relatorio, motivo_situacao, pendentes, motivos, bloqueios, contagem, nota } }
+```
+
+### 11.2 Banco e exportações
+
+- O banco `geomaker_solo` passa à versão 4, com a loja `dossies` (chave `id`, índice `atualizado_em`). As seis lojas da 1.6.0 continuam como estão.
+- `salvarDossie`, `lerDossie` e `listarDossies` (do mais antigo ao mais recente, por `atualizado_em`). Cada gravação passa por `normalizar`.
+- A exportação de auditoria vai ao esquema `geomaker-auditoria-3`: as sete lojas (`analises`, `meteo`, `consultas`, `levantamentos`, `laboratorio`, `estatisticas` e `dossies`), a tabela de variáveis e o dicionário.
+- O dossiê sozinho sai em `dossie_<código>_<data>.json`, com os 12 primeiros dígitos do SHA-256 do conteúdo antes da extensão, como a exportação de auditoria. A minuta sai em `minuta_<código>_<data>.pdf`.
+- Salvar, exportar e gerar a minuta gravam o dossiê antes: o que sai do aparelho é igual ao que ficou no banco.
+
+### 11.3 A aba
+
+- **Aviso fixo:** "O app organiza o dossiê e faz triagem: não aprova crédito. Quem decide é o agente financeiro, e o parecer é do profissional habilitado."
+- **Dossiê:** a lista dos dossiês salvos (código, perfil e data da última gravação) e o botão "Novo dossiê". Ao abrir a aba sem dossiê em edição, o app começa um novo com o perfil MCR 2-9, que só vai para o banco quando a pessoa salva. Abaixo dos botões de salvar, um selo diz em que pé está o dossiê: "Dossiê novo, ainda não salvo" (criado agora, sem mudança), "Alterações não salvas" ou "Tudo salvo". Trocar de dossiê só pede confirmação quando há alteração não salva.
+- **Operação:** os campos de `operacao`.
+  - O perfil lista todos os do registro. Os perfis não carregados aparecem com essa marca, e o de estudo, com "sem avaliação de crédito".
+  - Módulos fiscais vazio usa o do CAR do ponto, mostrado ao lado.
+  - CAR coletivo: "não sei", "sim" ou "não".
+- **Ponto:**
+  - lista as análises do banco com coordenadas (amostra, data e classe). Ao escolher uma, o dossiê copia o levantamento de `escolherLevantamento`;
+  - "Consultar o território agora" faz o levantamento completo das camadas e o relevo do ponto (sem mapas, como "Completar levantamentos"), grava no banco como os outros levantamentos e copia para o dossiê. O relevo vai junto porque o levantamento mais recente do ponto é o que a tabela de variáveis usa. Se nenhum serviço responder, o dossiê fica com o levantamento anterior, e a tela diz isso;
+  - mostra o município, o contexto (`contextoMunicipio`: módulo fiscal, FMP, Semiárido e SUDENE), o CAR do ponto e a classe do imóvel pela área do CAR (`classeImovel`), com a conferência dos módulos fiscais (`conferirModulosCar`);
+  - a lista do MMA/INPE (10.1) é consultada pelo código do CAR do ponto. Quando o ponto não tem um CAR só, a pessoa digita o código.
+- **Evidências:** a pessoa escolhe o tipo e o arquivo. O app calcula o SHA-256 no aparelho e guarda só o tipo, o SHA-256, o tamanho e a data. O arquivo não é guardado nem enviado, e o nome dele não aparece em lugar nenhum. A lista mostra o tipo, o SHA-256 abreviado, o tamanho e o botão para remover.
+- **Requisitos:** uma linha por linha de `avaliarDossie`, na ordem dele:
+  - o título, a cláusula, o resumo, as exceções e a triagem do app (estado e nota);
+  - o estado registrado, com "usar a triagem do app" como primeira opção;
+  - as evidências do dossiê para marcar, com as aceitas pelo requisito listadas;
+  - a justificativa, com o aviso para não escrever nome, CPF ou CNPJ;
+  - a caixa "conferi a evidência com a cláusula" e os motivos das pendências da linha.
+- **Requisitos do edital:** título, cláusula e resumo, com o botão para remover cada um.
+- **Solo e ZARC:**
+  - areia, silte e argila (%), método, tolerância e profundidade (topo e base, em cm). A argila de laboratório da análise do ponto, quando houver, aparece como referência, sem preencher o campo;
+  - o resultado de `zarcSolo` com os alertas;
+  - a água disponível do SoilGrids (10.3), até a base da profundidade informada ou até 100 cm, como estimativa;
+  - a janela do ZARC (4.16), quando o município é de uma UF do snapshot: a cultura da tábua e o solo calculado (tipo ou classe de AD, conforme a cultura). A tábua (`zarc_ce.json`) só é lida nessa hora.
+- **Irrigação:**
+  - área (ha), eficiência e os 12 meses (ET0, Kc, chuva efetiva e contribuição do solo, em mm);
+  - "Preencher a ET0 com a NASA POWER" usa os 25 anos completos mais recentes (10.2) e põe a ET0 de cada mês nos campos, que continuam editáveis. A chuva da POWER aparece ao lado como referência: a chuva efetiva é escolha de quem faz o projeto;
+  - mês sem ET0 ou sem Kc fica fora do cálculo, e a tela lista esses meses. No mês que entra, chuva efetiva ou contribuição vazia vira 0 visível antes do cálculo.
+- **Viabilidade:**
+  - a taxa por período (%), de 1 a 30 períodos, com receita, custo, investimento, liberação e serviço da dívida. Célula vazia vira 0 visível antes do cálculo;
+  - cenários sugeridos e editáveis: preço 20% menor, produção 30% menor, custo 15% maior e receita com um período de atraso. As sugestões não são regra do app nem limite de aprovação;
+  - taxas de referência do BCB (10.5): meta Selic, IPCA em 12 meses e juros do crédito rural com taxas reguladas, o último valor de cada uma com a data, só como referência;
+  - produção do município (10.4): milho (40122), feijão (40112), soja (40124), mandioca (40119) e caju (40330), ou códigos digitados da classificação 782, nos últimos 5 anos.
+- **Resultado:**
+  - a situação, com o motivo quando o dossiê está em preparação, a contagem por estado, os bloqueios e as pendências com os motivos (`ROTULOS_MOTIVO`);
+  - a caixa "conferi as regras deste perfil com o texto vigente";
+  - os botões "Salvar dossiê", "Exportar dossiê (JSON)" e "Minuta em PDF", e a nota da avaliação.
+- A avaliação é refeita a cada mudança. A data de hoje da triagem é a do aparelho.
+
+### 11.4 Consultas online na aba
+
+- SoilGrids, IBGE e BCB vão por `fetch` (os três mandam CORS). POWER e INPE vão por `GeoMeteo.buscarPadrao`: no APK, pela ponte nativa; no navegador, por `fetch`.
+- Toda consulta fica registrada em `fontes`, com sucesso ou não. Resposta com status diferente de 200, erro de rede ou corpo que não se lê vira `{ situacao: "falha", motivo }`.
+- Na lista do MMA, só a resposta 200 com corpo vazio vale como "não consta". Falha de rede nunca vira "não consta".
+- A POWER guarda a saída de `climaPower`. A ET0 de `et0Mensal` é recalculada dela quando preciso.
+- Sem internet (`navigator.onLine` falso), nada é consultado e a tela avisa.
+
+### 11.5 Minuta em PDF
+
+`GeoMinuta.minutaPDF(ctx)`, com `ctx = { dossie, avaliacao, registro, bases, app, data }`, devolve os bytes do PDF. `avaliacao` é a saída de `avaliarDossie`.
+
+- **Diagramação:** a mesma do laudo (ABNT NBR 10719, folha A4, margens de 3 e 2 cm, fonte 12 e 10). Cada página tem "MINUTA" em negrito no alto, ao centro. A folha de rosto traz ainda a palavra MINUTA num quadro.
+- **Folha de rosto:**
+  - a entidade, o título "DOSSIÊ DE TRIAGEM PARA CRÉDITO RURAL:", o perfil e o código do dossiê;
+  - o responsável técnico em branco, a preencher pelo profissional habilitado;
+  - a linha do aplicativo (GeoMaker Solo, Prof. Marcelo Claro, ORCID), o município e o ano.
+- Em seguida, **resumo** (NBR 6028), com a situação, a contagem e as palavras-chave, e **sumário**.
+- Seções numeradas:
+  1. **Identificação do dossiê:** perfil e vigência, data da operação, recursos, finalidade, módulos fiscais (digitados ou do CAR), CAR coletivo, município, contexto do município, código, datas de criação e gravação, versão do registro de normas e do app.
+  2. **Situação da triagem:** a situação e o tipo de relatório, a contagem por estado (tabela), os bloqueios, as pendências com os motivos e a nota da avaliação. Com relatório `REVISAO_REGISTRADA`, diz que há parecer assinado anexado e que o app não confere a assinatura.
+  3. **CAR do ponto e verificação de supressão:** o CAR do ponto (código, situação, tipo, área, módulos fiscais e data), a classe do imóvel, o cálculo do marco (4.2) e a consulta à lista do MMA/INPE.
+  4. **Matriz de requisitos:** a tabela (requisito e cláusula, triagem do app, estado registrado e evidências), as notas da triagem e o quadro das evidências, com o SHA-256 inteiro, o tamanho e a data.
+  5. **Solo e ZARC.**
+  6. **Demanda de irrigação.**
+  7. **Viabilidade e cenários,** com as taxas de referência e a produção do município, quando consultadas.
+  8. **Fontes consultadas:** o levantamento do território e cada consulta online, com o endereço, a data e a situação.
+  9. **Parecer técnico:** em branco, com as linhas para o texto, o local e a data, e o profissional habilitado com o registro no conselho e a assinatura. O app não preenche esta seção.
+  10. **Seções não elaboradas** (A14): perímetro, área e sobreposições do imóvel; CAR × SIGEF pelo perímetro; aptidão agrícola por cultura; exceções de embargo (MCR 2-9-11 a 13); cadastro, renda e capacidade de pagamento do proponente; garantias; regularidade fundiária (matrícula e certidões); licenciamento ambiental e outorga de água; formato da instituição financeira. Também cada calculadora que não foi preenchida no dossiê.
+- **Referências** (NBR 6023), em ordem alfabética (sem acento, como a NBR 6023 ordena):
+  - as fontes do registro usadas pelo perfil e pelas seções preenchidas, com o link e a data de conferência como data de acesso;
+  - as normas ABNT, o IBGE (apresentação tabular) e o próprio aplicativo;
+  - as fontes online consultadas.
+  - Duas referências com a mesma entrada no texto (mesmo autor e ano) recebem as letras a, b, c, na ordem alfabética da referência inteira.
+  - **Autoria:** o órgão da fonte vira a entrada. Órgão da administração direta entra pela jurisdição ("BRASIL. Conselho Monetário Nacional", citado como "Brasil"); entidade com nome próprio entra pelo nome ("BANCO CENTRAL DO BRASIL", "IBGE", "INCRA"). Órgão fora da tabela entra como está, em maiúsculas.
+  - **Ano:** o primeiro ano de quatro dígitos da publicação; sem ele, o do título; sem os dois, o ano da conferência entre colchetes ("[2026]"), como a NBR 6023 pede para data provável.
+  - Só entra referência citada no texto: a minuta é desenhada uma vez para saber o que foi citado e de novo com as letras.
+- `GeoMinuta.referencias(ctx)` devolve as referências citadas, já em ordem, e `GeoMinuta.numero(x, casas)` escreve o número com ponto de milhar e vírgula decimal ("..." quando não há número). Os dois servem aos testes e à conferência.
+- **Valores ausentes:** usam os sinais convencionais do IBGE ("..." dado não disponível; ".." não se aplica), com a nota dos sinais.
+- **Privacidade:** a minuta só lê as chaves da seção 6. Campo estranho no dossiê não aparece.
+- **Linguagem:** nenhum texto diz "aprovado" ou "aprovada" (A15).
+
+### 11.6 Testes
+
+- `tests/js/dossie.test.js`:
+  - cada função de 11.1, com os erros;
+  - `normalizar` descartando nome de arquivo e de pessoa, CPF e CNPJ em todos os níveis;
+  - `escolherLevantamento`;
+  - o caminho completo até "apto para encaminhamento à revisão" com `avaliarDossie`;
+  - a exportação sem "aprovado" nem "aprovada".
+- `tests/js/minuta.test.js`:
+  - MINUTA em todas as páginas;
+  - a ordem das seções e o sumário;
+  - margens e fontes;
+  - o dossiê vazio, com as calculadoras listadas como não elaboradas e os sinais do IBGE;
+  - o dossiê completo, com o SHA-256 inteiro de cada evidência, os resultados das calculadoras e as referências com a data de conferência;
+  - campo estranho que não aparece;
+  - nenhum "aprovado" ou "aprovada" em todas as situações, inclusive `REVISAO_REGISTRADA`.
+- `tests/test_apk.py` (navegador, com os serviços simulados e as respostas gravadas da seção 10):
+  - o aviso;
+  - perfil, data e recursos;
+  - a análise do ponto, com o levantamento parcial e depois o completo;
+  - uma evidência anexada e um requisito marcado;
+  - um requisito do edital sem cláusula;
+  - as três calculadoras, com POWER, SoilGrids, PAM e SGS;
+  - a lista do MMA com o CAR do ponto;
+  - a revisão do perfil, salvar, exportar e a minuta;
+  - recarregar e reabrir o dossiê;
+  - a exportação de auditoria na versão 3;
+  - nada com "aprovado" ou "aprovada" na tela, na exportação nem na minuta.

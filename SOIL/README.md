@@ -21,10 +21,10 @@ Há duas formas de usar, com o mesmo motor de análise:
 | | App Android offline (APK) | App Streamlit |
 |---|---|---|
 | Onde roda | No celular, **sem internet** | Computador ou servidor (Streamlit Cloud) |
-| Arquivo | `dist/geomaker-solo-v1.6.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
+| Arquivo | `dist/geomaker-solo-v1.7.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
 | TensorFlow | TensorFlow.js (agrupamento de cores e modelo MLP treinado) | TensorFlow/Keras (treino, MLP e CNN MobileNetV2) |
 | Foto | Câmera ou galeria; GPS do celular; **lote de fotos com validação** | Upload ou webcam; **lote de fotos com validação** |
-| Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL, banco para auditoria (JSON), tabela de variáveis e dicionário (CSV) | Laudo, CSV, GeoJSON, relatório Markdown |
+| Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL, banco para auditoria (JSON), tabela de variáveis e dicionário (CSV), dossiê de crédito rural (JSON) e minuta (PDF) | Laudo, CSV, GeoJSON, relatório Markdown |
 | Uso | Créditos: 15 análises por chave do autor, acumulativas | Livre |
 
 > É uma **triagem**. Classes como Neossolo Litólico, Cambissolo e Vertissolo dependem de profundidade, estrutura e mineralogia, que uma foto não mostra.
@@ -34,12 +34,12 @@ Há duas formas de usar, com o mesmo motor de análise:
 
 ## Instalar o APK no celular
 
-1. Copie `dist/geomaker-solo-v1.6.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
+1. Copie `dist/geomaker-solo-v1.7.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
 2. Abra o arquivo. Se o Android pedir, permita **"instalar apps desconhecidos"** para o app que abriu o arquivo (Arquivos, Chrome, WhatsApp…).
 3. O Play Protect pode avisar que o app é de desenvolvedor desconhecido. Toque em **Mais detalhes → Instalar mesmo assim**.
 4. Abra o **GeoMaker Solo**. Ele funciona sem internet: a foto, o GPS, a análise e o histórico ficam no aparelho.
 
-Requer Android 7.0 ou mais novo. O pacote é `org.geomaker.solo` (cerca de 0,7 MB).
+Requer Android 7.0 ou mais novo. O pacote é `org.geomaker.solo` (cerca de 1,0 MB).
 
 **Já tem uma versão anterior?** Instale a nova **por cima** (sem desinstalar): as análises, os créditos e as escolhas ficam guardados.
 Quem estava com a 1.3.0 fechando ao abrir no Android 14, 15 ou 16 volta a abrir o app normalmente com a 1.3.1.
@@ -97,6 +97,19 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - kappa de Cohen, matriz de confusão e precisão, revocação e F1 por classe;
   - erro de matiz, valor e croma em relação à carta;
   - ΔE2000 entre a cor medida e a ficha de referência (só quando a foto e a referência estão no mesmo estado de umidade).
+
+### Novidades da versão 1.7.0 (aba Crédito rural: dossiê de triagem e minuta)
+
+- **Aba Crédito rural.** O app organiza o dossiê e faz triagem: **não aprova crédito**. Quem decide é o agente financeiro, e o parecer é do profissional habilitado. O aviso fica fixo no alto da aba.
+  - **Perfis:** MCR 2-9 (impedimentos sociais, ambientais e climáticos, com os nove requisitos e as cláusulas), Pronaf e Pronamp 2026/2027, e FNE, Proirriga, RenovAgro, Inovagro, PNCF e edital de OSC, cujos requisitos a pessoa cadastra a partir do edital ou do banco. Um perfil de estudo usa só as calculadoras.
+  - **Ponto e território:** o dossiê copia o levantamento da análise escolhida ou faz um novo, com o relevo. Mostra o município, o módulo fiscal, a fração mínima de parcelamento, o Semiárido e a SUDENE, o CAR do ponto, a classe do imóvel pela área e a conferência dos módulos fiscais, e consulta a **lista do MMA/INPE** pelo código do CAR (MCR 2-9-17). Só a resposta vazia vale como "não consta"; falha de rede nunca vale.
+  - **Evidências:** o SHA-256 é calculado no aparelho, e o dossiê guarda só o tipo, o SHA-256, o tamanho e a data. O arquivo não é guardado nem enviado, e o nome dele não aparece em lugar nenhum. O dossiê não guarda nome, CPF nem CNPJ.
+  - **Requisitos:** para cada um, a cláusula, a triagem do app, o estado registrado pela pessoa, as evidências marcadas, a justificativa e a conferência com a cláusula. A triagem nunca vira "atendido" sozinha.
+  - **Calculadoras:** tipo de solo (IN SPA/MAPA 2/2021) e classe de AD (IN 1/2022) do ZARC, com a **janela de plantio** da tábua de risco do Ceará e a água disponível estimada pelo SoilGrids; **demanda de irrigação** mensal com a ET0 FAO-56 da **NASA POWER** (25 anos completos, editável); **viabilidade** (VPL, TIR, payback e DSCR) com cenários sugeridos, as **taxas do Banco Central** (SGS) e a **produção do município** (IBGE, PAM) como referência.
+  - **Saídas:** o dossiê salvo no banco do aparelho (loja nova `dossies`), o dossiê em JSON (`geomaker-dossie-1`, com o início do SHA-256 no nome) e a **minuta em PDF** nas normas da ABNT, com MINUTA em todas as páginas, o parecer técnico em branco para o profissional e as seções que o app não elabora listadas como tal.
+- **Banco e auditoria:** banco do aparelho na versão 4, e a exportação de auditoria passa ao esquema `geomaker-auditoria-3`, com os dossiês.
+- **Rede:** entram o TerraBrasilis do INPE (lista do MMA), o IBGE (produção agrícola) e o Banco Central (taxas), e a NASA POWER, já usada para a chuva, passa a dar também o clima mensal. Saem do aparelho só as coordenadas do ponto, o município, o código do CAR (na consulta à lista do MMA) e as datas.
+- Especificação: [`docs/AGROTERRITORIAL_ESPEC.md`](../docs/AGROTERRITORIAL_ESPEC.md).
 
 ### Novidades da versão 1.6.0 (geociências do ponto, laboratório e estatística no aparelho)
 

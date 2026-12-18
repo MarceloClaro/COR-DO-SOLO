@@ -16,6 +16,9 @@ const RESPOSTAS = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territori
 const GEO = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "geociencias", "respostas.json"), "utf8"));
 const GEOCFG = JSON.parse(fs.readFileSync(path.join(RAIZ, "dados", "geociencias.json"), "utf8"));
 const BANDAS = Object.fromEntries(Object.entries(GEOCFG.espectral.bandas).map(([k, v]) => [v, k]));
+// fontes online do dossiê (1.7.0): respostas gravadas das APIs oficiais (tests/agro/online/capturas.json diz de onde vieram)
+const ONLINE = path.join(RAIZ, "tests", "agro", "online");
+const CAR_NA_LISTA = "AC-1200013-216D04BF92C04FBEAA086058D52739C6";   // o CAR gravado que consta da lista do MMA
 const externas = [];
 // GEOMAKER_CAPTURAS=pasta grava capturas de tela das telas novas, para revisão visual (o teste não depende delas)
 const CAPTURAS = process.env.GEOMAKER_CAPTURAS;
@@ -29,6 +32,18 @@ async function servicosFalsos(rota) {
   const json = (id) => rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(RESPOSTAS[id]),
     headers: { "Access-Control-Allow-Origin": "*" } });
   const png = (arq) => rota.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync(arq), headers: { "Access-Control-Allow-Origin": "*" } });
+  // fontes online do dossiê, antes do ramo meteorológico: a POWER e o INPE também estão em GeoMeteo.HOSTS, e o SoilGrids do território
+  // usa o mesmo endereço (com outras propriedades)
+  const gravada = (arq, tipo) => rota.fulfill({ status: 200, contentType: tipo || "application/json", body: fs.readFileSync(path.join(ONLINE, arq)),
+    headers: { "Access-Control-Allow-Origin": "*" } });
+  if (u.hostname === "power.larc.nasa.gov" && u.pathname === "/api/temporal/monthly/point") return gravada("power_mensal_2001_2025.json");
+  if (u.hostname === "terrabrasilis.dpi.inpe.br" && u.pathname.endsWith("/mcr/download_txt.php")) {
+    return gravada(u.searchParams.get("car_imovel") === CAR_NA_LISTA ? "lista_mma_consta.txt" : "lista_mma_crateus.txt", "application/octet-stream");
+  }
+  if (u.hostname === "rest.isric.org" && u.searchParams.getAll("property").includes("wv0033")) return gravada("soilgrids_agua.json");
+  if (u.hostname === "servicodados.ibge.gov.br" && u.pathname.includes("/agregados/5457/")) return gravada("pam_crateus.json");
+  const sgs = /\/bcdata\.sgs\.(\d+)\/dados$/.exec(u.pathname);
+  if (u.hostname === "api.bcb.gov.br" && sgs && fs.existsSync(path.join(ONLINE, "sgs_" + sgs[1] + ".json"))) return gravada("sgs_" + sgs[1] + ".json");
   // fontes meteorológicas sem dados (sem cena, sem estação, feed de avisos vazio, sem edição do Monitor):
   // o laudo precisa sair com as limitações escritas
   if (url.indexOf("/noaa-goes19/") >= 0 || (METEO.indexOf(u.hostname) >= 0 && u.hostname !== "s3.amazonaws.com")) {
@@ -292,6 +307,125 @@ async function baixar(page, seletor, nome) {
   await page.waitForTimeout(300);
   out.lab_registro_depois = await page.evaluate(() => GeoApp.banco.lerLaboratorio(GeoApp.estado.analiseId).then((r) => r.valores));
 
+  // 5c. aba Crédito rural (1.7.0): dossiê de triagem no ponto P01-Bw, com as respostas gravadas das fontes online e a minuta.
+  // O nome do arquivo da evidência não pode aparecer em lugar nenhum (tela, banco, exportações e minuta).
+  const NOME_EVIDENCIA = "recibo_car_proprietario_teste";
+  fs.writeFileSync(path.join(pasta, NOME_EVIDENCIA + ".pdf"), "%PDF-1.4\n% recibo de teste do e2e\n");
+  const cr = (sel) => page.innerText(sel).then(limpo);
+  const mudar = (sel) => page.$eval(sel, (el) => el.dispatchEvent(new Event("change", { bubbles: true })));
+  // cada consulta online desativa o botão até terminar (a do SGS faz três pedidos, um depois do outro)
+  const consultar = async (botao, alvo) => {
+    await page.click(botao);
+    await page.waitForFunction((b) => !document.querySelector(b).disabled, botao, { timeout: 90000 });
+    return cr(alvo);
+  };
+  await page.click("#aba-credito");
+  await page.waitForFunction(() => /GMS-DC-\d{8}-[0-9A-F]{6}/.test(document.getElementById("cr-codigo").textContent), null, { timeout: 10000 });
+  const credito = { aviso: await cr("#cr-aviso"), codigo: await cr("#cr-codigo"), selo_novo: await cr("#cr-sujo"),
+    perfis: await page.$$eval("#cr-perfil option", (o) => o.map((x) => x.value)), lista_inicial: await cr("#cr-lista") };
+  // operação
+  await page.fill("#cr-data", "2027-02-10");
+  await mudar("#cr-data");
+  await page.selectOption("#cr-recursos", "controlados");
+  await page.selectOption("#cr-finalidade", "custeio");
+  credito.selo_alterado = await cr("#cr-sujo");
+  // ponto: a análise P01-Bw copia o levantamento gravado na análise; depois, o levantamento completo feito agora
+  const opcao = await page.$$eval("#cr-analise option", (o) => (o.find((x) => /P01-Bw/.test(x.textContent)) || {}).value);
+  await page.selectOption("#cr-analise", opcao);
+  await page.waitForFunction(() => /copiado para o dossiê/.test(document.getElementById("cr-ponto-msg").textContent), null, { timeout: 10000 });
+  credito.ponto_msg_gravado = await cr("#cr-ponto-msg");
+  credito.ponto = await cr("#cr-ponto");
+  credito.modulos_car = await cr("#cr-modulos-car");
+  credito.ponto_msg_agora = await consultar("#cr-consultar-territorio", "#cr-ponto-msg");
+  credito.car = await page.inputValue("#cr-car");
+  // lista do MMA/INPE com o CAR do ponto: resposta 200 com corpo vazio, "não consta"
+  credito.lista_mma = await consultar("#cr-lista-mma", "#cr-lista-mma-resultado");
+  // evidência: só o tipo, o SHA-256, o tamanho e a data
+  await page.selectOption("#cr-ev-tipo", "car_demonstrativo");
+  await page.setInputFiles("#cr-ev-arquivo", path.join(pasta, NOME_EVIDENCIA + ".pdf"));
+  await page.waitForFunction(() => /anexada/.test(document.getElementById("cr-ev-msg").textContent), null, { timeout: 10000 });
+  credito.evidencia_msg = await cr("#cr-ev-msg");
+  credito.evidencias = await cr("#cr-evidencias");
+  // requisito do CAR: a triagem do app fica pendente até a pessoa registrar; evidência marcada, conferida e estado registrado
+  await page.click('#cr-requisitos details[data-req-id="mcr_2_9_3"] summary');
+  credito.requisito_car_triagem = await cr('#cr-requisitos details[data-req-id="mcr_2_9_3"] summary');
+  await page.check('#cr-requisitos input[data-req="mcr_2_9_3"][data-ev]');
+  await page.check('#cr-requisitos input[data-req="mcr_2_9_3"][data-campo="conferido"]');
+  await page.selectOption('#cr-requisitos select[data-req="mcr_2_9_3"]', "ATENDIDO_DOCUMENTADO");
+  credito.requisito_car = await cr('#cr-requisitos details[data-req-id="mcr_2_9_3"]');
+  credito.requisito_car_aberto = await page.$eval('#cr-requisitos details[data-req-id="mcr_2_9_3"]', (d) => d.open);
+  // requisito do edital sem cláusula: entra e fica pendente
+  await page.click('details.lab:has(#cr-extra-titulo) summary');
+  await page.fill("#cr-extra-titulo", "Declaração de aptidão do edital");
+  await page.fill("#cr-extra-resumo", "Exigida pelo edital de teste.");
+  await page.click("#cr-extra-adicionar");
+  await page.waitForSelector('#cr-requisitos details[data-req-id="edital-1"]', { timeout: 10000 });
+  credito.extras = await cr("#cr-extras");
+  credito.requisito_edital = await cr('#cr-requisitos details[data-req-id="edital-1"] summary');
+  // solo e ZARC: 50/30/20; água disponível pelo SoilGrids; janela da tábua do Ceará
+  await page.fill("#cr-areia", "50");
+  await page.fill("#cr-silte", "30");
+  await page.fill("#cr-argila", "20");
+  await page.click("#cr-solo-calcular");
+  await page.waitForFunction(() => document.getElementById("cr-solo-resultado").textContent.trim(), null, { timeout: 10000 });
+  credito.solo = await cr("#cr-solo-resultado");
+  credito.solo_lab = await cr("#cr-solo-lab");
+  credito.soilgrids = await consultar("#cr-soilgrids", "#cr-soilgrids-resultado");
+  await page.focus("#cr-zarc-cultura");
+  await page.waitForFunction(() => document.querySelectorAll("#cr-zarc-cultura option").length > 2, null, { timeout: 20000 });
+  const cultura = await page.$$eval("#cr-zarc-cultura option", (o) => (o.find((x) => /^Feijão/.test(x.textContent)) || o.find((x) => x.value) || {}).value);
+  await page.selectOption("#cr-zarc-cultura", cultura);
+  await page.click("#cr-zarc-janela");
+  await page.waitForFunction(() => document.getElementById("cr-zarc-resultado").textContent.trim() ||
+    /alerta/.test(document.getElementById("cr-zarc-msg").innerHTML), null, { timeout: 20000 });
+  credito.zarc = await cr("#cr-zarc-resultado");
+  credito.zarc_msg = await cr("#cr-zarc-msg");
+  // irrigação: ET0 da NASA POWER nos 12 meses (editáveis), Kc em seis meses; chuva e contribuição vazias viram 0 visível
+  await page.fill("#cr-irr-area", "2");
+  await consultar("#cr-irr-power", "#cr-power-resultado");
+  credito.et0 = await page.$$eval('#cr-irr-meses input[data-campo="et0"]', (l) => l.map((i) => i.value));
+  credito.power = await cr("#cr-power-resultado");
+  for (let m = 7; m <= 12; m++) await page.fill(`#cr-irr-meses input[data-mes="${m}"][data-campo="kc"]`, "1,05");
+  await page.click("#cr-irr-calcular");
+  await page.waitForFunction(() => document.getElementById("cr-irr-resultado").textContent.trim(), null, { timeout: 10000 });
+  credito.irrigacao = await cr("#cr-irr-resultado");
+  credito.irrigacao_msg = await cr("#cr-irr-msg");
+  credito.chuva_visivel = await page.$$eval('#cr-irr-meses input[data-campo="chuva"]', (l) => l.map((i) => i.value));
+  // viabilidade: [-1000, 600, 600] a 10% por período; cenários sugeridos; taxas do BCB e produção do município
+  await page.fill("#cr-vb-taxa", "10");
+  await page.fill('#cr-vb-tabela input[data-t="0"][data-campo="investimento"]', "1000");
+  await page.fill('#cr-vb-tabela input[data-t="1"][data-campo="receita"]', "600");
+  await page.fill('#cr-vb-tabela input[data-t="2"][data-campo="receita"]', "600");
+  await page.click("#cr-vb-calcular");
+  await page.waitForFunction(() => document.getElementById("cr-vb-resultado").textContent.trim(), null, { timeout: 10000 });
+  credito.viabilidade = await cr("#cr-vb-resultado");
+  credito.custo_visivel = await page.$$eval('#cr-vb-tabela input[data-campo="custo"]', (l) => l.map((i) => i.value));
+  credito.sgs = await consultar("#cr-sgs", "#cr-sgs-resultado");
+  credito.pam = await consultar("#cr-pam", "#cr-pam-resultado");
+  // revisão do perfil, salvar, exportar e minuta
+  await page.check("#cr-revisado");
+  credito.resultado_antes = await cr("#cr-resultado");
+  await page.click("#cr-salvar");
+  await page.waitForFunction(() => /salvo no aparelho/.test(document.getElementById("cr-salvo").textContent), null, { timeout: 10000 });
+  credito.selo_salvo = await cr("#cr-sujo");
+  credito.lista_salvos = await cr("#cr-lista");
+  credito.exportado = await baixar(page, "#cr-exportar", "dossie.json");
+  credito.minuta = await baixar(page, "#cr-minuta", "minuta.pdf");
+  credito.tela = limpo(await page.innerText("#painel-credito"));
+  credito.banco = await page.evaluate(() => GeoApp.banco.listarDossies());
+  credito.levantamentos = await page.evaluate(() => GeoApp.banco.listarLevantamentos().then((l) => l.filter((x) => x.tipo === "territorio").length));
+  credito.largura = await page.evaluate(() => document.documentElement.scrollWidth);
+  // o que passa da largura da tela fora de uma área de rolagem que caiba nela (para achar a causa quando a largura falha)
+  credito.transbordam = await page.evaluate(() => [...document.querySelectorAll("#painel-credito *")].filter((e) => {
+    if (e.getBoundingClientRect().right <= innerWidth + 1) return false;
+    const r = e.parentElement && e.parentElement.closest(".rolagem");
+    return !(r && r.getBoundingClientRect().right <= innerWidth + 1);
+  }).slice(0, 8).map((e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.className ? "." + String(e.className).replace(/ /g, ".") : "")));
+  credito.nome_evidencia = NOME_EVIDENCIA;
+  out.credito = credito;
+  await capturar(page, "credito");
+  await page.click("#aba-amostra");
+
   // 6. histórico (só as coletas individuais) com mapa e CSV
   await page.click("#abrir-historico");
   out.historico_itens = await page.locator("#lista-historico li").count();
@@ -321,6 +455,13 @@ async function baixar(page, seletor, nome) {
   out.banco_apos_recarregar = await page.evaluate(() => GeoApp.banco.listar().then((l) => l.length));
   out.banco_meteo_apos_recarregar = await page.evaluate(() => Promise.all([GeoApp.banco.listarMeteo(), GeoApp.banco.listarConsultas()])
     .then(([m, c]) => ({ meteo: m.length, consultas: c.length })));
+  // o dossiê salvo volta depois de recarregar: aparece na lista e reabre com os mesmos registros
+  await page.click("#aba-credito");
+  await page.waitForSelector("#cr-lista [data-abrir]", { timeout: 10000 });
+  await page.click("#cr-lista [data-abrir]");
+  await page.waitForFunction(() => /Tudo salvo/.test(document.getElementById("cr-sujo").textContent), null, { timeout: 10000 });
+  out.credito_reaberto = { codigo: limpo(await page.innerText("#cr-codigo")), selo: limpo(await page.innerText("#cr-sujo")),
+    resultado: limpo(await page.innerText("#cr-resultado")), data: await page.inputValue("#cr-data"), car: await page.inputValue("#cr-car") };
 
   // 9. outro aparelho: lote maior que o saldo é bloqueado
   const p2 = await novaPagina(browser, erros);

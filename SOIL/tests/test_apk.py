@@ -26,11 +26,12 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from geomaker_solo import agro as AG
 from geomaker_solo import analisar_pixels
 from geomaker_solo import laudo as laudo_md
 from geomaker_solo import territorio as T
 from geomaker_solo.cor import rgb_da_notacao
-from geomaker_solo.dados import TERRITORIO
+from geomaker_solo.dados import AGRO, TERRITORIO
 from geomaker_solo.imagem import abrir_imagem, reduzir
 from geomaker_solo.pesquisa import CAMPOS, avaliar, registro, sha256
 
@@ -834,7 +835,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     ), "o nome leva o início do SHA-256 do conteúdo"
     aud = json.loads(arq.read_text(encoding="utf-8"))
     assert (
-        aud["esquema"] == "geomaker-auditoria-2"
+        aud["esquema"] == "geomaker-auditoria-3"
         and aud["app_versao"] == versao
         and aud["aparelho"] == banco[0]["aparelho"]
     )
@@ -860,6 +861,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     p01 = next(t for t in tab if t["amostra"] == "P01-Bw")
     assert p01["meteo_aprovada"] == "1" and p01["chuva_24h_mm"] == "" and p01["classe_1"]
     _confere_estatistica(out, aud, tab)
+    _confere_credito(out, aud, versao)
 
 
 def _confere_estatistica(out, aud, tab):
@@ -889,9 +891,20 @@ def _confere_estatistica(out, aud, tab):
     assert len({c["sha"] for c in calc}) == 1 and re.fullmatch(r"[0-9a-f]{64}", calc[0]["sha"]), \
         "mesma tabela, mesmo SHA-256"
     assert out["largura_estatistica"] <= 400
-    # tabela exportada na aba = a do "Sobre"; laboratório e geociências entram como colunas
+    # tabela exportada na aba = a do "Sobre"; laboratório e geociências entram como colunas. Entre as duas exportações,
+    # a aba Crédito rural consultou de novo o território do ponto P01-Bw: muda só a data da consulta (o relevo vai
+    # junto)
     t2 = list(csv.DictReader(io.StringIO(pathlib.Path(out["tabela.csv"]["arquivo"]).read_text(encoding="utf-8-sig"))))
-    assert out["tabela.csv"]["nome"].startswith("variaveis_estatistica") and t2 == tab
+    assert out["tabela.csv"]["nome"].startswith("variaveis_estatistica")
+    antes, depois = (next(t for t in x if t["amostra"] == "P01-Bw") for x in (t2, tab))
+    assert depois["terr_consulta_utc"] > antes["terr_consulta_utc"]
+
+    def sem_data(tabela):
+        return [
+            {k: v for k, v in t.items() if not (t["amostra"] == "P01-Bw" and k == "terr_consulta_utc")} for t in tabela
+        ]
+
+    assert sem_data(t2) == sem_data(tab)
     por = {t["amostra"]: t for t in tab}
     assert [por[a]["lab_ph"] for a in ("P01-Bw", "lv1", "lv2", "la1")] == ["5.6", "5.1", "4.8", "6"]
     assert por["lv2"]["lab_argila"] == "55" and por["la1"]["lab_p"] == "12" and por["lv1"]["produtividade"] == "2800"
@@ -901,8 +914,13 @@ def _confere_estatistica(out, aud, tab):
     dic = list(csv.DictReader(io.StringIO(texto_dic)))
     assert out["dicionario.csv"]["nome"].startswith("dicionario_variaveis")
     assert [d["campo"] for d in dic] == list(tab[0])
-    # auditoria v2: todas as lojas do banco
-    assert len(aud["levantamentos"]) == 8 and len(aud["laboratorio"]) == 4 and len(aud["estatisticas"]) == 5
+    # auditoria: todas as lojas do banco. Os 8 levantamentos da 1.6.0 e o que a aba Crédito rural fez no ponto P01-Bw,
+    # com o relevo
+    assert len(aud["levantamentos"]) == 9 and len(aud["laboratorio"]) == 4 and len(aud["estatisticas"]) == 5
+    novo = max((x for x in aud["levantamentos"] if x["tipo"] == "territorio" and x["ponto"] == "-15.780000,-47.930000"),
+               key=lambda x: x["consultado_em"])
+    assert novo["resultado"]["terreno"]
+    assert novo["resultado"]["terreno"]["altitude_m"] == pytest.approx(float(depois["terr_altitude_m"]))
     assert {x["origem"] for x in aud["laboratorio"]} == {"formulario", "planilha do lote", "importacao"}
     assert all(x["arquivo"]["sha256"] for x in aud["laboratorio"] if x["origem"] != "formulario")
     assert [d["campo"] for d in aud["dicionario"]] == list(tab[0])
@@ -934,6 +952,156 @@ def test_apk_publicado_e_versao_coerente():
 
 # ---------------------------------------------------------------- Android --
 ANDROID = SOIL / "android" / "app" / "src" / "main"
+
+
+def _br(x, casas=1):
+    """Número como o app escreve (n1): ponto de milhar, vírgula decimal e até `casas` decimais."""
+    t = f"{x:,.{casas}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    return t.rstrip("0").rstrip(",") if "," in t else t
+
+
+def _confere_credito(out, aud, versao):
+    """Aba Crédito rural (1.7.0): dossiê de triagem no ponto P01-Bw com as respostas gravadas das fontes online
+    (tests/agro/online), conferidas contra o módulo Python; banco, exportação, minuta e auditoria na versão 3."""
+    c = out["credito"]
+    online = SOIL / "tests" / "agro" / "online"
+    assert c["aviso"] == (
+        "O app organiza o dossiê e faz triagem: não aprova crédito. Quem decide é o agente financeiro, e o parecer "
+        "é do profissional habilitado."
+    )
+    assert re.match(
+        r"Dossiê GMS-DC-\d{8}-[0-9A-F]{6} · Impedimentos sociais, ambientais e climáticos \(MCR 2-9\)", c["codigo"]
+    )
+    assert (c["selo_novo"], c["selo_alterado"], c["selo_salvo"]) == (
+        "Dossiê novo, ainda não salvo",
+        "Alterações não salvas",
+        "Tudo salvo",
+    )
+    assert c["perfis"] == [x["id"] for x in AGRO["perfis"]]
+    assert c["lista_inicial"] == "Nenhum dossiê salvo neste aparelho."
+    # ponto: o levantamento gravado na análise (CAR de Crateús) e depois o completo, com o relevo, feito agora
+    car = "CE-2304103-E3D86FADDA3F40E49546F0A108BBC5A2"
+    assert "copiado para o dossiê" in c["ponto_msg_gravado"]
+    for trecho in (
+        "Crateús – CE (IBGE 2304103)", f"CAR do ponto {car}", "Situação e tipo ativo · imóvel rural",
+        "Área declarada 163,8851 ha", "Módulos fiscais no CAR 2,0486", "Classe do imóvel pequena propriedade",
+        "confere com o CAR", "Semiárido sim", "Área de atuação da SUDENE sim", "Módulo fiscal 80,00 ha",
+    ):
+        assert trecho in c["ponto"], trecho
+    assert c["modulos_car"] == "Vazio usa o do CAR do ponto: 2,0486."
+    n = len(TERRITORIO["fontes"])
+    assert re.fullmatch(rf"Território consultado em .+: {n} de {n} camadas responderam\.", c["ponto_msg_agora"])
+    assert c["car"] == car
+    assert f"O CAR {car} não consta da lista" in c["lista_mma"] and "Não constar não prova" in c["lista_mma"]
+    # evidência: só o tipo, o SHA-256, o tamanho e a data
+    conteudo = b"%PDF-1.4\n% recibo de teste do e2e\n"
+    sha = hashlib.sha256(conteudo).hexdigest()
+    ev = "ev-" + sha[:12]
+    assert c["evidencia_msg"] == f"Evidência {ev} anexada: guardados só o tipo, o SHA-256, o tamanho e a data."
+    assert f"{ev} · SHA-256 {sha[:12]}… · {len(conteudo)} bytes" in c["evidencias"]
+    # requisitos: a triagem do app fica pendente até a pessoa registrar; o do edital sem cláusula fica pendente
+    assert c["requisito_car_triagem"] == "CAR do imóvel inscrito, sem cancelamento nem suspensão pendente"
+    assert c["requisito_car_aberto"] and c["requisito_car"].startswith(
+        "CAR do imóvel inscrito, sem cancelamento nem suspensão atendido (documentado) Cláusula: MCR 2-9-2 e 2-9-3"
+    )
+    assert "sem cláusula de base: fica pendente" in c["extras"]
+    assert c["requisito_edital"] == "Declaração de aptidão do edital (edital) pendente"
+    # calculadoras e fontes online: os números da tela são os do módulo Python (paridade com web/agro.js nos testes
+    # de agro)
+    solo = AG.zarc_solo(50, 30, 20, {})
+    assert f"Tipo {solo['tipo']['tipo']} (IN SPA/MAPA 2/2021)" in c["solo"] and solo["tipo"]["tipo"] == 2
+    assert f"AD {_br(solo['ad']['ad'], 2)} mm/cm, classe {solo['ad']['classe']}" in c["solo"]
+    assert c["solo_lab"] == (
+        "Argila de laboratório da análise do ponto: 48,0% (referência; o campo não é preenchido sozinho)."
+    )
+    agua = AG.agua_soilgrids(json.loads((online / "soilgrids_agua.json").read_text(encoding="utf-8")), 100)
+    assert f"Água disponível estimada pelo SoilGrids até 100 cm: {_br(agua['total_mm'])} mm" in c["soilgrids"]
+    assert c["zarc"].startswith("Feijão, solo AD5:") and "Confira a portaria vigente" in c["zarc"] and not c["zarc_msg"]
+    power = json.loads((online / "power_mensal_2001_2025.json").read_text(encoding="utf-8"))
+    clima = AG.et0_mensal(AG.clima_power(power))
+    et0 = [float(x.replace(",", ".")) for x in c["et0"]]
+    assert et0 == pytest.approx([m["et0_mm"] for m in clima["meses"]], abs=0.051), "ET0 da POWER nos 12 meses, editável"
+    assert f"{_br(clima['total_et0_mm'], 0)} mm no ano" in c["power"] and "não é medição no imóvel" in c["power"]
+    meses = [{"mes": m, "et0_mm": et0[m - 1], "kc": 1.05, "chuva_efetiva_mm": 0, "contribuicao_solo_mm": 0}
+             for m in range(7, 13)]
+    irr = AG.irrigacao_mensal(2, 0.85, meses)
+    volume, pico = _br(irr["total_m3"]), _br(irr["pico"]["volume_m3"])
+    assert c["irrigacao"].startswith(
+        f"Volume nos meses calculados: {volume} m³; maior em outubro ({pico} m³)."
+    ), c["irrigacao"]
+    assert "Fora do cálculo (sem ET0 ou sem Kc): janeiro, fevereiro, março, abril, maio, junho." in c["irrigacao"]
+    assert c["chuva_visivel"] == [""] * 6 + ["0"] * 6, "vazio vira 0 visível só nos meses que entram no cálculo"
+    periodos = [{"receita": r, "custo": 0, "investimento": i, "liberacao": 0, "servico_divida": 0}
+                for r, i in ((0, 1000), (600, 0), (600, 0))]
+    vb = AG.viabilidade({"taxa": 0.1, "periodos": periodos})
+    assert _br(vb["vpl"], 2) == "41,32"
+    assert c["viabilidade"].startswith(f"VPL {_br(vb['vpl'], 2)} · TIR {_br(100 * vb['tir'], 2)}% por período")
+    assert "Receita com um período de atraso" in c["viabilidade"] and c["custo_visivel"] == ["0", "0", "0"]
+    for serie, unidade in (("432", "% a.a."), ("13522", "%"), ("20770", "% a.a.")):
+        resposta = json.loads((online / f"sgs_{serie}.json").read_text(encoding="utf-8"))
+        u = AG.ler_sgs(resposta, datetime.date.today().isoformat())["ultimo"]
+        dia = datetime.date.fromisoformat(u["data"]).strftime("%d/%m/%Y")
+        assert f"{serie} " in c["sgs"] and f"{_br(u['valor'], 2)}{unidade} em {dia}" in c["sgs"], (serie, c["sgs"])
+    pam = AG.ler_pam(json.loads((online / "pam_crateus.json").read_text(encoding="utf-8")))
+    milho = next(x for x in pam["produtos"] if x["codigo"] == "40122")["rendimento"]
+    assert f"Milho (em grão) {_br(milho['media'], 0)} {_br(milho['min'], 0)}–{_br(milho['max'], 0)} nenhum" in c["pam"]
+    assert "Soja (em grão) — — sem área plantada no período" in c["pam"]
+    # resultado: só a linha registrada está atendida; o resto pede análise. Nada de "aprovado"
+    assert c["resultado_antes"].startswith("pendências para análise")
+    assert "atendido (documentado) 1" in c["resultado_antes"]
+    assert c["largura"] <= 400 and c["transbordam"] == [], c["transbordam"]
+    # banco: um dossiê, normalizado (sem nome de arquivo), com as fontes consultadas
+    banco = c["banco"]
+    assert len(banco) == 1
+    d = banco[0]
+    assert d["perfil"] == "mcr_2_9" and d["perfil_revisado_em"]
+    assert d["operacao"] == {
+        "data": "2027-02-10", "recursos": "controlados", "finalidade": "custeio", "modulos_fiscais": None,
+        "coletivo": None,
+    }
+    evidencias = [(e["id"], e["tipo"], e["sha256"], e["bytes"]) for e in d["evidencias"]]
+    assert evidencias == [(ev, "car_demonstrativo", sha, len(conteudo))]
+    reg = d["requisitos"]["mcr_2_9_3"]
+    assert reg["estado"] == "ATENDIDO_DOCUMENTADO" and reg["evidencias"] == [ev] and reg["conferido_em"]
+    assert [x["id"] for x in d["extras"]] == ["edital-1"] and not d["extras"][0]["base"]
+    assert set(d["fontes"]) == {"lista_mma", "power", "soilgrids", "pam", "sgs_432", "sgs_13522", "sgs_20770"}
+    assert all(d["fontes"][k]["resultado"]["situacao"] == "ok" for k in d["fontes"]), d["fontes"]
+    assert d["fontes"]["lista_mma"]["resultado"]["consta"] is False
+    assert all(d["calculos"][k] for k in ("solo", "irrigacao", "viabilidade"))
+    janela = d["calculos"]["solo"]["janela"]
+    assert janela["solo"] == "AD5" and janela["resultado"]["situacao"] == "INDICADO"
+    assert janela["fonte"]["url"].startswith("https://")
+    # exportação: geomaker-dossie-1, igual ao banco, com o início do SHA-256 no nome
+    arq = pathlib.Path(c["exportado"]["arquivo"])
+    m = re.fullmatch(
+        r"dossie_GMS-DC-\d{8}-[0-9A-F]{6}_\d{4}-\d{2}-\d{2}_\d{4}_([0-9a-f]{12})\.json", c["exportado"]["nome"]
+    )
+    assert m and hashlib.sha256(arq.read_bytes()).hexdigest().startswith(m.group(1)), c["exportado"]["nome"]
+    exp = json.loads(arq.read_text(encoding="utf-8"))
+    assert exp["esquema"] == "geomaker-dossie-1" and exp["app_versao"] == versao and exp["dossie"] == d
+    assert exp["avaliacao"]["situacao"] == "PENDENCIAS_PARA_ANALISE"
+    assert exp["registro_normas"]["versao"] == AGRO["versao"]
+    # minuta: MINUTA em todas as páginas, o código do dossiê e a evidência pelo SHA-256
+    assert re.fullmatch(r"minuta_GMS-DC-\d{8}-[0-9A-F]{6}_\d{4}-\d{2}-\d{2}_\d{4}\.pdf", c["minuta"]["nome"])
+    leitor, minuta, _ = _texto_pdf(c["minuta"]["arquivo"])
+    assert all("MINUTA" in p.extract_text() for p in leitor.pages) and len(leitor.pages) >= 11
+    codigo = re.search(r"GMS-DC-\d{8}-[0-9A-F]{6}", c["codigo"]).group(0)
+    assert codigo in minuta and "DOSSIÊ DE TRIAGEM PARA CRÉDITO RURAL" in minuta and sha[:16] in minuta.replace(" ", "")
+    # auditoria na versão 3 com o dossiê; reaberto depois de recarregar, igual
+    assert aud["dossies"] == [d]
+    r = out["credito_reaberto"]
+    assert r == {
+        "codigo": c["codigo"], "selo": "Tudo salvo", "resultado": c["resultado_antes"], "data": "2027-02-10", "car": car
+    }
+    # privacidade e linguagem: o nome do arquivo da evidência não aparece; nada diz "aprovado" ou "aprovada" (A15)
+    textos = {
+        "tela": c["tela"], "banco": json.dumps(banco, ensure_ascii=False),
+        "exportação": arq.read_text(encoding="utf-8"), "minuta": minuta,
+        "auditoria": json.dumps(aud["dossies"], ensure_ascii=False),
+    }
+    for onde, txt in textos.items():
+        assert c["nome_evidencia"] not in txt, onde
+        assert not re.search(r"aprovad[oa]", txt, re.I), onde
 
 
 def _permissoes_do_manifesto():
@@ -999,7 +1167,8 @@ def test_paginas_do_app_carregam_os_modulos_novos():
     ordem = [m.group(1) for m in re.finditer(r'<script src="([^"]+)"', html)]
     assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js", "territorio.js",
                      "meteorologia.js", "geociencias.js", "estatistica.js", "preditores.js", "variaveis.js", "pdf.js",
-                     "relatorio.js", "creditos.js", "coleta.js", "aba_estatistica.js", "app.js"]
+                     "relatorio.js", "agro.js", "dossie.js", "minuta.js", "creditos.js", "coleta.js",
+                     "aba_estatistica.js", "aba_credito.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro

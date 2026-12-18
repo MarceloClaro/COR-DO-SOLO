@@ -41,6 +41,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
     <button role="tab" id="aba-amostra" aria-selected="true" aria-controls="painel-amostra">Amostra</button>
     <button role="tab" id="aba-lote" aria-selected="false" aria-controls="painel-lote">Lote e validação</button>
     <button role="tab" id="aba-estatistica" aria-selected="false" aria-controls="painel-estatistica">Estatística</button>
+    <button role="tab" id="aba-credito" aria-selected="false" aria-controls="painel-credito">Crédito rural</button>
   </nav>
 
   <main id="principal">
@@ -331,6 +332,174 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
       <div id="est-pred-resultado" aria-live="polite"></div>
     </section>
    </div>
+
+   <!-- Crédito rural (1.7.0): dossiê de triagem documental. Especificação: docs/AGROTERRITORIAL_ESPEC.md, seção 11 -->
+   <div id="painel-credito" role="tabpanel" aria-labelledby="aba-credito" class="painel" hidden>
+    <p class="aviso-credito" id="cr-aviso" role="note"><b>O app organiza o dossiê e faz triagem: não aprova crédito.</b>
+      Quem decide é o agente financeiro, e o parecer é do profissional habilitado.</p>
+
+    <section class="cartao" aria-labelledby="t-cr-dossie">
+      <h2 id="t-cr-dossie"><span class="passo">1</span> Dossiê</h2>
+      <p class="sub" id="cr-codigo" aria-live="polite"></p>
+      <div id="cr-lista" aria-live="polite"><p class="sub">Lendo o banco…</p></div>
+      <div class="acoes"><button class="botao" id="cr-novo">Novo dossiê</button></div>
+      <p class="dica">O dossiê não guarda nome, CPF nem CNPJ de ninguém, nem os arquivos das evidências: só o tipo, o SHA-256, o tamanho e a data
+        de cada uma. Fica no aparelho e só sai pela exportação ou pela minuta.</p>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-operacao">
+      <h2 id="t-cr-operacao"><span class="passo">2</span> Operação</h2>
+      <label class="campo"><span>Perfil</span><select id="cr-perfil"></select></label>
+      <p class="dica" id="cr-perfil-info"></p>
+      <div class="grade">
+        <label class="campo"><span>Data da operação</span><input type="date" id="cr-data"></label>
+        <label class="campo"><span>Recursos</span><select id="cr-recursos"></select></label>
+        <label class="campo"><span>Finalidade</span><select id="cr-finalidade"></select></label>
+        <label class="campo"><span>Módulos fiscais</span><input inputmode="decimal" id="cr-modulos" placeholder="do CAR do ponto"></label>
+        <label class="campo"><span>CAR coletivo</span>
+          <select id="cr-coletivo"><option value="">não sei</option><option value="sim">sim</option><option value="nao">não</option></select></label>
+      </div>
+      <p class="dica" id="cr-modulos-car"></p>
+      <div id="cr-operacao-msg" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-ponto">
+      <h2 id="t-cr-ponto"><span class="passo">3</span> Ponto e território</h2>
+      <label class="campo"><span>Análise do ponto</span><select id="cr-analise"></select></label>
+      <div class="acoes"><button class="botao" id="cr-consultar-territorio">Consultar o território agora</button></div>
+      <div id="cr-ponto-msg" aria-live="polite"></div>
+      <div id="cr-ponto" aria-live="polite"></div>
+      <h3>Lista do MMA/INPE (MCR 2-9-17)</h3>
+      <label class="campo"><span>Código do CAR do imóvel</span><input id="cr-car" autocomplete="off" spellcheck="false"
+        placeholder="UF-0000000-…"></label>
+      <div class="acoes"><button class="botao" id="cr-lista-mma">Consultar a lista do MMA/INPE</button></div>
+      <div id="cr-lista-mma-msg" aria-live="polite"></div>
+      <div id="cr-lista-mma-resultado" aria-live="polite"></div>
+      <p class="dica">Só o código do CAR sai do aparelho. Consulta que falhou não vale como “não consta”.</p>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-evidencias">
+      <h2 id="t-cr-evidencias"><span class="passo">4</span> Evidências</h2>
+      <p class="dica">O app calcula o SHA-256 do arquivo no aparelho e guarda só o tipo, o SHA-256, o tamanho e a data. O arquivo não é guardado
+        nem enviado, e o nome dele não aparece em lugar nenhum. Para conferir depois, calcule o SHA-256 do arquivo original.</p>
+      <label class="campo"><span>Tipo da evidência</span><select id="cr-ev-tipo"></select></label>
+      <div class="acoes">
+        <label class="botao"><input type="file" id="cr-ev-arquivo" hidden> Escolher o arquivo</label>
+      </div>
+      <div id="cr-ev-msg" aria-live="polite"></div>
+      <div id="cr-evidencias" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-requisitos">
+      <h2 id="t-cr-requisitos"><span class="passo">5</span> Requisitos</h2>
+      <p class="dica">Uma linha por requisito do perfil, com a cláusula e a triagem automática. Registre o estado, marque as evidências e
+        confira cada uma com a cláusula. Na justificativa, não escreva nome, CPF ou CNPJ.</p>
+      <div id="cr-req-msg" aria-live="polite"></div>
+      <div id="cr-requisitos"></div>
+      <details class="lab">
+        <summary>Requisitos do edital ou do banco</summary>
+        <div class="grade">
+          <label class="campo"><span>Título</span><input id="cr-extra-titulo" maxlength="200"></label>
+          <label class="campo"><span>Cláusula de base</span><input id="cr-extra-base" maxlength="200" placeholder="item do edital"></label>
+          <label class="campo"><span>Resumo</span><input id="cr-extra-resumo" maxlength="600"></label>
+        </div>
+        <div class="acoes"><button class="botao" id="cr-extra-adicionar">Adicionar requisito</button></div>
+        <div id="cr-extra-msg" aria-live="polite"></div>
+        <div id="cr-extras"></div>
+        <p class="dica">Requisito sem cláusula de base fica pendente na avaliação.</p>
+      </details>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-solo">
+      <h2 id="t-cr-solo"><span class="passo">6</span> Solo e ZARC</h2>
+      <div class="grade">
+        <label class="campo"><span>Areia (%)</span><input inputmode="decimal" id="cr-areia"></label>
+        <label class="campo"><span>Silte (%)</span><input inputmode="decimal" id="cr-silte"></label>
+        <label class="campo"><span>Argila (%)</span><input inputmode="decimal" id="cr-argila"></label>
+        <label class="campo"><span>Método da análise</span><input id="cr-metodo" list="cr-metodos" maxlength="120">
+          <datalist id="cr-metodos"><option value="pipeta"><option value="densímetro"></datalist></label>
+        <label class="campo"><span>Tolerância da soma (p.p.)</span><input inputmode="decimal" id="cr-tolerancia" value="1"></label>
+        <label class="campo"><span>Profundidade, topo (cm)</span><input inputmode="decimal" id="cr-prof-topo"></label>
+        <label class="campo"><span>Profundidade, base (cm)</span><input inputmode="decimal" id="cr-prof-base"></label>
+      </div>
+      <p class="dica" id="cr-solo-lab"></p>
+      <div class="acoes"><button class="botao primario" id="cr-solo-calcular">Calcular tipo de solo e AD</button></div>
+      <div id="cr-solo-msg" aria-live="polite"></div>
+      <div id="cr-solo-resultado" aria-live="polite"></div>
+      <div class="acoes"><button class="botao" id="cr-soilgrids">Água disponível pelo SoilGrids</button></div>
+      <div id="cr-soilgrids-msg" aria-live="polite"></div>
+      <div id="cr-soilgrids-resultado" aria-live="polite"></div>
+      <h3>Janela de plantio do ZARC</h3>
+      <label class="campo"><span>Cultura da tábua</span><select id="cr-zarc-cultura"><option value="">Toque para ler a tábua do ZARC</option></select></label>
+      <div class="acoes"><button class="botao" id="cr-zarc-janela">Ver a janela do ZARC</button></div>
+      <div id="cr-zarc-msg" aria-live="polite"></div>
+      <div id="cr-zarc-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-irrigacao">
+      <h2 id="t-cr-irrigacao"><span class="passo">7</span> Demanda de irrigação</h2>
+      <div class="grade">
+        <label class="campo"><span>Área (ha)</span><input inputmode="decimal" id="cr-irr-area"></label>
+        <label class="campo"><span>Eficiência de aplicação (%)</span><input inputmode="decimal" id="cr-irr-eficiencia" value="85"></label>
+      </div>
+      <div class="rolagem"><table class="tabela grade-tabela entrada-tabela">
+        <thead><tr><th>Mês</th><th>ET0 (mm)</th><th>Kc</th><th>Chuva efetiva (mm)</th><th>Contribuição do solo (mm)</th><th>NASA POWER</th></tr></thead>
+        <tbody id="cr-irr-meses"></tbody>
+      </table></div>
+      <p class="dica">Mês sem ET0 ou sem Kc fica fora do cálculo. No mês que entra, chuva efetiva ou contribuição vazia vira 0.</p>
+      <div class="acoes">
+        <button class="botao" id="cr-irr-power">Preencher a ET0 com a NASA POWER</button>
+        <button class="botao primario" id="cr-irr-calcular">Calcular a demanda</button>
+      </div>
+      <div id="cr-irr-msg" aria-live="polite"></div>
+      <div id="cr-irr-resultado" aria-live="polite"></div>
+      <div id="cr-power-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-viabilidade">
+      <h2 id="t-cr-viabilidade"><span class="passo">8</span> Viabilidade e cenários</h2>
+      <div class="grade">
+        <label class="campo"><span>Taxa por período (%)</span><input inputmode="decimal" id="cr-vb-taxa"></label>
+        <label class="campo"><span>Períodos (1 a 30)</span><input inputmode="numeric" id="cr-vb-periodos" value="3"></label>
+      </div>
+      <div class="rolagem"><table class="tabela grade-tabela entrada-tabela">
+        <thead><tr><th>Período</th><th>Receita</th><th>Custo</th><th>Investimento</th><th>Liberação do crédito</th><th>Serviço da dívida</th></tr></thead>
+        <tbody id="cr-vb-tabela"></tbody>
+      </table></div>
+      <h3>Cenários (variações em %; atraso em períodos)</h3>
+      <div class="rolagem"><table class="tabela grade-tabela entrada-tabela">
+        <thead><tr><th>Cenário</th><th>Preço</th><th>Produção</th><th>Custo</th><th>Atraso</th></tr></thead>
+        <tbody id="cr-vb-cenarios"></tbody>
+      </table></div>
+      <p class="dica">Célula vazia vira 0. Os cenários são sugestões editáveis: não são regra do app nem limite para a decisão de crédito.</p>
+      <div class="acoes"><button class="botao primario" id="cr-vb-calcular">Calcular a viabilidade</button></div>
+      <div id="cr-vb-msg" aria-live="polite"></div>
+      <div id="cr-vb-resultado" aria-live="polite"></div>
+      <h3>Referências online</h3>
+      <div class="acoes"><button class="botao" id="cr-sgs">Taxas do Banco Central (SGS)</button></div>
+      <div id="cr-sgs-msg" aria-live="polite"></div>
+      <div id="cr-sgs-resultado" aria-live="polite"></div>
+      <label class="campo"><span>Outros produtos da PAM (códigos da classificação 782)</span><input id="cr-pam-codigos" inputmode="numeric"
+        placeholder="além de milho, feijão, soja, mandioca e caju"></label>
+      <div class="acoes"><button class="botao" id="cr-pam">Produção do município (IBGE)</button></div>
+      <div id="cr-pam-msg" aria-live="polite"></div>
+      <div id="cr-pam-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao resumo" aria-labelledby="t-cr-resultado">
+      <h2 id="t-cr-resultado"><span class="passo">9</span> Resultado da triagem</h2>
+      <div id="cr-resultado" aria-live="polite"></div>
+      <label class="chave"><input type="checkbox" id="cr-revisado"> conferi as regras deste perfil com o texto vigente</label>
+      <div class="acoes">
+        <button class="botao primario" id="cr-salvar">Salvar dossiê</button>
+        <button class="botao" id="cr-exportar">Exportar dossiê (JSON)</button>
+        <button class="botao" id="cr-minuta">Minuta em PDF</button>
+      </div>
+      <p class="sub"><span id="cr-sujo" class="selo-salvo"></span></p>
+      <div id="cr-salvo" aria-live="polite"></div>
+      <p class="dica" id="cr-nota"></p>
+    </section>
+   </div>
   </main>
 
   <footer class="rodape" id="rodape">
@@ -393,6 +562,8 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
       <p>A análise funciona sem internet. O levantamento do território, as geociências (bacia hidrográfica, anomalia magnética e índices espectrais do MODIS) e as condições meteorológicas usam a internet quando houver; sem ela, o laudo diz o que não foi consultado.</p>
       <h3>Estatística no aparelho</h3>
       <p>A aba <b>Estatística</b> cruza as variáveis guardadas no banco do aparelho: correlações de Spearman, Pearson e Kendall com intervalo de confiança e p ajustado por Benjamini-Hochberg, comparação entre grupos (Kruskal-Wallis), componentes principais, I de Moran e semivariograma, e a busca de preditores para resultados de laboratório e produtividade (regressão ridge e floresta aleatória, com validação cruzada em blocos espaciais, importância por permutação e intervalo de predição). Associação não é causa, e a estimativa de um modelo não é análise de laboratório.</p>
+      <h3>Crédito rural</h3>
+      <p>A aba <b>Crédito rural</b> organiza o dossiê de triagem de uma operação: os requisitos do MCR 2-9 e do programa, com a triagem do ponto (CAR, classe do imóvel, lista do MMA/INPE e camadas do território), as evidências identificadas pelo SHA-256, o tipo de solo e a janela do ZARC, a demanda de irrigação e a viabilidade. Gera a minuta em PDF para o profissional habilitado. O app faz triagem: não aprova crédito. A decisão é da instituição financeira, e o dossiê não guarda nome, CPF, CNPJ nem os arquivos das evidências.</p>
       <h3>Condições meteorológicas na coleta</h3>
       <p>Com internet, o app consulta, para o ponto e para a hora da coleta, a imagem infravermelha do GOES-19 (NOAA, com a imagem do CPTEC/INPE), a chuva das estações do INMET, os avisos oficiais do INMET e o Monitor de Secas da ANA. Cada consulta vira uma revisão com auditoria de local, horário, unidade, cobertura e fonte. O laudo só sai depois que o engenheiro aprova a revisão. Fonte fora do ar entra no laudo como limitação, e tornado, granizo ou temporal só aparecem se um aviso oficial os citar.</p>
       <label class="campo"><span>Token do INMET (chuva das estações)</span><input id="token-inmet" type="password" autocomplete="off" spellcheck="false" placeholder="token pessoal fornecido pelo INMET"></label>
@@ -450,9 +621,13 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
   <script src="variaveis.js"></script>
   <script src="pdf.js"></script>
   <script src="relatorio.js"></script>
+  <script src="agro.js"></script>
+  <script src="dossie.js"></script>
+  <script src="minuta.js"></script>
   <script src="creditos.js"></script>
   <script src="coleta.js"></script>
   <script src="aba_estatistica.js"></script>
+  <script src="aba_credito.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
