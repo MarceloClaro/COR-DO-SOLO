@@ -17,7 +17,8 @@ function dados() {
     autor: ler("autor.json"), fichas: ler("munsell_fichas.json"), classes: solos.classes, prioris,
     perfil_textural: solos.perfil_textural, conformal: ler("conformal.json"),
     culturas: ler("culturas.json").culturas, biomas: biomas.biomas, fonte_biomas: biomas.fonte,
-    territorio: ler("territorio.json"), geociencias: ler("geociencias.json"),
+    territorio: ler("territorio.json"), geociencias: ler("geociencias.json"), agro: ler("agro.json"),
+    bases_agro: ler("bases_agro.json"),
   };
 }
 

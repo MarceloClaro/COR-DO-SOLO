@@ -1,0 +1,34 @@
+cod_imovel;AC-1200013-216D04BF92C04FBEAA086058D52739C6
+status_imovel;PE
+dat_criacao;2026-11-04 00:00:00
+dat_atualizacao;2026-11-04 00:00:00
+area_imovel_ha;7073.6641
+condicao;Aguardando análise
+uf;AC
+municipio;Acrelândia
+cod_municipio;1200013
+m_fiscal;70.0018
+tipo_imovel;IRU
+bioma;Amazônia
+prodes_2019_ha;1.71816338485248
+prodes_2020_ha;2.06609479022735
+prodes_2021_ha;27.87150005923698
+prodes_2022_ha;0
+prodes_2023_ha;14.30094952982637
+prodes_2024_ha;12.97438672311375
+prodes_2025_ha;0
+prodes_2026_ha;0
+total_prodes_2019_2026_ha;58.93
+qtd_pols_prodes;9
+data_processamento;2026-11-16 08:38:32
+lat;-10.047015738265788
+lon;-66.85538689752336
+uuids_prodes;03d62f95-ee73-48db-b9bd-2f626e569967
+uuids_prodes;0662816f-b345-44d4-b564-67422124ce16
+uuids_prodes;0c92eb45-e3e1-4cc8-9dcc-aae93cedf526
+uuids_prodes;2bc2197e-68ef-4905-bf1c-38bd5a6b7631
+uuids_prodes;3208f338-b3b6-4de6-8af9-c04ef428c506
+uuids_prodes;8ea59f58-6849-48da-ace0-148c24d76eb4
+uuids_prodes;97d5bb9d-57c3-4ca8-a632-f5e307a85cfd
+uuids_prodes;9d2ae883-f325-48cc-9f2c-ae7f9746a6bc
+uuids_prodes;cd69e906-e436-44ce-ab88-854b347b0ee7

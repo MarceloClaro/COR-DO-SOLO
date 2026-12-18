@@ -1,13 +1,12 @@
 {
  "sigef": {
-  "objectIdFieldName": "objectid",
-  "globalIdFieldName": "",
-  "geometryType": "esriGeometryPolygon",
-  "spatialReference": {
-   "wkid": 4674,
-   "latestWkid": 4674
-  },
-  "features": []
+  "type": "FeatureCollection",
+  "features": [],
+  "totalFeatures": 0,
+  "numberMatched": 0,
+  "numberReturned": 0,
+  "timeStamp": "2026-12-18T12:50:23.155Z",
+  "crs": null
  },
  "assentamentos": {
   "displayFieldName": "NMAssentamento",
@@ -32,59 +31,49 @@
   "features": []
  },
  "ucs": {
-  "displayFieldName": "NMUnidadeConservacao",
-  "fieldAliases": {
-   "NMUnidadeConservacao": "Nome",
-   "TPUnidadeConservacao": "Tipo",
-   "DSDominio": "Domínio"
+  "objectIdFieldName": "objectid",
+  "globalIdFieldName": "",
+  "geometryType": "esriGeometryPolygon",
+  "spatialReference": {
+   "wkid": 4674,
+   "latestWkid": 4674
   },
-  "fields": [
-   {
-    "name": "NMUnidadeConservacao",
-    "type": "esriFieldTypeString",
-    "alias": "Nome",
-    "length": 255
-   },
-   {
-    "name": "TPUnidadeConservacao",
-    "type": "esriFieldTypeString",
-    "alias": "Tipo",
-    "length": 50
-   },
-   {
-    "name": "DSDominio",
-    "type": "esriFieldTypeString",
-    "alias": "Domínio",
-    "length": 50
-   }
-  ],
   "features": []
  },
  "quilombolas": {
-  "displayFieldName": "NMTerritorioQuilombola",
-  "fieldAliases": {
-   "NMTerritorioQuilombola": "Nome",
-   "DSProcesso": "Processo INCRA"
+  "objectIdFieldName": "objectid",
+  "globalIdFieldName": "",
+  "geometryType": "esriGeometryPolygon",
+  "spatialReference": {
+   "wkid": 4674,
+   "latestWkid": 4674
   },
   "fields": [
    {
-    "name": "NMTerritorioQuilombola",
+    "name": "nm_comunid",
+    "alias": "Comunidade",
     "type": "esriFieldTypeString",
-    "alias": "Nome",
     "length": 50
    },
    {
-    "name": "DSProcesso",
+    "name": "fase",
+    "alias": "Fase",
     "type": "esriFieldTypeString",
-    "alias": "Processo INCRA",
-    "length": 50
+    "length": 20
+   },
+   {
+    "name": "esfera",
+    "alias": "Esfera",
+    "type": "esriFieldTypeString",
+    "length": 9
    }
   ],
   "features": [
    {
     "attributes": {
-     "NMTerritorioQuilombola": "QUEIMADAS",
-     "DSProcesso": "54130.003559/2005-58"
+     "nm_comunid": "QUEIMADAS",
+     "fase": "RTID",
+     "esfera": "FEDERAL"
     }
    }
   ]
@@ -792,6 +781,72 @@
     "data": [
      8057
     ]
+   }
+  ]
+ },
+ "ti_funai": {
+  "objectIdFieldName": "objectid",
+  "globalIdFieldName": "",
+  "geometryType": "esriGeometryPolygon",
+  "spatialReference": {
+   "wkid": 4674,
+   "latestWkid": 4674
+  },
+  "features": []
+ },
+ "florestas_publicas": {
+  "features": [
+   {
+    "attributes": {
+     "tipo": "TIPO A",
+     "governo": "FEDERAL",
+     "categoria": "PA",
+     "nome": "PA XAVIER"
+    }
+   },
+   {
+    "attributes": {
+     "tipo": "TIPO A",
+     "governo": "FEDERAL",
+     "categoria": "TRQ",
+     "nome": "QUEIMADAS"
+    }
+   }
+  ],
+  "exceededTransferLimit": false,
+  "objectIdFieldName": "fid",
+  "fields": [
+   {
+    "modelName": "nome",
+    "defaultValue": null,
+    "name": "nome",
+    "length": 254,
+    "alias": "nome",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "modelName": "tipo",
+    "defaultValue": null,
+    "name": "tipo",
+    "length": 254,
+    "alias": "tipo",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "modelName": "categoria",
+    "defaultValue": null,
+    "name": "categoria",
+    "length": 254,
+    "alias": "categoria",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "modelName": "governo",
+    "defaultValue": null,
+    "name": "governo",
+    "length": 254,
+    "alias": "governo",
+    "type": "esriFieldTypeString"
    }
   ]
  }

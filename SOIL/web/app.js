@@ -5,6 +5,7 @@
   var D = window.GEO_DADOS, MODELO = window.GEO_MODELO || null, A = D.autor;
   var P = window.GeoPesquisa, R = window.GeoRelatorio, C = window.GeoCreditos, Mapa = window.GeoMapa, Coleta = window.GeoColeta;
   var Territorio = window.GeoTerritorio, Meteo = window.GeoMeteo, Geo = window.GeoCiencias, Var = window.GeoVariaveis;
+  var Agro = window.GeoAgro, Dossie = window.GeoDossie, Minuta = window.GeoMinuta;
   GeoMotor.iniciar(D);
   Mapa.iniciar(D);
   Territorio.iniciar(D, GeoMotor);
@@ -193,10 +194,13 @@
    *   tamanho e SHA-256 do corpo) e, no modo "Agora", os produtos consultados;
    * - levantamentos (1.6.0): território e geociências de cada ponto, com as análises que os usam;
    * - laboratorio (1.6.0): resultados de laboratório e produtividade por análise, com a origem e as versões anteriores;
-   * - estatisticas (1.6.0): cada cálculo da aba Estatística (parâmetros, resultado e SHA-256 da tabela usada).
-   * Especificação: docs/BANCO_E_ESTATISTICA_NO_APP.md. Sem IndexedDB, fica na memória da sessão. */
+   * - estatisticas (1.6.0): cada cálculo da aba Estatística (parâmetros, resultado e SHA-256 da tabela usada);
+   * - dossies (1.7.0): os dossiês de triagem para crédito rural, sempre passados por GeoDossie.normalizar (sem nome de
+   *   arquivo, de pessoa, CPF nem CNPJ).
+   * Especificação: docs/BANCO_E_ESTATISTICA_NO_APP.md e docs/AGROTERRITORIAL_ESPEC.md (seção 11.2). Sem IndexedDB, fica na
+   * memória da sessão. */
   var banco = (function () {
-    var memoria = { analises: {}, meteo: {}, consultas: {}, levantamentos: {}, laboratorio: {}, estatisticas: {} }, db = null;
+    var memoria = { analises: {}, meteo: {}, consultas: {}, levantamentos: {}, laboratorio: {}, estatisticas: {}, dossies: {} }, db = null;
     function migrarMeteo(d) {
       // as revisões guardadas no localStorage pela 1.4.0 passam ao banco (o localStorage segue como cópia de trabalho)
       var m = lerMeteo(), ids = Object.keys(m);
@@ -214,7 +218,7 @@
       if (db) return Promise.resolve(db);
       return new Promise(function (ok) {
         try {
-          var req = indexedDB.open("geomaker_solo", 3);
+          var req = indexedDB.open("geomaker_solo", 4);
           req.onupgradeneeded = function () {
             var d = req.result;
             if (!d.objectStoreNames.contains("analises")) d.createObjectStore("analises", { keyPath: "id" }).createIndex("criado_em", "criado_em");
@@ -223,6 +227,7 @@
             if (!d.objectStoreNames.contains("levantamentos")) d.createObjectStore("levantamentos", { keyPath: "id" }).createIndex("ponto", "ponto");
             if (!d.objectStoreNames.contains("laboratorio")) d.createObjectStore("laboratorio", { keyPath: "id" });
             if (!d.objectStoreNames.contains("estatisticas")) d.createObjectStore("estatisticas", { keyPath: "id" });
+            if (!d.objectStoreNames.contains("dossies")) d.createObjectStore("dossies", { keyPath: "id" }).createIndex("atualizado_em", "atualizado_em");
           };
           req.onsuccess = function () { db = req.result; migrarMeteo(db).then(function () { ok(db); }, function () { ok(db); }); };
           req.onerror = function () { ok(null); };
@@ -278,11 +283,15 @@
       listarLaboratorio: function () { return todos("laboratorio", "id"); },
       salvarEstatistica: function (e) { return gravar("estatisticas", e); },
       listarEstatisticas: function () { return todos("estatisticas", "executado_em"); },
-      /* As seis lojas de uma vez, para a tabela de variáveis e a exportação. */
+      /* Cada gravação passa por normalizar: o que sai do aparelho é igual ao que ficou no banco. */
+      salvarDossie: function (d) { return gravar("dossies", Dossie.normalizar(d)); },
+      lerDossie: function (id) { return ler("dossies", id); },
+      listarDossies: function () { return todos("dossies", "atualizado_em"); },
+      /* As sete lojas de uma vez, para a tabela de variáveis e a exportação. */
       tudo: function () {
         return Promise.all([this.listar(), this.listarMeteo(), this.listarConsultas(), this.listarLevantamentos(), this.listarLaboratorio(),
-          this.listarEstatisticas()]).then(function (r) {
-          return { analises: r[0], meteo: r[1], consultas: r[2], levantamentos: r[3], laboratorio: r[4], estatisticas: r[5] };
+          this.listarEstatisticas(), this.listarDossies()]).then(function (r) {
+          return { analises: r[0], meteo: r[1], consultas: r[2], levantamentos: r[3], laboratorio: r[4], estatisticas: r[5], dossies: r[6] };
         });
       }
     };
@@ -325,7 +334,7 @@
       return r;
     });
   }
-  /* Banco inteiro para auditoria técnica e científica (esquema geomaker-auditoria-2): as seis lojas, a tabela de variáveis
+  /* Banco inteiro para auditoria técnica e científica (esquema geomaker-auditoria-3): as sete lojas, a tabela de variáveis
    * (uma linha por análise, GeoVariaveis.linhas) e o dicionário. O nome do arquivo leva o início do SHA-256 do conteúdo
    * (confira com sha256sum). A tabela em CSV e o dicionário saem em arquivos próprios, com BOM para abrir em planilha. */
   function exportarAuditoria(tipo) {
@@ -335,15 +344,15 @@
     }
     return banco.tudo().then(function (b) {
       var quando = new Date().toISOString();
-      if (!b.analises.length && !b.meteo.length) { alert("Nada no banco ainda."); return; }
+      if (!b.analises.length && !b.meteo.length && !b.dossies.length) { alert("Nada no banco ainda."); return; }
       var tabela = Var.linhas(b);
       if (tipo === "csv") {
         baixarArquivo(R.nomeArquivo("variaveis_estatistica", "", quando, "csv"), "text/csv", "\ufeff" + Var.csv(tabela));
         return;
       }
-      var txt = JSON.stringify({ esquema: "geomaker-auditoria-2", gerado_em: quando, app_versao: A.versao, aparelho: aparelho,
+      var txt = JSON.stringify({ esquema: "geomaker-auditoria-3", gerado_em: quando, app_versao: A.versao, aparelho: aparelho,
         analises: b.analises, meteo: b.meteo, consultas: b.consultas, levantamentos: b.levantamentos, laboratorio: b.laboratorio,
-        estatisticas: b.estatisticas, variaveis: tabela, dicionario: Var.dicionario() });
+        estatisticas: b.estatisticas, dossies: b.dossies, variaveis: tabela, dicionario: Var.dicionario() });
       var bytes = new TextEncoder().encode(txt);
       return Meteo.sha256Bytes(bytes).then(function (h) {
         baixarArquivo(R.nomeArquivo("banco_auditoria", "", quando, "json").replace(/\.json$/, "_" + h.slice(0, 12) + ".json"), "application/json", txt);
@@ -1650,16 +1659,20 @@
 
   // ----------------------------------------------------------------- abas --
   function mostrarAba(qual) {
-    ["amostra", "lote", "estatistica"].forEach(function (a) {
+    ["amostra", "lote", "estatistica", "credito"].forEach(function (a) {
       $("aba-" + a).setAttribute("aria-selected", String(a === qual));
       $("painel-" + a).hidden = a !== qual;
     });
     window.scrollTo({ top: 0 });
     if (qual === "estatistica") abaEstatistica.abrir();   // relê o banco: a tabela sempre reflete o que está gravado
+    if (qual === "credito") abaCredito.abrir();
   }
   var abaEstatistica = GeoAbaEstatistica.iniciar({ $: $, esc: esc, n1: n1, banco: banco, Var: Var, E: window.GeoEstatistica, Pred: window.GeoPreditores,
     A: A, baixarArquivo: baixarArquivo, lerArquivo: lerArquivo, sha256Bytes: Meteo.sha256Bytes, diaLocal: function (iso) { return diaLocal(iso); },
     completar: completarLevantamentos, exportar: exportarAuditoria });
+  var abaCredito = GeoAbaCredito.iniciar({ $: $, esc: esc, n1: n1, num: num, banco: banco, A: A, D: D, Agro: Agro, Dossie: Dossie, Minuta: Minuta,
+    R: R, Territorio: Territorio, Meteo: Meteo, baixarArquivo: baixarArquivo, lerArquivo: lerArquivo, sha256Bytes: Meteo.sha256Bytes,
+    diaLocal: function (iso) { return diaLocal(iso); }, aparelho: aparelho, decodificar: decodificarImagem });
 
   // ----------------------------------------------------------------- sobre --
   function atualizarEstadoTecnico() {
@@ -1777,6 +1790,7 @@
   $("aba-amostra").addEventListener("click", function () { mostrarAba("amostra"); });
   $("aba-lote").addEventListener("click", function () { mostrarAba("lote"); });
   $("aba-estatistica").addEventListener("click", function () { mostrarAba("estatistica"); });
+  $("aba-credito").addEventListener("click", function () { mostrarAba("credito"); });
   $("lote-fotos").addEventListener("change", function (e) {
     lote.arquivos = Array.prototype.slice.call(e.target.files || []);
     mostrarErroLote("");
@@ -1838,5 +1852,5 @@
   }
 
   // Exposto para testes automatizados
-  window.GeoApp = { estado: estado, laudo: laudo, carregarArquivo: carregarArquivo, lote: lote, banco: banco };
+  window.GeoApp = { estado: estado, laudo: laudo, carregarArquivo: carregarArquivo, lote: lote, banco: banco, credito: abaCredito };
 })();

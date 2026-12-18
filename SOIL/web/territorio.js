@@ -155,6 +155,19 @@
     });
   }
 
+  /* Rótulo e fase de cada feição de uma camada com fase (dados.feicoes), sem repetir rótulo e sem cortar em cinco:
+   * a triagem do crédito rural precisa ver todas. Fase ausente, vazia ou que não é texto vira nula. */
+  function feicoesComFase(f, attrs) {
+    var vistos = [], lista = [];
+    attrs.forEach(function (a) {
+      var t = rotulo(f, a), v = a[f.fase];
+      if (vistos.indexOf(t) >= 0) return;
+      vistos.push(t);
+      lista.push({ rotulo: t, fase: typeof v === "string" ? espacos(v) || null : null });
+    });
+    return lista;
+  }
+
   function textoLista(raio, itens, n) {
     var lista = itens.slice(0, MAX_ITENS).join("; ") + (n > MAX_ITENS ? " e mais " + (n - MAX_ITENS) : "");
     if (raio) {
@@ -303,7 +316,27 @@
       } else if (id === "vegetacao") r.dados = { legenda: textoValor(a.legenda), original: textoValor(a.nm_pretet) };
       else if (id === "geomorfologia") r.dados = { unidade: textoValor(a.nm_unidade), regiao: textoValor(a.nm_regiao) };
     }
+    if (id === "car") r.dados = { imoveis: imoveisCar(attrs) };
+    if (f.fase) r.dados = { feicoes: feicoesComFase(f, attrs) };
     return r;
+  }
+
+  /* Texto sem espaços repetidos, ou nulo. (numeroOuNulo fica na seção das variáveis, mais abaixo.) */
+  function limpoOuNulo(v) { return v === null || v === undefined ? null : espacos(v) || null; }
+
+  /* Cadastros do CAR no ponto, sem repetir código: a triagem do crédito rural (web/agro.js) usa a situação, o tipo
+   * (AST e PCT são coletivos) e os módulos fiscais. */
+  function imoveisCar(attrs) {
+    var vistos = {}, lista = [];
+    attrs.forEach(function (a) {
+      var codigo = limpoOuNulo(a.cod_imovel);
+      if (!codigo || Object.prototype.hasOwnProperty.call(vistos, codigo)) return;
+      vistos[codigo] = true;
+      var criado = typeof a.dat_criacao === "string" && /^\d{4}-\d{2}-\d{2}/.test(a.dat_criacao) ? a.dat_criacao.slice(0, 10) : null;
+      lista.push({ codigo: codigo, situacao: limpoOuNulo(a.status_imovel), tipo: limpoOuNulo(a.tipo_imovel), area_ha: numeroOuNulo(a.area),
+        modulos_fiscais: numeroOuNulo(a.m_fiscal), criado_em: criado });
+    });
+    return lista;
   }
 
   // ------------------------------------------------------- cruzamento com o app --

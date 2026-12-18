@@ -8,7 +8,7 @@
 [![Site no GitHub Pages](https://img.shields.io/badge/Site-app_%2B_v%C3%ADdeo-A84E1C?logo=github&logoColor=white)](https://marceloclaro.github.io/COR-DO-SOLO/)
 [![Abrir no Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://geomaker-solo.streamlit.app)
 &nbsp;
-[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.6.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.6.0.apk)
+[![APK Android offline](https://img.shields.io/badge/APK_Android-v1.7.0_offline-3DDC84?logo=android&logoColor=white)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.7.0.apk)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](SOIL/requirements.txt)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras_%7C_TF.js-FF6F00?logo=tensorflow&logoColor=white)](SOIL/treinar_modelo.py)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0001--8996--2887-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0001-8996-2887)
@@ -20,7 +20,7 @@
 **[Abrir o app no navegador](https://marceloclaro.github.io/COR-DO-SOLO/app/)** ·
 **[Vídeo para a banca (6 min, narrado)](https://marceloclaro.github.io/COR-DO-SOLO/video/)** ·
 **[Versão Streamlit](https://geomaker-solo.streamlit.app)** ·
-**[Baixar o APK (0,7 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.6.0.apk)** ·
+**[Baixar o APK (1,0 MB)](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.7.0.apk)** ·
 **[Documentação técnica](SOIL/README.md)** ·
 **[Roteiro de aprendizagem](docs/ROTEIRO_DE_APRENDIZAGEM.md)**
 
@@ -50,6 +50,7 @@ Com uma foto da amostra, o ponto de coleta e o estado de umidade, o GeoMaker Sol
 | **Registro científico** | Hash SHA-256 da foto, versão do motor, parâmetros e data UTC; exportação CSV e GeoJSON |
 | **Laboratório e auditoria** | Resultados de laboratório e produtividade gravados com cada análise (formulário, planilha do lote ou importação da planilha do laboratório), com o histórico de correções. Banco do aparelho exportável em JSON, tabela de variáveis e dicionário em CSV: lacuna fica vazia, nunca 0 |
 | **Estatística no aparelho** | Correlações (Spearman, Pearson ou Kendall) com IC 95% e p ajustado, Kruskal-Wallis, componentes principais, I de Moran e semivariograma, e busca de preditores de laboratório e produtividade (regressão ridge e floresta aleatória) validada em blocos espaciais, com importância por permutação e intervalo de predição. Cada cálculo fica gravado com o SHA-256 da tabela usada. Especificação: [`docs/BANCO_E_ESTATISTICA_NO_APP.md`](docs/BANCO_E_ESTATISTICA_NO_APP.md) |
+| **Dossiê de triagem para crédito rural** | Aba **Crédito rural**: os requisitos do MCR 2-9 (impedimentos sociais, ambientais e climáticos) com a triagem do ponto, o CAR do ponto com a classe do imóvel, o marco da verificação de supressão e a lista do MMA/INPE, as evidências guardadas só pelo tipo, SHA-256, tamanho e data, o tipo de solo e a classe de AD do ZARC com a janela da tábua de risco do Ceará, a demanda de irrigação com a ET0 da NASA POWER, a viabilidade com cenários, as taxas do Banco Central e a produção do município (IBGE). Perfis de Pronaf, Pronamp, FNE e outros programas; os requisitos do edital ou do banco entram à mão. Exporta o dossiê em JSON e a **minuta** em PDF (ABNT) para o profissional habilitado. **O app organiza e faz triagem: não aprova crédito.** Especificação: [`docs/AGROTERRITORIAL_ESPEC.md`](docs/AGROTERRITORIAL_ESPEC.md) |
 | **Banco de pesquisa** | Cada análise fica guardada e classificada no aparelho; com o consentimento da pessoa, segue todo dia às 12 h para a planilha do projeto e alimenta o metatreino |
 
 > [!IMPORTANT]
@@ -160,7 +161,7 @@ streamlit run app_streamlit.py
 
 **Publicar no Streamlit Community Cloud:** em [share.streamlit.io](https://share.streamlit.io/deploy?repository=MarceloClaro/COR-DO-SOLO&branch=master&mainModule=SOIL/app_streamlit.py), escolha o arquivo principal `SOIL/app_streamlit.py`, Python 3.12 e o subdomínio `geomaker-solo`.
 
-**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.6.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo. A versão 1.4.0 trouxe as condições meteorológicas na coleta no laudo (satélite GOES-19, chuva e avisos do INMET, seca da ANA), com auditoria e aprovação do engenheiro; a 1.5.0 obtém a chuva medida sem token, pelo arquivo de dados históricos do INMET, e mostra à parte a estimativa de modelo da NASA POWER, e guarda tudo o que baixa e calcula num banco do aparelho, exportável para auditoria e estatística; a 1.6.0 traz as geociências do ponto (bacia e drenagem da ANA, anomalia e campo magnético, índices espectrais do MODIS), os resultados de laboratório gravados com cada análise e a aba Estatística, com correlações e busca de preditores validada em blocos espaciais, calculadas no aparelho. Instale por cima da anterior, sem desinstalar, que as análises e os créditos ficam guardados.
+**Celular:** baixe o [APK](https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.7.0.apk), abra o arquivo e permita "instalar apps desconhecidos". Requer Android 7.0 ou mais novo. A versão 1.4.0 trouxe as condições meteorológicas na coleta no laudo (satélite GOES-19, chuva e avisos do INMET, seca da ANA), com auditoria e aprovação do engenheiro; a 1.5.0 obtém a chuva medida sem token, pelo arquivo de dados históricos do INMET, e mostra à parte a estimativa de modelo da NASA POWER, e guarda tudo o que baixa e calcula num banco do aparelho, exportável para auditoria e estatística; a 1.6.0 traz as geociências do ponto (bacia e drenagem da ANA, anomalia e campo magnético, índices espectrais do MODIS), os resultados de laboratório gravados com cada análise e a aba Estatística, com correlações e busca de preditores validada em blocos espaciais, calculadas no aparelho; a 1.7.0 traz a aba Crédito rural, que organiza o dossiê de triagem (requisitos do MCR 2-9, CAR do ponto, evidências pelo SHA-256, ZARC, irrigação e viabilidade) e gera a minuta em PDF para o profissional habilitado, sem aprovar crédito. Instale por cima da anterior, sem desinstalar, que as análises e os créditos ficam guardados.
 
 **Testes** (inclui a paridade Python × JavaScript, que requer Node.js):
 
@@ -190,7 +191,7 @@ cd SOIL && pip install -r requirements-ferramentas.txt && pytest
 @software{claro_geomaker_solo_2026,
   author  = {Claro, Marcelo},
   title   = {GeoMaker Solo: triagem de solos por imagem segundo os critérios de cor do SiBCS},
-  version = {1.6.0},
+  version = {1.7.0},
   year    = {2026},
   url     = {https://github.com/MarceloClaro/COR-DO-SOLO}
 }

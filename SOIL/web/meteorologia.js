@@ -29,7 +29,8 @@
   var ANA_EDICOES = "https://apimsbr.ana.gov.br/rest/cms-msne/mapa-monitor?final=true&response_format=apil5&use_fk=true&include_all_obj_fk=true&limit=24&orderBy=id,desc";
   var ANA_ARQUIVOS = "https://ana-monitor-secas-files.s3.sa-east-1.amazonaws.com/";
   var HOSTS = ["s3.amazonaws.com", "satelite.cptec.inpe.br", "apitempo.inmet.gov.br", "apiprevmet3.inmet.gov.br",
-    "apimsbr.ana.gov.br", "ana-monitor-secas-files.s3.sa-east-1.amazonaws.com", "portal.inmet.gov.br", "power.larc.nasa.gov"];
+    "apimsbr.ana.gov.br", "ana-monitor-secas-files.s3.sa-east-1.amazonaws.com", "portal.inmet.gov.br", "power.larc.nasa.gov",
+    "terrabrasilis.dpi.inpe.br"];   // TerraBrasilis: lista do MMA/INPE do dossiê de crédito rural (web/agro.js)
 
   /* Imagem "ams_ret_ch13_baixa" do CPTEC: projeção retangular, marcas de 5° medidas na própria imagem
    * (115° W em x = 69, 25° W em x = 2176, 35° N em y = 97, 55° S em y = 2204). */

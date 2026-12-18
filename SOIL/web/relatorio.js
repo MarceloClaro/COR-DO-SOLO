@@ -193,16 +193,17 @@
   }
   function ordemAlfabetica(a, b) { return semAcento(a).localeCompare(semAcento(b), "pt", { sensitivity: "base" }); }
 
-  /* Monta as citações (autor, ano) e guarda quais referências o texto usou. */
-  function Citador(app, data) {
+  /* Monta as citações (autor, ano) e guarda quais referências o texto usou. extras: referências próprias de um documento
+     (a minuta do dossiê), no formato de REFS e já com as datas; valem antes das de REFS. */
+  function Citador(app, data, extras) {
     app = app || {};
-    var usadas = {}, ano = String(new Date(data || Date.now()).getFullYear());
+    var usadas = {}, ano = String(new Date(data || Date.now()).getFullYear()), proprias = extras || {};
     function preencher(s) {
       return s.replace(/\{ano\}/g, ano).replace(/\{acesso\}/g, dataABNT(data)).replace(/\{versao\}/g, app.versao || "")
         .replace(/\{projeto\}/g, app.projeto || app.site || "");
     }
     function ref(id) {
-      var r = REFS[id];
+      var r = Object.prototype.hasOwnProperty.call(proprias, id) ? proprias[id] : REFS[id];
       if (!r) throw new Error("referência desconhecida: " + id);
       return { id: id, chave: preencher(r[0]), partes: [preencher(r[1]), preencher(r[2]), preencher(r[3])] };
     }
@@ -283,12 +284,28 @@
     return palavras;
   }
 
+  /* Palavra de um estilo só mais larga que a linha (um endereço longo, por exemplo): parte por caracteres, como doc.quebrar. */
+  function partirPalavra(doc, p, tam, largura) {
+    if (p.quebra || p.w <= largura + 0.01 || p.pecas.length !== 1 || p.espacos) return [p];
+    var pc = p.pecas[0], out = [], atual = "";
+    Array.from(pc.t).forEach(function (ch) {
+      if (atual && doc.largura(atual + ch, tam, pc.negrito) > largura) { out.push(atual); atual = ""; }
+      atual += ch;
+    });
+    if (atual) out.push(atual);
+    return out.map(function (t) {
+      var w = doc.largura(t, tam, pc.negrito);
+      return { pecas: [{ t: t, negrito: pc.negrito, italico: pc.italico, w: w, espacos: 0 }], w: w, espacos: 0 };
+    });
+  }
+
   function linhasDe(doc, palavras, tam, largura, recuo1) {
-    var esp = doc.largura(" ", tam), linhas = [], atual = [], w = 0;
+    var esp = doc.largura(" ", tam), linhas = [], atual = [], w = 0, util = largura - (recuo1 || 0);
     function fechar(ultima) {
       linhas.push({ palavras: atual, w: w, ultima: ultima, recuo: linhas.length === 0 ? recuo1 || 0 : 0 });
       atual = []; w = 0;
     }
+    palavras = [].concat.apply([], palavras.map(function (p) { return partirPalavra(doc, p, tam, util); }));
     palavras.forEach(function (p) {
       if (p.quebra) { fechar(true); return; }
       var disp = largura - (linhas.length === 0 ? recuo1 || 0 : 0), novo = atual.length ? w + esp + p.w : p.w;
@@ -1738,5 +1755,6 @@
   return { laudoPDF: laudoPDF, laudoTexto: laudoTexto, validacaoPDF: validacaoPDF, validacaoMarkdown: validacaoMarkdown,
     nomeArquivo: nomeArquivo, nivelKappa: nivelKappa, fmt: fmt, pct: pct, CAMADAS_ONR: CAMADAS_ONR, URL_ONR: URL_ONR,
     coordenadasONR: coordenadasONR, coordenadas: coordenadas, resumo: resumo, nomeSiBCS: nomeSiBCS, gKg: gKg,
-    codigoLaudo: codigoLaudo, referencias: referencias, ABNT: ABNT, Diagramacao: Diagramacao };
+    codigoLaudo: codigoLaudo, referencias: referencias, ABNT: ABNT, Diagramacao: Diagramacao, Citador: Citador, dataABNT: dataABNT,
+    dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES_ABNT: MESES_ABNT };
 });
