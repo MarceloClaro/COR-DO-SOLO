@@ -397,6 +397,20 @@ def test_paridade_python_javascript(tmp_path):
                 ]
             },
         ],
+        [
+            "car",
+            {
+                "features": [
+                    {"properties": {"cod_imovel": " CE-1  X ", "status_imovel": "SU", "tipo_imovel": "AST",
+                                    "area": 12.5, "m_fiscal": None, "dat_criacao": "2020-01-02T03:04:05Z"}},
+                    {"properties": {"cod_imovel": "CE-1 X", "status_imovel": "AT"}},
+                    {"properties": {"cod_imovel": None, "area": 3}},
+                    {"properties": {"cod_imovel": 2304103, "status_imovel": "", "tipo_imovel": "PCT", "area": "7",
+                                    "m_fiscal": True, "dat_criacao": "sem data"}},
+                ]
+            },
+        ],
+        ["car", {"features": []}],
     ]
     cruzar = [[ped, c] for c in ("PV", "LVA", "PVA", "RQ", "LV")] + [
         [T.unidade_pedologica({"legenda": "Área Urbana"}), "PV"]

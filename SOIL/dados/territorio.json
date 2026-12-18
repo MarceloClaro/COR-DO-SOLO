@@ -47,7 +47,9 @@
         "cod_imovel",
         "area",
         "status_imovel",
-        "m_fiscal"
+        "m_fiscal",
+        "tipo_imovel",
+        "dat_criacao"
       ],
       "rotulo": "{cod_imovel} · {area} ha · {m_fiscal} módulos fiscais · cadastro {status_imovel}",
       "fonte": "SICAR (Serviço Florestal Brasileiro)",

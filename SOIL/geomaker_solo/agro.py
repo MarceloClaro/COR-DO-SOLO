@@ -1,0 +1,1022 @@
+"""Triagem para crédito rural (docs/AGROTERRITORIAL_ESPEC.md).
+
+Dossiê por requisito, calculadoras (calendário da verificação de supressão, granulometria, tipo de solo e água
+disponível do ZARC, demanda de irrigação, viabilidade e amortização) e a avaliação do dossiê. As regras são
+determinísticas e cada requisito traz a cláusula de origem (dados/agro.json).
+
+Nada aqui aprova crédito. A triagem automática nunca marca um requisito como atendido: dado que falta não é
+ausência de impedimento, e o ponto da amostra não é o perímetro do imóvel. O laudo sai como minuta.
+
+Espelho de web/agro.js, com teste de paridade (tests/test_agro.py). Funções puras: o registro de normas entra por
+parâmetro. Entradas inválidas levantam ValueError com a mesma mensagem do app.
+"""
+import datetime
+import math
+import re
+
+from .territorio import fmt
+
+ESTADOS = ["ATENDIDO_DOCUMENTADO", "PENDENTE", "NAO_ATENDIDO", "INDICIO_REVISAR", "NAO_APLICAVEL_JUSTIFICADO",
+           "FONTE_INDISPONIVEL", "CONFLITO"]
+ACEITOS = ["ATENDIDO_DOCUMENTADO", "NAO_APLICAVEL_JUSTIFICADO"]
+SITUACOES = ["DOSSIE_EM_PREPARACAO", "PENDENCIAS_PARA_ANALISE", "APTO_PARA_ENCAMINHAMENTO_A_REVISAO", "ESTUDO_LIVRE"]
+ROTULOS = {
+    "ATENDIDO_DOCUMENTADO": "atendido (documentado)",
+    "PENDENTE": "pendente",
+    "NAO_ATENDIDO": "não atendido",
+    "INDICIO_REVISAR": "indício: revisar",
+    "NAO_APLICAVEL_JUSTIFICADO": "não se aplica (justificado)",
+    "FONTE_INDISPONIVEL": "fonte indisponível",
+    "CONFLITO": "conflito",
+    "DOSSIE_EM_PREPARACAO": "dossiê em preparação",
+    "PENDENCIAS_PARA_ANALISE": "pendências para análise",
+    "APTO_PARA_ENCAMINHAMENTO_A_REVISAO": "apto para encaminhamento à revisão",
+    "ESTUDO_LIVRE": "estudo livre, sem avaliação de crédito",
+    "MINUTA": "minuta",
+    "REVISAO_REGISTRADA": "revisão registrada",
+}
+ROTULOS_MOTIVO = {
+    "estado_nao_aceito": "estado ainda não aceito para encaminhamento",
+    "sem_evidencia": "sem evidência anexada",
+    "nao_conferido": "não conferido",
+    "sem_clausula": "sem cláusula de base (rascunho)",
+    "sem_justificativa": "\"não se aplica\" sem justificativa",
+    "fora_de_vigencia": "data da operação fora da vigência do perfil",
+    "sem_data_da_operacao": "sem a data da operação",
+    "nada_registrado": "nada registrado ainda",
+    "perfil_nao_carregado": "requisitos do programa não carregados: registre os do edital ou do banco",
+    "perfil_de_estudo": "perfil de estudo: só as calculadoras",
+    "sem_requisitos": "perfil sem requisitos",
+}
+ROTULO_CAR = {"AT": "ativo", "PE": "pendente", "SU": "suspenso", "CA": "cancelado"}
+COLETIVOS = ["AST", "PCT"]
+FAIXAS_AD = [[0, "AD0"], [0.34, "AD1"], [0.46, "AD2"], [0.61, "AD3"], [0.8, "AD4"], [1.06, "AD5"], [1.4, "AD6"]]
+INICIO_SUPRESSAO = {"coletivo": "2028-01-03", "ate_4": "2028-01-03", "4_a_15": "2027-07-01", "acima_15": "2027-01-04"}
+ROTULO_FAIXA = {"coletivo": "CAR coletivo", "ate_4": "até 4 módulos fiscais",
+                "4_a_15": "mais de 4 até 15 módulos fiscais", "acima_15": "mais de 15 módulos fiscais"}
+ESCOPOS = ["controlados", "direcionados", "outros"]
+CAMPOS_PERIODO = ["receita", "custo", "investimento", "liberacao", "servico_divida"]
+VARIACOES = ["preco", "producao", "custo"]
+FOLGA = 1e-9
+VALIDADE_PADRAO = 30
+BASE_SUPRESSAO = "MCR 2-9-17 e 2-9-17-A (Resolução CMN 5.303/2026)"
+BASE_TIPO = "IN SPA/MAPA 2/2021"
+BASE_AD = "IN SPA/MAPA 1/2022"
+NOTA_SUPRESSAO = "O marco não autoriza supressão, não é anistia e não dispensa os demais controles."
+NOTA_IRRIGACAO = ("A demanda calculada não comprova água disponível nem outorga de uso, e o total do ano não garante o "
+                  "mês crítico.")
+NOTA_AVALIACAO = ("Triagem documental: não constitui aprovação de crédito, parecer jurídico nem garantia de "
+                  "enquadramento. A decisão é da instituição financeira.")
+_RE_DATA = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
+_RE_DATA_HORA = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})", re.ASCII)
+_RE_SHA256 = re.compile(r"[0-9a-f]{64}", re.ASCII)
+_LISTA = (list, tuple)
+# Os espaços que String.prototype.trim remove (WhiteSpace e LineTerminator do ECMAScript).
+_ESPACOS_JS = ("\t\n\v\f\r \u00a0\u1680" + "".join(chr(c) for c in range(0x2000, 0x200B)) +
+               "\u2028\u2029\u202f\u205f\u3000\ufeff")
+
+
+# ------------------------------------------------------------------- utilidades --
+def _finito(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _texto(v):
+    return v.strip(_ESPACOS_JS) if isinstance(v, str) else ""
+
+
+def _opcoes(opcoes):
+    return opcoes if isinstance(opcoes, dict) else {}
+
+
+def _js_str(v):
+    """String(v) do JavaScript para os valores que entram nos textos (nulos, lógicos, números e textos)."""
+    if v is None or isinstance(v, bool):
+        return {None: "null", True: "true", False: "false"}[v]
+    if isinstance(v, float) and not math.isfinite(v):
+        return "NaN" if math.isnan(v) else ("Infinity" if v > 0 else "-Infinity")
+    if isinstance(v, float) and v.is_integer() and abs(v) < 1e21:
+        return str(int(v))
+    return repr(v) if isinstance(v, float) else str(v)
+
+
+def _juntar(lista, separador):
+    """Array.prototype.join: nulos viram texto vazio."""
+    return separador.join("" if v is None else _js_str(v) for v in lista)
+
+
+def _numero(x, nome):
+    if not _finito(x):
+        raise ValueError(nome + ": informe um número")
+    return x
+
+
+def _positivo(x, nome):
+    if not _finito(x) or x <= 0:
+        raise ValueError(nome + ": informe um número maior que zero")
+    return x
+
+
+def _nao_negativo(x, nome):
+    if not _finito(x) or x < 0:
+        raise ValueError(nome + ": informe um número maior ou igual a zero")
+    return x
+
+
+def _percentual(x, nome):
+    if not _finito(x) or x < 0 or x > 100:
+        raise ValueError(nome + ": informe um valor de 0 a 100%")
+    return x
+
+
+def _inteiro(x, nome, minimo):
+    if not _finito(x) or math.floor(x) != x or x < minimo:
+        raise ValueError(f"{nome}: informe um número inteiro a partir de {minimo}")
+    return int(x)
+
+
+def _potencia(base, expoente):
+    """Math.pow com base positiva: o estouro vira infinito, como no JavaScript."""
+    try:
+        return math.pow(base, expoente)
+    except OverflowError:
+        return math.inf
+
+
+def _dividir(x, y):
+    """Divisão do JavaScript: por zero dá infinito com sinal, ou NaN, em vez de exceção."""
+    if y != 0:
+        return x / y
+    if x == 0 or math.isnan(x):
+        return math.nan
+    return math.copysign(math.inf, x) * math.copysign(1.0, y)
+
+
+def data_valida(s):
+    """Data real no formato AAAA-MM-DD, do ano 1900 ao 2999."""
+    if not isinstance(s, str) or not _RE_DATA.fullmatch(s):
+        return False
+    ano, mes, dia = (int(p) for p in s.split("-"))
+    if ano < 1900 or ano > 2999:
+        return False
+    try:
+        datetime.date(ano, mes, dia)
+    except ValueError:
+        return False
+    return True
+
+
+def _data_iso(s, nome):
+    if not data_valida(s):
+        raise ValueError(nome + ": use uma data válida no formato AAAA-MM-DD")
+    return s
+
+
+def _dia(s):
+    return datetime.date(*(int(p) for p in s.split("-")))
+
+
+def data_br(iso):
+    """AAAA-MM-DD (ou data e hora ISO) em DD/MM/AAAA."""
+    p = str(iso or "")[:10].split("-")
+    return f"{p[2]}/{p[1]}/{p[0]}" if len(p) == 3 else str(iso or "")
+
+
+# ------------------------------------------- 4.2 calendário da verificação de supressão --
+def supressao(data_operacao, modulos_fiscais, opcoes=None):
+    """Marco do MCR 2-9-17 para a faixa do imóvel (opções: coletivo, escopo dos recursos)."""
+    opcoes = _opcoes(opcoes)
+    _data_iso(data_operacao, "data da operação")
+    _positivo(modulos_fiscais, "módulos fiscais")
+    coletivo = False if opcoes.get("coletivo") is None else opcoes["coletivo"]
+    if not isinstance(coletivo, bool):
+        raise ValueError("CAR coletivo: use verdadeiro ou falso")
+    escopo = opcoes.get("escopo")
+    if escopo is not None and escopo not in ESCOPOS:
+        raise ValueError("escopo dos recursos: controlados, direcionados ou outros")
+    if coletivo:
+        faixa = "coletivo"
+    else:
+        faixa = "ate_4" if modulos_fiscais <= 4 else "4_a_15" if modulos_fiscais <= 15 else "acima_15"
+    inicio = INICIO_SUPRESSAO[faixa]
+    if escopo not in ("controlados", "direcionados"):
+        situacao = "ESCOPO_REVISAR"
+    else:
+        situacao = "MARCO_ATINGIDO_REVISAR" if data_operacao >= inicio else "MARCO_FUTURO_REVISAR"
+    return {"data_operacao": data_operacao, "modulos_fiscais": modulos_fiscais, "coletivo": coletivo, "escopo": escopo,
+            "faixa": faixa, "inicio": inicio, "situacao": situacao, "base": BASE_SUPRESSAO, "nota": NOTA_SUPRESSAO}
+
+
+# ------------------------------------------------------------------ 4.3 granulometria --
+def granulometria(areia, silte, argila, opcoes=None):
+    """Fechamento de areia + silte + argila em 100% (com tolerância) e o método informado."""
+    opcoes = _opcoes(opcoes)
+    _percentual(areia, "areia")
+    _percentual(silte, "silte")
+    _percentual(argila, "argila")
+    tolerancia = 1 if opcoes.get("tolerancia") is None else opcoes["tolerancia"]
+    if not _finito(tolerancia) or tolerancia < 0 or tolerancia > 100:
+        raise ValueError("tolerância: de 0 a 100 pontos percentuais")
+    soma = areia + silte + argila
+    fechamento = "FECHAMENTO_OK" if abs(soma - 100) <= tolerancia + FOLGA else "REVISAR_FECHAMENTO"
+    metodo = "INFORMADO" if _texto(opcoes.get("metodo")) else "PENDENTE"
+    if fechamento == "REVISAR_FECHAMENTO":
+        situacao = "REVISAR_FECHAMENTO"
+    else:
+        situacao = "PENDENTE_METODO" if metodo == "PENDENTE" else "OK"
+    return {"areia": areia, "silte": silte, "argila": argila, "soma": soma, "tolerancia": tolerancia,
+            "fechamento": fechamento, "metodo": metodo, "situacao": situacao}
+
+
+# ------------------------------------------------- 4.4 tipo de solo do ZARC (IN 2/2021) --
+def zarc_tipo_solo(areia, argila):
+    """Tipo 1, 2 ou 3 do ZARC pela argila e pela diferença areia − argila."""
+    _percentual(areia, "areia")
+    _percentual(argila, "argila")
+    if areia + argila > 100 + FOLGA:
+        raise ValueError("areia mais argila acima de 100%")
+    delta = areia - argila
+    tipo = motivo = None
+    if argila < 10:
+        motivo = "A IN 2/2021 não classifica solo com argila abaixo de 10%."
+    elif argila < 15:
+        tipo = 1
+    elif argila < 35:
+        tipo = 1 if delta >= 50 else 2
+    else:
+        tipo = 3
+    return {"tipo": tipo, "delta": delta, "base": BASE_TIPO, "motivo": motivo}
+
+
+# ---------------------------------------------- 4.5 água disponível do ZARC (IN 1/2022) --
+def classe_ad(ad):
+    """Classe AD0 a AD6 da água disponível (mm/cm)."""
+    _numero(ad, "água disponível")
+    classe = None
+    for limite, nome in FAIXAS_AD:
+        if ad >= limite:
+            classe = nome
+    return classe
+
+
+def zarc_ad(areia, silte, argila):
+    """Água disponível da IN 1/2022 (mm/cm), só com areia + silte + argila = 100%."""
+    _percentual(areia, "areia")
+    _percentual(silte, "silte")
+    _percentual(argila, "argila")
+    soma = areia + silte + argila
+    if abs(soma - 100) > FOLGA:
+        return {"ad": None, "classe": None, "base": BASE_AD,
+                "motivo": "A soma de areia, silte e argila precisa ser 100%, como na calculadora oficial do MAPA "
+                          f"(está em {fmt(soma, 2)}%). O app não renormaliza."}
+    at, si, ar = areia, silte, argila
+    # A ordem dos termos e o arredondamento reproduzem as 5.151 linhas calculadas pela planilha oficial.
+    b = 1 + 0.3591 * ((-0.02128887 * at) + (-0.01005814 * si) + (-0.01901894 * ar) + (0.0001171219 * at * si) +
+                      (0.0002073924 * at * ar) + (0.00006118707 * si * ar) + (-0.000006373789 * at * si * ar))
+    if not b > 0:
+        return {"ad": None, "classe": None, "base": BASE_AD, "motivo": "Fora do domínio da equação da IN 1/2022."}
+    ad = math.floor(math.pow(b, 2.78474) * 10 * 100 + 0.5) / 100
+    return {"ad": ad, "classe": classe_ad(ad), "base": BASE_AD, "motivo": None}
+
+
+def _profundidade(p):
+    erro = "profundidade: informe [topo, base] em cm, com o topo menor que a base"
+    if not isinstance(p, _LISTA) or len(p) != 2:
+        raise ValueError(erro)
+    topo, base = p
+    if not (_finito(topo) and _finito(base)) or topo < 0 or base <= topo:
+        raise ValueError(erro)
+    return p
+
+
+def zarc_solo(areia, silte, argila, opcoes=None):
+    """Granulometria, tipo de solo e água disponível juntos, com os alertas de método e profundidade."""
+    opcoes = _opcoes(opcoes)
+    g = granulometria(areia, silte, argila, {"tolerancia": opcoes.get("tolerancia"), "metodo": opcoes.get("metodo")})
+    alertas = []
+    if g["metodo"] == "PENDENTE":
+        alertas.append("Sem o método da análise granulométrica: informe-o para a revisão.")
+    p = None if opcoes.get("profundidade_cm") is None else _profundidade(opcoes["profundidade_cm"])
+    if not p:
+        alertas.append("Sem a profundidade da amostra: o tipo de solo do ZARC usa a camada de 0 a 50 cm, e a água "
+                       "disponível, a de 0 a 40 cm.")
+    else:
+        faixa = f"A amostra é de {fmt(p[0], 1)} a {fmt(p[1], 1)} cm; "
+        if p[0] != 0 or p[1] != 50:
+            alertas.append(faixa + "o tipo de solo do ZARC (IN 2/2021) usa a camada de 0 a 50 cm.")
+        if p[0] != 0 or p[1] != 40:
+            alertas.append(faixa + "a água disponível da IN 1/2022 usa a camada de 0 a 40 cm.")
+    tipo = ad = None
+    if g["fechamento"] == "FECHAMENTO_OK":
+        if areia + argila > 100 + FOLGA:
+            tipo = {"tipo": None, "delta": areia - argila, "base": BASE_TIPO,
+                    "motivo": "Areia mais argila acima de 100%: revise a análise."}
+        else:
+            tipo = zarc_tipo_solo(areia, argila)
+        ad = zarc_ad(areia, silte, argila)
+    return {"granulometria": g, "tipo": tipo, "ad": ad, "alertas": alertas, "situacao": g["situacao"]}
+
+
+# ------------------------------------------------------------- 4.6 demanda de irrigação --
+def irrigacao(p):
+    """Lâmina líquida e bruta e o volume (m³) de um período: ETc = Kc × ET0, menos chuva efetiva e solo."""
+    if not isinstance(p, dict):
+        raise ValueError("irrigação: informe os dados")
+    area = _positivo(p.get("area_ha"), "área (ha)")
+    et0 = _nao_negativo(p.get("et0_mm"), "ET0 (mm)")
+    kc = _nao_negativo(p.get("kc"), "Kc")
+    chuva = _nao_negativo(p.get("chuva_efetiva_mm"), "chuva efetiva (mm)")
+    eficiencia = p.get("eficiencia")
+    if not _finito(eficiencia) or eficiencia <= 0 or eficiencia > 1:
+        raise ValueError("eficiência: maior que 0 e até 1")
+    solo = 0 if p.get("contribuicao_solo_mm") is None else _nao_negativo(p["contribuicao_solo_mm"],
+                                                                          "contribuição do solo (mm)")
+    etc = kc * et0
+    liquida = max(0, etc - chuva - solo)
+    bruta = liquida / eficiencia
+    return {"etc_mm": etc, "liquida_mm": liquida, "bruta_mm": bruta, "volume_m3": bruta * area * 10}
+
+
+def irrigacao_mensal(area_ha, eficiencia, meses):
+    """Demanda mês a mês, o total do ano e o mês de pico."""
+    if not isinstance(meses, _LISTA) or not meses:
+        raise ValueError("irrigação mensal: informe ao menos um mês")
+    vistos, linhas = set(), []
+    for m in meses:
+        if not isinstance(m, dict):
+            raise ValueError("irrigação mensal: mês inválido")
+        mes = _inteiro(m.get("mes"), "mês", 1)
+        if mes > 12:
+            raise ValueError("mês: de 1 a 12")
+        if mes in vistos:
+            raise ValueError(f"mês repetido: {mes}")
+        vistos.add(mes)
+        r = irrigacao({"area_ha": area_ha, "et0_mm": m.get("et0_mm"), "kc": m.get("kc"),
+                       "chuva_efetiva_mm": m.get("chuva_efetiva_mm"), "eficiencia": eficiencia,
+                       "contribuicao_solo_mm": m.get("contribuicao_solo_mm")})
+        linhas.append({"mes": mes, "etc_mm": r["etc_mm"], "liquida_mm": r["liquida_mm"], "bruta_mm": r["bruta_mm"],
+                       "volume_m3": r["volume_m3"]})
+    total, pico_mes, pico_volume = 0, None, 0
+    for l in linhas:
+        total += l["volume_m3"]
+        if l["volume_m3"] > pico_volume:      # o primeiro mês com o maior volume positivo
+            pico_mes, pico_volume = l["mes"], l["volume_m3"]
+    pico = None if pico_mes is None else {"mes": pico_mes, "volume_m3": pico_volume}
+    return {"meses": linhas, "total_m3": total, "pico": pico, "nota": NOTA_IRRIGACAO}
+
+
+# ------------------------------------------------------------------- 4.7 viabilidade --
+def _fluxos_validos(fluxos):
+    if not isinstance(fluxos, _LISTA) or not fluxos:
+        raise ValueError("fluxos: informe ao menos um período")
+    for t, x in enumerate(fluxos):
+        _numero(x, f"fluxo do período {t}")
+    return fluxos
+
+
+def _taxa_valida(taxa):
+    if not _finito(taxa) or taxa <= -1:
+        raise ValueError("taxa: informe um número maior que −1")
+    return taxa
+
+
+def _descontado(x, taxa, t):
+    """Fluxo zero não pesa no valor presente (e não vira 0/0 quando o fator de desconto se anula)."""
+    return 0 if x == 0 else _dividir(x, _potencia(1 + taxa, t))
+
+
+def _soma_descontada(fluxos, taxa):
+    v = 0
+    for t, x in enumerate(fluxos):
+        v += _descontado(x, taxa, t)
+    return v
+
+
+def vpl(fluxos, taxa):
+    """Valor presente líquido, com o fluxo do período 0 sem desconto."""
+    _fluxos_validos(fluxos)
+    _taxa_valida(taxa)
+    return _soma_descontada(fluxos, taxa)
+
+
+def _sinal(x):
+    return 1 if x > 0 else -1 if x < 0 else 0
+
+
+def _trocas_de_sinal(fluxos):
+    trocas = anterior = 0
+    for x in fluxos:
+        s = _sinal(x)
+        if not s:
+            continue
+        if anterior and s != anterior:
+            trocas += 1
+        anterior = s
+    return trocas
+
+
+def _bissecao(fluxos):
+    """Raiz do VPL por bisseção, ou None se não houver intervalo com troca de sinal (caso numérico extremo)."""
+    lo, hi = -0.99, 1
+    flo, fhi = _soma_descontada(fluxos, lo), _soma_descontada(fluxos, hi)
+    k = 0
+    while k < 200 and _sinal(flo) * _sinal(fhi) > 0:
+        hi = hi * 2 + 1
+        fhi = _soma_descontada(fluxos, hi)
+        lo = -1 + (lo + 1) / 2
+        flo = _soma_descontada(fluxos, lo)
+        k += 1
+    if flo == 0:
+        return lo
+    if fhi == 0:
+        return hi
+    if not _sinal(flo) * _sinal(fhi) < 0:
+        return None
+    for _ in range(400):
+        meio = (lo + hi) / 2
+        if meio <= lo or meio >= hi:
+            break
+        fm = _soma_descontada(fluxos, meio)
+        if fm == 0:
+            return meio
+        if _sinal(fm) == _sinal(flo):
+            lo, flo = meio, fm
+        else:
+            hi = meio
+    return (lo + hi) / 2
+
+
+def tir(fluxos):
+    """TIR só com exatamente uma troca de sinal: aí há uma única raiz acima de −100% (regra de Descartes)."""
+    _fluxos_validos(fluxos)
+    trocas = _trocas_de_sinal(fluxos)
+    if trocas != 1:
+        return {"tir": None, "motivo": "sem_troca_de_sinal" if trocas == 0 else "fluxo_nao_convencional"}
+    raiz = _bissecao(fluxos)
+    return {"tir": raiz, "motivo": "sem_convergencia" if raiz is None else None}
+
+
+def _payback_de(fluxos):
+    """O período a partir do qual o acumulado deixa de ser negativo e não volta a ser, com interpolação linear."""
+    acumulado, foi_negativo, recuperado = 0, False, None
+    for t, x in enumerate(fluxos):
+        antes = acumulado
+        acumulado += x
+        if acumulado < 0:
+            foi_negativo, recuperado = True, None
+        elif foi_negativo and recuperado is None:
+            recuperado = t - 1 + (-antes) / x
+    return recuperado if foi_negativo else 0
+
+
+def payback(fluxos):
+    """Payback simples (em períodos), ou None se o acumulado termina negativo."""
+    return _payback_de(_fluxos_validos(fluxos))
+
+
+def payback_descontado(fluxos, taxa):
+    """Payback dos fluxos descontados pela taxa."""
+    _fluxos_validos(fluxos)
+    _taxa_valida(taxa)
+    return _payback_de([_descontado(x, taxa, t) for t, x in enumerate(fluxos)])
+
+
+def dscr(caixa, servico):
+    """Cobertura do serviço da dívida (caixa ÷ serviço), ou None sem serviço no período."""
+    _numero(caixa, "caixa disponível")
+    _numero(servico, "serviço da dívida")
+    if servico < 0:
+        raise ValueError("serviço da dívida: não pode ser negativo")
+    return None if servico == 0 else caixa / servico
+
+
+def _registrar(periodos, saldo, juros, amort, parcela, capitaliza):
+    saldo_final = saldo + (juros if capitaliza else 0) - amort
+    periodos.append({"t": len(periodos) + 1, "saldo_inicial": saldo, "juros": juros, "amortizacao": amort,
+                     "parcela": parcela, "saldo_final": saldo_final})
+    return saldo_final
+
+
+def amortizacao(principal, taxa, n, opcoes=None):
+    """Tabela SAC ou Price, com carência de juros pagos ou capitalizados; a última parcela zera o saldo."""
+    opcoes = _opcoes(opcoes)
+    _positivo(principal, "principal")
+    _nao_negativo(taxa, "taxa")
+    n = _inteiro(n, "número de parcelas", 1)
+    sistema = opcoes.get("sistema")
+    if sistema not in ("SAC", "PRICE"):
+        raise ValueError("sistema: SAC ou PRICE")
+    carencia = 0 if opcoes.get("carencia") is None else _inteiro(opcoes["carencia"], "carência (períodos)", 0)
+    juros_carencia = "pagos" if opcoes.get("juros_carencia") is None else opcoes["juros_carencia"]
+    if juros_carencia not in ("pagos", "capitalizados"):
+        raise ValueError("juros na carência: pagos ou capitalizados")
+    periodos, saldo, pagos = [], principal, juros_carencia == "pagos"
+    for _ in range(carencia):
+        j = saldo * taxa
+        saldo = _registrar(periodos, saldo, j, 0, j if pagos else 0, not pagos)
+    cota = saldo / n
+    prestacao = saldo / n if taxa == 0 else _dividir(saldo * taxa, 1 - _potencia(1 + taxa, -n))
+    for i in range(1, n + 1):
+        juros = saldo * taxa
+        # A última parcela amortiza o saldo que restar, para a tabela fechar em zero.
+        amort = saldo if i == n else cota if sistema == "SAC" else prestacao - juros
+        saldo = _registrar(periodos, saldo, juros, amort, amort + juros, False)
+    total_juros = total_pago = 0
+    for p in periodos:
+        total_juros += p["juros"]
+        total_pago += p["parcela"]
+    return {"sistema": sistema, "carencia": carencia, "juros_carencia": juros_carencia, "periodos": periodos,
+            "total_juros": total_juros, "total_pago": total_pago}
+
+
+def _periodo(p, t):
+    if not isinstance(p, dict):
+        raise ValueError(f"período {t}: dados ausentes")
+    for k in CAMPOS_PERIODO:
+        _nao_negativo(p.get(k), f"período {t}, {k}")
+    fluxo = p["receita"] - p["custo"] - p["investimento"]
+    caixa = p["receita"] - p["custo"]
+    return {"t": t, "receita": p["receita"], "custo": p["custo"], "investimento": p["investimento"],
+            "liberacao": p["liberacao"], "servico_divida": p["servico_divida"], "fluxo_projeto": fluxo,
+            "caixa_disponivel": caixa, "fluxo_mutuario": fluxo + p["liberacao"] - p["servico_divida"],
+            "dscr": dscr(caixa, p["servico_divida"])}
+
+
+def viabilidade(projeto):
+    """Fluxo do projeto (VPL, TIR, paybacks) e do mutuário (DSCR). O empréstimo não é receita do projeto."""
+    if not isinstance(projeto, dict):
+        raise ValueError("projeto: informe a taxa e os períodos")
+    taxa = _taxa_valida(projeto.get("taxa"))
+    brutos = projeto.get("periodos")
+    if not isinstance(brutos, _LISTA) or not brutos:
+        raise ValueError("projeto: informe ao menos um período")
+    periodos = [_periodo(p, t) for t, p in enumerate(brutos)]
+    fluxos = [p["fluxo_projeto"] for p in periodos]
+    r = tir(fluxos)
+    com_servico = [p for p in periodos if p["dscr"] is not None]
+    minimo = None
+    for p in com_servico:
+        if minimo is None or p["dscr"] < minimo:
+            minimo = p["dscr"]
+    return {"taxa": taxa, "periodos": periodos, "vpl": _soma_descontada(fluxos, taxa), "tir": r["tir"],
+            "tir_motivo": r["motivo"], "payback": _payback_de(fluxos),
+            "payback_descontado": payback_descontado(fluxos, taxa), "dscr_min": minimo,
+            "dscr_abaixo_de_1": [p["t"] for p in com_servico if p["dscr"] < 1]}
+
+
+def _cenario(projeto, c, vistos):
+    if not isinstance(c, dict):
+        raise ValueError("cenário inválido")
+    ident = _texto(c.get("id"))
+    if not ident:
+        raise ValueError("cenário sem identificador")
+    if ident in vistos:
+        raise ValueError("cenário repetido: " + ident)
+    vistos.add(ident)
+    for k in VARIACOES:
+        if not _finito(c.get(k)) or c[k] <= -1:
+            raise ValueError(f"cenário {ident}, {k}: variação maior que −100%")
+    atraso = _inteiro(c.get("atraso"), f"cenário {ident}, atraso (períodos)", 0)
+    base, periodos = projeto["periodos"], []
+    for t, p in enumerate(base):
+        origem = base[t - atraso] if t - atraso >= 0 else None
+        receita = origem["receita"] * (1 + c["preco"]) * (1 + c["producao"]) if origem is not None else 0
+        periodos.append({"receita": receita,
+                         "custo": p["custo"] * (1 + c["custo"]), "investimento": p["investimento"],
+                         "liberacao": p["liberacao"], "servico_divida": p["servico_divida"]})
+    v = viabilidade({"taxa": projeto["taxa"], "periodos": periodos})
+    return {"id": ident, "nome": _texto(c.get("nome")) or ident, "preco": c["preco"], "producao": c["producao"],
+            "custo": c["custo"], "atraso": atraso, "vpl": v["vpl"], "tir": v["tir"], "tir_motivo": v["tir_motivo"],
+            "payback": v["payback"], "payback_descontado": v["payback_descontado"], "dscr_min": v["dscr_min"],
+            "dscr_abaixo_de_1": v["dscr_abaixo_de_1"], "periodos": v["periodos"]}
+
+
+def cenarios(projeto, lista):
+    """O projeto com variações de preço, produção e custo e atraso da receita, cenário a cenário."""
+    viabilidade(projeto)
+    if not isinstance(lista, _LISTA) or not lista:
+        raise ValueError("cenários: informe ao menos um")
+    vistos = set()
+    return [_cenario(projeto, c, vistos) for c in lista]
+
+
+# ------------------------------------------------------- 4.8 avaliação dos requisitos --
+def _motivos_linha(l):
+    m = []
+    if l.get("estado") not in ACEITOS:
+        m.append("estado_nao_aceito")
+    if not isinstance(l.get("evidencias"), _LISTA) or not l["evidencias"]:
+        m.append("sem_evidencia")
+    if l.get("conferido") is not True:
+        m.append("nao_conferido")
+    if not _texto(l.get("base")):
+        m.append("sem_clausula")
+    if l.get("estado") == "NAO_APLICAVEL_JUSTIFICADO" and not _texto(l.get("justificativa")):
+        m.append("sem_justificativa")
+    return m
+
+
+def _resumo(itens, opcoes):
+    """Itens já validados: {id, estado, motivos, bloqueio}."""
+    contagem = {e: 0 for e in ESTADOS}
+    pendentes, motivos, bloqueios = [], {}, []
+    for it in itens:
+        contagem[it["estado"]] += 1
+        if it["motivos"]:
+            pendentes.append(it["id"])
+            motivos[it["id"]] = list(it["motivos"])
+        if it["bloqueio"]:
+            bloqueios.append(it["id"])
+    if not itens:
+        situacao = "DOSSIE_EM_PREPARACAO"
+    elif pendentes or opcoes.get("perfil_revisado") is not True:
+        situacao = "PENDENCIAS_PARA_ANALISE"
+    else:
+        situacao = "APTO_PARA_ENCAMINHAMENTO_A_REVISAO"
+    apto = situacao == "APTO_PARA_ENCAMINHAMENTO_A_REVISAO"
+    relatorio = "REVISAO_REGISTRADA" if apto and opcoes.get("parecer_assinado") is True else "MINUTA"
+    return {"situacao": situacao, "relatorio": relatorio, "pendentes": pendentes, "motivos": motivos,
+            "bloqueios": bloqueios, "contagem": contagem, "nota": NOTA_AVALIACAO}
+
+
+def avaliar(linhas, opcoes=None):
+    """Situação de uma lista de requisitos (opções: perfil_revisado, parecer_assinado). Nunca aprova crédito."""
+    if not isinstance(linhas, _LISTA):
+        raise ValueError("requisitos: informe uma lista")
+    vistos, itens = set(), []
+    for l in linhas:
+        ident = _texto(l.get("id")) if isinstance(l, dict) else ""
+        if not ident:
+            raise ValueError("requisito sem identificador")
+        if ident in vistos:
+            raise ValueError("requisito repetido: " + ident)
+        vistos.add(ident)
+        if l.get("estado") not in ESTADOS:
+            raise ValueError(f"estado desconhecido ({ident}): {_js_str(l.get('estado'))}")
+        itens.append({"id": ident, "estado": l["estado"], "motivos": _motivos_linha(l),
+                      "bloqueio": l["estado"] == "NAO_ATENDIDO"})
+    return _resumo(itens, _opcoes(opcoes))
+
+
+# ------------------------------------------------- 4.9 triagem territorial do ponto --
+def _resultado_camada(lev, camada):
+    resultados = lev.get("resultados") if isinstance(lev, dict) else None
+    if not isinstance(resultados, list):
+        return None
+    for r in resultados:
+        if isinstance(r, dict) and r.get("id") == camada:
+            return r
+    return None
+
+
+def _onde(raio):
+    return f"num raio de {fmt(raio / 1000, 1)} km do ponto" if raio else "no ponto"
+
+
+def _saida(estado, nota, extra=None):
+    s = {"estado": estado, "nota": nota, "itens": [], "consultado_em": None, "raio_m": None, "idade_dias": None,
+         "calculo": None}
+    s.update(extra or {})
+    return s
+
+
+def _consulta(lev, camada, hoje, validade):
+    """O resultado da camada no levantamento, com a data e a idade da consulta, ou a saída pronta quando a fonte não
+    serve."""
+    if not isinstance(lev, dict):
+        return {"falha": _saida("FONTE_INDISPONIVEL",
+                                "Sem levantamento do território do ponto: faça a consulta antes de encaminhar.")}
+    r = _resultado_camada(lev, camada)
+    if r is None:
+        return {"falha": _saida("FONTE_INDISPONIVEL", "Esta camada não foi consultada no levantamento do ponto: refaça "
+                                                      "a consulta do território.")}
+    quando = lev.get("quando")
+    dia = quando[:10] if isinstance(quando, str) else ""
+    extra = {"consultado_em": dia if data_valida(dia) else None,
+             "raio_m": r["raio_m"] if _finito(r.get("raio_m")) else None, "idade_dias": None}
+    if extra["consultado_em"]:
+        extra["idade_dias"] = (_dia(hoje) - _dia(dia)).days
+    if r.get("situacao") != "ok":
+        return {"falha": _saida("FONTE_INDISPONIVEL", _texto(r.get("texto")) or "Sem resposta do serviço.", extra)}
+    if not extra["consultado_em"]:
+        return {"falha": _saida("FONTE_INDISPONIVEL", "Levantamento sem data: refaça a consulta do território.", extra)}
+    return {"r": r, "extra": extra, "vencida": extra["idade_dias"] > validade,
+            "nota_vencida": f"Consulta vencida: feita em {data_br(dia)}, há {extra['idade_dias']} dias (validade de "
+                            f"{validade} dias). Refaça antes de encaminhar."}
+
+
+def _triagem_camada(req, lev, hoje, validade):
+    c = _consulta(lev, req["verificacao"].get("camada"), hoje, validade)
+    if "falha" in c:
+        return c["falha"]
+    n = c["r"]["n"] if _finito(c["r"].get("n")) else 0
+    extra = c["extra"]
+    quando = data_br(extra["consultado_em"])
+    if n > 0:
+        itens = list(c["r"]["itens"]) if isinstance(c["r"].get("itens"), list) else []
+        extra["itens"] = itens
+        lista = _juntar(itens, "; ") + (" e mais " + _js_str(n - len(itens)) if n > len(itens) else "")
+        return _saida("INDICIO_REVISAR", _js_str(n) + (" ocorrência " if n == 1 else " ocorrências ") +
+                      f"{_onde(extra['raio_m'])}: {lista} (consulta de {quando}). Confira se atinge o imóvel e anexe a "
+                      "consulta oficial.", extra)
+    if c["vencida"]:
+        return _saida("FONTE_INDISPONIVEL", c["nota_vencida"], extra)
+    return _saida("PENDENTE", f"Nada encontrado {_onde(extra['raio_m'])} na consulta de {quando}. O requisito trata do "
+                              "imóvel inteiro, não só do ponto: confira o perímetro e anexe a consulta oficial.", extra)
+
+
+def _leitura_car(imoveis, quando):
+    """Regras do MCR 2-9-3 sobre os cadastros do ponto: (estado, nota, itens)."""
+    if len(imoveis) > 1:
+        codigos = [i.get("codigo") for i in imoveis]
+        return ("CONFLITO", f"{len(imoveis)} cadastros do CAR no ponto ({_juntar(codigos, '; ')}), consulta de "
+                            f"{quando}: cadastros sobrepostos. O app não decide qual vale; confira no SICAR e anexe o "
+                            "demonstrativo do imóvel.", codigos)
+    if not imoveis:
+        return ("PENDENTE", f"Nenhum CAR encontrado no ponto (consulta de {quando}). Anexe o recibo ou o demonstrativo "
+                            "do CAR do imóvel.", [])
+    im = imoveis[0]
+    codigo, sit = _js_str(im.get("codigo")), im.get("situacao")
+    situacao = ROTULO_CAR[sit] if isinstance(sit, str) and sit in ROTULO_CAR else None
+    if sit in ("SU", "CA"):
+        return ("INDICIO_REVISAR", f"CAR {codigo} com cadastro {situacao} no SICAR (consulta de {quando}). O MCR 2-9-3 "
+                                   "impede o crédito com CAR cancelado ou suspenso: confira no SICAR e anexe o "
+                                   "demonstrativo.", [im.get("codigo")])
+    partes = ["cadastro " + situacao if situacao else "situação do cadastro não informada"]
+    if _finito(im.get("area_ha")):
+        partes.append(fmt(im["area_ha"], 4) + " ha")
+    if _finito(im.get("modulos_fiscais")):
+        partes.append(fmt(im["modulos_fiscais"], 4) + " módulos fiscais")
+    return ("PENDENTE", f"CAR {codigo} ({', '.join(partes)}) no ponto, consulta de {quando}. Confirme que é o "
+                        "imóvel do proponente e anexe o demonstrativo do CAR.", [im.get("codigo")])
+
+
+def _triagem_car(req, lev, hoje, validade):
+    camada = req["verificacao"].get("camada")
+    c = _consulta(lev, camada if camada else "car", hoje, validade)
+    if "falha" in c:
+        return c["falha"]
+    dados = c["r"].get("dados") if isinstance(c["r"].get("dados"), dict) else {}
+    imoveis = [i for i in dados.get("imoveis") if isinstance(i, dict)] if isinstance(dados.get("imoveis"), list) else []
+    estado, nota, itens = _leitura_car(imoveis, data_br(c["extra"]["consultado_em"]))
+    c["extra"]["itens"] = itens
+    # Conflito e indício continuam valendo mesmo com a consulta velha; o resto vence com ela.
+    if estado == "PENDENTE" and c["vencida"]:
+        return _saida("FONTE_INDISPONIVEL", c["nota_vencida"], c["extra"])
+    return _saida(estado, nota, c["extra"])
+
+
+def car_do_ponto(lev):
+    """O único CAR do ponto (código, situação, tipo, área, módulos fiscais), ou None se houver zero ou mais de um."""
+    r = _resultado_camada(lev, "car")
+    dados = r.get("dados") if r is not None and r.get("situacao") == "ok" else None
+    lista = dados.get("imoveis") if isinstance(dados, dict) else None
+    imoveis = [i for i in lista if isinstance(i, dict)] if isinstance(lista, list) else []
+    if len(imoveis) != 1:
+        return None
+    i = imoveis[0]
+    campos = ("codigo", "situacao", "tipo", "area_ha", "modulos_fiscais", "criado_em")
+    return {**{k: i.get(k) for k in campos}, "coletivo": i.get("tipo") in COLETIVOS}
+
+
+def _triagem_supressao(lev, operacao):
+    operacao = _opcoes(operacao)
+    car = car_do_ponto(lev)
+    if operacao.get("modulos_fiscais") is not None:
+        mf = operacao["modulos_fiscais"]
+    else:
+        mf = car["modulos_fiscais"] if car else None
+    if operacao.get("coletivo") is not None:
+        coletivo = operacao["coletivo"]
+    else:
+        coletivo = car["coletivo"] if car else False
+    data = None if operacao.get("data") in (None, "") else operacao["data"]
+    if data is None:
+        return _saida("PENDENTE", "Informe a data da operação para calcular o marco da verificação de supressão "
+                                  "(MCR 2-9-17).")
+    if mf is None:
+        return _saida("PENDENTE", "Informe os módulos fiscais do imóvel, ou consulte o CAR do ponto, para calcular o "
+                                  "marco da verificação de supressão (MCR 2-9-17).")
+    calc = supressao(data, mf, {"coletivo": coletivo, "escopo": operacao.get("recursos")})
+    faixa = ROTULO_FAIXA[calc["faixa"]]
+    if calc["situacao"] == "ESCOPO_REVISAR":
+        nota = ("Confirme se a operação usa recursos controlados ou direcionados: é para eles que vale a verificação "
+                "do MCR 2-9-17. ")
+    elif calc["situacao"] == "MARCO_FUTURO_REVISAR":
+        nota = (f"Para este imóvel ({faixa}), a verificação pela lista do MMA começa em {data_br(calc['inicio'])}. "
+                "Até lá, confira se o projeto não prevê supressão de vegetação nativa (MCR 2-9-16). ")
+    else:
+        nota = (f"Marco atingido em {data_br(calc['inicio'])} ({faixa}): consulte a lista do MMA de supressão de "
+                "vegetação nativa após 31/07/2019 e anexe o resultado, ou um documento de regularidade aceito "
+                "(MCR 2-9-18). ")
+    return _saida("PENDENTE", nota + calc["nota"], {"calculo": calc})
+
+
+def _tipos_evidencia(registro):
+    lista = registro.get("tipos_evidencia") if isinstance(registro, dict) else None
+    return [t for t in lista if isinstance(t, dict) and isinstance(t.get("id"), str)] if isinstance(lista, list) else []
+
+
+def _triagem_documento(req, registro):
+    rotulos = {t["id"]: _texto(t.get("rotulo")) or t["id"] for t in _tipos_evidencia(registro)}
+    pedidas = req.get("evidencias") if isinstance(req.get("evidencias"), list) else []
+    aceitas = [rotulos[i] if isinstance(i, str) and i in rotulos else _js_str(i) for i in pedidas]
+    pedido = " ou ".join(aceitas) if aceitas else "a evidência pedida"
+    return _saida("PENDENTE", f"Requisito documental: anexe {pedido}.")
+
+
+def triagem(req, lev, hoje, operacao=None, registro=None):
+    """Estado inicial de um requisito pelo levantamento do ponto, pela operação ou pelo tipo de documento.
+
+    Nunca devolve ATENDIDO_DOCUMENTADO: quem atende é a evidência anexada e conferida.
+    """
+    _data_iso(hoje, "data de hoje")
+    if not isinstance(req, dict) or not isinstance(req.get("verificacao"), dict):
+        raise ValueError("requisito inválido")
+    v = req["verificacao"]
+    validade = VALIDADE_PADRAO if v.get("validade_dias") is None else _inteiro(v["validade_dias"],
+                                                                                "validade da consulta (dias)", 1)
+    tipo = v.get("tipo")
+    if tipo == "documento":
+        return _triagem_documento(req, registro)
+    if tipo == "supressao":
+        return _triagem_supressao(lev, operacao)
+    if tipo == "car":
+        return _triagem_car(req, lev, hoje, validade)
+    if tipo == "camada":
+        return _triagem_camada(req, lev, hoje, validade)
+    raise ValueError("tipo de verificação desconhecido: " + _js_str(tipo))
+
+
+# ---------------------------------------------------------- 4.10 avaliação do dossiê --
+def _perfil_de(registro, ident):
+    achado = None
+    for p in registro["perfis"]:
+        if isinstance(p, dict) and p.get("id") == ident:
+            achado = p
+    if achado is None:
+        raise ValueError("perfil desconhecido: " + _js_str(ident))
+    return achado
+
+
+def _cadeia(registro, perfil):
+    """O perfil e os que ele inclui, com os incluídos antes."""
+    ordem, vistos = [], set()
+
+    def visitar(p):
+        if p["id"] in vistos:
+            return
+        vistos.add(p["id"])
+        for i in p.get("inclui") if isinstance(p.get("inclui"), list) else []:
+            visitar(_perfil_de(registro, i))
+        ordem.append(p)
+
+    visitar(perfil)
+    return ordem
+
+
+def _vigente(perfil, data):
+    if data is None:
+        return None
+    v = perfil.get("vigencia") if isinstance(perfil.get("vigencia"), dict) else {}
+    inicio, fim = _texto(v.get("inicio")), _texto(v.get("fim"))
+    if inicio and data < inicio:
+        return False
+    if fim and data > fim:
+        return False
+    return True
+
+
+def _registro_de(d, ident):
+    regs = d.get("requisitos") if isinstance(d.get("requisitos"), dict) else {}
+    r = regs.get(ident)
+    if r is None:
+        return None
+    if not isinstance(r, dict):
+        raise ValueError("registro inválido: " + ident)
+    if r.get("estado") not in (None, "") and r.get("estado") not in ESTADOS:
+        raise ValueError(f"estado desconhecido ({ident}): {_js_str(r.get('estado'))}")
+    return r
+
+
+def _linha(req, origem, perfil_id, tri, reg, evidencias, vig):
+    marcadas = reg.get("evidencias") if reg is not None and isinstance(reg.get("evidencias"), list) else []
+    validas = [e for e in marcadas if isinstance(e, str) and e in evidencias]
+    marcado = reg.get("estado") if reg is not None and reg.get("estado") else None
+    estado = marcado or (tri["estado"] if tri else "PENDENTE")
+    conferido = reg is not None and _texto(reg.get("conferido_em")) != ""
+    item = {"estado": estado, "evidencias": validas, "conferido": conferido, "base": req.get("base"),
+            "justificativa": _texto(reg.get("justificativa")) if reg is not None else ""}
+    motivos = _motivos_linha(item)
+    if vig is None:
+        motivos.insert(0, "sem_data_da_operacao")
+    elif vig is False:
+        motivos.insert(0, "fora_de_vigencia")
+    verificacao = req.get("verificacao")
+    return {"id": req["id"], "titulo": _texto(req.get("titulo")), "base": _texto(req.get("base")),
+            "resumo": _texto(req.get("resumo")), "excecoes": _texto(req.get("excecoes")),
+            "fonte": _texto(req.get("fonte")) or None, "perfil": perfil_id, "origem": origem,
+            "verificacao": verificacao.get("tipo") if isinstance(verificacao, dict) else None,
+            "aceitas": list(req["evidencias"]) if isinstance(req.get("evidencias"), list) else [], "triagem": tri,
+            "registro": reg, "estado": estado if vig is True else "PENDENTE", "evidencias": validas,
+            "evidencias_inexistentes": [e for e in marcadas if e not in validas], "conferido": item["conferido"],
+            "justificativa": item["justificativa"], "motivos": motivos, "bloqueio": estado == "NAO_ATENDIDO"}
+
+
+def _situacao_forcada(perfil, extras, linhas, registrado):
+    """Situações que não dependem dos requisitos: (situação, motivo) ou (None, None)."""
+    if perfil.get("tipo") == "estudo":
+        return "ESTUDO_LIVRE", "perfil_de_estudo"
+    if perfil.get("situacao") == "nao_carregado" and not extras:
+        return "DOSSIE_EM_PREPARACAO", "perfil_nao_carregado"
+    if not linhas:
+        return "DOSSIE_EM_PREPARACAO", "sem_requisitos"
+    if not registrado:
+        return "DOSSIE_EM_PREPARACAO", "nada_registrado"
+    return None, None
+
+
+def _evidencias_do_dossie(d):
+    evidencias, parecer = {}, False
+    for e in d.get("evidencias") if isinstance(d.get("evidencias"), list) else []:
+        if not isinstance(e, dict) or not isinstance(e.get("id"), str) or not e["id"]:
+            raise ValueError("evidência sem identificador")
+        evidencias[e["id"]] = e
+        if e.get("tipo") == "parecer_assinado":
+            parecer = True
+    return evidencias, parecer
+
+
+def avaliar_dossie(d, registro, hoje):
+    """Linhas do dossiê (registro e edital), a triagem de cada uma e a situação. O laudo é sempre minuta sem parecer
+    assinado."""
+    _data_iso(hoje, "data de hoje")
+    if not isinstance(d, dict):
+        raise ValueError("dossiê inválido")
+    if not isinstance(registro, dict) or not isinstance(registro.get("perfis"), list):
+        raise ValueError("registro de normas ausente")
+    perfil = _perfil_de(registro, d.get("perfil"))
+    operacao = d.get("operacao") if isinstance(d.get("operacao"), dict) else {}
+    data = None if operacao.get("data") in (None, "") else _data_iso(operacao["data"], "data da operação")
+    lev = d.get("levantamento") if isinstance(d.get("levantamento"), dict) else None
+    evidencias, parecer = _evidencias_do_dossie(d)
+    vig_perfil, linhas, ids = _vigente(perfil, data), [], set()
+    extras = d.get("extras") if isinstance(d.get("extras"), list) else []
+    if perfil.get("tipo") != "estudo":
+        for p in _cadeia(registro, perfil):
+            vig = _vigente(p, data)
+            for req in p.get("requisitos") if isinstance(p.get("requisitos"), list) else []:
+                if req["id"] in ids:
+                    raise ValueError("requisito repetido no registro: " + req["id"])
+                ids.add(req["id"])
+                linhas.append(_linha(req, "registro", p["id"], triagem(req, lev, hoje, operacao, registro),
+                                     _registro_de(d, req["id"]), evidencias, vig))
+        for x in extras:
+            ident = _texto(x.get("id")) if isinstance(x, dict) else ""
+            if not ident:
+                raise ValueError("requisito do edital sem identificador")
+            if ident in ids:
+                raise ValueError("requisito do edital com identificador repetido: " + ident)
+            ids.add(ident)
+            req = {"id": ident, "titulo": _texto(x.get("titulo")), "base": _texto(x.get("base")),
+                   "resumo": _texto(x.get("resumo")), "excecoes": "", "fonte": None, "verificacao": None,
+                   "evidencias": []}
+            linhas.append(_linha(req, "edital", perfil["id"], None, _registro_de(d, ident), evidencias, vig_perfil))
+    resultado = _resumo([{"id": l["id"], "estado": l["estado"], "motivos": l["motivos"], "bloqueio": l["bloqueio"]}
+                         for l in linhas],
+                        {"perfil_revisado": _texto(d.get("perfil_revisado_em")) != "", "parecer_assinado": parecer})
+    registrado = bool(evidencias) or any(l["registro"] is not None and bool(l["registro"].get("estado"))
+                                         for l in linhas)
+    situacao, forcado = _situacao_forcada(perfil, extras, linhas, registrado)
+    if forcado:
+        resultado["situacao"], resultado["relatorio"] = situacao, "MINUTA"
+    resultado["motivo_situacao"] = forcado
+    calculo = None
+    for l in linhas:
+        if l["verificacao"] == "supressao" and l["triagem"] and l["triagem"]["calculo"]:
+            calculo = l["triagem"]["calculo"]
+    vig = perfil.get("vigencia") if isinstance(perfil.get("vigencia"), dict) else {}
+    return {
+        "perfil": {"id": perfil["id"], "nome": _texto(perfil.get("nome")), "tipo": perfil.get("tipo"),
+                   "situacao": perfil.get("situacao"),
+                   "vigencia": {"inicio": _texto(vig.get("inicio")) or None, "fim": _texto(vig.get("fim")) or None},
+                   "vigente": vig_perfil,
+                   "inclui": list(perfil["inclui"]) if isinstance(perfil.get("inclui"), list) else [],
+                   "fontes": list(perfil["fontes"]) if isinstance(perfil.get("fontes"), list) else []},
+        "data_operacao": data, "hoje": hoje, "car": car_do_ponto(lev), "supressao": calculo, "linhas": linhas,
+        "resultado": resultado,
+    }
+
+
+# ------------------------------------------------------------------- evidências --
+def evidencia(tipo, sha256, tamanho, anexado_em, registro):
+    """Registro de uma evidência: tipo, SHA-256, tamanho e data de anexação. Sem nome de arquivo nem pessoa."""
+    tipos = [t["id"] for t in _tipos_evidencia(registro)]
+    if not isinstance(tipo, str) or tipo not in tipos:
+        raise ValueError("tipo de evidência desconhecido: " + _js_str(tipo))
+    if not isinstance(sha256, str) or not _RE_SHA256.fullmatch(sha256):
+        raise ValueError("SHA-256: 64 dígitos hexadecimais minúsculos")
+    tamanho = _inteiro(tamanho, "tamanho do arquivo (bytes)", 1)
+    if not isinstance(anexado_em, str) or not _RE_DATA_HORA.fullmatch(anexado_em) or not data_valida(anexado_em[:10]):
+        raise ValueError("data e hora da anexação: use ISO 8601 com fuso")
+    return {"id": "ev-" + sha256[:12], "tipo": tipo, "sha256": sha256, "bytes": tamanho, "anexado_em": anexado_em}

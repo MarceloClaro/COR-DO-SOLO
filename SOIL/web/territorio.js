@@ -303,7 +303,26 @@
       } else if (id === "vegetacao") r.dados = { legenda: textoValor(a.legenda), original: textoValor(a.nm_pretet) };
       else if (id === "geomorfologia") r.dados = { unidade: textoValor(a.nm_unidade), regiao: textoValor(a.nm_regiao) };
     }
+    if (id === "car") r.dados = { imoveis: imoveisCar(attrs) };
     return r;
+  }
+
+  /* Texto sem espaços repetidos, ou nulo. (numeroOuNulo fica na seção das variáveis, mais abaixo.) */
+  function limpoOuNulo(v) { return v === null || v === undefined ? null : espacos(v) || null; }
+
+  /* Cadastros do CAR no ponto, sem repetir código: a triagem do crédito rural (web/agro.js) usa a situação, o tipo
+   * (AST e PCT são coletivos) e os módulos fiscais. */
+  function imoveisCar(attrs) {
+    var vistos = {}, lista = [];
+    attrs.forEach(function (a) {
+      var codigo = limpoOuNulo(a.cod_imovel);
+      if (!codigo || Object.prototype.hasOwnProperty.call(vistos, codigo)) return;
+      vistos[codigo] = true;
+      var criado = typeof a.dat_criacao === "string" && /^\d{4}-\d{2}-\d{2}/.test(a.dat_criacao) ? a.dat_criacao.slice(0, 10) : null;
+      lista.push({ codigo: codigo, situacao: limpoOuNulo(a.status_imovel), tipo: limpoOuNulo(a.tipo_imovel), area_ha: numeroOuNulo(a.area),
+        modulos_fiscais: numeroOuNulo(a.m_fiscal), criado_em: criado });
+    });
+    return lista;
   }
 
   // ------------------------------------------------------- cruzamento com o app --

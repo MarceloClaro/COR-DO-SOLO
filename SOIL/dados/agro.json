@@ -1,0 +1,360 @@
+{
+  "_sobre": "Registro de normas e perfis da triagem para crédito rural (web/agro.js). Cada requisito resume a norma com a cláusula e o link oficial; o texto vale como publicado. Conferido não é revisado: a revisão é de quem usa o app (docs/AGROTERRITORIAL_ESPEC.md, seções 5 e 6; fontes em docs/AGROTERRITORIAL_FONTES.md).",
+  "versao": "1.7.0",
+  "conferido_em": "2026-12-13",
+  "aviso": "Triagem documental e territorial. O GeoMaker Solo não decide crédito: a decisão é do agente financeiro e o parecer é de profissional habilitado.",
+  "_validade": "validade_dias é o prazo que o app adota para considerar uma consulta de camada recente; não é prazo normativo.",
+  "fontes": {
+    "mcr_2_9": {
+      "titulo": "Manual de Crédito Rural (MCR), Capítulo 2, Seção 9: Impedimentos Sociais, Ambientais e Climáticos",
+      "orgao": "Banco Central do Brasil",
+      "publicacao": "Atualização MCR nº 756, de 15/05/2026",
+      "url": "https://www.gov.br/gestao/pt-br/assuntos/meu-imovel-rural/arquivos/manual-de-credito-rural_impedimentos-sociais-ambientais-e-climatico",
+      "conferido_em": "2026-12-13"
+    },
+    "cmn_5303": {
+      "titulo": "Resolução CMN nº 5.303, de 12 de maio de 2026",
+      "orgao": "Conselho Monetário Nacional",
+      "publicacao": "Diário Oficial da União de 14/05/2026, edição 89, seção 1, p. 27",
+      "url": "https://www.in.gov.br/web/dou/-/resolucao-cmn-n-5.303-de-12-de-maio-de-2026-705364875",
+      "conferido_em": "2026-12-13"
+    },
+    "mapa_5303": {
+      "titulo": "CMN ajusta normas referentes a impedimentos sociais, ambientais e climáticos para a concessão de crédito rural",
+      "orgao": "Ministério da Agricultura e Pecuária",
+      "publicacao": "Notícia de 27/05/2026",
+      "url": "https://www.gov.br/agricultura/pt-br/assuntos/noticias/2026/cmn-ajusta-normas-referentes-a-impedimentos-sociais-ambientais-e-climaticos-para-a-concessao-de-credito-rural",
+      "conferido_em": "2026-12-13"
+    },
+    "mma_lista": {
+      "titulo": "Atendimento ao Manual de Crédito Rural: lista de imóveis com supressão de vegetação nativa após 31/07/2019",
+      "orgao": "Ministério do Meio Ambiente e Mudança do Clima",
+      "publicacao": "Página e arquivo CSV atualizado em 21/09/2026",
+      "url": "https://www.gov.br/mma/pt-br/assuntos/controle-ao-desmatamento-queimadas-e-ordenamento-ambiental-territorial/controle-do-desmatamento-1/atendimento-ao-manual-de-credito-rural",
+      "conferido_em": "2026-12-13"
+    },
+    "cmn_5323": {
+      "titulo": "Resolução CMN nº 5.323, de 30 de junho de 2026 (Pronaf, Plano Safra 2026/2027)",
+      "orgao": "Conselho Monetário Nacional",
+      "publicacao": "Diário Oficial da União de 02/07/2026, edição 122, seção 1, p. 44",
+      "url": "https://www.in.gov.br/web/dou/-/resolucao-n-5.323-de-30-de-junho-de-2026-716341979",
+      "conferido_em": "2026-12-13"
+    },
+    "mda_safra": {
+      "titulo": "Plano Safra da Agricultura Familiar 2026/2027",
+      "orgao": "Ministério do Desenvolvimento Agrário e Agricultura Familiar",
+      "publicacao": "Página do programa",
+      "url": "https://www.gov.br/mda/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/plano-safra-da-agricultura-familiar/plano-safra-da-agricultura-familiar-26-27",
+      "conferido_em": "2026-12-13"
+    },
+    "cmn_5322": {
+      "titulo": "Resolução CMN nº 5.322, de 30 de junho de 2026 (normas gerais, Pronamp, Funcafé e InvestAgro 2026/2027)",
+      "orgao": "Conselho Monetário Nacional",
+      "publicacao": "Normativo do Banco Central",
+      "url": "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=5322&tipo=Resolu%C3%A7%C3%A3o+CMN",
+      "conferido_em": "2026-12-13"
+    },
+    "cmn_5335": {
+      "titulo": "Resolução CMN nº 5.335, de 24 de agosto de 2026 (Pronamp, MCR 8-1)",
+      "orgao": "Conselho Monetário Nacional",
+      "publicacao": "Diário Oficial da União de 26/08/2026, seção 1, p. 38",
+      "url": "https://www.in.gov.br/web/dou/-/resolucao-cmn-n-5.335-de-24-de-agosto-de-2026-728029943",
+      "conferido_em": "2026-12-13"
+    },
+    "in_2_2021": {
+      "titulo": "Instrução Normativa SPA/MAPA nº 2, de 9 de novembro de 2021 (solos tipo 1, 2 e 3 no ZARC)",
+      "orgao": "Secretaria de Política Agrícola, Ministério da Agricultura e Pecuária",
+      "publicacao": "Diário Oficial da União de 11/11/2021",
+      "url": "https://www.in.gov.br/web/dou/-/instrucao-normativa-spa/mapa-n-2-de-9-de-novembro-de-2021-359074246",
+      "conferido_em": "2026-12-13"
+    },
+    "in_1_2022": {
+      "titulo": "Instrução Normativa SPA/MAPA nº 1, de 21 de junho de 2022, com a redação da IN SPA/MAPA nº 2, de 5 de agosto de 2022 (água disponível no ZARC)",
+      "orgao": "Secretaria de Política Agrícola, Ministério da Agricultura e Pecuária",
+      "publicacao": "Versão consolidada (V2) publicada pelo MAPA",
+      "url": "https://www.gov.br/agricultura/pt-br/assuntos/riscos-seguro/programa-nacional-de-zoneamento-agricola-de-risco-climatico/documentos/InstruoNormativa_n_1_de_21_de_junho_de2022_V2.pdf",
+      "conferido_em": "2026-12-13"
+    },
+    "mapa_calc_ad": {
+      "titulo": "Calculadora de água disponível (AD) do ZARC, arquivo ClculodeAD_s2.xlsx (SHA-256 a72f2e0da3b7e08cf747f2bac4c923431e66e102cb53b410c3d45063a3a28079)",
+      "orgao": "Ministério da Agricultura e Pecuária",
+      "publicacao": "Planilha oficial",
+      "url": "https://www.gov.br/agricultura/pt-br/assuntos/riscos-seguro/programa-nacional-de-zoneamento-agricola-de-risco-climatico/documentos/ClculodeAD_s2.xlsx",
+      "conferido_em": "2026-12-13"
+    },
+    "zarc_portarias": {
+      "titulo": "Portarias do Zoneamento Agrícola de Risco Climático por cultura e UF",
+      "orgao": "Ministério da Agricultura e Pecuária",
+      "publicacao": "Página das portarias",
+      "url": "https://www.gov.br/agricultura/pt-br/assuntos/riscos-seguro/programa-nacional-de-zoneamento-agricola-de-risco-climatico/portarias",
+      "conferido_em": "2026-12-13"
+    },
+    "sicar_dic": {
+      "titulo": "Sicar: dicionário de dados da consulta pública",
+      "orgao": "Serviço Florestal Brasileiro",
+      "publicacao": "Documento da consulta pública do CAR",
+      "url": "https://consultapublica.car.gov.br/publico/municipios/pdfDicionarioDados",
+      "conferido_em": "2026-12-13"
+    },
+    "incra_mf": {
+      "titulo": "Módulo fiscal",
+      "orgao": "Instituto Nacional de Colonização e Reforma Agrária",
+      "publicacao": "Página do INCRA",
+      "url": "https://www.gov.br/incra/pt-br/assuntos/governanca-fundiaria/modulo-fiscal",
+      "conferido_em": "2026-12-13"
+    },
+    "lei_8629": {
+      "titulo": "Lei nº 8.629, de 25 de fevereiro de 1993, art. 4º (pequena e média propriedade)",
+      "orgao": "Presidência da República",
+      "publicacao": "Texto compilado",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l8629.htm",
+      "conferido_em": "2026-12-13"
+    }
+  },
+  "tipos_evidencia": [
+    { "id": "car_demonstrativo", "rotulo": "Recibo ou demonstrativo do CAR do imóvel" },
+    { "id": "cadastro_empregadores", "rotulo": "Consulta ao Cadastro de Empregadores (MTE)" },
+    { "id": "consulta_ucs", "rotulo": "Consulta de unidades de conservação (CNUC) para o imóvel" },
+    { "id": "plano_manejo", "rotulo": "Plano de manejo da UC ou anuência do órgão gestor" },
+    { "id": "consulta_ti", "rotulo": "Consulta de terras indígenas (Funai) para o imóvel" },
+    { "id": "consulta_quilombo", "rotulo": "Consulta de territórios quilombolas (INCRA) para o imóvel" },
+    { "id": "consulta_embargos", "rotulo": "Consulta às listas de embargos (Ibama e órgão estadual)" },
+    { "id": "consulta_cnfp", "rotulo": "Consulta ao Cadastro Nacional de Florestas Públicas (SFB)" },
+    { "id": "projeto_orcamento", "rotulo": "Projeto técnico ou orçamento" },
+    { "id": "lista_mma", "rotulo": "Consulta à lista do MMA (supressão após 31/07/2019)" },
+    { "id": "asv", "rotulo": "Autorização de supressão de vegetação (ASV) ou ato equivalente" },
+    { "id": "termo_compromisso", "rotulo": "Termo de compromisso ambiental (art. 79-A da Lei 9.605/1998)" },
+    { "id": "caf", "rotulo": "Extrato do CAF com enquadramento no Pronaf" },
+    { "id": "enquadramento_pronamp", "rotulo": "Comprovação do enquadramento no Pronamp" },
+    { "id": "laudo_laboratorio", "rotulo": "Laudo de análise de solo" },
+    { "id": "outorga", "rotulo": "Outorga ou dispensa de uso de recursos hídricos" },
+    { "id": "parecer_assinado", "rotulo": "Parecer técnico assinado por profissional habilitado" },
+    { "id": "outro", "rotulo": "Outro documento" }
+  ],
+  "recursos": [
+    { "id": "controlados", "rotulo": "Recursos controlados (MCR 6-1-2)" },
+    { "id": "direcionados", "rotulo": "Recursos direcionados (MCR 6-7-7-a)" },
+    { "id": "outros", "rotulo": "Outros recursos (livres)" }
+  ],
+  "finalidades": [
+    { "id": "custeio", "rotulo": "Custeio" },
+    { "id": "investimento", "rotulo": "Investimento" },
+    { "id": "comercializacao", "rotulo": "Comercialização" },
+    { "id": "industrializacao", "rotulo": "Industrialização" }
+  ],
+  "perfis": [
+    {
+      "id": "mcr_2_9",
+      "nome": "Impedimentos sociais, ambientais e climáticos (MCR 2-9), qualquer programa",
+      "tipo": "credito",
+      "situacao": "conferido",
+      "vigencia": { "inicio": "2026-05-15", "fim": null },
+      "fontes": ["mcr_2_9", "cmn_5303"],
+      "inclui": [],
+      "requisitos": [
+        {
+          "id": "mcr_2_9_3",
+          "titulo": "CAR do imóvel inscrito, sem cancelamento nem suspensão",
+          "base": "MCR 2-9-2 e 2-9-3",
+          "fonte": "mcr_2_9",
+          "resumo": "O imóvel é identificado pelo Sicar. Não se concede crédito se o CAR não estiver inscrito, ou estiver cancelado ou suspenso.",
+          "excecoes": "MCR 2-1-12 a 2-1-15",
+          "verificacao": { "tipo": "car", "camada": "car", "validade_dias": 30 },
+          "evidencias": ["car_demonstrativo"]
+        },
+        {
+          "id": "mcr_2_9_4",
+          "titulo": "Proponente fora do Cadastro de Empregadores (trabalho análogo ao de escravo)",
+          "base": "MCR 2-9-4",
+          "fonte": "mcr_2_9",
+          "resumo": "Não se concede crédito a quem consta do cadastro de empregadores que submeteram trabalhadores a condições análogas à de escravo. A consulta exige CPF ou CNPJ e é feita fora do app.",
+          "excecoes": "",
+          "verificacao": { "tipo": "documento" },
+          "evidencias": ["cadastro_empregadores"]
+        },
+        {
+          "id": "mcr_2_9_5",
+          "titulo": "Unidades de conservação",
+          "base": "MCR 2-9-5, 2-9-5-A e 2-9-6",
+          "fonte": "mcr_2_9",
+          "resumo": "Imóvel em unidade de conservação do CNUC: só em conformidade com o plano de manejo. Em UC de domínio público, só com a regularização fundiária concluída.",
+          "excecoes": "MCR 2-9-5-A (até 30/06/2028)",
+          "verificacao": { "tipo": "camada", "camada": "ucs", "validade_dias": 30 },
+          "evidencias": ["consulta_ucs", "plano_manejo"]
+        },
+        {
+          "id": "mcr_2_9_7",
+          "titulo": "Terras indígenas",
+          "base": "MCR 2-9-7 e 2-9-9",
+          "fonte": "mcr_2_9",
+          "resumo": "Não se concede crédito para imóvel em terra indígena homologada ou regularizada, ou em reserva indígena, conforme o sistema da Funai.",
+          "excecoes": "MCR 2-9-9 (membros do povo)",
+          "verificacao": { "tipo": "camada", "camada": "terras_indigenas", "validade_dias": 30 },
+          "evidencias": ["consulta_ti"]
+        },
+        {
+          "id": "mcr_2_9_8",
+          "titulo": "Territórios quilombolas",
+          "base": "MCR 2-9-8 e 2-9-9",
+          "fonte": "mcr_2_9",
+          "resumo": "Não se concede crédito para imóvel em território quilombola titulado ou com título parcial.",
+          "excecoes": "MCR 2-9-9 (membros da comunidade)",
+          "verificacao": { "tipo": "camada", "camada": "quilombolas", "validade_dias": 30 },
+          "evidencias": ["consulta_quilombo"]
+        },
+        {
+          "id": "mcr_2_9_10",
+          "titulo": "Embargo por desmatamento ilegal",
+          "base": "MCR 2-9-10",
+          "fonte": "mcr_2_9",
+          "resumo": "Não se concede crédito para imóvel com embargo por desmatamento ilegal registrado na lista do Ibama ou de órgão estadual.",
+          "excecoes": "MCR 2-9-11 (investimento só em recuperação), 2-9-12 (transição até 30/06/2027) e 2-9-13 (CAR coletivo)",
+          "verificacao": { "tipo": "camada", "camada": "embargos", "validade_dias": 30 },
+          "evidencias": ["consulta_embargos"]
+        },
+        {
+          "id": "mcr_2_9_14",
+          "titulo": "Floresta pública tipo B",
+          "base": "MCR 2-9-14 e 2-9-15",
+          "fonte": "mcr_2_9",
+          "resumo": "Não se concede crédito para imóvel em floresta pública tipo B do Cadastro Nacional de Florestas Públicas (Serviço Florestal Brasileiro).",
+          "excecoes": "MCR 2-9-15",
+          "verificacao": { "tipo": "documento" },
+          "evidencias": ["consulta_cnfp"]
+        },
+        {
+          "id": "mcr_2_9_16",
+          "titulo": "Projeto sem supressão de vegetação nativa",
+          "base": "MCR 2-9-16",
+          "fonte": "mcr_2_9",
+          "resumo": "Com recursos controlados (MCR 6-1-2) ou direcionados (MCR 6-7-7-a), não se concede crédito se o projeto ou o orçamento prevê supressão de vegetação nativa.",
+          "excecoes": "",
+          "verificacao": { "tipo": "documento" },
+          "evidencias": ["projeto_orcamento"]
+        },
+        {
+          "id": "mcr_2_9_17",
+          "titulo": "Verificação de supressão de vegetação nativa após 31/07/2019",
+          "base": "MCR 2-9-17, 2-9-17-A e 2-9-18",
+          "fonte": "cmn_5303",
+          "resumo": "A instituição verifica supressão de vegetação nativa após 31/07/2019 pela lista do MMA a partir de 04/01/2027 (acima de 15 módulos fiscais), 01/07/2027 (acima de 4 até 15) e 03/01/2028 (até 4, e CAR coletivo de assentamentos e de povos e comunidades tradicionais). O item 18 lista os documentos de regularidade aceitos.",
+          "excecoes": "MCR 2-9-18 (documentos de regularidade)",
+          "verificacao": { "tipo": "supressao" },
+          "evidencias": ["lista_mma", "asv", "termo_compromisso", "car_demonstrativo"]
+        }
+      ]
+    },
+    {
+      "id": "pronaf_2026_2027",
+      "nome": "Pronaf, Plano Safra 2026/2027",
+      "tipo": "credito",
+      "situacao": "conferido",
+      "vigencia": { "inicio": "2026-07-01", "fim": "2027-06-30" },
+      "fontes": ["cmn_5323", "mda_safra"],
+      "inclui": ["mcr_2_9"],
+      "requisitos": [
+        {
+          "id": "pronaf_caf",
+          "titulo": "CAF ativo com enquadramento no Pronaf",
+          "base": "MCR 10-2-1",
+          "fonte": "cmn_5323",
+          "resumo": "O beneficiário do Pronaf comprova o enquadramento com o Cadastro Nacional da Agricultura Familiar (CAF) ativo. Grupo, linha, limites e taxas dependem da safra e da linha.",
+          "excecoes": "",
+          "verificacao": { "tipo": "documento" },
+          "evidencias": ["caf"]
+        }
+      ]
+    },
+    {
+      "id": "pronamp_2026_2027",
+      "nome": "Pronamp, Plano Safra 2026/2027",
+      "tipo": "credito",
+      "situacao": "conferido",
+      "vigencia": { "inicio": "2026-07-01", "fim": "2027-06-30" },
+      "fontes": ["cmn_5322", "cmn_5335"],
+      "inclui": ["mcr_2_9"],
+      "requisitos": [
+        {
+          "id": "pronamp_enquadramento",
+          "titulo": "Enquadramento como médio produtor rural",
+          "base": "MCR 8-1",
+          "fonte": "cmn_5335",
+          "resumo": "O Pronamp atende médios produtores rurais conforme o MCR 8-1, que passou a remeter também ao MCR 3-4. Os limites de renda e de financiamento seguem a resolução vigente.",
+          "excecoes": "",
+          "verificacao": { "tipo": "documento" },
+          "evidencias": ["enquadramento_pronamp"]
+        }
+      ]
+    },
+    {
+      "id": "fne_bnb",
+      "nome": "FNE Rural (Banco do Nordeste)",
+      "tipo": "credito",
+      "situacao": "nao_carregado",
+      "vigencia": { "inicio": null, "fim": null },
+      "fontes": [],
+      "inclui": ["mcr_2_9"],
+      "requisitos": []
+    },
+    {
+      "id": "proirriga",
+      "nome": "Proirriga",
+      "tipo": "credito",
+      "situacao": "nao_carregado",
+      "vigencia": { "inicio": null, "fim": null },
+      "fontes": [],
+      "inclui": ["mcr_2_9"],
+      "requisitos": []
+    },
+    {
+      "id": "renovagro",
+      "nome": "RenovAgro",
+      "tipo": "credito",
+      "situacao": "nao_carregado",
+      "vigencia": { "inicio": null, "fim": null },
+      "fontes": [],
+      "inclui": ["mcr_2_9"],
+      "requisitos": []
+    },
+    {
+      "id": "inovagro",
+      "nome": "Inovagro",
+      "tipo": "credito",
+      "situacao": "nao_carregado",
+      "vigencia": { "inicio": null, "fim": null },
+      "fontes": [],
+      "inclui": ["mcr_2_9"],
+      "requisitos": []
+    },
+    {
+      "id": "pncf",
+      "nome": "PNCF, Terra Brasil (crédito fundiário)",
+      "tipo": "credito",
+      "situacao": "nao_carregado",
+      "vigencia": { "inicio": null, "fim": null },
+      "fontes": [],
+      "inclui": [],
+      "requisitos": []
+    },
+    {
+      "id": "edital_osc",
+      "nome": "Edital de chamamento público (OSC)",
+      "tipo": "credito",
+      "situacao": "nao_carregado",
+      "vigencia": { "inicio": null, "fim": null },
+      "fontes": [],
+      "inclui": [],
+      "requisitos": []
+    },
+    {
+      "id": "estudo_livre",
+      "nome": "Estudo livre (sem avaliação de crédito)",
+      "tipo": "estudo",
+      "situacao": "conferido",
+      "vigencia": { "inicio": null, "fim": null },
+      "fontes": [],
+      "inclui": [],
+      "requisitos": []
+    }
+  ]
+}

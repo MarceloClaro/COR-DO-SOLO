@@ -371,7 +371,36 @@ def interpretar(fonte_id, resposta):
             r["dados"] = {"legenda": texto_valor(a.get("legenda")), "original": texto_valor(a.get("nm_pretet"))}
         elif fonte_id == "geomorfologia":
             r["dados"] = {"unidade": texto_valor(a.get("nm_unidade")), "regiao": texto_valor(a.get("nm_regiao"))}
+    if fonte_id == "car":
+        r["dados"] = {"imoveis": imoveis_car(attrs)}
     return r
+
+
+def _numero_ou_nulo(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+
+
+def _limpo_ou_nulo(v):
+    return None if v is None else " ".join(str(v).split()) or None
+
+
+def imoveis_car(attrs):
+    """Cadastros do CAR no ponto, sem repetir código.
+
+    A triagem do crédito rural (agro.py) usa a situação, o tipo (AST e PCT são coletivos) e os módulos fiscais.
+    """
+    vistos, lista = set(), []
+    for a in attrs:
+        codigo = _limpo_ou_nulo(a.get("cod_imovel"))
+        if not codigo or codigo in vistos:
+            continue
+        vistos.add(codigo)
+        criacao = a.get("dat_criacao")
+        criado = criacao[:10] if isinstance(criacao, str) and re.match(r"\d{4}-\d{2}-\d{2}", criacao) else None
+        lista.append({"codigo": codigo, "situacao": _limpo_ou_nulo(a.get("status_imovel")),
+                      "tipo": _limpo_ou_nulo(a.get("tipo_imovel")), "area_ha": _numero_ou_nulo(a.get("area")),
+                      "modulos_fiscais": _numero_ou_nulo(a.get("m_fiscal")), "criado_em": criado})
+    return lista
 
 
 # ----------------------------------------------------------- cruzamento com o app --

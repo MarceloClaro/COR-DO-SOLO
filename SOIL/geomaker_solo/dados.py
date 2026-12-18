@@ -18,6 +18,7 @@ PRIORIS = {k: v for k, v in _SOLOS["prioris_bioma"].items() if not k.startswith(
 PERFIL_TEXTURAL = _SOLOS["perfil_textural"]
 CONFORMAL = _ler("conformal.json")
 TERRITORIO = _ler("territorio.json")
+AGRO = _ler("agro.json")
 CULTURAS = _ler("culturas.json")["culturas"]
 _BIOMAS = _ler("biomas_ibge.json")
 BIOMAS = _BIOMAS["biomas"]

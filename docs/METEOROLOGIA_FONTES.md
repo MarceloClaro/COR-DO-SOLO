@@ -8,7 +8,7 @@ Os testes saíram de um servidor fora do aparelho. No celular, a resposta pode m
 |---|---|---|---|---|---|
 | GOES-19, ABI canal 13 (NOAA, AWS) | Lista XML do S3 e NetCDF de 24 MB por cena | Disco inteiro, a cada 10 min | Desde 2017 (GOES-16) | Livre, com CORS | **Usada** para o início e o fim exatos de cada cena |
 | CPTEC/INPE, canal 13 da América do Sul | JPEG de 2192 × 2320 px, projeção retangular | −116° a −25° de longitude, 35° N a 56° S | Desde 06/2025, com falhas (uma cena de 15/01/2026 não existe) | Livre, sem CORS | **Usada** para a imagem do ponto |
-| INMET, estações automáticas | JSON por hora | Cerca de 600 estações | Desde 2000 | **Exige token pessoal** (sem token, responde 204, sem dados) | **Usada com token**; sem token, o app segue para o arquivo histórico |
+| INMET, estações automáticas | JSON por hora | Cerca de 600 estações | Desde 2000 | **Exige token pessoal** (sem token, responde 204, sem dados). Ao pedido do projeto, o INMET não enviou token e indicou o portal, o BDMEP e o ACT (seção 2) | **Usada só com token**; sem token, o app segue para o arquivo histórico |
 | INMET, dados históricos anuais | ZIP por ano (2026: 90 MB, 630 CSV, um por estação) | As mesmas estações automáticas | Desde 2000; o ano corrente é atualizado mais ou menos uma vez por mês | Livre, aceita leitura parcial (HTTP 206) | **Usada sem token** (1.5.0): só a entrada da estação é baixada |
 | NASA POWER, API horária | JSON por ponto | Global, grade de 0,5° × 0,625° | Desde 2001; atraso de 2 a 3 dias | Livre, CC BY 4.0 | **Usada como estimativa** (1.5.0), separada da medição |
 | INMET, avisos | RSS oficial e CAP 1.2 por aviso | Brasil, com polígono e municípios (IBGE) | Sem histórico oficial; o RSS mostra cerca de 10 dias | Livre, com CORS | **Usada** |
@@ -54,6 +54,15 @@ Fortaleza, Natal, Recife, Salvador e São Luís caíram exatamente sobre o litor
 - Ele aceitou o app quando ele se identificou com o próprio nome: `GeoMakerSolo/<versão> (Android; +https://github.com/MarceloClaro/COR-DO-SOLO)`.
 - O app usa essa identificação e não se passa por navegador.
 - O token é do engenheiro: ele o digita em "Sobre", e o token fica só no aparelho. Nada disso vai no código nem no APK.
+
+**Resposta oficial do INMET (dezembro de 2026).** O projeto pediu um token ao INMET por e-mail. A Coordenação-Geral de Conformidade de Dados Meteorológicos respondeu sem enviar token:
+- os dados públicos ficam no portal (`https://portal.inmet.gov.br/`, em Serviços → Dados Meteorológicos), com os dados das estações e os dados históricos;
+- as séries históricas também estão no **BDMEP** (`https://bdmep.inmet.gov.br/`): a pessoa informa um e-mail, escolhe estação, variáveis e período, e confirma o pedido pela mensagem que recebe;
+- instituições interessadas em cooperar com o INMET podem propor um **Acordo de Cooperação Técnica (ACT)**, se houver interesse recíproco e objeto compatível.
+
+Consequências para o app:
+- O caminho sem token (o arquivo de dados históricos, seção 2a) é o caminho principal. O campo do token continua em "Sobre" para quem obtiver um token por um canal oficial, como um ACT.
+- O app não automatiza o BDMEP, porque o pedido exige um e-mail e uma confirmação feitos por uma pessoa. Importar o CSV que o BDMEP entrega fica para uma versão futura, a ser feita com um arquivo real como teste.
 
 ## 2a. Chuva sem token (versão 1.5.0)
 
