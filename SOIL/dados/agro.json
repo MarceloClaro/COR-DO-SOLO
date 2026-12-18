@@ -189,7 +189,7 @@
           "fonte": "mcr_2_9",
           "resumo": "Não se concede crédito para imóvel em terra indígena homologada ou regularizada, ou em reserva indígena, conforme o sistema da Funai.",
           "excecoes": "MCR 2-9-9 (membros do povo)",
-          "verificacao": { "tipo": "camada", "camada": "terras_indigenas", "validade_dias": 30 },
+          "verificacao": { "tipo": "camada", "camada": "ti_funai", "validade_dias": 30 },
           "evidencias": ["consulta_ti"]
         },
         {
@@ -199,7 +199,7 @@
           "fonte": "mcr_2_9",
           "resumo": "Não se concede crédito para imóvel em território quilombola titulado ou com título parcial.",
           "excecoes": "MCR 2-9-9 (membros da comunidade)",
-          "verificacao": { "tipo": "camada", "camada": "quilombolas", "validade_dias": 30 },
+          "verificacao": { "tipo": "camada", "camada": "quilombolas", "validade_dias": 30, "fases_impeditivas": ["TITULADO", "TITULO PARCIAL"] },
           "evidencias": ["consulta_quilombo"]
         },
         {
@@ -209,7 +209,10 @@
           "fonte": "mcr_2_9",
           "resumo": "Não se concede crédito para imóvel com embargo por desmatamento ilegal registrado na lista do Ibama ou de órgão estadual.",
           "excecoes": "MCR 2-9-11 (investimento só em recuperação), 2-9-12 (transição até 30/06/2027) e 2-9-13 (CAR coletivo)",
-          "verificacao": { "tipo": "camada", "camada": "embargos", "validade_dias": 30 },
+          "verificacao": {
+            "tipo": "camada", "camada": "embargos", "validade_dias": 30,
+            "aviso": "A camada do IBAMA não diz se o embargo continua vigente nem se foi suspenso ou cancelado: confirme na consulta pública de embargos do IBAMA e nos órgãos estaduais."
+          },
           "evidencias": ["consulta_embargos"]
         },
         {
@@ -219,7 +222,7 @@
           "fonte": "mcr_2_9",
           "resumo": "Não se concede crédito para imóvel em floresta pública tipo B do Cadastro Nacional de Florestas Públicas (Serviço Florestal Brasileiro).",
           "excecoes": "MCR 2-9-15",
-          "verificacao": { "tipo": "documento" },
+          "verificacao": { "tipo": "camada", "camada": "florestas_publicas", "validade_dias": 30, "fases_impeditivas": ["TIPO B"] },
           "evidencias": ["consulta_cnfp"]
         },
         {

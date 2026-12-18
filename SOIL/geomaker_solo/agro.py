@@ -13,6 +13,7 @@ parâmetro. Entradas inválidas levantam ValueError com a mesma mensagem do app.
 import datetime
 import math
 import re
+import unicodedata
 
 from .territorio import fmt
 
@@ -59,6 +60,7 @@ CAMPOS_PERIODO = ["receita", "custo", "investimento", "liberacao", "servico_divi
 VARIACOES = ["preco", "producao", "custo"]
 FOLGA = 1e-9
 VALIDADE_PADRAO = 30
+MAX_LISTA = 5
 BASE_SUPRESSAO = "MCR 2-9-17 e 2-9-17-A (Resolução CMN 5.303/2026)"
 BASE_TIPO = "IN SPA/MAPA 2/2021"
 BASE_AD = "IN SPA/MAPA 1/2022"
@@ -705,24 +707,96 @@ def _consulta(lev, camada, hoje, validade):
                             f"{validade} dias). Refaça antes de encaminhar."}
 
 
-def _triagem_camada(req, lev, hoje, validade):
-    c = _consulta(lev, req["verificacao"].get("camada"), hoje, validade)
+def _normal_fase(s):
+    """4.12: fase do processo para comparar, sem acentos, maiúsculas e espaços repetidos."""
+    t = "".join(ch for ch in unicodedata.normalize("NFD", s) if not "\u0300" <= ch <= "\u036f").upper()
+    return " ".join(p for p in re.split(f"[{_ESPACOS_JS}]+", t) if p)
+
+
+def _ocorrencias(k):
+    return _js_str(k) + (" ocorrência " if k == 1 else " ocorrências ")
+
+
+def _lista_curta(rotulos, total):
+    """Até cinco rótulos, e quantos faltam."""
+    return _juntar(rotulos[:MAX_LISTA], "; ") + (" e mais " + _js_str(total - MAX_LISTA) if total > MAX_LISTA else "")
+
+
+def _separar_fases(r, fases):
+    """Feições em fase que impede (ou sem fase) e em outra fase; None se o levantamento não traz as feições com fase
+    (feito antes da 1.7.0)."""
+    dados = r.get("dados")
+    feicoes = dados.get("feicoes") if isinstance(dados, dict) and isinstance(dados.get("feicoes"), list) else []
+    if not feicoes:
+        return None
+    impedem, outras = [], []
+    for f in feicoes:
+        rot = f["rotulo"] if isinstance(f, dict) and isinstance(f.get("rotulo"), str) else "—"
+        fase = _normal_fase(f["fase"]) if isinstance(f, dict) and isinstance(f.get("fase"), str) else ""
+        (impedem if fase == "" or fase in fases else outras).append(rot)
+    return {"impedem": impedem, "outras": outras}
+
+
+def _triagem_com_fase(c, partes, quando, conferir):
+    """Camada cujo levantamento traz a fase de cada feição (seção 4.12)."""
+    extra = c["extra"]
+    onde = _onde(extra["raio_m"])
+    imp = partes["impedem"]
+    if imp:
+        extra["itens"] = imp[:MAX_LISTA]
+        return _saida("INDICIO_REVISAR", _ocorrencias(len(imp)) + onde + " em fase que impede pelo MCR ou sem fase "
+                      "informada: " + _lista_curta(imp, len(imp)) + conferir, extra)
+    if c["vencida"]:
+        return _saida("FONTE_INDISPONIVEL", c["nota_vencida"], extra)
+    out = partes["outras"]
+    extra["itens"] = out[:MAX_LISTA]
+    return _saida("PENDENTE", _ocorrencias(len(out)) + onde + ", só em fase que não impede pelo MCR: " +
+                  _lista_curta(out, len(out)) + f" (consulta de {quando}). A fase pode mudar, e o requisito trata do "
+                  "imóvel inteiro, não só do ponto: confira o perímetro e anexe a consulta oficial.", extra)
+
+
+def _triagem_da_camada(camada, fases, lev, hoje, validade):
+    c = _consulta(lev, camada, hoje, validade)
     if "falha" in c:
         return c["falha"]
     n = c["r"]["n"] if _finito(c["r"].get("n")) else 0
     extra = c["extra"]
     quando = data_br(extra["consultado_em"])
+    conferir = f" (consulta de {quando}). Confira se atinge o imóvel e anexe a consulta oficial."
     if n > 0:
+        partes = _separar_fases(c["r"], fases) if fases is not None else None
+        if partes:
+            return _triagem_com_fase(c, partes, quando, conferir)
         itens = list(c["r"]["itens"]) if isinstance(c["r"].get("itens"), list) else []
         extra["itens"] = itens
         lista = _juntar(itens, "; ") + (" e mais " + _js_str(n - len(itens)) if n > len(itens) else "")
-        return _saida("INDICIO_REVISAR", _js_str(n) + (" ocorrência " if n == 1 else " ocorrências ") +
-                      f"{_onde(extra['raio_m'])}: {lista} (consulta de {quando}). Confira se atinge o imóvel e anexe a "
-                      "consulta oficial.", extra)
+        sem_fase = (". Este levantamento não traz a fase de cada feição: refaça a consulta do território para saber se "
+                    "a fase impede") if fases is not None else ""
+        return _saida("INDICIO_REVISAR", _ocorrencias(n) + f"{_onde(extra['raio_m'])}: {lista}{sem_fase}{conferir}",
+                      extra)
     if c["vencida"]:
         return _saida("FONTE_INDISPONIVEL", c["nota_vencida"], extra)
     return _saida("PENDENTE", f"Nada encontrado {_onde(extra['raio_m'])} na consulta de {quando}. O requisito trata do "
                               "imóvel inteiro, não só do ponto: confira o perímetro e anexe a consulta oficial.", extra)
+
+
+def _triagem_camada(req, lev, hoje, validade):
+    """4.9 e 4.12: requisito ligado a uma camada, com as fases que impedem e o aviso do registro."""
+    v = req["verificacao"]
+    fases, aviso = None, ""
+    if v.get("fases_impeditivas") is not None:
+        lista = v["fases_impeditivas"]
+        if not isinstance(lista, list) or any(not isinstance(f, str) for f in lista):
+            raise ValueError("fases que impedem: use uma lista de textos")
+        fases = [_normal_fase(f) for f in lista]
+    if v.get("aviso") is not None:
+        if not isinstance(v["aviso"], str):
+            raise ValueError("aviso do requisito: use um texto")
+        aviso = _texto(v["aviso"])
+    s = _triagem_da_camada(v.get("camada"), fases, lev, hoje, validade)
+    if aviso:
+        s["nota"] += " " + aviso
+    return s
 
 
 def _leitura_car(imoveis, quando):
@@ -1020,3 +1094,355 @@ def evidencia(tipo, sha256, tamanho, anexado_em, registro):
     if not isinstance(anexado_em, str) or not _RE_DATA_HORA.fullmatch(anexado_em) or not data_valida(anexado_em[:10]):
         raise ValueError("data e hora da anexação: use ISO 8601 com fuso")
     return {"id": "ev-" + sha256[:12], "tipo": tipo, "sha256": sha256, "bytes": tamanho, "anexado_em": anexado_em}
+
+
+# ------------------------------------------------ 4.13 módulo fiscal e classe do imóvel --
+_RE_IBGE = re.compile(r"[0-9]{7}")
+ROTULO_CLASSE = {
+    "abaixo_fmp": "abaixo da fração mínima de parcelamento", "pequena": "pequena propriedade (até 4 módulos fiscais)",
+    "media": "média propriedade (mais de 4 até 15 módulos fiscais)", "acima_15": "acima de 15 módulos fiscais",
+}
+BASE_CLASSE = "Lei 8.629/1993, art. 4º (redação da Lei 13.465/2017); IE INCRA nº 5/2022, art. 12"
+
+
+def _inteiro_exato(v):
+    """Número inteiro (o JS não distingue 2304103 de 2304103.0), sem valor lógico."""
+    return _finito(v) and math.floor(v) == v
+
+
+def _codigo_ibge(v):
+    if isinstance(v, str) and _RE_IBGE.fullmatch(_texto(v)):
+        return _texto(v)
+    if _inteiro_exato(v) and 1000000 <= v <= 9999999:
+        return str(int(v))
+    raise ValueError("código do município (IBGE): use os 7 dígitos")
+
+
+def _bases_agro(bases):
+    mf = bases.get("modulo_fiscal") if isinstance(bases, dict) else None
+    if not isinstance(mf, dict) or not isinstance(mf.get("municipios"), dict):
+        raise ValueError("bases oficiais ausentes: atualize o app")
+    return bases
+
+
+def modulo_fiscal(cod_ibge, bases):
+    """Módulo fiscal e fração mínima de parcelamento do município, ou None (4.13)."""
+    c = _codigo_ibge(cod_ibge)
+    v = _bases_agro(bases)["modulo_fiscal"]["municipios"].get(c)
+    if not isinstance(v, list) or not v or not _finito(v[0]):
+        return None
+    return {"cod_ibge": c, "mf_ha": v[0], "fmp_ha": v[1] if len(v) > 1 and _finito(v[1]) else None}
+
+
+def _fixo2(x):
+    """Duas casas decimais sempre, com vírgula (x > 0)."""
+    k = math.floor(x * 100 + 0.5)
+    i = math.floor(k / 100)
+    f = k - i * 100
+    return f"{i},{f:02d}"
+
+
+def _classe_por_modulos(m):
+    return "pequena" if m <= 4 else "media" if m <= 15 else "acima_15"
+
+
+def _faixa_por_modulos(m):
+    return "ate_4" if m <= 4 else "4_a_15" if m <= 15 else "acima_15"
+
+
+def classe_imovel(area_ha, mf_ha, fmp_ha=None):
+    """Módulos fiscais e classe do imóvel pela Lei 8.629/1993, art. 4º (4.13)."""
+    _positivo(area_ha, "área do imóvel (ha)")
+    _positivo(mf_ha, "módulo fiscal (ha)")
+    if fmp_ha is not None and (not _finito(fmp_ha) or fmp_ha <= 0 or fmp_ha > mf_ha):
+        raise ValueError("fração mínima de parcelamento: informe um valor maior que zero e até o módulo fiscal")
+    modulos = area_ha / mf_ha
+    alertas = []
+    classe = "abaixo_fmp" if fmp_ha is not None and area_ha < fmp_ha else _classe_por_modulos(modulos)
+    if fmp_ha is None:
+        alertas.append("Sem a fração mínima de parcelamento: a faixa abaixo da FMP não foi testada.")
+    if classe != "abaixo_fmp" and _classe_por_modulos(math.floor(modulos * 100 + 0.5) / 100) != classe:
+        alertas.append(f"Com duas casas, o valor ({_fixo2(modulos)}) cairia em outra classe: a classe usa a razão "
+                       "exata.")
+    return {"modulos": modulos, "modulos_texto": _fixo2(modulos), "classe": classe, "rotulo": ROTULO_CLASSE[classe],
+            "faixa": _faixa_por_modulos(modulos), "alertas": alertas, "base": BASE_CLASSE}
+
+
+def conferir_modulos_car(area_ha, mf_ha, modulos_car):
+    """Módulos calculados contra o m_fiscal do CAR: diferença relativa acima de 1% diverge (4.13)."""
+    _positivo(area_ha, "área do imóvel (ha)")
+    _positivo(mf_ha, "módulo fiscal (ha)")
+    _positivo(modulos_car, "módulos fiscais do CAR")
+    calculados = area_ha / mf_ha
+    dif = abs(calculados - modulos_car) / modulos_car
+    return {"calculados": calculados, "car": modulos_car, "diferenca_rel": dif, "divergente": dif > 0.01 + FOLGA}
+
+
+# ----------------------------------------------------------- 4.14 contexto do município --
+def contexto_municipio(cod_ibge, bases):
+    """Módulo fiscal, FMP, Semiárido e área da SUDENE do município, com as fontes (4.14)."""
+    c = _codigo_ibge(cod_ibge)
+    b = _bases_agro(bases)
+    mf = modulo_fiscal(c, b)
+
+    def lista(k, campo):
+        return b[k][campo] if isinstance(b.get(k), dict) and isinstance(b[k].get(campo), list) else []
+    return {"cod_ibge": c, "mf_ha": mf["mf_ha"] if mf else None, "fmp_ha": mf["fmp_ha"] if mf else None,
+            "semiarido": c in lista("semiarido", "municipios"), "sudene": c in lista("sudene", "municipios"),
+            "fontes": {"modulo_fiscal": list(lista("modulo_fiscal", "fontes")),
+                       "semiarido": list(lista("semiarido", "fontes")), "sudene": list(lista("sudene", "fontes"))},
+            "base_gerada_em": b["gerado_em"] if isinstance(b.get("gerado_em"), str) else None}
+
+
+# ------------------------------------------------------------ 4.15 ET0 FAO-56 --
+DIAS_15 = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349]
+_GSC = 0.082
+_SIGMA = 4.903e-9
+
+
+def dia_do_mes_15(mes):
+    """Dia do ano do dia 15 do mês (tabela 2.5 do FAO-56)."""
+    if not _inteiro_exato(mes) or mes < 1 or mes > 12:
+        raise ValueError("mês: informe um número inteiro de 1 a 12")
+    return DIAS_15[int(mes) - 1]
+
+
+def _latitude(lat):
+    if not _finito(lat) or lat < -90 or lat > 90:
+        raise ValueError("latitude: informe um valor de -90 a 90")
+    return lat
+
+
+def _dia_do_ano(d):
+    if not _inteiro_exato(d) or d < 1 or d > 366:
+        raise ValueError("dia do ano: informe um número inteiro de 1 a 366")
+    return d
+
+
+def radiacao_extraterrestre(lat, dia_ano):
+    """Eq. 21 a 25 e 34 do FAO-56: radiação no topo da atmosfera (MJ m-2 dia-1) e duração máxima do dia (h)."""
+    _latitude(lat)
+    _dia_do_ano(dia_ano)
+    phi = lat * math.pi / 180
+    dr = 1 + 0.033 * math.cos(2 * math.pi * dia_ano / 365)
+    decl = 0.409 * math.sin(2 * math.pi * dia_ano / 365 - 1.39)
+    ws = math.acos(max(-1.0, min(1.0, -math.tan(phi) * math.tan(decl))))
+    ra = 24 * 60 / math.pi * _GSC * dr * (ws * math.sin(phi) * math.sin(decl) +
+                                          math.cos(phi) * math.cos(decl) * math.sin(ws))
+    return {"ra": ra, "n_horas": 24 / math.pi * ws, "dr": dr, "declinacao": decl, "ws": ws}
+
+
+def g_mensal(t_anterior, t_atual, t_seguinte=None):
+    """Fluxo de calor no solo do mês: eq. 43, ou eq. 44 sem o mês seguinte."""
+    _numero(t_anterior, "temperatura média do mês anterior (°C)")
+    _numero(t_atual, "temperatura média do mês (°C)")
+    if t_seguinte is None:
+        return 0.14 * (t_atual - t_anterior)
+    return 0.07 * (_numero(t_seguinte, "temperatura média do mês seguinte (°C)") - t_anterior)
+
+
+def _pressao_vapor(t):
+    return 0.6108 * math.exp(17.27 * t / (t + 237.3))
+
+
+def _umidade(e, es):
+    """Pressão de vapor real: do ponto de orvalho, da umidade relativa média ou informada, nessa ordem."""
+    if e.get("tdew") is not None:
+        return _pressao_vapor(_numero(e["tdew"], "ponto de orvalho (°C)")), "orvalho"
+    if e.get("ur_media") is not None:
+        return _percentual(e["ur_media"], "umidade relativa média") / 100 * es, "umidade"
+    if e.get("ea") is not None:
+        return _nao_negativo(e["ea"], "pressão de vapor real (kPa)"), "informado"
+    raise ValueError("informe o ponto de orvalho, a umidade relativa média ou a pressão de vapor real")
+
+
+def _pressao(e):
+    """(pressão em kPa, altitude ou None): medida, ou pela altitude (eq. 7)."""
+    z = None
+    if e.get("altitude") is not None:
+        z = _numero(e["altitude"], "altitude (m)")
+        if z < -500 or z > 9000:
+            raise ValueError("altitude: informe um valor de -500 a 9.000 m")
+    if e.get("pressao_kpa") is not None:
+        return _positivo(e["pressao_kpa"], "pressão atmosférica (kPa)"), z
+    if z is not None:
+        return 101.3 * ((293 - 0.0065 * z) / 293) ** 5.26, z
+    raise ValueError("informe a altitude ou a pressão atmosférica")
+
+
+def et0_fao56(e):
+    """ET0 de Penman-Monteith (FAO-56, eq. 6) com médias diárias de um dia ou de um mês, e os termos intermediários."""
+    if not isinstance(e, dict):
+        raise ValueError("informe os dados do clima")
+    tmax = _numero(e.get("tmax"), "temperatura máxima (°C)")
+    tmin = _numero(e.get("tmin"), "temperatura mínima (°C)")
+    if tmin > tmax:
+        raise ValueError("temperatura mínima maior que a máxima")
+    u2 = _nao_negativo(e.get("u2"), "vento a 2 m (m/s)")
+    rs = _nao_negativo(e.get("rs"), "radiação solar (MJ/m²/dia)")
+    _latitude(e.get("lat"))
+    _dia_do_ano(e.get("dia_ano"))
+    es = (_pressao_vapor(tmax) + _pressao_vapor(tmin)) / 2
+    ea, origem = _umidade(e, es)
+    p, z = _pressao(e)
+    g = 0 if e.get("g") is None else _numero(e["g"], "fluxo de calor no solo (MJ/m²/dia)")
+    tmedia = (tmax + tmin) / 2
+    delta = 4098 * _pressao_vapor(tmedia) / (tmedia + 237.3) ** 2
+    gama = 0.000665 * p
+    rad = radiacao_extraterrestre(e["lat"], e["dia_ano"])
+    rso = (0.75 + 2e-5 * (0 if z is None else z)) * rad["ra"]
+    alertas = []
+    if rs > rso:
+        alertas.append("Radiação solar maior que a de céu claro (Rso): Rs/Rso limitado a 1. Confira a radiação.")
+    if rso > 0 and rs / rso < 0.3:
+        alertas.append("Rs/Rso abaixo de 0,3: confira a radiação e a unidade (MJ/m²/dia).")
+    razao = min(rs / rso, 1) if rso > 0 else 1
+    rns = 0.77 * rs
+    rnl = (_SIGMA * ((tmax + 273.16) ** 4 + (tmin + 273.16) ** 4) / 2 * (0.34 - 0.14 * math.sqrt(ea)) *
+           (1.35 * razao - 0.35))
+    rn = rns - rnl
+    et0 = ((0.408 * delta * (rn - g) + gama * 900 / (tmedia + 273) * u2 * (es - ea)) /
+           (delta + gama * (1 + 0.34 * u2)))
+    if et0 < 0:
+        alertas.append("ET0 negativa: confira as entradas. O app não corta o valor para zero.")
+    return {"et0": et0, "tmedia": tmedia, "delta": delta, "gama": gama, "pressao_kpa": p, "es": es, "ea": ea,
+            "origem_ea": origem, "ra": rad["ra"], "n_horas": rad["n_horas"], "rso": rso, "rns": rns, "rnl": rnl,
+            "rn": rn, "g": g, "alertas": alertas}
+
+
+# ----------------------------------------------------------- 4.16 janela do ZARC --
+RISCO_ZARC = {".": None, "2": 20, "3": 30, "4": 40}
+_FIM_MES = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+NOTA_ZARC = ("Confira a portaria vigente e as cultivares indicadas: portarias são retificadas durante a safra, e a "
+             "tábua tem grupos sem cultivar indicada.")
+_RE_AD = re.compile(r"AD([1-6])")
+_RE_SAFRA = re.compile(r"[0-9]{4}/[0-9]{4}")
+
+
+def _dia_decendio(d, fim):
+    m, p = (d - 1) // 3, (d - 1) % 3
+    return f"{([10, 20, _FIM_MES[m]] if fim else [1, 11, 21])[p]:02d}/{m + 1:02d}"
+
+
+def _janelas_zarc(decendios):
+    """Decêndios seguidos com o mesmo risco formam uma janela."""
+    lista = []
+    for i, r in enumerate(decendios):
+        if r is None:
+            continue
+        if lista and lista[-1]["risco"] == r and lista[-1]["ate"] == i:
+            lista[-1]["ate"] = i + 1
+        else:
+            lista.append({"risco": r, "de": i + 1, "ate": i + 1})
+    for j in lista:
+        j["texto"] = f"{_dia_decendio(j['de'], False)} a {_dia_decendio(j['ate'], True)}"
+    return lista
+
+
+def _solo_zarc(v):
+    if _finito(v) and v in (1, 2, 3):
+        return str(int(v))
+    m = _RE_AD.fullmatch(_texto(v).upper()) if isinstance(v, str) else None
+    if m:
+        return str(10 + int(m.group(1)))
+    raise ValueError("solo: use o tipo (1, 2 ou 3) ou a classe de AD (AD1 a AD6)")
+
+
+def _codigo_tabela(v, tabela, nome):
+    k = _texto(v) if isinstance(v, str) else str(int(v)) if _inteiro_exato(v) else None
+    if k is None or not isinstance(tabela, dict) or k not in tabela:
+        raise ValueError(nome + ": código desconhecido na tábua")
+    return k
+
+
+def _nome_tabela(tabela, k):
+    c = _js_str(k)
+    return {"codigo": c, "nome": tabela.get(c) if isinstance(tabela, dict) else None}
+
+
+def _zarc_valido(zarc):
+    return isinstance(zarc, dict) and all(isinstance(zarc.get(k), list)
+                                          for k in ("municipios", "culturas", "combos", "matriz", "riscos"))
+
+
+def _consulta_zarc(zarc, consulta):
+    """Valida a consulta: (geocódigo, cultura, solo, ciclo, manejo)."""
+    if not _zarc_valido(zarc):
+        raise ValueError("tábua do ZARC ausente: atualize o app")
+    if not isinstance(consulta, dict):
+        raise ValueError("informe a consulta do ZARC")
+    geo = _codigo_ibge(consulta.get("geocodigo"))
+    cultura = _texto(consulta.get("cultura"))
+    if not cultura:
+        raise ValueError("cultura: informe o código da cultura na tábua")
+    solo = _solo_zarc(consulta.get("solo"))
+    ciclo = None if consulta.get("ciclo") is None else _codigo_tabela(consulta["ciclo"], zarc.get("ciclos"), "ciclo")
+    manejo = None if consulta.get("manejo") is None else _codigo_tabela(consulta["manejo"], zarc.get("manejos"),
+                                                                        "manejo")
+    return geo, cultura, solo, ciclo, manejo
+
+
+def _linhas_no_municipio(zarc, ci, geo):
+    """Combinações da cultura e, delas, as que têm risco no município (com o texto dos 36 decêndios)."""
+    mi = zarc["municipios"].index(geo) if geo in zarc["municipios"] else -1
+    da_cultura, no_municipio = [], []
+    for k, c in enumerate(zarc["combos"]):
+        if c[0] != ci:
+            continue
+        da_cultura.append(c)
+        linha = zarc["matriz"][k] if k < len(zarc["matriz"]) else None
+        risco = linha[mi] if isinstance(linha, list) and 0 <= mi < len(linha) else -1
+        if _finito(risco) and 0 <= risco < len(zarc["riscos"]):
+            no_municipio.append((c, zarc["riscos"][int(risco)]))
+    return da_cultura, no_municipio
+
+
+def _linha_zarc(zarc, c, riscos):
+    dec = [RISCO_ZARC.get(ch) for ch in str(riscos)]
+    portarias = zarc.get("portarias") if isinstance(zarc.get("portarias"), list) else []
+    return {"portaria": portarias[c[5]] if 0 <= c[5] < len(portarias) else None,
+            "ciclo": _nome_tabela(zarc.get("ciclos"), c[1]), "solo": _nome_tabela(zarc.get("solos"), c[2]),
+            "manejo": _nome_tabela(zarc.get("manejos"), c[3]), "clima": _nome_tabela(zarc.get("climas"), c[4]),
+            "decendios": dec, "janelas": _janelas_zarc(dec)}
+
+
+def zarc_janela(zarc, consulta):
+    """Janelas de semeadura da tábua de risco do ZARC para cultura, município e solo (4.16)."""
+    geo, cultura, solo, ciclo, manejo = _consulta_zarc(zarc, consulta)
+    r = {"situacao": None, "geocodigo": geo, "uf": zarc.get("uf"), "cultura": None, "fonte": None,
+         "solo_da_cultura": None, "linhas": [], "nota": NOTA_ZARC}
+
+    def fim(situacao, frase):
+        r["situacao"] = situacao
+        r["nota"] = frase + " " + NOTA_ZARC if frase else NOTA_ZARC
+        return r
+    prefixo = str(zarc["municipios"][0])[:2] if zarc["municipios"] else ""
+    if geo[:2] != prefixo:
+        return fim("FORA_DO_SNAPSHOT", f"O município não é da UF desta cópia da tábua ({_js_str(zarc.get('uf'))}): "
+                                       "consulte o Painel de Indicação de Riscos do MAPA.")
+    ci = next((i for i, c in enumerate(zarc["culturas"]) if isinstance(c, list) and c and c[0] == cultura), -1)
+    if ci < 0:
+        return fim("SEM_ZARC_NA_UF", "A cultura não tem indicação na tábua desta UF, ou o código não existe.")
+    cul = zarc["culturas"][ci]
+    r["cultura"] = {"codigo": cul[0], "nome": cul[1], "safra": cul[2]}
+    r["fonte"] = "zarc_safra" if _RE_SAFRA.fullmatch(_js_str(cul[2])) else "zarc_perene"
+    da_cultura, no_municipio = _linhas_no_municipio(zarc, ci, geo)
+    ad, tipo = all(c[2] >= 11 for c in da_cultura), all(c[2] <= 3 for c in da_cultura)
+    r["solo_da_cultura"] = "ad" if ad else "tipo" if tipo else None
+    if not no_municipio:
+        return fim("SEM_ZARC_NO_MUNICIPIO", "A cultura tem indicação em outros municípios da UF, mas não neste.")
+    achadas = [(c, rs) for c, rs in no_municipio if str(c[2]) == solo and (ciclo is None or str(c[1]) == ciclo)
+               and (manejo is None or str(c[3]) == manejo)]
+    if not achadas:
+        sistema = ""
+        if r["solo_da_cultura"] == "ad" and int(solo) <= 3:
+            sistema = f" Esta cultura usa a classe de AD (AD1 a AD6, {BASE_AD})."
+        if r["solo_da_cultura"] == "tipo" and int(solo) >= 11:
+            sistema = f" Esta cultura usa o tipo de solo (1, 2 ou 3, {BASE_TIPO})."
+        return fim("SEM_INDICACAO", "A cultura tem indicação no município, mas não para este solo, ciclo ou manejo." +
+                   sistema)
+    portarias = zarc.get("portarias") if isinstance(zarc.get("portarias"), list) else []
+    achadas.sort(key=lambda x: (x[0][3], x[0][1], x[0][2], x[0][4],
+                                _js_str(portarias[x[0][5]] if 0 <= x[0][5] < len(portarias) else None)))
+    r["linhas"] = [_linha_zarc(zarc, c, rs) for c, rs in achadas]
+    return fim("INDICADO", "")

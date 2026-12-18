@@ -490,7 +490,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     zap_t = (tmp_path / "laudo_0_territorio.txt").read_text(encoding="utf-8")
     for trecho in (
         "*Levantamento automático do ponto*",
-        "Atenção: Territórios quilombolas (1); Processos minerários (1).",
+        "Atenção: Territórios quilombolas (1); Florestas públicas (CNFP) (2); Processos minerários (1).",
         "Relevo: Altitude",
         "*Mineralogia provável*",
         "NDVI médio",
@@ -736,12 +736,13 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert "aprovada em" in out["meteo_aprovada"] and "Aprovar revisão" not in out["meteo_aprovada"]
     assert "Último laudo emitido" in out["meteo_emitido"]
     assert out["meteo_guardado"] == {"revisoes": 1, "aprovada": True, "emitidos": 1, "origem_hora": "arquivo"}
-    for trecho in ("Atenção: Territórios quilombolas (1); Processos minerários (1).", "QUEIMADAS", "Crateús", "Relevo:",
-                   "Vegetação e biomassa:", "Mapa de declive", "Bacia hidrográfica e drenagem", "Anomalia magnética",
-                   "Campo magnético principal", "Índices espectrais (MODIS)", "Mapa de drenagem",
+    for trecho in ("Atenção: Territórios quilombolas (1); Florestas públicas (CNFP) (2); Processos minerários (1).",
+                   "QUEIMADAS", "Crateús", "Relevo:", "Vegetação e biomassa:", "Mapa de declive",
+                   "Bacia hidrográfica e drenagem", "Anomalia magnética", "Campo magnético principal",
+                   "Índices espectrais (MODIS)", "Mapa de drenagem",
                    "Geociências: índices espectrais de"):
         assert trecho in out["territorio_texto"], trecho
-    assert out["territorio_mapas"] == 8 and out["territorio_alertas"] == 2
+    assert out["territorio_mapas"] == 8 and out["territorio_alertas"] == 3
     # o levantamento do ponto fica no banco, ligado à análise, com a data de referência das geociências
     levs = {x["tipo"]: x for x in out["levantamentos_amostra"]}
     assert len(out["levantamentos_amostra"]) == 2 and set(levs) == {"territorio", "geociencias"}, \

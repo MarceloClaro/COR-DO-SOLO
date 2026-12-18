@@ -182,6 +182,22 @@ def _rotulo(fonte, attrs):
     return re.sub(r"\{(\w+)\}", campo, fonte["rotulo"])
 
 
+def _fase(v):
+    """Fase do processo: texto aparado e sem espaços repetidos; ausente, vazia ou que não é texto vira nula."""
+    return (" ".join(v.split()) or None) if isinstance(v, str) else None
+
+
+def _feicoes_com_fase(fonte, attrs):
+    """Rótulo e fase de cada feição de uma camada com fase, sem repetir rótulo e sem cortar em cinco."""
+    vistos, lista = set(), []
+    for a in attrs:
+        t = _rotulo(fonte, a)
+        if t not in vistos:
+            vistos.add(t)
+            lista.append({"rotulo": t, "fase": _fase(a.get(fonte["fase"]))})
+    return lista
+
+
 def _texto_lista(raio_m, itens, n):
     lista = "; ".join(itens[:MAX_ITENS]) + (f" e mais {n - MAX_ITENS}" if n > MAX_ITENS else "")
     if raio_m:
@@ -373,6 +389,8 @@ def interpretar(fonte_id, resposta):
             r["dados"] = {"unidade": texto_valor(a.get("nm_unidade")), "regiao": texto_valor(a.get("nm_regiao"))}
     if fonte_id == "car":
         r["dados"] = {"imoveis": imoveis_car(attrs)}
+    if f.get("fase"):
+        r["dados"] = {"feicoes": _feicoes_com_fase(f, attrs)}
     return r
 
 

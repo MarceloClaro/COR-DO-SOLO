@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
     static final java.util.Set<String> HOSTS_TERRITORIO = new java.util.HashSet<>(java.util.Arrays.asList(
             "geo.anm.gov.br", "pamgia.ibama.gov.br", "geoserver.car.gov.br", "geoservicos.ibge.gov.br",
             "rest.isric.org", "modis.ornl.gov", "s3.amazonaws.com", "gibs.earthdata.nasa.gov",
-            "www.snirh.gov.br", "gis.ngdc.noaa.gov"));
+            "www.snirh.gov.br", "gis.ngdc.noaa.gov", "smapas.florestal.gov.br", "geoportal.incra.gov.br"));
     private static final int PEDIDO_ARQUIVO = 1;
     private static final int PEDIDO_LOCAL = 2;
     private static final int PEDIDO_SALVAR = 3;

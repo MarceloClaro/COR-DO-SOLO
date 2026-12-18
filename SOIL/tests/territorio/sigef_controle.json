@@ -1,0 +1,22 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "sigef_geo.99671276",
+   "geometry": null,
+   "properties": {
+    "status": "REGISTRADA",
+    "parcela_codigo": "7a94373b-c0a9-4e7f-bde9-c28b00744541",
+    "registro_matricula": "5973",
+    "natureza": "Particular",
+    "area_hectares": 1357.9624
+   }
+  }
+ ],
+ "totalFeatures": 1,
+ "numberMatched": 1,
+ "numberReturned": 1,
+ "timeStamp": "2026-12-18T12:57:39.666Z",
+ "crs": null
+}

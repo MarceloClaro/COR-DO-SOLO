@@ -57,7 +57,7 @@
   var ESCOPOS = ["controlados", "direcionados", "outros"];
   var CAMPOS_PERIODO = ["receita", "custo", "investimento", "liberacao", "servico_divida"];
   var VARIACOES = ["preco", "producao", "custo"];
-  var FOLGA = 1e-9, DIA_MS = 86400000, VALIDADE_PADRAO = 30;
+  var FOLGA = 1e-9, DIA_MS = 86400000, VALIDADE_PADRAO = 30, MAX_LISTA = 5;
   var BASE_SUPRESSAO = "MCR 2-9-17 e 2-9-17-A (Resolução CMN 5.303/2026)";
   var BASE_TIPO = "IN SPA/MAPA 2/2021", BASE_AD = "IN SPA/MAPA 1/2022";
   var NOTA_SUPRESSAO = "O marco não autoriza supressão, não é anistia e não dispensa os demais controles.";
@@ -501,20 +501,79 @@
         " dias). Refaça antes de encaminhar." };
   }
 
-  function triagemCamada(req, lev, hoje, validade) {
-    var c = consulta(lev, req.verificacao.camada, hoje, validade);
+  /* 4.12: fase do processo para comparar, sem acentos, maiúsculas e espaços repetidos. */
+  function normalFase(s) {
+    return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().split(/\s+/)
+      .filter(function (p) { return p !== ""; }).join(" ");
+  }
+
+  function ocorrencias(k) { return k + (k === 1 ? " ocorrência " : " ocorrências "); }
+
+  /* Até cinco rótulos, e quantos faltam. */
+  function listaCurta(rotulos, total) {
+    return rotulos.slice(0, MAX_LISTA).join("; ") + (total > MAX_LISTA ? " e mais " + (total - MAX_LISTA) : "");
+  }
+
+  /* Separa as feições da camada em fase que impede (ou sem fase) e em outra fase; nulo se o levantamento não traz
+   * as feições com fase (feito antes da 1.7.0). */
+  function separarFases(r, fases) {
+    var feicoes = objeto(r.dados) && Array.isArray(r.dados.feicoes) ? r.dados.feicoes : [];
+    if (!feicoes.length) return null;
+    var impedem = [], outras = [];
+    feicoes.forEach(function (f) {
+      var rot = objeto(f) && typeof f.rotulo === "string" ? f.rotulo : "—";
+      var fase = objeto(f) && typeof f.fase === "string" ? normalFase(f.fase) : "";
+      (fase === "" || fases.indexOf(fase) >= 0 ? impedem : outras).push(rot);
+    });
+    return { impedem: impedem, outras: outras };
+  }
+
+  function triagemDaCamada(camada, fases, lev, hoje, validade) {
+    var c = consulta(lev, camada, hoje, validade);
     if (c.falha) return c.falha;
     var n = finito(c.r.n) ? c.r.n : 0, extra = c.extra, quando = dataBR(extra.consultado_em);
+    var conferir = " (consulta de " + quando + "). Confira se atinge o imóvel e anexe a consulta oficial.";
     if (n > 0) {
-      var itens = Array.isArray(c.r.itens) ? c.r.itens.slice() : [];
+      var itens = Array.isArray(c.r.itens) ? c.r.itens.slice() : [], partes = fases ? separarFases(c.r, fases) : null;
+      if (partes && partes.impedem.length) {
+        extra.itens = partes.impedem.slice(0, MAX_LISTA);
+        return saida("INDICIO_REVISAR", ocorrencias(partes.impedem.length) + onde(extra.raio_m) +
+          " em fase que impede pelo MCR ou sem fase informada: " + listaCurta(partes.impedem, partes.impedem.length) + conferir, extra);
+      }
+      if (partes) {
+        if (c.vencida) return saida("FONTE_INDISPONIVEL", c.notaVencida, extra);
+        extra.itens = partes.outras.slice(0, MAX_LISTA);
+        return saida("PENDENTE", ocorrencias(partes.outras.length) + onde(extra.raio_m) + ", só em fase que não impede pelo MCR: " +
+          listaCurta(partes.outras, partes.outras.length) + " (consulta de " + quando + "). A fase pode mudar, e o requisito trata " +
+          "do imóvel inteiro, não só do ponto: confira o perímetro e anexe a consulta oficial.", extra);
+      }
       extra.itens = itens;
       var lista = itens.join("; ") + (n > itens.length ? " e mais " + (n - itens.length) : "");
-      return saida("INDICIO_REVISAR", n + (n === 1 ? " ocorrência " : " ocorrências ") + onde(extra.raio_m) + ": " + lista +
-        " (consulta de " + quando + "). Confira se atinge o imóvel e anexe a consulta oficial.", extra);
+      var semFase = fases ? ". Este levantamento não traz a fase de cada feição: refaça a consulta do território para saber se " +
+        "a fase impede" : "";
+      return saida("INDICIO_REVISAR", ocorrencias(n) + onde(extra.raio_m) + ": " + lista + semFase + conferir, extra);
     }
     if (c.vencida) return saida("FONTE_INDISPONIVEL", c.notaVencida, extra);
     return saida("PENDENTE", "Nada encontrado " + onde(extra.raio_m) + " na consulta de " + quando + ". O requisito trata do " +
       "imóvel inteiro, não só do ponto: confira o perímetro e anexe a consulta oficial.", extra);
+  }
+
+  /* 4.9 e 4.12: requisito ligado a uma camada, com as fases que impedem e o aviso do registro. */
+  function triagemCamada(req, lev, hoje, validade) {
+    var v = req.verificacao, fases = null, aviso = "";
+    if (!vazio(v.fases_impeditivas)) {
+      if (!Array.isArray(v.fases_impeditivas) || v.fases_impeditivas.some(function (f) { return typeof f !== "string"; })) {
+        erro("fases que impedem: use uma lista de textos");
+      }
+      fases = v.fases_impeditivas.map(normalFase);
+    }
+    if (!vazio(v.aviso)) {
+      if (typeof v.aviso !== "string") erro("aviso do requisito: use um texto");
+      aviso = v.aviso.trim();
+    }
+    var s = triagemDaCamada(v.camada, fases, lev, hoje, validade);
+    if (aviso) s.nota += " " + aviso;
+    return s;
   }
 
   /* Regras do MCR 2-9-3 sobre os cadastros do ponto: [estado, nota, itens]. */
@@ -739,6 +798,248 @@
     return { id: "ev-" + sha256.slice(0, 12), tipo: tipo, sha256: sha256, bytes: bytes, anexado_em: anexadoEm };
   }
 
+  // ------------------------------------------------ 4.13 módulo fiscal e classe do imóvel --
+  var RE_IBGE = /^\d{7}$/;
+  var ROTULO_CLASSE = {
+    abaixo_fmp: "abaixo da fração mínima de parcelamento", pequena: "pequena propriedade (até 4 módulos fiscais)",
+    media: "média propriedade (mais de 4 até 15 módulos fiscais)", acima_15: "acima de 15 módulos fiscais"
+  };
+  var BASE_CLASSE = "Lei 8.629/1993, art. 4º (redação da Lei 13.465/2017); IE INCRA nº 5/2022, art. 12";
+
+  function codigoIbge(v) {
+    if (typeof v === "string" && RE_IBGE.test(v.trim())) return v.trim();
+    if (finito(v) && Math.floor(v) === v && v >= 1000000 && v <= 9999999) return String(v);
+    return erro("código do município (IBGE): use os 7 dígitos");
+  }
+
+  function basesAgro(bases) {
+    if (!objeto(bases) || !objeto(bases.modulo_fiscal) || !objeto(bases.modulo_fiscal.municipios)) erro("bases oficiais ausentes: atualize o app");
+    return bases;
+  }
+
+  function moduloFiscal(cod, bases) {
+    var c = codigoIbge(cod), tabela = basesAgro(bases).modulo_fiscal.municipios;
+    var v = tem(tabela, c) ? tabela[c] : null;
+    if (!Array.isArray(v) || !finito(v[0])) return null;
+    return { cod_ibge: c, mf_ha: v[0], fmp_ha: finito(v[1]) ? v[1] : null };
+  }
+
+  /* Duas casas decimais sempre, com vírgula (x > 0). */
+  function fixo2(x) {
+    var k = Math.floor(x * 100 + 0.5), i = Math.floor(k / 100), f = k - i * 100;
+    return i + "," + (f < 10 ? "0" : "") + f;
+  }
+
+  function classePorModulos(m) { return m <= 4 ? "pequena" : m <= 15 ? "media" : "acima_15"; }
+  function faixaPorModulos(m) { return m <= 4 ? "ate_4" : m <= 15 ? "4_a_15" : "acima_15"; }
+
+  function classeImovel(area, mf, fmp) {
+    positivo(area, "área do imóvel (ha)");
+    positivo(mf, "módulo fiscal (ha)");
+    if (!vazio(fmp) && (!finito(fmp) || fmp <= 0 || fmp > mf)) erro("fração mínima de parcelamento: informe um valor maior que zero e até o módulo fiscal");
+    var modulos = area / mf, alertas = [];
+    var classe = !vazio(fmp) && area < fmp ? "abaixo_fmp" : classePorModulos(modulos);
+    if (vazio(fmp)) alertas.push("Sem a fração mínima de parcelamento: a faixa abaixo da FMP não foi testada.");
+    if (classe !== "abaixo_fmp" && classePorModulos(Math.floor(modulos * 100 + 0.5) / 100) !== classe) {
+      alertas.push("Com duas casas, o valor (" + fixo2(modulos) + ") cairia em outra classe: a classe usa a razão exata.");
+    }
+    return { modulos: modulos, modulos_texto: fixo2(modulos), classe: classe, rotulo: ROTULO_CLASSE[classe],
+      faixa: faixaPorModulos(modulos), alertas: alertas, base: BASE_CLASSE };
+  }
+
+  function conferirModulosCar(area, mf, modulosCar) {
+    positivo(area, "área do imóvel (ha)");
+    positivo(mf, "módulo fiscal (ha)");
+    positivo(modulosCar, "módulos fiscais do CAR");
+    var calculados = area / mf, dif = Math.abs(calculados - modulosCar) / modulosCar;
+    return { calculados: calculados, car: modulosCar, diferenca_rel: dif, divergente: dif > 0.01 + FOLGA };
+  }
+
+  // ----------------------------------------------------------- 4.14 contexto do município --
+  function contextoMunicipio(cod, bases) {
+    var c = codigoIbge(cod), b = basesAgro(bases), mf = moduloFiscal(c, b);
+    function lista(k, campo) { return objeto(b[k]) && Array.isArray(b[k][campo]) ? b[k][campo] : []; }
+    return {
+      cod_ibge: c, mf_ha: mf ? mf.mf_ha : null, fmp_ha: mf ? mf.fmp_ha : null,
+      semiarido: lista("semiarido", "municipios").indexOf(c) >= 0, sudene: lista("sudene", "municipios").indexOf(c) >= 0,
+      fontes: { modulo_fiscal: lista("modulo_fiscal", "fontes").slice(), semiarido: lista("semiarido", "fontes").slice(),
+        sudene: lista("sudene", "fontes").slice() },
+      base_gerada_em: typeof b.gerado_em === "string" ? b.gerado_em : null
+    };
+  }
+
+  // ------------------------------------------------------------ 4.15 ET0 FAO-56 --
+  var DIAS_15 = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349];
+  var GSC = 0.082, SIGMA = 4.903e-9;
+
+  function diaDoMes15(mes) {
+    if (!finito(mes) || Math.floor(mes) !== mes || mes < 1 || mes > 12) erro("mês: informe um número inteiro de 1 a 12");
+    return DIAS_15[mes - 1];
+  }
+
+  function latitude(lat) {
+    if (!finito(lat) || lat < -90 || lat > 90) erro("latitude: informe um valor de -90 a 90");
+    return lat;
+  }
+
+  function diaDoAno(d) {
+    if (!finito(d) || Math.floor(d) !== d || d < 1 || d > 366) erro("dia do ano: informe um número inteiro de 1 a 366");
+    return d;
+  }
+
+  /* Eq. 21 a 25 e 34 do FAO-56: radiação no topo da atmosfera (MJ m-2 dia-1) e duração máxima do dia (h). */
+  function radiacaoExtraterrestre(lat, dia) {
+    latitude(lat);
+    diaDoAno(dia);
+    var phi = lat * Math.PI / 180, dr = 1 + 0.033 * Math.cos(2 * Math.PI * dia / 365);
+    var decl = 0.409 * Math.sin(2 * Math.PI * dia / 365 - 1.39);
+    var ws = Math.acos(Math.max(-1, Math.min(1, -Math.tan(phi) * Math.tan(decl))));
+    var ra = 24 * 60 / Math.PI * GSC * dr * (ws * Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.sin(ws));
+    return { ra: ra, n_horas: 24 / Math.PI * ws, dr: dr, declinacao: decl, ws: ws };
+  }
+
+  function gMensal(tAnterior, tAtual, tSeguinte) {
+    numero(tAnterior, "temperatura média do mês anterior (°C)");
+    numero(tAtual, "temperatura média do mês (°C)");
+    if (vazio(tSeguinte)) return 0.14 * (tAtual - tAnterior);
+    return 0.07 * (numero(tSeguinte, "temperatura média do mês seguinte (°C)") - tAnterior);
+  }
+
+  function pressaoVapor(t) { return 0.6108 * Math.exp(17.27 * t / (t + 237.3)); }
+
+  function et0Fao56(e) {
+    if (!objeto(e)) erro("informe os dados do clima");
+    var tmax = numero(e.tmax, "temperatura máxima (°C)"), tmin = numero(e.tmin, "temperatura mínima (°C)");
+    if (tmin > tmax) erro("temperatura mínima maior que a máxima");
+    var u2 = naoNegativo(e.u2, "vento a 2 m (m/s)"), rs = naoNegativo(e.rs, "radiação solar (MJ/m²/dia)");
+    latitude(e.lat);
+    diaDoAno(e.dia_ano);
+    var es = (pressaoVapor(tmax) + pressaoVapor(tmin)) / 2, ea, origem;
+    if (!vazio(e.tdew)) { ea = pressaoVapor(numero(e.tdew, "ponto de orvalho (°C)")); origem = "orvalho"; }
+    else if (!vazio(e.ur_media)) { ea = percentual(e.ur_media, "umidade relativa média") / 100 * es; origem = "umidade"; }
+    else if (!vazio(e.ea)) { ea = naoNegativo(e.ea, "pressão de vapor real (kPa)"); origem = "informado"; }
+    else erro("informe o ponto de orvalho, a umidade relativa média ou a pressão de vapor real");
+    var z = null, p;
+    if (!vazio(e.altitude)) {
+      z = numero(e.altitude, "altitude (m)");
+      if (z < -500 || z > 9000) erro("altitude: informe um valor de -500 a 9.000 m");
+    }
+    if (!vazio(e.pressao_kpa)) p = positivo(e.pressao_kpa, "pressão atmosférica (kPa)");
+    else if (z !== null) p = 101.3 * Math.pow((293 - 0.0065 * z) / 293, 5.26);
+    else erro("informe a altitude ou a pressão atmosférica");
+    var g = vazio(e.g) ? 0 : numero(e.g, "fluxo de calor no solo (MJ/m²/dia)");
+    var tmedia = (tmax + tmin) / 2, delta = 4098 * pressaoVapor(tmedia) / Math.pow(tmedia + 237.3, 2), gama = 0.000665 * p;
+    var rad = radiacaoExtraterrestre(e.lat, e.dia_ano), rso = (0.75 + 2e-5 * (z === null ? 0 : z)) * rad.ra, alertas = [];
+    if (rs > rso) alertas.push("Radiação solar maior que a de céu claro (Rso): Rs/Rso limitado a 1. Confira a radiação.");
+    if (rso > 0 && rs / rso < 0.3) alertas.push("Rs/Rso abaixo de 0,3: confira a radiação e a unidade (MJ/m²/dia).");
+    var razao = rso > 0 ? Math.min(rs / rso, 1) : 1, rns = 0.77 * rs;
+    var rnl = SIGMA * (Math.pow(tmax + 273.16, 4) + Math.pow(tmin + 273.16, 4)) / 2 * (0.34 - 0.14 * Math.sqrt(ea)) * (1.35 * razao - 0.35);
+    var rn = rns - rnl;
+    var et0 = (0.408 * delta * (rn - g) + gama * 900 / (tmedia + 273) * u2 * (es - ea)) / (delta + gama * (1 + 0.34 * u2));
+    if (et0 < 0) alertas.push("ET0 negativa: confira as entradas. O app não corta o valor para zero.");
+    return { et0: et0, tmedia: tmedia, delta: delta, gama: gama, pressao_kpa: p, es: es, ea: ea, origem_ea: origem, ra: rad.ra,
+      n_horas: rad.n_horas, rso: rso, rns: rns, rnl: rnl, rn: rn, g: g, alertas: alertas };
+  }
+
+  // ----------------------------------------------------------- 4.16 janela do ZARC --
+  var RISCO_ZARC = { ".": null, "2": 20, "3": 30, "4": 40 };
+  var FIM_MES = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  var NOTA_ZARC = "Confira a portaria vigente e as cultivares indicadas: portarias são retificadas durante a safra, e a tábua tem " +
+    "grupos sem cultivar indicada.";
+
+  function doisDigitos(n) { return (n < 10 ? "0" : "") + n; }
+  function diaDecendio(d, fim) {
+    var m = Math.floor((d - 1) / 3), p = (d - 1) % 3;
+    return doisDigitos(fim ? [10, 20, FIM_MES[m]][p] : [1, 11, 21][p]) + "/" + doisDigitos(m + 1);
+  }
+
+  /* Decêndios seguidos com o mesmo risco formam uma janela. */
+  function janelasZarc(decendios) {
+    var lista = [];
+    decendios.forEach(function (r, i) {
+      if (r === null) return;
+      var ultima = lista[lista.length - 1];
+      if (ultima && ultima.risco === r && ultima.ate === i) ultima.ate = i + 1;
+      else lista.push({ risco: r, de: i + 1, ate: i + 1 });
+    });
+    lista.forEach(function (j) { j.texto = diaDecendio(j.de, false) + " a " + diaDecendio(j.ate, true); });
+    return lista;
+  }
+
+  function soloZarc(v) {
+    if (v === 1 || v === 2 || v === 3) return String(v);
+    var m = /^AD([1-6])$/.exec(typeof v === "string" ? v.trim().toUpperCase() : "");
+    if (m) return String(10 + Number(m[1]));
+    return erro("solo: use o tipo (1, 2 ou 3) ou a classe de AD (AD1 a AD6)");
+  }
+
+  function codigoTabela(v, tabela, nome) {
+    var k = typeof v === "string" ? v.trim() : finito(v) && Math.floor(v) === v ? String(v) : null;
+    if (k === null || !objeto(tabela) || !tem(tabela, k)) erro(nome + ": código desconhecido na tábua");
+    return k;
+  }
+
+  function nomeTabela(tabela, k) {
+    var c = String(k);
+    return { codigo: c, nome: objeto(tabela) && tem(tabela, c) ? tabela[c] : null };
+  }
+
+  function zarcJanela(zarc, consulta) {
+    if (!objeto(zarc) || !Array.isArray(zarc.municipios) || !Array.isArray(zarc.culturas) || !Array.isArray(zarc.combos) ||
+        !Array.isArray(zarc.matriz) || !Array.isArray(zarc.riscos)) erro("tábua do ZARC ausente: atualize o app");
+    if (!objeto(consulta)) erro("informe a consulta do ZARC");
+    var geo = codigoIbge(consulta.geocodigo);
+    var codCultura = typeof consulta.cultura === "string" ? consulta.cultura.trim() : "";
+    if (!codCultura) erro("cultura: informe o código da cultura na tábua");
+    var solo = soloZarc(consulta.solo);
+    var ciclo = vazio(consulta.ciclo) ? null : codigoTabela(consulta.ciclo, zarc.ciclos, "ciclo");
+    var manejo = vazio(consulta.manejo) ? null : codigoTabela(consulta.manejo, zarc.manejos, "manejo");
+    var r = { situacao: null, geocodigo: geo, uf: nulo(zarc.uf), cultura: null, fonte: null, solo_da_cultura: null, linhas: [], nota: NOTA_ZARC };
+    function fim(situacao, frase) { r.situacao = situacao; r.nota = frase ? frase + " " + NOTA_ZARC : NOTA_ZARC; return r; }
+    var prefixo = zarc.municipios.length ? String(zarc.municipios[0]).slice(0, 2) : "";
+    if (geo.slice(0, 2) !== prefixo) {
+      return fim("FORA_DO_SNAPSHOT", "O município não é da UF desta cópia da tábua (" + zarc.uf + "): consulte o Painel de Indicação de " +
+        "Riscos do MAPA.");
+    }
+    var ci = -1;
+    zarc.culturas.forEach(function (c, i) { if (ci < 0 && Array.isArray(c) && c[0] === codCultura) ci = i; });
+    if (ci < 0) return fim("SEM_ZARC_NA_UF", "A cultura não tem indicação na tábua desta UF, ou o código não existe.");
+    var cul = zarc.culturas[ci];
+    r.cultura = { codigo: cul[0], nome: cul[1], safra: cul[2] };
+    r.fonte = /^\d{4}\/\d{4}$/.test(String(cul[2])) ? "zarc_safra" : "zarc_perene";
+    var mi = zarc.municipios.indexOf(geo), daCultura = [], noMunicipio = [];
+    zarc.combos.forEach(function (c, k) {
+      if (c[0] !== ci) return;
+      daCultura.push(c);
+      var risco = mi >= 0 && Array.isArray(zarc.matriz[k]) ? zarc.matriz[k][mi] : -1;
+      if (finito(risco) && risco >= 0 && risco < zarc.riscos.length) noMunicipio.push({ c: c, risco: zarc.riscos[risco] });
+    });
+    var ad = daCultura.every(function (c) { return c[2] >= 11; }), tipo = daCultura.every(function (c) { return c[2] <= 3; });
+    r.solo_da_cultura = ad ? "ad" : tipo ? "tipo" : null;
+    if (!noMunicipio.length) return fim("SEM_ZARC_NO_MUNICIPIO", "A cultura tem indicação em outros municípios da UF, mas não neste.");
+    var achadas = noMunicipio.filter(function (x) {
+      return String(x.c[2]) === solo && (ciclo === null || String(x.c[1]) === ciclo) && (manejo === null || String(x.c[3]) === manejo);
+    });
+    if (!achadas.length) {
+      var sistema = "";
+      if (r.solo_da_cultura === "ad" && Number(solo) <= 3) sistema = " Esta cultura usa a classe de AD (AD1 a AD6, " + BASE_AD + ").";
+      if (r.solo_da_cultura === "tipo" && Number(solo) >= 11) sistema = " Esta cultura usa o tipo de solo (1, 2 ou 3, " + BASE_TIPO + ").";
+      return fim("SEM_INDICACAO", "A cultura tem indicação no município, mas não para este solo, ciclo ou manejo." + sistema);
+    }
+    achadas.sort(function (a, b) {
+      var ka = [a.c[3], a.c[1], a.c[2], a.c[4]], kb = [b.c[3], b.c[1], b.c[2], b.c[4]];
+      for (var i = 0; i < 4; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+      var pa = String(zarc.portarias[a.c[5]]), pb = String(zarc.portarias[b.c[5]]);
+      return pa < pb ? -1 : pa > pb ? 1 : 0;
+    });
+    r.linhas = achadas.map(function (x) {
+      var dec = String(x.risco).split("").map(function (ch) { return tem(RISCO_ZARC, ch) ? RISCO_ZARC[ch] : null; });
+      return { portaria: nulo(zarc.portarias[x.c[5]]), ciclo: nomeTabela(zarc.ciclos, x.c[1]), solo: nomeTabela(zarc.solos, x.c[2]),
+        manejo: nomeTabela(zarc.manejos, x.c[3]), clima: nomeTabela(zarc.climas, x.c[4]), decendios: dec, janelas: janelasZarc(dec) };
+    });
+    return fim("INDICADO", "");
+  }
+
   return {
     ESTADOS: ESTADOS, SITUACOES: SITUACOES, ROTULOS: ROTULOS, ROTULOS_MOTIVO: ROTULOS_MOTIVO, ROTULO_CAR: ROTULO_CAR,
     FAIXAS_AD: FAIXAS_AD, INICIO_SUPRESSAO: INICIO_SUPRESSAO, NOTA_AVALIACAO: NOTA_AVALIACAO,
@@ -747,6 +1048,9 @@
     zarcSolo: zarcSolo, irrigacao: irrigacao, irrigacaoMensal: irrigacaoMensal,
     vpl: vpl, tir: tir, payback: payback, paybackDescontado: paybackDescontado, dscr: dscr, amortizacao: amortizacao,
     viabilidade: viabilidade, cenarios: cenarios,
-    avaliar: avaliar, triagem: triagem, carDoPonto: carDoPonto, avaliarDossie: avaliarDossie, evidencia: evidencia
+    avaliar: avaliar, triagem: triagem, carDoPonto: carDoPonto, avaliarDossie: avaliarDossie, evidencia: evidencia,
+    ROTULO_CLASSE: ROTULO_CLASSE, moduloFiscal: moduloFiscal, classeImovel: classeImovel, conferirModulosCar: conferirModulosCar,
+    contextoMunicipio: contextoMunicipio, diaDoMes15: diaDoMes15, radiacaoExtraterrestre: radiacaoExtraterrestre, gMensal: gMensal,
+    et0Fao56: et0Fao56, zarcJanela: zarcJanela
   };
 });

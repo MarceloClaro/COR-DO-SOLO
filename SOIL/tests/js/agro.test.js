@@ -388,10 +388,10 @@ test("4.9 triagem: camada ausente, que falhou ou vencida não vira ausência de 
 });
 
 test("4.9 triagem: feição encontrada é indício; nada encontrado é pendência (ponto não é perímetro)", () => {
-  const uc = { NMUnidadeConservacao: "APA Exemplo", TPUnidadeConservacao: "APA", DSDominio: "Federal" };
+  const uc = { nome_uc: "APA Exemplo", categoria: "APA", grupo: "US", esfera: "federal", pl_manejo: "Sim" };
   const achou = A.triagem(req("mcr_2_9_5"), levantar({ ucs: arcgis([uc]) }), HOJE);
   assert.equal(achou.estado, "INDICIO_REVISAR");
-  assert.deepEqual(achou.itens, ["APA Exemplo (APA, Federal)"]);
+  assert.deepEqual(achou.itens, ["APA Exemplo (APA, US, federal; plano de manejo: Sim)"]);
   assert.equal(achou.raio_m, 10000);
   assert.match(achou.nota, /10 km/);
   assert.equal(achou.consultado_em, "2026-12-11");
@@ -401,10 +401,11 @@ test("4.9 triagem: feição encontrada é indício; nada encontrado é pendênci
   const nada = A.triagem(req("mcr_2_9_5"), levantar({ ucs: arcgis([]) }), HOJE);
   assert.equal(nada.estado, "PENDENTE");
   assert.match(nada.nota, /imóvel inteiro/);
-  const ti = A.triagem(req("mcr_2_9_7"), levantar({ terras_indigenas: RESP.terras_indigenas }), HOJE);
+  const ti = A.triagem(req("mcr_2_9_7"), levantar({ ti_funai: RESP.ti_funai }), HOJE);
   assert.equal(ti.estado, "PENDENTE");
   const quilombo = A.triagem(req("mcr_2_9_8"), levantar({ quilombolas: RESP.quilombolas }), HOJE);
-  assert.equal(quilombo.estado, "INDICIO_REVISAR", "a resposta real do ponto de teste tem um território a até 10 km");
+  assert.equal(quilombo.estado, "PENDENTE", "o território a até 10 km do ponto de teste está na fase RTID, que não impede");
+  assert.deepEqual(quilombo.itens, ["QUEIMADAS (fase RTID, FEDERAL)"]);
   const emb = A.triagem(req("mcr_2_9_10"), levantar({ embargos: RESP.embargos }), HOJE);
   assert.equal(emb.estado, "PENDENTE");
   assert.match(emb.nota, /no ponto/);
@@ -412,6 +413,50 @@ test("4.9 triagem: feição encontrada é indício; nada encontrado é pendênci
   assert.equal(doc.estado, "PENDENTE");
   assert.match(doc.nota, /Consulta ao Cadastro de Empregadores \(MTE\)/);
   assert.match(A.triagem(req("mcr_2_9_4"), null, HOJE).nota, /cadastro_empregadores/, "sem o registro, o identificador do tipo");
+});
+
+function quilombo(fase, nome) { return { nm_comunid: nome || "Q", fase: fase, esfera: "FEDERAL" }; }
+const TIPO_B = { nome: "GLEBA Y", tipo: "TIPO B", categoria: "SEM DESTINACAO", governo: "ESTADUAL" };
+
+test("4.12 camadas com fase: só a fase que impede (ou a falta dela) vira indício", () => {
+  const quil = req("mcr_2_9_8");
+  assert.deepEqual(quil.verificacao.fases_impeditivas, ["TITULADO", "TITULO PARCIAL"]);
+  const real = A.triagem(quil, levantar({ quilombolas: RESP.quilombolas }), HOJE);
+  assert.match(real.nota, /fase que não impede/);
+  assert.match(real.nota, /imóvel inteiro/);
+  const titulo = A.triagem(quil, levantar({ quilombolas: arcgis([quilombo("RTID", "A"), quilombo("  Título   parcial ", "B")]) }), HOJE);
+  assert.equal(titulo.estado, "INDICIO_REVISAR");
+  assert.deepEqual(titulo.itens, ["B (fase Título parcial, FEDERAL)"]);
+  assert.match(titulo.nota, /fase que impede/);
+  const semFase = A.triagem(quil, levantar({ quilombolas: arcgis([quilombo(null)]) }), HOJE);
+  assert.equal(semFase.estado, "INDICIO_REVISAR");
+  assert.match(semFase.nota, /sem fase informada/);
+  const vencida = A.triagem(quil, levantar({ quilombolas: RESP.quilombolas }, "2026-10-01T12:00:00Z"), HOJE);
+  assert.equal(vencida.estado, "FONTE_INDISPONIVEL");
+  const antigo = levantar({ quilombolas: RESP.quilombolas });
+  antigo.resultados.forEach((r) => { delete r.dados; });
+  const velho = A.triagem(quil, antigo, HOJE);
+  assert.equal(velho.estado, "INDICIO_REVISAR");
+  assert.match(velho.nota, /não traz a fase/);
+  const flo = A.triagem(req("mcr_2_9_14"), levantar({ florestas_publicas: RESP.florestas_publicas }), HOJE);
+  assert.equal(flo.estado, "PENDENTE");
+  assert.equal(flo.itens.length, 2);
+  assert.equal(A.triagem(req("mcr_2_9_14"), levantar({ florestas_publicas: arcgis([TIPO_B]) }), HOJE).estado, "INDICIO_REVISAR");
+  const ri = { terrai_nom: "X", fase_ti: "Encaminhada RI", modalidade: "Tradicionalmente ocupada" };
+  assert.equal(A.triagem(req("mcr_2_9_7"), levantar({ ti_funai: arcgis([ri]) }), HOJE).estado, "INDICIO_REVISAR",
+    "item 7: toda fase da camada da FUNAI impede");
+  const ruim = Object.assign({}, quil, { verificacao: Object.assign({}, quil.verificacao, { fases_impeditivas: "TITULADO" }) });
+  assert.throws(() => A.triagem(ruim, null, HOJE), /fases que impedem/);
+});
+
+test("4.12 aviso do requisito no fim da nota, em todos os estados", () => {
+  const emb = req("mcr_2_9_10"), aviso = emb.verificacao.aviso;
+  assert.match(aviso, /vigente/);
+  assert.equal(req("mcr_2_9_5").verificacao.aviso, undefined);
+  [levantar({ embargos: RESP.embargos }), levantar({ embargos: arcgis([{ num_tad: 1 }]) }), null,
+    levantar({ embargos: { error: "fora do ar" } })].forEach((lev) => assert.ok(A.triagem(emb, lev, HOJE).nota.endsWith(" " + aviso)));
+  const ruim = Object.assign({}, emb, { verificacao: Object.assign({}, emb.verificacao, { aviso: 3 }) });
+  assert.throws(() => A.triagem(ruim, null, HOJE), /aviso/);
 });
 
 test("4.9 CAR: dados estruturados no território e regras do MCR 2-9-3", () => {
@@ -612,6 +657,9 @@ test("5 registro: fontes, perfis, requisitos, camadas e evidências consistentes
       assert.ok(["car", "camada", "supressao", "documento"].indexOf(r.verificacao.tipo) >= 0, r.id);
       if (r.verificacao.camada) assert.ok(camadas.has(r.verificacao.camada), r.id + " → camada " + r.verificacao.camada);
       if (r.verificacao.tipo === "camada" || r.verificacao.tipo === "car") assert.ok(r.verificacao.validade_dias > 0, r.id);
+      if (r.verificacao.fases_impeditivas) {
+        assert.ok(D.territorio.fontes.find((f) => f.id === r.verificacao.camada).fase, r.id + ": a camada precisa declarar a fase");
+      }
       assert.ok(r.evidencias.length > 0, r.id);
       r.evidencias.forEach((t) => assert.ok(tipos.has(t), r.id + " → evidência " + t));
     });

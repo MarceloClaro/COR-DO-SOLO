@@ -1,7 +1,9 @@
 """Levantamento automático do território (geomaker_solo/territorio.py e web/territorio.js).
 
 As respostas reais dos serviços no ponto de teste (Crateús, CE: -5,26, -40,78) foram gravadas em
-tests/territorio/respostas.json em 11/12/2026; os testes não usam a internet.
+tests/territorio/respostas.json em 11/12/2026; as camadas sigef, quilombolas, ucs, ti_funai e florestas_publicas,
+em 18/12/2026, quando passaram ao GeoPortal do INCRA, às bases sincronizadas do PAMGIA e ao CNFP do SFB.
+Os testes não usam a internet.
 
     cd SOIL && python -m pytest -q tests/test_territorio.py
 """
@@ -41,6 +43,8 @@ PESSOAIS = {
     "TITULAR",
     "nome_proprietario",
 }
+# Exceção conferida: no CNFP, "nome" é o nome da floresta pública (gleba, assentamento, território), não de pessoa
+NOMES_DE_AREA = {("florestas_publicas", "nome")}
 
 
 def _buscar_fixo(uf_esperada="CE"):
@@ -83,7 +87,7 @@ def test_todas_as_fontes_tem_host_liberado_e_nao_pedem_dados_pessoais():
         assert urllib.parse.urlsplit(u).hostname in hosts, u
         assert "outFields=%2A" not in u and "outFields=*" not in u
     for f in T.FONTES:
-        assert not PESSOAIS & set(f["campos"]), f["id"]
+        assert not {c for c in PESSOAIS & set(f["campos"]) if (f["id"], c) not in NOMES_DE_AREA}, f["id"]
         assert set(re.findall(r"\{(\w+)\}", f["rotulo"])) <= set(f["campos"]), f["id"]
     assert len({f["id"] for f in T.FONTES}) == len(T.FONTES)
 
@@ -176,13 +180,67 @@ def test_lista_longa_e_limitada_a_cinco_itens():
     f = T.POR_ID["ucs"]
     resp = {
         "features": [
-            {"attributes": {"NMUnidadeConservacao": f"UC {i}", "TPUnidadeConservacao": "APA", "DSDominio": "estadual"}}
+            {"attributes": {"nome_uc": f"UC {i}", "categoria": "APA", "grupo": "US", "esfera": "estadual",
+                            "pl_manejo": "Não"}}
             for i in range(8)
         ]
     }
     r = T.interpretar("ucs", resp)
-    assert r["n"] == 8 and len(r["itens"]) == 5 and r["texto"].endswith("UC 4 (APA, estadual) e mais 3.")
+    assert r["n"] == 8 and len(r["itens"]) == 5
+    assert r["texto"].endswith("UC 4 (APA, US, estadual; plano de manejo: Não) e mais 3.")
     assert r["alerta"] and f["atencao"]
+
+
+# Quilombola com fase repetida, vazia, nula, numérica e feição sem atributos
+FASES_VARIADAS = {
+    "features": [
+        {"attributes": {"nm_comunid": "A", "fase": "  Titulado  ", "esfera": "FEDERAL"}},
+        {"attributes": {"nm_comunid": "A", "fase": "Titulado", "esfera": "FEDERAL"}},
+        {"attributes": {"nm_comunid": "B", "fase": "   ", "esfera": "ESTADUAL"}},
+        {"attributes": {"nm_comunid": "C", "fase": None, "esfera": None}},
+        {"attributes": {"nm_comunid": "D", "fase": 3, "esfera": "FEDERAL"}},
+        None,
+    ]
+}
+
+
+def test_camadas_com_fase_devolvem_cada_feicao_com_a_fase():
+    quil = T.interpretar("quilombolas", RESP["quilombolas"])
+    assert quil["dados"] == {"feicoes": [{"rotulo": "QUEIMADAS (fase RTID, FEDERAL)", "fase": "RTID"}]}
+    flo = T.interpretar("florestas_publicas", RESP["florestas_publicas"])
+    assert flo["alerta"] and flo["n"] == 2 and flo["texto"].startswith("2 num raio de 10 km: PA XAVIER (TIPO A, PA,")
+    assert flo["dados"]["feicoes"] == [
+        {"rotulo": "PA XAVIER (TIPO A, PA, FEDERAL)", "fase": "TIPO A"},
+        {"rotulo": "QUEIMADAS (TIPO A, TRQ, FEDERAL)", "fase": "TIPO A"},
+    ]
+    assert T.interpretar("ti_funai", RESP["ti_funai"])["dados"] == {"feicoes": []}
+    assert "dados" not in T.interpretar("ucs", RESP["ucs"]), "camada sem fase não devolve feições"
+    r = T.interpretar("quilombolas", FASES_VARIADAS)
+    assert r["n"] == 5 and r["dados"]["feicoes"] == [
+        {"rotulo": "A (fase Titulado, FEDERAL)", "fase": "Titulado"},
+        {"rotulo": "B (fase —, ESTADUAL)", "fase": None},
+        {"rotulo": "C (fase —, —)", "fase": None},
+        {"rotulo": "D (fase 3, FEDERAL)", "fase": None},
+        {"rotulo": "— (fase —, —)", "fase": None},
+    ]
+    # a lista de feições não é cortada em cinco: a triagem precisa ver todas
+    muitas = {"features": [{"attributes": {"nm_comunid": f"Q{i}", "fase": "RTID", "esfera": "FEDERAL"}}
+                           for i in range(7)]}
+    assert len(T.interpretar("quilombolas", muitas)["dados"]["feicoes"]) == 7
+
+
+def test_sigef_vem_do_wfs_do_incra():
+    u = T.url_fonte(T.POR_ID["sigef"], LAT, LON)
+    assert u.startswith("https://geoportal.incra.gov.br/geoserver/wfs?service=WFS&version=1.0.0&request=GetFeature")
+    assert "typeName=geonode%3Asigef_geo&" in u
+    assert "cql_filter=INTERSECTS(geometry%2CPOINT(-40.780000%20-5.260000))" in u
+    assert "rt" not in T.POR_ID["sigef"]["campos"] and "nome_area" not in T.POR_ID["sigef"]["campos"]
+    assert T.interpretar("sigef", RESP["sigef"])["texto"] == "Nada no ponto."
+    # resposta real no ponto de controle (-5,414161, -40,919710), gravada em 18/12/2026
+    parcela = json.loads((FIX / "sigef_controle.json").read_text(encoding="utf-8"))
+    r = T.interpretar("sigef", parcela)
+    assert r["itens"] == ["parcela 7a94373b-c0a9-4e7f-bde9-c28b00744541 · REGISTRADA · Particular · 1358 ha · "
+                          "matrícula 5973"]
 
 
 def test_erros_viram_falha_sem_excecao():
@@ -199,10 +257,12 @@ def test_levantar_consulta_o_car_com_a_uf_do_municipio_e_nunca_falha():
     buscar, pedidas = _buscar_fixo()
     lev = T.levantar(LAT, LON, buscar=buscar, hoje=HOJE)
     assert [r["id"] for r in lev["resultados"]] == [f["id"] for f in T.FONTES]
-    assert lev["falhas"] == 0 and lev["alertas"] == 2
+    assert lev["falhas"] == 0 and lev["alertas"] == 3
     assert lev["municipio"]["uf"] == "CE" and lev["pedologia"]["codigo"] == "PV"
     assert dict(pedidas)["ndvi"] == 60 and dict(pedidas)["municipio"] == TERRITORIO["tempo_limite_s"]
-    assert T.resumo(lev) == "Atenção: Territórios quilombolas (1); Processos minerários (1)."
+    assert T.resumo(lev) == (
+        "Atenção: Territórios quilombolas (1); Florestas públicas (CNFP) (2); Processos minerários (1)."
+    )
     assert "NDVI médio" in lev["biomassa"]["texto"] and "Agropecuária" in lev["biomassa"]["texto"]
 
     def fora_do_ar(url, limite):
@@ -411,6 +471,15 @@ def test_paridade_python_javascript(tmp_path):
             },
         ],
         ["car", {"features": []}],
+        ["quilombolas", FASES_VARIADAS],
+        ["ti_funai", {"features": [
+            {"attributes": {"terrai_nom": "Tapeba", "fase_ti": "Regularizada",
+                            "modalidade": "Tradicionalmente ocupada"}},
+            {"attributes": {"terrai_nom": "X", "fase_ti": "\u00a0Homologada\u2003 ", "modalidade": None}}]}],
+        ["florestas_publicas", {"features": [
+            {"attributes": {"nome": "GLEBA Y", "tipo": "TIPO B", "categoria": "SEM DESTINACAO",
+                            "governo": "ESTADUAL"}}]}],
+        ["sigef", json.loads((FIX / "sigef_controle.json").read_text(encoding="utf-8"))],
     ]
     cruzar = [[ped, c] for c in ("PV", "LVA", "PVA", "RQ", "LV")] + [
         [T.unidade_pedologica({"legenda": "Área Urbana"}), "PV"]

@@ -18,6 +18,7 @@ function dados() {
     perfil_textural: solos.perfil_textural, conformal: ler("conformal.json"),
     culturas: ler("culturas.json").culturas, biomas: biomas.biomas, fonte_biomas: biomas.fonte,
     territorio: ler("territorio.json"), geociencias: ler("geociencias.json"), agro: ler("agro.json"),
+    bases_agro: ler("bases_agro.json"),
   };
 }
 

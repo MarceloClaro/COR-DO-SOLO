@@ -25,12 +25,12 @@ test("levanta as camadas no ponto e consulta o CAR depois de saber a UF", async 
   const lev = await T.levantar(LAT, LON, { buscar: buscarFixo(pedidas), hoje: HOJE, agora: "2026-12-11T12:00:00Z" });
   assert.deepEqual(lev.resultados.map((r) => r.id), T.fontes().map((f) => f.id));
   assert.equal(lev.falhas, 0);
-  assert.equal(lev.alertas, 2);
+  assert.equal(lev.alertas, 3);
   assert.equal(lev.quando, "2026-12-11T12:00:00Z");
   assert.equal(pedidas[pedidas.length - 1][0], "car", "o CAR espera o município");
   assert.equal(lev.municipio.nome, "Crateús");
   assert.equal(lev.pedologia.codigo, "PV");
-  assert.equal(T.resumo(lev), "Atenção: Territórios quilombolas (1); Processos minerários (1).");
+  assert.equal(T.resumo(lev), "Atenção: Territórios quilombolas (1); Florestas públicas (CNFP) (2); Processos minerários (1).");
   assert.match(lev.biomassa.texto, /NDVI médio 0,3 .*matéria seca/);
   assert.equal(new Map(pedidas).get("ndvi"), 60);
 });
@@ -53,7 +53,45 @@ test("só pede hosts liberados no APK e nunca campos com nome ou CPF", () => {
     .concat(T.tilesTerreno(LAT, LON).tiles.map((t) => t.url));
   urls.forEach((u) => assert.ok(hosts.has(new URL(u).hostname), u));
   const proibidos = /nome_embargado|cpf|cnpj|^NOME$|titular/i;
-  T.fontes().forEach((f) => f.campos.forEach((c) => assert.ok(!proibidos.test(c), f.id + ": " + c)));
+  // exceção conferida: no CNFP, "nome" é o nome da floresta pública (gleba, assentamento, território), não de pessoa
+  const nomesDeArea = new Set(["florestas_publicas:nome"]);
+  T.fontes().forEach((f) => f.campos.forEach((c) => assert.ok(!proibidos.test(c) || nomesDeArea.has(f.id + ":" + c), f.id + ": " + c)));
+});
+
+test("camadas com fase devolvem cada feição com a fase, sem cortar em cinco", () => {
+  assert.deepEqual(T.interpretar("quilombolas", RESP.quilombolas).dados,
+    { feicoes: [{ rotulo: "QUEIMADAS (fase RTID, FEDERAL)", fase: "RTID" }] });
+  const flo = T.interpretar("florestas_publicas", RESP.florestas_publicas);
+  assert.ok(flo.alerta);
+  assert.deepEqual(flo.dados.feicoes, [
+    { rotulo: "PA XAVIER (TIPO A, PA, FEDERAL)", fase: "TIPO A" },
+    { rotulo: "QUEIMADAS (TIPO A, TRQ, FEDERAL)", fase: "TIPO A" },
+  ]);
+  assert.deepEqual(T.interpretar("ti_funai", RESP.ti_funai).dados, { feicoes: [] });
+  assert.equal(T.interpretar("ucs", RESP.ucs).dados, undefined, "camada sem fase não devolve feições");
+  const r = T.interpretar("quilombolas", { features: [
+    { attributes: { nm_comunid: "A", fase: "  Titulado  ", esfera: "FEDERAL" } },
+    { attributes: { nm_comunid: "A", fase: "Titulado", esfera: "FEDERAL" } },
+    { attributes: { nm_comunid: "B", fase: "   ", esfera: "ESTADUAL" } },
+    { attributes: { nm_comunid: "C", fase: null, esfera: null } },
+    { attributes: { nm_comunid: "D", fase: 3, esfera: "FEDERAL" } },
+    null,
+  ] });
+  assert.equal(r.n, 5);
+  assert.deepEqual(r.dados.feicoes.map((x) => x.fase), ["Titulado", null, null, null, null]);
+  const muitas = { features: Array.from({ length: 7 }, (_, i) => ({ attributes: { nm_comunid: "Q" + i, fase: "RTID", esfera: "FEDERAL" } })) };
+  assert.equal(T.interpretar("quilombolas", muitas).dados.feicoes.length, 7);
+});
+
+test("SIGEF vem do WFS do INCRA, sem responsável técnico nem nome da área", () => {
+  const u = T.consultas(LAT, LON, "CE", HOJE).find((c) => c.id === "sigef").url;
+  assert.ok(u.startsWith("https://geoportal.incra.gov.br/geoserver/wfs?service=WFS&version=1.0.0&request=GetFeature"));
+  assert.ok(u.includes("cql_filter=INTERSECTS(geometry%2CPOINT(-40.780000%20-5.260000))"), u);
+  const campos = T.fontes().find((f) => f.id === "sigef").campos;
+  assert.ok(!campos.includes("rt") && !campos.includes("nome_area"));
+  const controle = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "sigef_controle.json"), "utf8"));
+  assert.deepEqual(T.interpretar("sigef", controle).itens,
+    ["parcela 7a94373b-c0a9-4e7f-bde9-c28b00744541 · REGISTRADA · Particular · 1358 ha · matrícula 5973"]);
 });
 
 /* Imagem RGBA sintética com uma cor só. */

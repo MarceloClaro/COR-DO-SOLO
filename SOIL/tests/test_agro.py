@@ -71,8 +71,9 @@ def _dossie(**extra):
     d = {"id": "dossie-teste", "perfil": "pronaf_2026_2027",
          "operacao": {"data": "2026-12-13", "recursos": "controlados", "finalidade": "custeio", "modulos_fiscais": None,
                       "coletivo": None},
-         "levantamento": _lev({"car": RESP["car"], "ucs": _arcgis([]), "terras_indigenas": RESP["terras_indigenas"],
-                               "quilombolas": _arcgis([]), "embargos": RESP["embargos"]}),
+         "levantamento": _lev({"car": RESP["car"], "ucs": _arcgis([]), "ti_funai": RESP["ti_funai"],
+                               "quilombolas": _arcgis([]), "embargos": RESP["embargos"],
+                               "florestas_publicas": RESP["florestas_publicas"]}),
          "perfil_revisado_em": None, "evidencias": [], "requisitos": {}, "extras": []}
     d.update(extra)
     return d
@@ -249,10 +250,77 @@ def test_triagem_sem_dado_nao_e_ausencia_de_impedimento():
     assert A.triagem(ucs, _lev({"ucs": _arcgis([])}, "2026-11-13T12:00:00Z"), HOJE)["estado"] == "PENDENTE"
     nada = A.triagem(ucs, _lev({"ucs": _arcgis([])}), HOJE)
     assert nada["estado"] == "PENDENTE" and "imóvel inteiro" in nada["nota"]
-    uc = {"NMUnidadeConservacao": "APA Exemplo", "TPUnidadeConservacao": "APA", "DSDominio": "Federal"}
+    uc = {"nome_uc": "APA Exemplo", "categoria": "APA", "grupo": "US", "esfera": "federal", "pl_manejo": "Sim"}
     achou = A.triagem(ucs, _lev({"ucs": _arcgis([uc])}, "2026-01-01T00:00:00Z"), HOJE)
     assert achou["estado"] == "INDICIO_REVISAR", "indício continua indício mesmo velho"
-    assert achou["itens"] == ["APA Exemplo (APA, Federal)"] and "10 km" in achou["nota"]
+    assert achou["itens"] == ["APA Exemplo (APA, US, federal; plano de manejo: Sim)"] and "10 km" in achou["nota"]
+
+
+def _quilombo(fase, nome="Q"):
+    return {"nm_comunid": nome, "fase": fase, "esfera": "FEDERAL"}
+
+
+TIPO_B = {"nome": "GLEBA Y", "tipo": "TIPO B", "categoria": "SEM DESTINACAO", "governo": "ESTADUAL"}
+
+
+def _sem_feicoes(lev):
+    """Levantamento feito antes da 1.7.0: as camadas com fase não traziam dados.feicoes."""
+    for r in lev["resultados"]:
+        r.pop("dados", None)
+    return lev
+
+
+def test_triagem_com_a_fase_da_camada():
+    quil = _req("mcr_2_9_8")
+    assert quil["verificacao"]["fases_impeditivas"] == ["TITULADO", "TITULO PARCIAL"]
+    real = A.triagem(quil, _lev({"quilombolas": RESP["quilombolas"]}), HOJE)
+    assert real["estado"] == "PENDENTE" and real["itens"] == ["QUEIMADAS (fase RTID, FEDERAL)"]
+    assert "fase que não impede" in real["nota"] and "imóvel inteiro" in real["nota"]
+    duas = _lev({"quilombolas": _arcgis([_quilombo("RTID", "A"), _quilombo("  Título   parcial ", "B")])})
+    titulo = A.triagem(quil, duas, HOJE)
+    assert titulo["estado"] == "INDICIO_REVISAR" and titulo["itens"] == ["B (fase Título parcial, FEDERAL)"]
+    assert "fase que impede" in titulo["nota"]
+    sem_fase = A.triagem(quil, _lev({"quilombolas": _arcgis([_quilombo(None)])}), HOJE)
+    assert sem_fase["estado"] == "INDICIO_REVISAR" and "sem fase informada" in sem_fase["nota"]
+    vencida = A.triagem(quil, _lev({"quilombolas": RESP["quilombolas"]}, "2026-10-01T12:00:00Z"), HOJE)
+    assert vencida["estado"] == "FONTE_INDISPONIVEL" and "vencida" in vencida["nota"]
+    velho = A.triagem(quil, _sem_feicoes(_lev({"quilombolas": RESP["quilombolas"]})), HOJE)
+    assert velho["estado"] == "INDICIO_REVISAR" and "não traz a fase" in velho["nota"]
+    flo = A.triagem(_req("mcr_2_9_14"), _lev({"florestas_publicas": RESP["florestas_publicas"]}), HOJE)
+    assert flo["estado"] == "PENDENTE" and len(flo["itens"]) == 2 and "TIPO A" in flo["nota"]
+    tipo_b = A.triagem(_req("mcr_2_9_14"), _lev({"florestas_publicas": _arcgis([TIPO_B])}), HOJE)
+    assert tipo_b["estado"] == "INDICIO_REVISAR"
+    ri = {"terrai_nom": "X", "fase_ti": "Encaminhada RI", "modalidade": "Tradicionalmente ocupada"}
+    ti = A.triagem(_req("mcr_2_9_7"), _lev({"ti_funai": _arcgis([ri])}), HOJE)
+    assert ti["estado"] == "INDICIO_REVISAR", "item 7: toda fase da camada da FUNAI impede"
+    ruim = {**quil, "verificacao": {**quil["verificacao"], "fases_impeditivas": "TITULADO"}}
+    with pytest.raises(ValueError, match="fases que impedem"):
+        A.triagem(ruim, None, HOJE)
+
+
+def test_aviso_do_requisito_vai_no_fim_da_nota():
+    emb = _req("mcr_2_9_10")
+    aviso = emb["verificacao"]["aviso"]
+    assert "vigente" in aviso and "aviso" not in _req("mcr_2_9_5")["verificacao"]
+    for lev in (_lev({"embargos": RESP["embargos"]}), _lev({"embargos": _arcgis([{"num_tad": 1}])}), None,
+                _lev({"embargos": {"error": "fora do ar"}})):
+        assert A.triagem(emb, lev, HOJE)["nota"].endswith(" " + aviso)
+    with pytest.raises(ValueError, match="aviso"):
+        A.triagem({**emb, "verificacao": {**emb["verificacao"], "aviso": 3}}, None, HOJE)
+
+
+def test_registro_camadas_e_fases():
+    camadas = T.POR_ID
+    for p in REG["perfis"]:
+        for r in p["requisitos"]:
+            v = r["verificacao"]
+            if v["tipo"] in ("camada", "car"):
+                assert v["camada"] in camadas, r["id"]
+            if "fases_impeditivas" in v:
+                assert camadas[v["camada"]].get("fase"), r["id"]
+    assert _req("mcr_2_9_7")["verificacao"]["camada"] == "ti_funai"
+    assert _req("mcr_2_9_14")["verificacao"] == {"tipo": "camada", "camada": "florestas_publicas",
+                                                 "validade_dias": 30, "fases_impeditivas": ["TIPO B"]}
 
 
 def test_triagem_do_car_e_do_documento():
@@ -420,7 +488,7 @@ def _casos_dossie():
            {"id": "c", "estado": "INDICIO_REVISAR", "evidencias": [], "conferido": False, "base": "MCR 2-9-7"},
            {"id": " d ", "estado": "NAO_APLICAVEL_JUSTIFICADO", "evidencias": ["e"], "conferido": True, "base": "x",
             "justificativa": "\u3000"}]
-    uc = {"NMUnidadeConservacao": "APA Exemplo", "TPUnidadeConservacao": "APA", "DSDominio": "Federal"}
+    uc = {"nome_uc": "APA Exemplo", "categoria": "APA", "grupo": "US", "esfera": "federal", "pl_manejo": "Sim"}
     levs = [None, {}, {"resultados": "x"}, {"resultados": [None, 3]}, _lev({"car": RESP["car"]}),
             _lev(dict(RESP)), _lev(dict(RESP), "2026-10-01T12:00:00Z"), _lev(dict(RESP), "sem data"),
             _lev({"ucs": {"error": {"message": "tempo esgotado"}}, "car": {"error": "fora do ar"}}),
@@ -428,7 +496,11 @@ def _casos_dossie():
             _lev({"ucs": _arcgis([uc]), "car": _wfs([_car(status_imovel="CA", m_fiscal=None, area=None)])}),
             _lev({"car": _wfs([_car(), _car(cod_imovel="CE-2304103-0000")])}),
             _lev({"car": _wfs([_car(tipo_imovel="AST", m_fiscal=40, status_imovel="XX")])}),
-            _lev({"car": _wfs([])}, "2026-01-02T00:00:00Z"), _lev({"car": _wfs([_car(m_fiscal=20)])})]
+            _lev({"car": _wfs([])}, "2026-01-02T00:00:00Z"), _lev({"car": _wfs([_car(m_fiscal=20)])}),
+            _lev({"quilombolas": _arcgis([_quilombo("TITULADO"), _quilombo(None, "B"), _quilombo(" rtid ", "C")]),
+                  "florestas_publicas": _arcgis([TIPO_B]), "ti_funai": _arcgis([{"fase_ti": None}])}),
+            _sem_feicoes(_lev(dict(RESP))),
+            _lev({"quilombolas": _arcgis([_quilombo("Decreto"), _quilombo("CCDRU")])}, "2026-10-01T12:00:00Z")]
     reqs = [_req(i) for i in ("mcr_2_9_3", "mcr_2_9_4", "mcr_2_9_5", "mcr_2_9_7", "mcr_2_9_8", "mcr_2_9_10",
                               "mcr_2_9_14", "mcr_2_9_17", "pronaf_caf")]
     operacoes = [None, {"data": "2026-12-13", "recursos": "controlados"},
@@ -444,7 +516,15 @@ def _casos_dossie():
                  False],
                 [{**reqs[2], "verificacao": {"tipo": "camada", "camada": "ucs", "validade_dias": 400}}, levs[6], HOJE,
                  None, False],
-                [{**reqs[1], "evidencias": ["inexistente", 7, None]}, None, HOJE, None, True]]
+                [{**reqs[1], "evidencias": ["inexistente", 7, None]}, None, HOJE, None, True],
+                [{**reqs[4], "verificacao": {**reqs[4]["verificacao"], "fases_impeditivas": "TITULADO"}}, None, HOJE,
+                 None, False],
+                [{**reqs[4], "verificacao": {**reqs[4]["verificacao"], "fases_impeditivas": ["RTID", 3]}}, levs[5],
+                 HOJE, None, False],
+                [{**reqs[4], "verificacao": {**reqs[4]["verificacao"], "fases_impeditivas": []}}, levs[5], HOJE, None,
+                 False],
+                [{**reqs[5], "verificacao": {**reqs[5]["verificacao"], "aviso": "  "}}, levs[5], HOJE, None, False],
+                [{**reqs[5], "verificacao": {**reqs[5]["verificacao"], "aviso": ["x"]}}, levs[5], HOJE, None, False]]
     fora = _tudo_atendido(_dossie(operacao={"data": "2027-07-15", "recursos": "controlados"},
                                   perfil_revisado_em="2026-12-13T11:00:00Z"))
     completo = _tudo_atendido(_dossie(perfil_revisado_em="2026-12-13T11:00:00Z"))

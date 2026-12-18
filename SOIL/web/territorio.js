@@ -155,6 +155,19 @@
     });
   }
 
+  /* Rótulo e fase de cada feição de uma camada com fase (dados.feicoes), sem repetir rótulo e sem cortar em cinco:
+   * a triagem do crédito rural precisa ver todas. Fase ausente, vazia ou que não é texto vira nula. */
+  function feicoesComFase(f, attrs) {
+    var vistos = [], lista = [];
+    attrs.forEach(function (a) {
+      var t = rotulo(f, a), v = a[f.fase];
+      if (vistos.indexOf(t) >= 0) return;
+      vistos.push(t);
+      lista.push({ rotulo: t, fase: typeof v === "string" ? espacos(v) || null : null });
+    });
+    return lista;
+  }
+
   function textoLista(raio, itens, n) {
     var lista = itens.slice(0, MAX_ITENS).join("; ") + (n > MAX_ITENS ? " e mais " + (n - MAX_ITENS) : "");
     if (raio) {
@@ -304,6 +317,7 @@
       else if (id === "geomorfologia") r.dados = { unidade: textoValor(a.nm_unidade), regiao: textoValor(a.nm_regiao) };
     }
     if (id === "car") r.dados = { imoveis: imoveisCar(attrs) };
+    if (f.fase) r.dados = { feicoes: feicoesComFase(f, attrs) };
     return r;
   }
 

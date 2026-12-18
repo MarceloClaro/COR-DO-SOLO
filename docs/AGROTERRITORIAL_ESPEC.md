@@ -2,7 +2,7 @@
 
 Esta especificação leva ao app a extensão GeoAgroTerritorial do SDD GeoMaker Solo 2.0 (seções 21 a 30, do autor) e o protótipo `geoagro.py`. O app passa a montar um **dossiê de triagem**: o checklist das normas do crédito rural, a triagem territorial do ponto, as calculadoras de solo (ZARC), água e viabilidade, e uma minuta em PDF. As normas usadas e a data em que foram conferidas estão em [AGROTERRITORIAL_FONTES.md](AGROTERRITORIAL_FONTES.md).
 
-Os módulos são `SOIL/web/agro.js` (`GeoAgro`), puro (sem rede, relógio nem tela), e o gêmeo `SOIL/geomaker_solo/agro.py`. O registro de normas e perfis fica em `SOIL/dados/agro.json`. Os testes ficam em `SOIL/tests/js/agro.test.js` e em `SOIL/tests/test_agro.py`, que também confere a paridade entre Python e JavaScript (`SOIL/tests/agro_paridade.js`). Os dados dos testes são sintéticos, exceto a tabela oficial de água disponível do MAPA (seção 4.5).
+Os módulos são `SOIL/web/agro.js` (`GeoAgro`), puro (sem rede, relógio nem tela), e o gêmeo `SOIL/geomaker_solo/agro.py`. O registro de normas e perfis fica em `SOIL/dados/agro.json`. Os testes ficam em `SOIL/tests/js/agro.test.js` e em `SOIL/tests/test_agro.py`, que também confere a paridade entre Python e JavaScript (`SOIL/tests/agro_paridade.js`). As bases oficiais e os cálculos das seções 4.13 a 4.16 têm testes próprios, em `SOIL/tests/js/agro_bases.test.js` e em `SOIL/tests/test_agro_bases.py`, com paridade em `SOIL/tests/agro_bases_paridade.js`. Os dados dos testes são sintéticos, exceto a tabela oficial de água disponível do MAPA (seção 4.5), as bases oficiais (seção 5.1), os exemplos do boletim FAO-56 (seção 4.15) e as respostas reais do território.
 
 ## 1. Regras que valem para tudo
 
@@ -34,12 +34,12 @@ O SDD pede, antes de tudo, o inventário do app existente. A tabela liga os requ
 | AG-01: normas versionadas, perfil não revisado não conclui | — | **Novo** (seções 5 e 6) |
 | AG-02: perímetro e área sem dupla contagem | — | Adiado (seção 3) |
 | AG-03: ausência de dado ≠ ausência de sobreposição | Situação `falhou` em cada camada (1.2.0) | **Novo**: triagem (seção 4.9) |
-| AG-04: CAR × SIGEF | Camadas CAR e SIGEF no ponto (1.2.0) | Parcial: vários CAR no mesmo ponto viram conflito. A comparação de perímetros fica adiada |
+| AG-04: CAR × SIGEF | Camadas CAR e SIGEF no ponto (1.2.0) | Parcial: vários CAR no mesmo ponto viram conflito, e o SIGEF passa a vir do GeoPortal do INCRA, atualizado. A comparação de perímetros fica adiada |
 | AG-05: regras do MCR por escopo, vigência e exceções | — | **Novo**: MCR 2-9 e calendário da supressão |
 | AG-06: camadas oficiais com snapshot | Levantamento territorial guardado por ponto (1.6.0) | O dossiê copia o levantamento com a data |
 | AG-07: índices com máscara e fração válida | Ver REQ-RAS | Reuso |
 | AG-08: laboratório com método e QA | Parcial (valores sem método) | **Novo**: granulometria com método e fechamento |
-| AG-09: solo e portaria do ZARC | — | **Novo, parcial**: tipo (IN 2/2021) e classe de AD (IN 1/2022). A escolha da portaria fica com quem faz o projeto |
+| AG-09: solo e portaria do ZARC | — | **Novo, parcial**: tipo (IN 2/2021), classe de AD (IN 1/2022) e janela da tábua de risco do Ceará, com a portaria (seção 4.16). Conferir a portaria vigente fica com quem faz o projeto |
 | AG-10: balanço hídrico mensal | Chuva observada e estimada (1.5.0) | **Novo**: demanda de irrigação mensal |
 | AG-11: aptidão por cultura | — | Adiado (exige referência técnica por cultura) |
 | AG-12: VPL, DSCR e cenários | — | **Novo** |
@@ -52,15 +52,14 @@ O SDD pede, antes de tudo, o inventário do app existente. A tabela liga os requ
 
 ## 3. O que entra na 1.7.0 e o que fica para depois
 
-**Entra:** o registro de normas e perfis, o motor de avaliação, a triagem territorial do ponto, o calendário da supressão, as calculadoras (granulometria e ZARC, irrigação, viabilidade), a aba "Crédito rural", a loja `dossies` com exportação e a minuta em PDF.
+**Entra:** o registro de normas e perfis, o motor de avaliação, a triagem territorial do ponto, o calendário da supressão, as calculadoras (granulometria e ZARC, irrigação, viabilidade), a aba "Crédito rural", a loja `dossies` com exportação e a minuta em PDF. Entram também as bases oficiais pesquisadas de 13 a 18/12/2026 (lista de fontes, seção 6): as camadas com a fase dos itens 7, 8 e 14 do MCR 2-9, o SIGEF atual do INCRA, a tabela de módulos fiscais com a classe do imóvel, o Semiárido e a área da SUDENE, a ET0 FAO-56 e a tábua de risco do ZARC do Ceará (seções 4.12 a 4.16).
 
 **Fica para depois, com o motivo:**
 
 - **Perímetro do imóvel e áreas de sobreposição (A02, AG-02).** Isso exige importar KML, GeoJSON ou Shapefile, validar o polígono, calcular área geodésica e fazer recorte e união de polígonos no aparelho. É a próxima etapa (S2 do SDD). As quatro funções de território do protótipo (`territory`) e os seus testes entram junto.
 - **CAR × SIGEF por perímetro (A04).** Depende do item anterior.
-- **Tabela de módulos fiscais.** A consulta oficial do INCRA tem captcha e não é automatizada. Os módulos fiscais vêm do CAR do ponto ou são digitados.
-- **Lista do MMA e cadastro de florestas públicas (CNFP).** A pessoa consulta e anexa o resultado. O app não baixa nem cruza essas listas.
-- **Portarias do ZARC por cultura e município (A09 completo) e aptidão por cultura (A11).** Exigem tabelas oficiais por cultura e safra.
+- **Lista do MMA inteira.** O app consulta só o CAR do ponto, um código por vez (seção 10). Para imóveis de até 15 módulos fiscais, a lista ainda não existe.
+- **Tábua do ZARC de outras UFs e aptidão por cultura (A11).** O snapshot desta versão é do Ceará. A aptidão exige referência técnica por cultura.
 - **Perfis FNE, PNCF, Proirriga, RenovAgro, Inovagro e editais de OSC.** Aparecem como "perfil não carregado". A pessoa cadastra os requisitos do edital, cada um com a cláusula.
 - **Formato de cada instituição (A18).**
 - **Cálculo das exceções de embargo (MCR 2-9-11 a 13).** Ficam listadas para quem revisa.
@@ -231,6 +230,75 @@ O resultado traz o perfil e a vigência, as linhas (com a triagem e o registro d
 - Nenhuma saída tem valor indefinido. O que falta sai como nulo, porque o dossiê vai para o JSON.
 - `SOIL/tests/test_agro.py` roda cerca de mil casos nos dois lados (`SOIL/tests/agro_paridade.js`), inclusive os inválidos. Compara campo a campo as saídas e as mensagens de erro, com tolerância relativa de 1e-9 para números. O Python também passa nas 5.151 linhas da calculadora oficial do MAPA.
 
+### 4.12 Camadas com fase
+
+Algumas camadas trazem a fase do processo, e o MCR só impede em algumas fases. A camada diz em que campo está a fase (`fase` em `dados/territorio.json`), e o requisito diz quais fases impedem (`verificacao.fases_impeditivas`). Para essas camadas, `GeoTerritorio.interpretar` passa a devolver `dados.feicoes = [{ rotulo, fase }]`, sem repetir rótulo e sem cortar em cinco (a triagem precisa ver todas). A fase é o texto do campo, aparado e sem espaços repetidos; ausente, vazia ou que não seja texto, vira nula.
+
+A comparação ignora acentos, maiúsculas e espaços repetidos. Na triagem (4.9):
+
+- alguma feição em fase impeditiva, ou sem fase informada → `INDICIO_REVISAR`;
+- só feições em outras fases → `PENDENTE`, com as fases na nota (a fase pode mudar, e o requisito trata do imóvel inteiro). Com a consulta vencida, `FONTE_INDISPONIVEL`, como quando nada é encontrado;
+- levantamento sem `dados.feicoes` (feito antes desta versão) → `INDICIO_REVISAR`, porque o app não sabe a fase.
+
+Quando o requisito tem `verificacao.aviso`, o texto entra no fim da nota em todos os estados da triagem da camada, haja feição ou não.
+
+| Requisito | Camada | Fases que impedem |
+|---|---|---|
+| 2-9-5 e 6 | `ucs` (CNUC, no PAMGIA) | todas |
+| 2-9-7 | `ti_funai` (FUNAI, no PAMGIA) | todas: a camada só tem as fases do item 7 |
+| 2-9-8 | `quilombolas` (INCRA, no PAMGIA) | TITULADO e TITULO PARCIAL |
+| 2-9-10 | `embargos` (IBAMA) | todas, com o aviso de que a camada não diz se o embargo está vigente |
+| 2-9-14 | `florestas_publicas` (CNFP do SFB) | TIPO B |
+
+### 4.13 Módulo fiscal e classe do imóvel
+
+`moduloFiscal(cod_ibge, bases)` devolve `{ cod_ibge, mf_ha, fmp_ha }` da tabela consolidada (seção 5), ou nulo quando o município não está nela ou não tem módulo fiscal. O código é um texto de 7 dígitos ou um inteiro de 7 dígitos; outro formato é erro.
+
+`classeImovel(area_ha, mf_ha, fmp_ha)`:
+
+- A área e o módulo fiscal são maiores que zero. A FMP é nula ou fica entre zero (exclusive) e o módulo fiscal.
+- `modulos` = área ÷ módulo fiscal. A IE INCRA nº 5/2022 (art. 12) manda exibir com duas casas.
+- `classe` pela Lei 8.629/1993, art. 4º: `abaixo_fmp` (área menor que a FMP), `pequena` (até 4 módulos fiscais), `media` (acima de 4 até 15) ou `acima_15`. Sem a FMP, a primeira faixa não é testada, e um alerta avisa.
+- A classe usa a razão exata. Quando a classe pelo valor com duas casas seria outra (razão até 0,005 acima de 4 ou de 15), um alerta avisa.
+- `faixa`: a mesma faixa da verificação de supressão (4.2), sem o caso coletivo.
+
+- Saída: `{ modulos, modulos_texto, classe, faixa, alertas, base }`, com `modulos_texto` sempre com duas casas ("4,00").
+
+Casos (Crateús, 80 ha de módulo e 4 ha de FMP): 3 ha → 0,04 módulo, abaixo da FMP; 320 ha → 4,00, pequena; 320,2 ha → 4,0025, média com alerta (4,00 com duas casas); 1.200 ha → 15,00, média; 1.200,3 ha → 15,00375, acima de 15 com alerta; 1.200,8 ha → 15,01, acima de 15.
+
+`conferirModulosCar(area_ha, mf_ha, modulos_car)`: compara os módulos calculados com o `m_fiscal` do CAR do ponto e devolve `{ calculados, car, diferenca_rel, divergente }`. A diferença relativa é tomada sobre o valor do CAR; acima de 1%, vira `divergente` (indício para revisar a área ou o cadastro).
+
+### 4.14 Contexto do município
+
+`contextoMunicipio(cod_ibge, bases)` devolve `{ cod_ibge, mf_ha, fmp_ha, semiarido, sudene, fontes, base_gerada_em }`: o módulo fiscal e a FMP (ou nulos), se o município está no Semiárido e se está na área de atuação da SUDENE, com as fontes de cada item e a data da base. Município fora das listas devolve falso; código com formato inválido é erro. O contexto não muda o estado de nenhum requisito: ele informa a escolha do perfil e do programa, que fica com quem faz o projeto.
+
+### 4.15 Evapotranspiração de referência (FAO-56)
+
+`et0Fao56(entrada)` calcula a ET0 de Penman-Monteith (boletim FAO-56, eq. 6) com médias diárias de um dia ou de um mês: `{ tmax, tmin, u2, rs, lat, dia_ano, tdew | ur_media | ea, altitude | pressao_kpa, g }`.
+
+- Pressão pela altitude (eq. 7) quando não vem medida. γ = 0,000665·P (eq. 8). Δ na temperatura média (eq. 13), com a média = (Tmax + Tmin)/2.
+- es = [e°(Tmax) + e°(Tmin)]/2 (eq. 11 e 12). ea vem do ponto de orvalho (eq. 14), da umidade relativa média (eq. 19) ou já informado, nessa ordem.
+- Ra pelas eq. 21 a 25 (latitude negativa no hemisfério sul). Rso = (0,75 + 2·10⁻⁵·z)·Ra (eq. 37), com z = 0 quando só a pressão foi informada. Rns = 0,77·Rs (eq. 38). Rnl pela eq. 39, com Rs/Rso limitado a 1. Rn = Rns − Rnl.
+- G é informado (0 por padrão). `gMensal(t_anterior, t_atual, t_seguinte)` = 0,07·(T seguinte − T anterior) (eq. 43), ou 0,14·(T atual − T anterior) quando falta o mês seguinte (eq. 44).
+- ET0 negativa sai como calculada, com alerta; o app não corta para zero sem avisar.
+- Devolve todos os termos intermediários: `et0`, `tmedia`, `delta`, `gama`, `pressao_kpa`, `es`, `ea` (com `origem_ea`: orvalho, umidade ou informado), `ra`, `n_horas`, `rso`, `rns`, `rnl`, `rn`, `g` e `alertas`. Rs maior que Rso gera alerta, e Rs/Rso abaixo de 0,3 também (radiação em unidade errada, como kWh/m²/dia, ou dado ruim).
+- `radiacaoExtraterrestre(lat, dia_ano)` devolve só `{ ra, n_horas, dr, declinacao, ws }` (eq. 21 a 25 e 34). Na noite polar, Ra e N são zero.
+- Erros: mínima acima da máxima, vento ou radiação negativos, latitude fora de ±90°, dia fora de 1 a 366, umidade fora de 0 a 100% e falta de ea, orvalho, umidade, altitude e pressão.
+- `diaDoMes15(mes)` dá o dia do ano do dia 15 de cada mês (tabela 2.5 do FAO-56): 15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319 e 349.
+
+Oráculos, conferidos no texto do FAO-56 em `fao.org` em 18/12/2026: exemplo 8 (Ra = 32,2 MJ m⁻² dia⁻¹ em 3 de setembro a 20°S, N = 11,7 h), exemplo 10 (Ra = 25,1 em 15 de maio a 22,90°S, N = 10,9 h), exemplo 13 (G = 0,33 em Argel) e exemplo 17 (Bangkok em abril: Rs = 22,65, Ra = 38,06, Rso = 28,54, Rnl = 3,11, ET0 = 5,72 mm/dia).
+
+### 4.16 Janela do ZARC (tábua de risco)
+
+`zarcJanela(zarc, consulta)`, com `consulta = { geocodigo, cultura, solo, ciclo, manejo }`, lê o snapshot da tábua de risco (seção 5):
+
+- `solo` é o tipo (1, 2 ou 3, da seção 4.4) ou a classe de AD ("AD1" a "AD6", da seção 4.5). A própria tábua diz qual dos dois a cultura usa (`Cod_Solo` 1 a 3 ou 11 a 16), e o resultado diz isso.
+- `cultura` é o código da cultura na tábua. `ciclo` e `manejo` são opcionais (códigos da tábua). Sem eles, saem todas as linhas da cultura no município para aquele solo, em ordem de manejo, ciclo, solo e portaria.
+- Saída: `{ situacao, geocodigo, uf, cultura: { codigo, nome, safra }, fonte, solo_da_cultura: "tipo" | "ad", linhas: [{ portaria, ciclo, solo, manejo, clima, decendios, janelas }], nota }`. `fonte` é a tábua da safra ou a de perenes.
+- Cada linha traz a portaria, o ciclo, o solo, o manejo e os 36 decêndios, com risco de 20, 30 ou 40% ou nulo (não indicado). Os decêndios seguidos com o mesmo risco formam uma janela, com as datas ("11/02 a 20/02"; fevereiro termina no dia 28). A janela não atravessa o fim do ano.
+- Situações: `INDICADO` (há linha), `SEM_INDICACAO` (a cultura tem linhas no município, mas não para esse solo ou ciclo), `SEM_ZARC_NO_MUNICIPIO` (a cultura tem linhas na UF, mas não no município), `SEM_ZARC_NA_UF` (a cultura não tem linha na UF) e `FORA_DO_SNAPSHOT` (o município não é de uma UF do snapshot).
+- A nota lembra de conferir a portaria vigente e as cultivares indicadas: portarias são retificadas no meio da safra, e a tábua tem grupos sem cultivar indicada.
+
 ## 5. Registro de normas e perfis (`dados/agro.json`)
 
 ```text
@@ -241,7 +309,8 @@ O resultado traz o perfil e a vigência, as linhas (com a triagem e o registro d
   perfis: [{ id, nome, tipo: "credito" | "estudo", situacao: "conferido" | "nao_carregado",
              vigencia: { inicio, fim }, fontes: [id], inclui: [id do perfil],
              requisitos: [{ id, titulo, base, fonte, resumo, excecoes,
-                            verificacao: { tipo: "car" | "camada" | "supressao" | "documento", camada, validade_dias },
+                            verificacao: { tipo: "car" | "camada" | "supressao" | "documento", camada, validade_dias,
+                                           fases_impeditivas, aviso },
                             evidencias: [id do tipo de evidência] }] }] }
 ```
 
@@ -256,6 +325,35 @@ Perfis desta versão:
 | `fne_bnb`, `pncf`, `proirriga`, `renovagro`, `inovagro`, `edital_osc` | — | perfil não carregado |
 
 Os testes conferem o registro: cada requisito tem cláusula e fonte existente; cada camada citada existe em `dados/territorio.json`; cada tipo de evidência citado existe; nenhuma fonte deixa de ter URL e data de conferência; nenhum texto do registro diz que o crédito foi aprovado.
+
+### 5.1 Bases oficiais
+
+**`dados/bases_agro.json`**, que entra em `window.GEO_DADOS.bases_agro`:
+
+```text
+{ versao, gerado_em, aviso,
+  fontes: { id: { titulo, orgao, url, conferido_em, sha256, licenca } },
+  modulo_fiscal: { fontes: [id], campos: ["mf_ha", "fmp_ha"], municipios: { "2304103": [80, 4], … } },
+  semiarido: { fontes: [id], municipios: ["2304103", …] },
+  sudene: { fontes: [id], municipios: [ … ] } }
+```
+
+**`web/zarc_ce.json`**, a tábua de risco do ZARC do Ceará. Tem 513 KB e só é lida quando a calculadora do ZARC precisa dela (no APK, fica comprimida entre os arquivos do app):
+
+```text
+{ versao, uf, gerado_em, aviso,
+  fontes: { id: { titulo, orgao, url, etag, ultima_modificacao, sha256, linhas, linhas_uf, licenca, baixado_em } },
+  culturas: [[codigo, nome, safra]], ciclos: { cod: nome }, solos: { cod: nome }, manejos: { cod: nome },
+  climas: { cod: nome }, portarias: [texto],
+  combos: [[cultura, ciclo, solo, manejo, clima, portaria]],   // índices e códigos
+  municipios: [geocódigo], riscos: [texto de 36 caracteres],
+  matriz: [[risco de cada município, ou -1]] }                 // uma linha por combinação
+```
+
+- Cada decêndio é um caractere: `.` não indicado; `2`, `3` ou `4` para risco de 20, 30 ou 40%. O decêndio 1 vai de 01 a 10/01, o 2 de 11 a 20/01, o 3 de 21 ao fim de janeiro, e assim até o 36.
+- Os nomes das culturas, manejos e climas vêm do próprio arquivo oficial, aparados e sem espaços repetidos (a grafia não é corrigida). Os nomes dos ciclos e dos solos vêm do dicionário de dados da tábua.
+- As duas bases são geradas por `SOIL/ferramentas/gerar_bases_agro.py` a partir dos arquivos oficiais, que ficam fora do repositório. O script confere o SHA-256 de cada arquivo de origem e grava o SHA-256 no campo `fontes`. A tábua é baixada inteira e filtrada pela UF enquanto chega, porque o servidor do MAPA não filtra nem respeita o fim do intervalo pedido.
+- Os testes conferem a origem (SHA-256), as contagens (5.570 municípios com módulo fiscal, 1.477 no Semiárido, 2.074 na área da SUDENE, 184 municípios na tábua) e linhas conhecidas: Crateús com 80 ha de módulo e 4 ha de FMP; Porto Alegre com 5 e 2; Boa Esperança do Norte, incluída pela IE 6/2025, com 90 e 4. Na tábua, as janelas de Crateús lidas do arquivo oficial, como o milho 1ª safra, grupo I, AD5, com 20% de risco só de 11 a 20/02.
 
 ## 6. Dossiê no aparelho
 
@@ -312,3 +410,75 @@ Documento separado do laudo da amostra, no mesmo padrão ABNT. Tem a marca MINUT
 | A18: formato da instituição | adiado |
 
 Dos 19 testes do protótipo, 13 foram portados para `agro`: calendário, granulometria, irrigação, VPL e DSCR, e avaliação. Os 2 de NDVI não foram portados. A fórmula e o denominador nulo já são testados em `geociencias`, e a máscara e a grade não se aplicam, porque o app lê o MOD13Q1 num ponto, não uma grade. Os 4 de território entram com o perímetro do imóvel.
+
+## 10. Fontes online do dossiê
+
+Parte 3 da 1.7.0. Cada fonte tem duas funções puras em `agro.js`, com paridade no Python: uma monta o endereço da consulta e a outra lê a resposta. A rede fica no app. Ele usa `fetch` quando o serviço manda CORS válido e a ponte nativa do APK (`Meteo.java`) quando não manda; a ponte só aceita os hosts de `GeoMeteo.HOSTS`. Os testes usam respostas reais gravadas em Crateús, com a data da gravação.
+
+- Uma resposta que não se lê vira falha com o motivo, nunca zero nem "nada consta".
+- O valor que vem de fonte online fica editável e entra no dossiê com a fonte, o endereço e a data da consulta.
+
+### 10.1 Lista do MMA/INPE pelo CAR do ponto (MCR 2-9-17)
+
+- `urlListaMma(codigo_car)` monta `https://terrabrasilis.dpi.inpe.br/app/prodes/mcr/download_txt.php?k=10&car_imovel=<código>`. O código segue o formato do SICAR: UF, 7 dígitos do município e 32 caracteres hexadecimais, separados por hífen. Outro formato é erro. O INPE não manda CORS, então a consulta vai pela ponte nativa (host `terrabrasilis.dpi.inpe.br` em `GeoMeteo.HOSTS` e no CSP).
+- `lerListaMma(texto, codigo_car)`:
+  - corpo vazio ou só com espaços → `{ consta: false }`;
+  - linhas `chave;valor` → `{ consta: true, situacao, area_ha, modulos, supressao_ha: { "2019": ha, … }, total_ha, processado_em }`;
+  - texto sem `cod_imovel`, ou com outro código, é falha.
+- Triagem do 2-9-17:
+  - consta → `INDICIO_REVISAR`, com os hectares por ano e a data do processamento;
+  - não consta → continua `PENDENTE`. A nota diz que a lista desta data só tem imóveis acima de 15 módulos fiscais e que não constar não prova nada.
+
+### 10.2 Clima mensal da NASA POWER: ET0 e chuva
+
+- `urlPowerMensal(lat, lon, ano_ini, ano_fim)` usa o endpoint mensal (`/api/temporal/monthly/point`), comunidade AG. Os parâmetros são `T2M_MAX_AVG`, `T2M_MIN_AVG`, `T2MDEW`, `WS2M`, `ALLSKY_SFC_SW_DWN`, `PS` e `PRECTOTCORR`. O período tem de 1 a 30 anos completos e termina no máximo no ano anterior ao da consulta.
+- **Armadilha (conferida em 18/12/2026):** no endpoint mensal, `T2M_MAX` e `T2M_MIN` são a máxima e a mínima absolutas do mês. Em janeiro de 2016, em Crateús, `T2M_MAX` deu 37,65 °C, a maior máxima diária do mês. A média das máximas diárias, que o FAO-56 pede, é `T2M_MAX_AVG`: 31,67 °C.
+- `climaPower(resposta)` tira a média de cada mês nos anos pedidos:
+  - ignora o mês 13 (o ano) e o valor de preenchimento (`fill_value`, −999);
+  - devolve, por mês, os valores, o número de anos usados e a chuva em mm/mês (mm/dia × dias do mês; fevereiro com 28,25 dias);
+  - mês sem nenhum ano válido sai nulo;
+  - devolve também a altitude da célula, que vem na geometria da resposta.
+- `et0Mensal(clima, lat)` aplica `et0Fao56` a cada mês, no dia 15 (`diaDoMes15`):
+  - entradas: a pressão `PS`, a altitude da célula para o Rso, o ponto de orvalho e o G de `gMensal` com os meses vizinhos (dezembro e janeiro são vizinhos);
+  - saídas: a ET0 em mm/dia e em mm/mês, e o total do ano.
+- Aviso fixo: os dados são reanálise de cerca de 50 km. Em Crateús, a ET0 assim calculada fica cerca de 17% acima da calculada com as normais do INMET de 1981 a 2010. O valor entra editável na demanda de irrigação (4.6).
+
+### 10.3 Água disponível pelo SoilGrids
+
+- `urlSoilgridsAgua(lat, lon)` pede `wv0033` e `wv1500`, o conteúdo volumétrico de água a 33 e a 1.500 kPa, nas seis profundidades, valor médio. O host já está liberado. Os valores vêm multiplicados por 10, em % do volume (`d_factor` 10, conferido em 18/12/2026).
+- `aguaSoilgrids(resposta, prof_cm)` devolve, por camada até `prof_cm` (padrão 100), θ33, θ1500 e a água disponível θ33 − θ1500 em mm/cm, mais o total em mm. Camada sem valor torna o total nulo, com o motivo.
+- Nota fixa: é estimativa do mapa global de 250 m, não análise de laboratório. A classe de AD do ZARC continua vindo da granulometria (4.5).
+
+### 10.4 Produção do município (IBGE, PAM)
+
+- `urlPam(cod_ibge, produtos, anos)` usa a API de agregados do IBGE (`https://servicodados.ibge.gov.br/api/v3/agregados/5457`), com os últimos 1 a 10 anos. As variáveis são:
+  - 8331: área plantada (ha);
+  - 216: área colhida (ha);
+  - 214: produção (t);
+  - 112: rendimento (kg/ha);
+  - 215: valor da produção (mil R$).
+
+  A classificação é a 782, com os códigos dos produtos (por exemplo, milho 40122 e feijão 40112).
+- `lerPam(resposta)` devolve os valores por produto e ano:
+  - "-" vale zero;
+  - "..", "..." e "X" saem nulos com o motivo: não se aplica, indisponível ou sigilo.
+- Para o rendimento, saem o mínimo, a média, o máximo e o coeficiente de variação dos anos com valor. A nota lembra que a média do município não é a produtividade do imóvel.
+
+### 10.5 Taxas de referência (BCB, SGS)
+
+- `urlSgs(serie, inicio, fim)` monta `https://api.bcb.gov.br/dados/serie/bcdata.sgs.<série>/dados?formato=json&dataInicial=dd/mm/aaaa&dataFinal=dd/mm/aaaa`, sempre com intervalo de datas, porque a forma `ultimos/N` falhou sem CORS. As séries são:
+  - 432: meta Selic (% a.a.);
+  - 433: IPCA mensal (%);
+  - 13522: IPCA em 12 meses (%);
+  - 20770: juros médios do crédito rural a pessoas físicas com taxas reguladas (% a.a.).
+- `lerSgs(resposta, hoje)` devolve a lista de `{ data, valor }` sem datas futuras, porque a série 432 traz as próximas reuniões, e o último valor.
+- A taxa de desconto da viabilidade (4.7) continua sendo escolha de quem faz o projeto. As séries aparecem só como referência.
+
+### 10.6 Fica para depois
+
+Estas fontes ficam como link nesta versão (lista de fontes, seção 6):
+
+- **Outorgas do SNIRH:** não constar no mapa não prova que não existe outorga, e a camada mistura registros antigos.
+- **Chuva da FUNCEME:** a API não é documentada.
+- **Água disponível da Embrapa (`ad_brasil`):** a licença CC BY-NC exige aviso de uso não comercial em toda saída.
+- **Snapshot da CONAB:** são arquivos inteiros em Windows-1252, sem filtro por município.

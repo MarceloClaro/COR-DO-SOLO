@@ -1,5 +1,5 @@
 {
-  "_sobre": "Camadas públicas que o GeoMaker Solo consulta sozinho pelo ponto da amostra, como alternativa automática ao Mapa do Registro de Imóveis (ONR), que não tem API. Só as coordenadas saem do aparelho. Os endereços foram testados em 11/12/2026 com um ponto em Crateús (CE). Campos com nome ou CPF de pessoas nunca são pedidos.",
+  "_sobre": "Camadas públicas que o GeoMaker Solo consulta sozinho pelo ponto da amostra, como alternativa automática ao Mapa do Registro de Imóveis (ONR), que não tem API. Só as coordenadas saem do aparelho. Os endereços foram testados em 11/12/2026 com um ponto em Crateús (CE); as camadas de terras indígenas da FUNAI, territórios quilombolas, unidades de conservação e florestas públicas e o SIGEF do INCRA, em 18/12/2026. Campos com nome ou CPF de pessoas nunca são pedidos.",
   "verificado_em": "2026-12-11",
   "tempo_limite_s": 20,
   "fontes": [
@@ -67,16 +67,20 @@
       "id": "sigef",
       "camada": "Imóvel certificado (SIGEF/INCRA)",
       "grupo": "Base cadastral",
-      "tipo": "arcgis",
-      "url": "https://pamgia.ibama.gov.br/server/rest/services/01_Publicacoes_Bases/lim_imovel_sigef_publico_a/FeatureServer/10",
+      "tipo": "wfs",
+      "url": "https://geoportal.incra.gov.br/geoserver/wfs",
+      "camada_wfs": "geonode:sigef_geo",
+      "geometria": "geometry",
       "raio_m": 0,
       "campos": [
-        "parcela_co",
-        "registro_m",
-        "situacao_i"
+        "parcela_codigo",
+        "status",
+        "natureza",
+        "area_hectares",
+        "registro_matricula"
       ],
-      "rotulo": "parcela {parcela_co} · matrícula {registro_m} · {situacao_i}",
-      "fonte": "SIGEF/INCRA, via IBAMA (PAMGIA)",
+      "rotulo": "parcela {parcela_codigo} · {status} · {natureza} · {area_hectares} ha · matrícula {registro_matricula}",
+      "fonte": "SIGEF/INCRA (GeoPortal do INCRA)",
       "atencao": false
     },
     {
@@ -125,18 +129,37 @@
       "atencao": true
     },
     {
+      "id": "ti_funai",
+      "camada": "Terras indígenas homologadas, regularizadas ou reservas",
+      "grupo": "Áreas protegidas",
+      "tipo": "arcgis",
+      "url": "https://pamgia.ibama.gov.br/server/rest/services/BasesSincronizadas/lim_terra_indigena_funai_a/FeatureServer/0",
+      "raio_m": 10000,
+      "campos": [
+        "terrai_nom",
+        "fase_ti",
+        "modalidade"
+      ],
+      "rotulo": "{terrai_nom} ({fase_ti}, {modalidade})",
+      "fase": "fase_ti",
+      "fonte": "FUNAI, via IBAMA (PAMGIA, bases sincronizadas)",
+      "atencao": true
+    },
+    {
       "id": "quilombolas",
       "camada": "Territórios quilombolas",
       "grupo": "Áreas protegidas",
       "tipo": "arcgis",
-      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/sociedade_cultura/MapServer/3",
+      "url": "https://pamgia.ibama.gov.br/server/rest/services/BasesSincronizadas/lim_quilombos_incra_a/FeatureServer/0",
       "raio_m": 10000,
       "campos": [
-        "NMTerritorioQuilombola",
-        "DSProcesso"
+        "nm_comunid",
+        "fase",
+        "esfera"
       ],
-      "rotulo": "{NMTerritorioQuilombola} (processo {DSProcesso})",
-      "fonte": "INCRA, via ANM/SIGMINE",
+      "rotulo": "{nm_comunid} (fase {fase}, {esfera})",
+      "fase": "fase",
+      "fonte": "INCRA, via IBAMA (PAMGIA, bases sincronizadas)",
       "atencao": true
     },
     {
@@ -144,15 +167,35 @@
       "camada": "Unidades de conservação",
       "grupo": "Áreas protegidas",
       "tipo": "arcgis",
-      "url": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/protecao_conservacao_natureza/MapServer/0",
+      "url": "https://pamgia.ibama.gov.br/server/rest/services/BasesSincronizadas/lim_unidades_conserva%C3%A7%C3%A3o_mma_a/FeatureServer/0",
       "raio_m": 10000,
       "campos": [
-        "NMUnidadeConservacao",
-        "TPUnidadeConservacao",
-        "DSDominio"
+        "nome_uc",
+        "categoria",
+        "grupo",
+        "esfera",
+        "pl_manejo"
       ],
-      "rotulo": "{NMUnidadeConservacao} ({TPUnidadeConservacao}, {DSDominio})",
-      "fonte": "CNUC/MMA, via ANM/SIGMINE",
+      "rotulo": "{nome_uc} ({categoria}, {grupo}, {esfera}; plano de manejo: {pl_manejo})",
+      "fonte": "CNUC/MMA, via IBAMA (PAMGIA, bases sincronizadas)",
+      "atencao": true
+    },
+    {
+      "id": "florestas_publicas",
+      "camada": "Florestas públicas (CNFP)",
+      "grupo": "Áreas protegidas",
+      "tipo": "arcgis",
+      "url": "https://smapas.florestal.gov.br/server/rest/services/Hosted/CNFP_v19_03_retificado_17072025/FeatureServer/9",
+      "raio_m": 10000,
+      "campos": [
+        "nome",
+        "tipo",
+        "categoria",
+        "governo"
+      ],
+      "rotulo": "{nome} ({tipo}, {categoria}, {governo})",
+      "fase": "tipo",
+      "fonte": "Cadastro Nacional de Florestas Públicas 2024, retificado (SFB)",
       "atencao": true
     },
     {
@@ -389,7 +432,9 @@
     "s3.amazonaws.com",
     "gibs.earthdata.nasa.gov",
     "www.snirh.gov.br",
-    "gis.ngdc.noaa.gov"
+    "gis.ngdc.noaa.gov",
+    "smapas.florestal.gov.br",
+    "geoportal.incra.gov.br"
   ],
   "mapas": {
     "janela_graus": 0.1,
