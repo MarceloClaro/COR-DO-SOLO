@@ -239,3 +239,69 @@ test("tabela maior que a página: continua, continuação e conclusão, com tít
   assert.equal(u[antes][0], "Tabela 2 – Tabela curta");
   assert.ok(u[antes].includes("linha 12") && !u[antes].includes("(conclusão)"));
 });
+
+// ---- geociências no laudo (1.6.0) ------------------------------------------------------------
+const fs = require("fs");
+const path = require("path");
+const { RAIZ } = require("./_iniciar");
+const Terr = require(path.join(RAIZ, "web", "territorio.js"));
+const Geo = require(path.join(RAIZ, "web", "geociencias.js"));
+Geo.iniciar(D);
+const RESP_T = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "respostas.json"), "utf8"));
+const RESP_G = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "geociencias", "respostas.json"), "utf8"));
+const [GLAT, GLON] = RESP_G.pontos.p1;
+
+async function levantamentos(semRede) {
+  const porUrlT = {};
+  Terr.consultas(GLAT, GLON, "CE", "2026-12-11").forEach((c) => { porUrlT[c.url] = c.id; });
+  const lev = await Terr.levantar(GLAT, GLON, { buscar: (u) => Promise.resolve(RESP_T[porUrlT[u]]), hoje: "2026-12-11", agora: "2026-12-11T12:00:00Z" });
+  const porUrlG = {}, resp = { divisoes: RESP_G.divisoes.p1, ottobacia: RESP_G.ottobacia.p1, trechos: RESP_G.trechos.p1, magnetismo: RESP_G.magnetismo.p1 };
+  Object.keys(RESP_G.modis).forEach((k) => { resp[k] = RESP_G.modis[k]; });
+  Geo.consultas(GLAT, GLON, { data: "2026-11-30" }).forEach((c) => { porUrlG[c.url] = c.id; });
+  const erro = () => Promise.reject(Object.assign(new Error("x"), { name: "AbortError" }));
+  const geo = await Geo.levantar(GLAT, GLON, { buscar: semRede ? erro : (u) => Promise.resolve(JSON.parse(JSON.stringify(resp[porUrlG[u]]))),
+    data: "2026-11-30", agora: "2026-12-11T12:01:00Z" });
+  return { lev, terreno: null, imagens: {}, geo: Geo.comAltitude(geo, 301) };
+}
+
+test("laudo com geociências: bacia, campo magnético e índices espectrais, com fonte e referências", async () => {
+  const tl = await levantamentos(false);
+  const ctx = contexto({ lat: GLAT, lon: GLON }, { territorio: tl });
+  const t = [].concat(...paginas(R.laudoPDF(ctx)).map(textos)), junto = t.join(" ");
+  ["Bacia hidrográfica e drenagem", "Campo magnético", "Índices espectrais da vegetação"].forEach((s) => assert.ok(t.some((x) => x.endsWith(s)), s));
+  assert.match(junto, /Micro-região hidrográfica Poti/);
+  assert.match(junto, /ordem de Strahler 3/);
+  assert.match(junto, /EMAG2v3/);
+  assert.match(junto, /a 301 m de altitude/, "IGRF na altitude do ponto");
+  assert.match(junto, /azimute verdadeiro = rumo magnético - 21°/);
+  assert.ok(t.some((x) => /^Tabela \d+ – Índices espectrais do MODIS no pixel do ponto/.test(x)), "tabela dos índices");
+  ["NDVI", "EVI", "SAVI", "MSAVI", "NBR"].forEach((k) => assert.ok(t.includes(k), k));
+  assert.match(junto, /WDVI/);
+  assert.match(junto, /linha do solo/);
+  ["^STRAHLER, A\\. N\\.", "^MEYER, B\\.; SALTUS, R\\.; CHULLIAT, A\\.", "^INTERNATIONAL ASSOCIATION OF GEOMAGNETISM AND AERONOMY",
+    "^HUETE, A\\. R\\.", "^QI, J\\.", "^ROUSE, J\\. W\\.", "^KEY, C\\. H\\.", "^CLEVERS, J\\. G\\. P\\. W\\.", "^AGÊNCIA NACIONAL DE ÁGUAS \\(Brasil\\)\\."]
+    .forEach((re) => assert.ok(t.some((x) => new RegExp(re).test(x)), re));
+  assert.ok(!/undefined|NaN|null/.test(junto), "nada por preencher");
+  assert.ok(!/gratuit/i.test(junto), "o laudo não chama os serviços de gratuitos");
+  // as referências possíveis incluem as das geociências só quando há levantamento delas
+  const com = R.referencias({ app: D.autor, data: "2026-12-11T10:00:00Z", territorio: tl }).map((r) => r.chave);
+  const sem = R.referencias({ app: D.autor, data: "2026-12-11T10:00:00Z", territorio: { lev: tl.lev } }).map((r) => r.chave);
+  assert.ok(com.includes("Strahler, 1957") && com.includes("Meyer; Saltus; Chulliat, 2017") && !sem.includes("Strahler, 1957"));
+  // laudo em texto
+  const txt = R.laudoTexto(ctx);
+  assert.match(txt, /\nBacia: Micro-região hidrográfica Poti/);
+  assert.match(txt, /\nMagnetismo: Anomalia magnética de -15,4 nT/);
+  assert.match(txt, /\nCampo principal: /);
+  assert.match(txt, /\nÍndices espectrais: /);
+});
+
+test("laudo com geociências sem resposta: a falha vira limitação com o motivo, sem tabela vazia", async () => {
+  const tl = await levantamentos(true);
+  const ctx = contexto({ lat: GLAT, lon: GLON }, { territorio: tl });
+  const t = [].concat(...paginas(R.laudoPDF(ctx)).map(textos)), junto = t.join(" ");
+  assert.match(junto, /Sem resposta dos serviços da ANA \(AbortError\)/);
+  assert.match(junto, /Sem resposta do serviço da NOAA \(AbortError\)/);
+  assert.ok(!t.some((x) => /^Tabela \d+ – Índices espectrais/.test(x)), "sem índices, sem tabela");
+  assert.match(junto, /a 301 m de altitude/, "o IGRF não depende de rede");
+  assert.ok(!/undefined|NaN|null/.test(junto));
+});

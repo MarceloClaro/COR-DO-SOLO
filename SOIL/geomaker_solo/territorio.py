@@ -369,6 +369,8 @@ def interpretar(fonte_id, resposta):
                           "litos": litos, "tempo": texto_valor(a.get("nm_tempo_g"))}
         elif fonte_id == "vegetacao":
             r["dados"] = {"legenda": texto_valor(a.get("legenda")), "original": texto_valor(a.get("nm_pretet"))}
+        elif fonte_id == "geomorfologia":
+            r["dados"] = {"unidade": texto_valor(a.get("nm_unidade")), "regiao": texto_valor(a.get("nm_regiao"))}
     return r
 
 

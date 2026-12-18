@@ -1,5 +1,5 @@
 {
-  "_sobre": "Camadas públicas e gratuitas que o GeoMaker Solo consulta sozinho pelo ponto da amostra, como alternativa automática ao Mapa do Registro de Imóveis (ONR), que não tem API. Só as coordenadas saem do aparelho. Os endereços foram testados em 11/12/2026 com um ponto em Crateús (CE). Campos com nome ou CPF de pessoas nunca são pedidos.",
+  "_sobre": "Camadas públicas que o GeoMaker Solo consulta sozinho pelo ponto da amostra, como alternativa automática ao Mapa do Registro de Imóveis (ONR), que não tem API. Só as coordenadas saem do aparelho. Os endereços foram testados em 11/12/2026 com um ponto em Crateús (CE). Campos com nome ou CPF de pessoas nunca são pedidos.",
   "verificado_em": "2026-12-11",
   "tempo_limite_s": 20,
   "fontes": [
@@ -385,7 +385,9 @@
     "rest.isric.org",
     "modis.ornl.gov",
     "s3.amazonaws.com",
-    "gibs.earthdata.nasa.gov"
+    "gibs.earthdata.nasa.gov",
+    "www.snirh.gov.br",
+    "gis.ngdc.noaa.gov"
   ],
   "mapas": {
     "janela_graus": 0.1,

@@ -4,10 +4,11 @@
 
   var D = window.GEO_DADOS, MODELO = window.GEO_MODELO || null, A = D.autor;
   var P = window.GeoPesquisa, R = window.GeoRelatorio, C = window.GeoCreditos, Mapa = window.GeoMapa, Coleta = window.GeoColeta;
-  var Territorio = window.GeoTerritorio, Meteo = window.GeoMeteo;
+  var Territorio = window.GeoTerritorio, Meteo = window.GeoMeteo, Geo = window.GeoCiencias, Var = window.GeoVariaveis;
   GeoMotor.iniciar(D);
   Mapa.iniciar(D);
   Territorio.iniciar(D, GeoMotor);
+  Geo.iniciar(D);
 
   var $ = function (id) { return document.getElementById(id); };
   var estado = {
@@ -15,7 +16,8 @@
     resultado: null, cultura: null, tf: null, backend: "sem TensorFlow.js",
     arquivo: "", sha256: "", foto: null, miniatura: null, sensibilidade: null, dataAnalise: null, amostra: "", observacao: "",
     gpsDaAnalise: null, registro: null, territorio: null,
-    horaFoto: null, horaEditada: false, coleta: null, meteo: null
+    horaFoto: null, horaEditada: false, coleta: null, meteo: null,
+    analiseId: null, formLabDe: null, lab: null
   };
   var MAX_ANALISE = 160, LADO_FOTO_LAUDO = 640, LADO_MINIATURA = 160, MAX_HISTORICO = 300;
   var ANDROID = !!(window.GeoAndroid && GeoAndroid.registrarAnalise);
@@ -188,10 +190,13 @@
    * - analises: todas as análises classificadas;
    * - meteo (1.5.0): o histórico de revisões meteorológicas de cada coleta (aprovadas e emitidas), sem limite de quantidade;
    * - consultas (1.5.0): cada consulta às fontes, com a proveniência de cada download (URL sem o token, faixa, status,
-   *   tamanho e SHA-256 do corpo) e, no modo "Agora", os produtos consultados.
-   * Sem IndexedDB, fica na memória da sessão. */
+   *   tamanho e SHA-256 do corpo) e, no modo "Agora", os produtos consultados;
+   * - levantamentos (1.6.0): território e geociências de cada ponto, com as análises que os usam;
+   * - laboratorio (1.6.0): resultados de laboratório e produtividade por análise, com a origem e as versões anteriores;
+   * - estatisticas (1.6.0): cada cálculo da aba Estatística (parâmetros, resultado e SHA-256 da tabela usada).
+   * Especificação: docs/BANCO_E_ESTATISTICA_NO_APP.md. Sem IndexedDB, fica na memória da sessão. */
   var banco = (function () {
-    var memoria = { analises: {}, meteo: {}, consultas: {} }, db = null;
+    var memoria = { analises: {}, meteo: {}, consultas: {}, levantamentos: {}, laboratorio: {}, estatisticas: {} }, db = null;
     function migrarMeteo(d) {
       // as revisões guardadas no localStorage pela 1.4.0 passam ao banco (o localStorage segue como cópia de trabalho)
       var m = lerMeteo(), ids = Object.keys(m);
@@ -209,12 +214,15 @@
       if (db) return Promise.resolve(db);
       return new Promise(function (ok) {
         try {
-          var req = indexedDB.open("geomaker_solo", 2);
+          var req = indexedDB.open("geomaker_solo", 3);
           req.onupgradeneeded = function () {
             var d = req.result;
             if (!d.objectStoreNames.contains("analises")) d.createObjectStore("analises", { keyPath: "id" }).createIndex("criado_em", "criado_em");
             if (!d.objectStoreNames.contains("meteo")) d.createObjectStore("meteo", { keyPath: "id" });
             if (!d.objectStoreNames.contains("consultas")) d.createObjectStore("consultas", { keyPath: "id" }).createIndex("analise", "analise");
+            if (!d.objectStoreNames.contains("levantamentos")) d.createObjectStore("levantamentos", { keyPath: "id" }).createIndex("ponto", "ponto");
+            if (!d.objectStoreNames.contains("laboratorio")) d.createObjectStore("laboratorio", { keyPath: "id" });
+            if (!d.objectStoreNames.contains("estatisticas")) d.createObjectStore("estatisticas", { keyPath: "id" });
           };
           req.onsuccess = function () { db = req.result; migrarMeteo(db).then(function () { ok(db); }, function () { ok(db); }); };
           req.onerror = function () { ok(null); };
@@ -228,6 +236,16 @@
           var t = d.transaction(loja, "readwrite");
           t.objectStore(loja).put(v);
           t.oncomplete = ok; t.onerror = ok; t.onabort = ok;
+        });
+      });
+    }
+    function ler(loja, id) {
+      return abrir().then(function (d) {
+        if (!d) return memoria[loja][id] || null;
+        return new Promise(function (ok) {
+          var req = d.transaction(loja, "readonly").objectStore(loja).get(id);
+          req.onsuccess = function () { ok(req.result || null); };
+          req.onerror = function () { ok(null); };
         });
       });
     }
@@ -252,12 +270,31 @@
       salvarMeteo: function (id, hist) { return gravar("meteo", { id: id, hist: hist, salvo_em: new Date().toISOString() }); },
       listarMeteo: function () { return todos("meteo", "id"); },
       salvarConsulta: function (c) { return gravar("consultas", c); },
-      listarConsultas: function () { return todos("consultas", "id"); }
+      listarConsultas: function () { return todos("consultas", "id"); },
+      salvarLevantamento: function (l) { return gravar("levantamentos", l); },
+      listarLevantamentos: function () { return todos("levantamentos", "consultado_em"); },
+      lerLaboratorio: function (id) { return ler("laboratorio", id); },
+      salvarLaboratorio: function (r) { return gravar("laboratorio", r); },
+      listarLaboratorio: function () { return todos("laboratorio", "id"); },
+      salvarEstatistica: function (e) { return gravar("estatisticas", e); },
+      listarEstatisticas: function () { return todos("estatisticas", "executado_em"); },
+      /* As seis lojas de uma vez, para a tabela de variáveis e a exportação. */
+      tudo: function () {
+        return Promise.all([this.listar(), this.listarMeteo(), this.listarConsultas(), this.listarLevantamentos(), this.listarLaboratorio(),
+          this.listarEstatisticas()]).then(function (r) {
+          return { analises: r[0], meteo: r[1], consultas: r[2], levantamentos: r[3], laboratorio: r[4], estatisticas: r[5] };
+        });
+      }
     };
   })();
+  /* O pacote é montado antes de gravar: o id da análise (SHA-256 de aparelho, foto, hora, amostra e arquivo) liga o
+   * levantamento e o laboratório à análise. */
+  function pacoteDe(reg, origem, carac, mini) {
+    return Coleta.pacote(reg, { origem: origem, aparelho: aparelho, app_versao: A.versao, caracteristicas: carac, foto_miniatura: mini });
+  }
   function registrarNoBanco(reg, origem, carac, mini) {
-    var p = Coleta.pacote(reg, { origem: origem, aparelho: aparelho, app_versao: A.versao, caracteristicas: carac, foto_miniatura: mini });
-    return banco.salvar(p);
+    var p = pacoteDe(reg, origem, carac, mini);
+    return banco.salvar(p).then(function () { return p; });
   }
   function consentimento() { var c = lerJSON("geomaker_consentimento", null); return c && c.nivel ? c.nivel : ""; }
   function definirConsentimento(nivel) {
@@ -288,45 +325,25 @@
       return r;
     });
   }
-  /* Banco inteiro para auditoria técnica e científica: análises, revisões meteorológicas, consultas com a proveniência e uma
-   * linha de variáveis por coleta. O nome do arquivo leva o início do SHA-256 do conteúdo (confira com sha256sum). */
-  var COLUNAS_ANALISE = ["analise_id", "analise_utc", "origem", "amostra", "classe_1", "prob_1", "confianca", "munsell_umida", "umida_h", "umida_v", "umida_c",
-    "L", "a", "b", "argila_est"];
-  // a meteorologia é guardada pela hora da análise com milissegundos ("…T17:48:00.123Z") e a análise com "+00:00": a chave é o segundo
-  function chaveHora(s) { return String(s || "").slice(0, 19); }
-  /* Uma linha por análise (as do lote ficam sem meteorologia) e uma por coleta com meteorologia sem análise no banco.
-   * Da meteorologia entra a última revisão aprovada (ou, sem aprovação, a última revisão). */
-  function linhasVariaveis(analises, meteo) {
-    var porHora = {}, usadas = {};
-    meteo.forEach(function (x) { porHora[chaveHora(x.id)] = x; });
-    function linha(a, x) {
-      var h = (x && x.hist) || {}, revs = h.revisoes || [], aprov = revs.filter(function (r) { return r.aprovada_em; });
-      var rv = aprov.length ? aprov[aprov.length - 1] : revs[revs.length - 1], g = (a && a.registro) || {};
-      var v = Meteo.variaveis(h.coleta, rv);
-      if (v.latitude === null && typeof g.latitude === "number" && typeof g.longitude === "number") { v.latitude = g.latitude; v.longitude = g.longitude; }
-      return Object.assign({ analise_id: a ? a.id : null, analise_utc: a ? a.criado_em : x.id, origem: a ? a.origem : null, amostra: g.amostra || null,
-        classe_1: g.classe_1 || null, prob_1: g.prob_1, confianca: g.confianca || null, munsell_umida: g.munsell_umida || null,
-        umida_h: g.umida_h, umida_v: g.umida_v, umida_c: g.umida_c, L: g.L, a: g.a, b: g.b, argila_est: g.argila_est }, v);
-    }
-    var linhas = analises.map(function (a) {
-      var x = a.origem === "amostra" ? porHora[chaveHora(a.criado_em)] : null;
-      if (x) usadas[x.id] = true;
-      return linha(a, x);
-    });
-    meteo.forEach(function (x) { if (!usadas[x.id]) linhas.push(linha(null, x)); });
-    return linhas;
-  }
+  /* Banco inteiro para auditoria técnica e científica (esquema geomaker-auditoria-2): as seis lojas, a tabela de variáveis
+   * (uma linha por análise, GeoVariaveis.linhas) e o dicionário. O nome do arquivo leva o início do SHA-256 do conteúdo
+   * (confira com sha256sum). A tabela em CSV e o dicionário saem em arquivos próprios, com BOM para abrir em planilha. */
   function exportarAuditoria(tipo) {
-    Promise.all([banco.listar(), banco.listarMeteo(), banco.listarConsultas()]).then(function (r) {
-      var analises = r[0], meteo = r[1], consultas = r[2], quando = new Date().toISOString();
-      if (!analises.length && !meteo.length) { alert("Nada no banco ainda."); return; }
-      var linhas = linhasVariaveis(analises, meteo);
+    if (tipo === "dicionario") {
+      baixarArquivo(R.nomeArquivo("dicionario_variaveis", "", new Date().toISOString(), "csv"), "text/csv", "\ufeff" + Var.dicionarioCSV());
+      return Promise.resolve();
+    }
+    return banco.tudo().then(function (b) {
+      var quando = new Date().toISOString();
+      if (!b.analises.length && !b.meteo.length) { alert("Nada no banco ainda."); return; }
+      var tabela = Var.linhas(b);
       if (tipo === "csv") {
-        baixarArquivo(R.nomeArquivo("variaveis_estatistica", "", quando, "csv"), "text/csv", "\ufeff" + Meteo.variaveisCSV(linhas, COLUNAS_ANALISE));
+        baixarArquivo(R.nomeArquivo("variaveis_estatistica", "", quando, "csv"), "text/csv", "\ufeff" + Var.csv(tabela));
         return;
       }
-      var txt = JSON.stringify({ esquema: "geomaker-auditoria-1", gerado_em: quando, app_versao: A.versao, aparelho: aparelho,
-        analises: analises, meteo: meteo, consultas: consultas, variaveis: linhas });
+      var txt = JSON.stringify({ esquema: "geomaker-auditoria-2", gerado_em: quando, app_versao: A.versao, aparelho: aparelho,
+        analises: b.analises, meteo: b.meteo, consultas: b.consultas, levantamentos: b.levantamentos, laboratorio: b.laboratorio,
+        estatisticas: b.estatisticas, variaveis: tabela, dicionario: Var.dicionario() });
       var bytes = new TextEncoder().encode(txt);
       return Meteo.sha256Bytes(bytes).then(function (h) {
         baixarArquivo(R.nomeArquivo("banco_auditoria", "", quando, "json").replace(/\.json$/, "_" + h.slice(0, 12) + ".json"), "application/json", txt);
@@ -385,6 +402,14 @@
     if (!arquivo) return;
     mostrarErro("");
     estado.arquivo = arquivo.name || "foto.jpg"; estado.sha256 = ""; estado.foto = null;
+    // laboratório é da amostra: valores que sobraram da análise anterior não podem entrar calados na nova
+    // o formulário deixa de ser o da análise mostrada: mudar um campo agora não altera o laboratório dela
+    estado.formLabDe = null;
+    if (estado.analiseId && temValorLab()) {
+      avisoLab("Os campos de laboratório ainda têm os valores da análise anterior. Apague-os se esta foto for de outra amostra: " +
+        "ao analisar, eles são gravados com a nova análise.");
+      $("lab-aviso").closest("details").open = true;
+    }
     lerArquivo(arquivo).then(function (buf) { preencherHoraColeta(buf, arquivo); return resumoSHA256(buf); })
       .then(function (h) { estado.sha256 = h; }, function () { estado.sha256 = ""; });
     abrirImagem(arquivo).then(function (img) {
@@ -555,9 +580,15 @@
         if ($("classe-ref").value) extra.classe_ref = $("classe-ref").value;
         estado.registro = P.registro(res, { amostra: estado.amostra, arquivo: estado.arquivo, sha256: estado.sha256,
           data_hora_utc: estado.dataAnalise.slice(0, 19) + "+00:00", precisao_gps_m: estado.gpsDaAnalise, extra: extra });
+        // o id vem antes da tela: o levantamento do ponto e o laboratório ficam ligados a esta análise
+        var pac = pacoteDe(estado.registro, "amostra", carac, estado.miniatura);
+        estado.analiseId = pac.id;
+        estado.formLabDe = pac.id;
+        estado.lab = null;
+        var labForm = avisarRecusadosLab();
         renderizar();
         salvarHistorico();
-        registrarNoBanco(estado.registro, "amostra", carac, estado.miniatura);
+        banco.salvar(pac).then(function () { return gravarLabFormulario(pac.id, labForm); });
         $("resultado").scrollIntoView({ behavior: "smooth", block: "start" });
       } catch (e) {
         mostrarErro(e.message || String(e));
@@ -569,6 +600,63 @@
   function analiseLab() {
     return { ph: num($("lab-ph").value), v_pct: num($("lab-v").value), ctc_t: num($("lab-t").value),
       argila: num($("lab-argila").value), m_pct: num($("lab-m").value) };
+  }
+
+  // ------------------------------------------- laboratório da amostra (1.6.0) --
+  /* Campo do formulário → coluna de laboratório (docs/BANCO_E_ESTATISTICA_NO_APP.md, seção 4). */
+  var FORM_LAB = [["lab-ph", "lab_ph"], ["lab-v", "lab_v"], ["lab-t", "lab_ctc"], ["lab-argila", "lab_argila"], ["lab-m", "lab_m"],
+    ["lab-mo", "lab_mo"], ["lab-p", "lab_p"], ["lab-k", "lab_k"], ["lab-prod", "produtividade"]];
+  /* Valor como foi informado: até 2 casas, sem zeros acrescentados (5,4 e não 5,40). */
+  function numLab(v) { return Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 }); }
+  function infoLab(campo) { return Var.LABORATORIO.filter(function (x) { return x.campo === campo; })[0] || { rotulo: campo, unidade: "" }; }
+  function textoLab(valores) {
+    return Var.CAMPOS_LAB.filter(function (k) { return typeof valores[k] === "number"; }).map(function (k) {
+      var x = infoLab(k);
+      return x.rotulo + " " + numLab(valores[k]) + (x.unidade ? " " + x.unidade : "");
+    }).join("; ");
+  }
+  /* Valores do formulário: os aceitos e os recusados (com o motivo). Campo vazio não entra. */
+  function lerFormLab() {
+    var valores = {}, recusados = [];
+    FORM_LAB.forEach(function (p) {
+      var bruto = $(p[0]).value, v = Var.valorLab(p[1], bruto);
+      if (v.motivo) recusados.push(infoLab(p[1]).rotulo + " “" + String(bruto).trim() + "”: " + v.motivo);
+      else if (v.valor !== null) valores[p[1]] = v.valor;
+    });
+    return { valores: valores, recusados: recusados };
+  }
+  function temValorLab() { return FORM_LAB.some(function (p) { return String($(p[0]).value || "").trim() !== ""; }); }
+  function avisoLab(texto) { var e = $("lab-aviso"); e.textContent = texto || ""; e.hidden = !texto; }
+  /* O aviso dos valores recusados aparece ao sair do campo e antes de o resultado ser desenhado: surgir depois
+   * empurraria o resultado para baixo, já com a tela rolada até ele. */
+  function avisarRecusadosLab(f) {
+    f = f || lerFormLab();
+    avisoLab(f.recusados.length ? "Não gravado com a análise: " + f.recusados.join("; ") + "." : "");
+    return f;
+  }
+  /* O formulário representa o registro inteiro da análise mostrada: campo apagado sai, e a versão anterior vai para o histórico.
+   * Na análise, id e valores são os do momento em que ela foi feita (a gravação termina depois). */
+  function gravarLabFormulario(idAnalise, lido) {
+    var id = idAnalise || estado.formLabDe;
+    if (!id) return Promise.resolve(null);
+    var f = lido || avisarRecusadosLab();
+    return banco.lerLaboratorio(id).then(function (ant) {
+      var novo = Var.mesclarLaboratorio(ant, f.valores, { id: id, amostra: estado.amostra || null, origem: "formulario", arquivo: null,
+        salvo_em: new Date().toISOString(), app_versao: A.versao, substituir: true });
+      if (!novo || novo === ant) return ant;
+      return banco.salvarLaboratorio(novo).then(function () { return novo; });
+    }).then(function (r) {
+      if (estado.analiseId === id) { estado.lab = r; atualizarLabResultado(); }
+      return r;
+    });
+  }
+  function atualizarLabResultado() {
+    var el = $("lab-gravado");
+    if (!el) return;
+    var v = estado.lab && estado.lab.valores ? estado.lab.valores : {}, t = textoLab(v);
+    el.hidden = !t;
+    el.innerHTML = t ? "<b>Laboratório gravado com esta análise:</b> " + esc(t) + ". Para corrigir, mude o formulário “Tenho análise de laboratório”: " +
+      "a versão anterior fica no histórico do banco." : "";
   }
 
   function amostraCor(rotulo, m) {
@@ -653,8 +741,8 @@
       '</tbody></table></div><p class="dica">O ONR não responde pelas camadas de terceiros: confirme na fonte. A consulta não substitui a certidão de matrícula.</p></details>' +
       '<h3>Levantamento automático das camadas (internet)</h3>' +
       '<label class="interruptor"><input type="checkbox" id="territorio-auto"' + (territorioAuto() ? " checked" : "") + "> Consultar sozinho quando houver internet</label>" +
-      '<p class="dica">Só as coordenadas saem do aparelho, para serviços públicos e gratuitos (ANM, SICAR, IBAMA, IBGE, ISRIC, NASA e AWS). ' +
-      "O resultado e os mapas de solos, geologia, relevo, declive e vegetação entram no laudo.</p>" +
+      '<p class="dica">Só as coordenadas e a data da coleta saem do aparelho, para serviços públicos (ANM, SICAR, IBAMA, IBGE, ISRIC, ANA, NOAA, NASA e AWS). ' +
+      "O resultado e os mapas de solos, geologia, relevo, declive, drenagem, anomalia magnética e vegetação entram no laudo e no banco do aparelho.</p>" +
       '<div id="territorio">' + htmlTerritorio() + "</div></section>";
   }
 
@@ -662,9 +750,25 @@
   var CHAVE_AUTO = "geomaker_territorio_auto";
   function territorioAuto() { return lerJSON(CHAVE_AUTO, true) !== false; }
   function chavePonto(e) { return e.lat.toFixed(6) + "," + e.lon.toFixed(6); }
+  /* Dia "AAAA-MM-DD" de um instante UTC no fuso dado (minutos a leste de Greenwich) ou no do aparelho. */
+  function diaLocal(iso, deslocamentoMin) {
+    var t = new Date(iso).getTime();
+    if (!isFinite(t)) return String(iso || "").slice(0, 10);
+    if (typeof deslocamentoMin === "number" && isFinite(deslocamentoMin)) return new Date(t + deslocamentoMin * 60e3).toISOString().slice(0, 10);
+    var d = new Date(t);
+    return d.getFullYear() + "-" + z2(d.getMonth() + 1) + "-" + z2(d.getDate());
+  }
+  /* Data de referência das geociências: o dia da coleta (com a origem da hora); sem coleta, o da análise. */
+  function referenciaGeo() {
+    var c = estado.coleta;
+    if (c && c.data_hora_utc) return { data: diaLocal(c.data_hora_utc, c.deslocamento_min), origem: c.origem_hora || "analise" };
+    return { data: diaLocal(estado.dataAnalise), origem: "analise" };
+  }
+  /* O levantamento vale para o ponto e, por causa da janela do MODIS e do IGRF, para a data de referência. */
+  function chaveLevantamento(e) { return chavePonto(e) + "|" + referenciaGeo().data; }
   function territorioAtual() {
     var r = estado.resultado, t = estado.territorio;
-    if (!r || r.entrada.lat === null || r.entrada.lon === null || !t || t.chave !== chavePonto(r.entrada)) return null;
+    if (!r || r.entrada.lat === null || r.entrada.lon === null || !t || t.chave !== chaveLevantamento(r.entrada)) return null;
     return t;
   }
 
@@ -717,44 +821,152 @@
         var leg = im.legenda ? jpegDe(im.legenda.origem, { recorte: im.legenda }) : null;
         out[k] = { titulo: im.titulo, fonte: im.fonte, jpeg: mapa.jpeg, largura: mapa.largura, altura: mapa.altura, url: mapa.url,
           legenda: leg ? { jpeg: leg.jpeg, largura: leg.largura, altura: leg.altura, url: leg.url } : null };
+        if (im.largura_m) out[k].largura_m = im.largura_m;
+        if (im.nota) out[k].nota = im.nota;
       } catch (e) { /* imagem que o navegador não converte fica de fora */ }
     });
     return out;
   }
 
+  /* Trechos da BHO sobre o mapa topográfico (os pixels antes do JPEG), quando a bacia respondeu com trechos. */
+  function mapaDrenagem(t) {
+    var b = t.geo && t.geo.bacia;
+    if (!t.topoBruto || !b || b.situacao !== "ok" || !b.trechos_ok || !(b.trechos || []).length) return null;
+    try {
+      var px = Geo.imagemDrenagem(t.topoBruto.pixels, Territorio.tilesTerreno(t.lat, t.lon), b);
+      var j = jpegDe({ largura: t.topoBruto.largura, altura: t.topoBruto.altura, pixels: px }, { lado: 480 });
+      return { titulo: "Mapa de drenagem", fonte: "ANA, Base Hidrográfica Ottocodificada 2017 (BHO 5k), sobre o relevo do Terrain Tiles",
+        jpeg: j.jpeg, largura: j.largura, altura: j.altura, url: j.url, legenda: null };
+    } catch (e) { return null; }
+  }
+  /* Grava no banco os dois levantamentos do ponto (seção 5 da especificação). Fonte que não respondeu nada não é gravada:
+   * a análise continua pendente e "Completar levantamentos" tenta de novo. */
+  function respondeu(lev) { return !!lev && lev.resultados.some(function (x) { return x.id !== "campo" && x.situacao !== "falhou"; }); }
+  function gravarLevantamentos(t) {
+    var regs = [];
+    if (respondeu(t.lev) || t.terreno) {
+      regs.push({ id: "territorio|" + t.ponto + "|" + t.lev.quando, tipo: "territorio", ponto: t.ponto, lat: t.lat, lon: t.lon,
+        analises: t.analises.slice(), data_referencia: null, origem_data: null, consultado_em: t.lev.quando, app_versao: A.versao,
+        resultado: Object.assign({}, t.lev, { terreno: t.terreno || null }) });
+    }
+    if (respondeu(t.geo)) {
+      regs.push({ id: "geociencias|" + t.ponto + "|" + t.ref.data + "|" + t.geo.quando, tipo: "geociencias", ponto: t.ponto, lat: t.lat, lon: t.lon,
+        analises: t.analises.slice(), data_referencia: t.ref.data, origem_data: t.ref.origem, consultado_em: t.geo.quando,
+        app_versao: A.versao, resultado: t.geo });
+    }
+    t.registros = regs;
+    return Promise.all(regs.map(function (x) { return banco.salvarLevantamento(x); }));
+  }
+  /* Análise nova no mesmo ponto e na mesma data: entra na lista do levantamento que já existe. */
+  function vincularAnalise(t, id) {
+    if (!id || t.analises.indexOf(id) >= 0) return;
+    t.analises.push(id);
+    (t.registros || []).forEach(function (x) { x.analises = t.analises.slice(); banco.salvarLevantamento(x); });
+  }
+
+  /* Território (camadas, relevo e mapas) e geociências (bacia, magnetismo, campo e índices espectrais) do ponto, juntos.
+   * Só as coordenadas e a data de referência saem do aparelho. */
   function levantarTerritorio(manual) {
     var r = estado.resultado;
     if (!r || r.entrada.lat === null || r.entrada.lon === null) return;
-    var e = r.entrada, chave = chavePonto(e), t = estado.territorio;
-    if (t && t.chave === chave && (t.situacao === "consultando" || (t.situacao === "pronto" && !manual))) { atualizarTerritorio(); return; }
-    if (navigator.onLine === false) {
-      estado.territorio = { chave: chave, situacao: "sem_internet" };
+    var e = r.entrada, ref = referenciaGeo(), chave = chavePonto(e) + "|" + ref.data, t = estado.territorio;
+    if (t && t.chave === chave && (t.situacao === "consultando" || t.situacao === "mapas" || (t.situacao === "pronto" && !manual))) {
+      vincularAnalise(t, estado.analiseId);
       atualizarTerritorio();
       return;
     }
-    var atual = { chave: chave, situacao: "consultando", inicio: Date.now() };
+    if (navigator.onLine === false) {
+      estado.territorio = { chave: chave, situacao: "sem_internet", analises: [] };
+      atualizarTerritorio();
+      return;
+    }
+    var atual = { chave: chave, ponto: chavePonto(e), lat: e.lat, lon: e.lon, ref: ref, situacao: "consultando", inicio: Date.now(),
+      analises: estado.analiseId ? [estado.analiseId] : [], imagens: {} };
     estado.territorio = atual;
     atualizarTerritorio();
+    function vale() { return estado.territorio === atual; }  // o ponto pode mudar no meio da consulta
     // as camadas aparecem assim que chegam; os mapas (mais pesados) vêm depois
     var camadas = Territorio.levantar(e.lat, e.lon).then(function (lev) {
-      if (estado.territorio !== atual) return;  // o ponto mudou no meio da consulta
+      if (!vale()) return;
       atual.lev = lev;
       if (atual.situacao === "consultando") { atual.situacao = "mapas"; atualizarTerritorio(); }
     });
     var mapas = Territorio.mapas(e.lat, e.lon, { decodificar: decodificarImagem }).then(function (m) {
-      if (estado.territorio !== atual) return;
+      if (!vale()) return;
       atual.terreno = m.terreno;
-      atual.imagens = prepararImagens(m);
+      atual.topoBruto = m.imagens.topografia ? m.imagens.topografia.mapa : null;
+      Object.assign(atual.imagens, prepararImagens(m));
     });
-    Promise.all([camadas, mapas]).then(function () {
-      if (estado.territorio !== atual) return;
-      var nada = atual.lev.falhas === atual.lev.resultados.length && !Object.keys(atual.imagens || {}).length;
+    var geo = Geo.levantar(e.lat, e.lon, { data: ref.data }).then(function (g) {
+      if (!vale()) return;
+      atual.geo = g;
+      if (atual.situacao === "mapas") atualizarTerritorio();
+    });
+    var geoMapas = Geo.mapas(e.lat, e.lon, { decodificar: decodificarImagem }).then(function (m) {
+      if (vale()) Object.assign(atual.imagens, prepararImagens(m));
+    });
+    Promise.all([camadas, mapas, geo, geoMapas]).then(function () {
+      if (!vale()) return;
+      // o IGRF sai com a altitude do relevo do ponto; a drenagem vai sobre o mapa topográfico
+      if (atual.geo && atual.terreno) atual.geo = Geo.comAltitude(atual.geo, atual.terreno.altitude_m);
+      var dren = mapaDrenagem(atual);
+      if (dren) atual.imagens.drenagem = dren;
+      atual.topoBruto = null;
+      var nada = atual.lev.falhas === atual.lev.resultados.length && !Object.keys(atual.imagens).length && !respondeu(atual.geo);
       atual.situacao = nada ? "falhou" : "pronto";
+      if (!nada) gravarLevantamentos(atual);
       atualizarTerritorio();
     }).catch(function (err) {
-      if (estado.territorio !== atual) return;
+      if (!vale()) return;
       atual.situacao = "falhou"; atual.erro = err && err.message;
       atualizarTerritorio();
+    });
+  }
+
+  /* "Completar levantamentos" da aba Estatística (seção 5): ponto por ponto, nas análises com coordenadas e sem levantamento,
+   * só as camadas que viram variáveis e o relevo (sem mapas) e as geociências (sem mapas). Os pontos do território vêm antes:
+   * o IGRF das geociências usa a altitude do relevo do ponto. O que já foi gravado fica quando a pessoa para. */
+  function completarLevantamentos(progresso, parar) {
+    return banco.tudo().then(function (b) {
+      var p = Var.pendentes(b, function (iso) { return diaLocal(iso); }), altitudes = {}, feitos = 0, falhas = 0, i = 0;
+      b.levantamentos.forEach(function (l) {
+        var ter = l.tipo === "territorio" && l.resultado ? l.resultado.terreno : null;
+        if (ter && typeof ter.altitude_m === "number") altitudes[l.ponto] = ter.altitude_m;
+      });
+      var tarefas = p.territorio.map(function (x) { return { tipo: "territorio", item: x }; })
+        .concat(p.geociencias.map(function (x) { return { tipo: "geociencias", item: x }; }));
+      function territorio(x) {
+        return Promise.all([Territorio.levantar(x.lat, x.lon, { fontes: Territorio.FONTES_VARIAVEIS }),
+          Territorio.relevo(x.lat, x.lon, { decodificar: decodificarImagem })]).then(function (r) {
+          var lev = r[0], ter = r[1];
+          if (!respondeu(lev) && !ter) return false;
+          if (ter) altitudes[x.ponto] = ter.altitude_m;
+          return banco.salvarLevantamento({ id: "territorio|" + x.ponto + "|" + lev.quando, tipo: "territorio", ponto: x.ponto, lat: x.lat, lon: x.lon,
+            analises: x.analises.slice(), data_referencia: null, origem_data: null, consultado_em: lev.quando, app_versao: A.versao,
+            resultado: Object.assign({}, lev, { terreno: ter || null }) }).then(function () { return true; });
+        });
+      }
+      function geociencias(x) {
+        return Geo.levantar(x.lat, x.lon, { data: x.data }).then(function (g) {
+          if (!respondeu(g)) return false;
+          var geo = typeof altitudes[x.ponto] === "number" ? Geo.comAltitude(g, altitudes[x.ponto]) : g;
+          return banco.salvarLevantamento({ id: "geociencias|" + x.ponto + "|" + x.data + "|" + geo.quando, tipo: "geociencias", ponto: x.ponto,
+            lat: x.lat, lon: x.lon, analises: x.analises.slice(), data_referencia: x.data, origem_data: x.origem_data, consultado_em: geo.quando,
+            app_versao: A.versao, resultado: geo }).then(function () { return true; });
+        });
+      }
+      function proxima() {
+        if (i >= tarefas.length || parar()) {
+          return { total: tarefas.length, feitos: feitos, falhas: falhas, parado: i < tarefas.length, sem_coordenadas: p.sem_coordenadas };
+        }
+        var t = tarefas[i];
+        progresso(i, tarefas.length, t);
+        i++;
+        return (t.tipo === "territorio" ? territorio(t.item) : geociencias(t.item))
+          .then(function (ok) { if (ok) feitos++; else falhas++; }, function () { falhas++; })
+          .then(proxima);
+      }
+      return proxima();
     });
   }
 
@@ -765,27 +977,36 @@
     if (!r || r.entrada.lat === null || r.entrada.lon === null) return "";
     var botao = '<div class="acoes"><button class="botao" id="territorio-levantar">' + (t && t.situacao === "pronto" ? "Consultar de novo" : "Levantar agora") + "</button></div>";
     if (!t) return '<p class="dica">Levantamento ainda não feito.</p>' + botao;
-    if (t.situacao === "consultando") return '<p class="sub" role="status">Consultando ' + Territorio.fontes().length + " camadas e montando os mapas…</p>";
+    if (t.situacao === "consultando") {
+      return '<p class="sub" role="status">Consultando ' + Territorio.fontes().length + " camadas, a bacia hidrográfica, o campo magnético e os índices " +
+        "espectrais, e montando os mapas…</p>";
+    }
     if (t.situacao === "sem_internet") return '<p class="alerta">Sem internet agora. O laudo sai sem o levantamento; tente de novo quando houver sinal.</p>' + botao;
     if (t.situacao === "falhou") return '<p class="alerta">Nenhum serviço respondeu' + (t.erro ? " (" + esc(t.erro) + ")" : "") + ". Confira no mapa do ONR.</p>" + botao;
     var lev = t.lev, ims = t.imagens || {}, top = r.classes[0], cruz = Territorio.cruzarPedologia(lev.pedologia, top.codigo);
-    var h = t.situacao === "mapas" ? '<p class="sub" role="status">Camadas prontas; montando os mapas de solos, geologia, relevo e vegetação…</p>' : "";
+    var h = t.situacao === "mapas" ? '<p class="sub" role="status">Camadas prontas; montando os mapas de solos, geologia, relevo, drenagem, vegetação e ' +
+      "anomalia magnética" + (t.geo ? "" : " e consultando as geociências") + "…</p>" : "";
     h += '<p class="sub"><b>' + esc(Territorio.resumo(lev)) + "</b>" + (lev.municipio ? " · " + esc(lev.municipio.nome + " – " + lev.municipio.uf) : "") + "</p>";
     h += '<div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Camada</th><th>Resultado</th></tr></thead><tbody>' +
-      lev.resultados.map(function (x) {
+      lev.resultados.concat(t.geo ? t.geo.resultados : []).map(function (x) {
         var cls = x.situacao !== "ok" ? ' class="camada-falhou"' : x.alerta ? ' class="camada-alerta"' : "";
         return "<tr" + cls + "><td><b>" + esc(x.camada) + "</b></td><td>" + esc(x.texto) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
     if (cruz) h += '<p class="dica"><b>Solos:</b> ' + esc(cruz.texto) + "</p>";
     if (t.terreno) h += '<p class="dica"><b>Relevo:</b> ' + esc(t.terreno.texto) + "</p>";
     if (lev.biomassa) h += '<p class="dica"><b>Vegetação e biomassa:</b> ' + esc(lev.biomassa.texto) + "</p>";
-    var ordem = ["pedologia", "geologia", "topografia", "declive", "vegetacao", "ndvi"].filter(function (k) { return ims[k]; });
+    var ordem = ["pedologia", "geologia", "topografia", "declive", "drenagem", "vegetacao", "ndvi", "magnetismo"].filter(function (k) { return ims[k]; });
     if (ordem.length) {
       h += '<div class="mapas-territorio">' + ordem.map(function (k) {
         var im = ims[k];
         return '<figure><img src="' + im.url + '" alt="' + esc(im.titulo) + ' em torno do ponto"><figcaption>' + esc(im.titulo) + "</figcaption>" +
           (im.legenda ? '<img class="legenda" src="' + im.legenda.url + '" alt="Legenda do ' + esc(im.titulo.toLowerCase()) + '">' : "") + "</figure>";
       }).join("") + "</div>";
+    }
+    if (t.geo) {
+      h += '<p class="dica"><b>Geociências:</b> índices espectrais de ' + esc(t.ref.data.split("-").reverse().join("/")) +
+        " (fim da janela de 150 dias; origem da data: " + esc(ROT_ORIGEM_HORA[t.ref.origem] || t.ref.origem) + "). " +
+        "Bacia, magnetismo e índices entram no laudo e na tabela de variáveis da aba Estatística.</p>";
     }
     return h + '<p class="dica">Consulta de ' + esc(new Date(lev.quando).toLocaleString("pt-BR")) + ". Serviços oficiais podem estar desatualizados: " +
       "o levantamento orienta a vistoria e não substitui a certidão nem o mapa do ONR.</p>" + (t.situacao === "pronto" ? botao : "");
@@ -1022,7 +1243,8 @@
         ["Índice de avermelhamento", n1(r.indice_avermelhamento.valor)]
       ]) +
       '<p class="sub">' + esc(r.indice_avermelhamento.interpretacao) + " " + esc(r.materia_organica_cor) + "</p>" +
-      '<p class="dica">Faixas típicas das classes prováveis, não medições. Confirme com análise de laboratório.</p></section>';
+      '<p class="dica">Faixas típicas das classes prováveis, não medições. Confirme com análise de laboratório.</p>' +
+      '<p class="dica" id="lab-gravado" hidden></p></section>';
 
     h += '<section class="cartao" id="sec-culturas"><h2>Culturas e correção do solo</h2><p class="dica">Aptidão para ' + esc(top.nome) +
       (r.bioma.nome ? " no bioma " + esc(r.bioma.nome) : "") + '. Toque em uma cultura para ver a correção.</p><div class="culturas">' +
@@ -1034,7 +1256,8 @@
     h += '<section class="cartao" id="sec-laudo"><h2>Laudo técnico</h2>' +
       '<p class="sub">O laudo em PDF segue a estrutura de relatório técnico da ABNT (NBR 10719), as normas de apresentação tabular do IBGE e ' +
       "a nomenclatura do SiBCS (Embrapa): resumo, sumário, material e métodos, foto, mapas, cor Munsell, classificação, índices, sensibilidade, " +
-      "composição, aptidão, correção para a cultura escolhida e referências.</p>" +
+      "composição, aptidão, correção para a cultura escolhida e referências. Com internet, entram também o território, a bacia hidrográfica, " +
+      "o campo magnético e os índices espectrais do ponto.</p>" +
       '<div class="acoes">' +
       '<button class="botao primario" id="laudo-pdf-2" data-acao="laudo">Laudo completo (PDF)</button>' +
       '<button class="botao" id="compartilhar" data-acao="compartilhar">Compartilhar resumo</button>' +
@@ -1050,6 +1273,7 @@
 
     var sec = $("resultado"); sec.innerHTML = h + cartaoConsentimento() + barra; sec.hidden = false;
     renderizarCorrecao();
+    atualizarLabResultado();
     if (territorioAuto() && r.entrada.lat !== null && r.entrada.lon !== null) levantarTerritorio(false);
     if (meteoAuto() && estado.meteo && estado.meteo.hist && !ultimaRevisao()) consultarMeteo("coleta");
   }
@@ -1202,7 +1426,7 @@
   }
 
   // ------------------------------------------------------------------ lote --
-  var lote = { arquivos: [], meta: null, metaPromessa: null, registros: [], erros: [], metricas: null, data: null };
+  var lote = { arquivos: [], meta: null, metaArquivo: null, metaPromessa: null, registros: [], erros: [], avisosLab: [], comLab: 0, metricas: null, data: null };
   var UMIDADES = { seco: "seco", seca: "seco", umido: "umido", "úmido": "umido", umida: "umido", "úmida": "umido" };
   var TEXTURAS = { arenosa: "arenosa", media: "media", "média": "media", argilosa: "argilosa", muito_argilosa: "muito_argilosa", "muito argilosa": "muito_argilosa" };
   var MODELO_CSV = "arquivo,amostra,lat,lon,umidade,textura,horizonte,profundidade_cm,classe_ref,munsell_umida_ref,munsell_seca_ref,observacao\r\n" +
@@ -1227,14 +1451,38 @@
       (lote.arquivos.length ? " · " + ligadas + " de " + lote.arquivos.length + " fotos encontradas na planilha" : "") + ".";
   }
   function lerMeta(arquivo) {
-    lote.metaPromessa = lerArquivo(arquivo, true).then(function (t) {
-      var linhas = P.linhasCSV(t);
-      if (linhas.length && !("arquivo" in linhas[0])) throw new Error("A planilha precisa da coluna 'arquivo' com o nome de cada foto.");
-      lote.meta = linhas;
-      atualizarInfoMeta();
+    // os bytes dão o SHA-256 da planilha, guardado com os valores de laboratório que vierem dela
+    lote.metaPromessa = lerArquivo(arquivo).then(function (buf) {
+      return resumoSHA256(buf).then(function (h) {
+        var linhas = P.linhasCSV(new TextDecoder("utf-8").decode(new Uint8Array(buf)));
+        if (linhas.length && !("arquivo" in linhas[0])) throw new Error("A planilha precisa da coluna 'arquivo' com o nome de cada foto.");
+        lote.meta = linhas;
+        lote.metaArquivo = { nome: arquivo.name, sha256: h };
+        atualizarInfoMeta();
+      });
     }).catch(function (e) {
-      lote.meta = null;
+      lote.meta = null; lote.metaArquivo = null;
       $("lote-meta-info").textContent = e.message || String(e);
+    });
+  }
+  /* Colunas de laboratório da linha da planilha: valor inválido não impede a análise da foto; o motivo vai para o resumo. */
+  function labDaPlanilha(m) {
+    var valores = {}, recusados = [];
+    Var.CAMPOS_LAB.forEach(function (k) {
+      var bruto = valorMeta(m, k);
+      if (!bruto) return;
+      var v = Var.valorLab(k, bruto);
+      if (v.motivo) recusados.push(k + " “" + bruto + "”: " + v.motivo);
+      else if (v.valor !== null) valores[k] = v.valor;
+    });
+    return { valores: valores, recusados: recusados };
+  }
+  function gravarLabDoLote(p, lab) {
+    if (!Object.keys(lab.valores).length) return Promise.resolve();
+    return banco.lerLaboratorio(p.id).then(function (ant) {
+      var novo = Var.mesclarLaboratorio(ant, lab.valores, { id: p.id, amostra: p.registro.amostra || null, origem: "planilha do lote",
+        arquivo: lote.metaArquivo, salvo_em: new Date().toISOString(), app_versao: A.versao });
+      if (novo && novo !== ant) { lote.comLab++; return banco.salvarLaboratorio(novo); }
     });
   }
   function valorMeta(m, chave) { var v = m[chave]; return v === undefined || v === null ? "" : String(v).trim(); }
@@ -1265,7 +1513,9 @@
       var res = GeoMotor.analisarPixels(img.data, op), extra = {};
       ["classe_ref", "munsell_umida_ref", "munsell_seca_ref", "observacao"].forEach(function (k) { if (valorMeta(m, k)) extra[k] = valorMeta(m, k); });
       var reg = P.registro(res, { amostra: valorMeta(m, "amostra") || arquivo.name.replace(/\.[^.]+$/, ""), arquivo: arquivo.name, sha256: sha, extra: extra });
-      return registrarNoBanco(reg, "lote", carac, miniatura(foto)).then(function () { return reg; });
+      var lab = labDaPlanilha(m);
+      if (lab.recusados.length) lote.avisosLab.push([arquivo.name, lab.recusados]);
+      return registrarNoBanco(reg, "lote", carac, miniatura(foto)).then(function (p) { return gravarLabDoLote(p, lab); }).then(function () { return reg; });
     });
   }
   function mostrarErroLote(msg) { var e = $("lote-erro"); e.textContent = msg || ""; e.hidden = !msg; }
@@ -1280,6 +1530,7 @@
     if (!C.pode(creditos, n)) { mostrarErroLote(C.consumir(creditos, n).mensagem); return; }
     var bt = $("lote-processar");
     bt.disabled = true;
+    lote.avisosLab = []; lote.comLab = 0;
     $("lote-andamento").hidden = false;
     $("lote-resultado").hidden = true;
     Promise.all([lote.metaPromessa, esperarTF()]).then(function () {
@@ -1323,8 +1574,13 @@
       ["Fotos analisadas", String(regs.length)],
       ["Com classe de referência", String(c ? c.n : 0)],
       ["Fotos não processadas", String(lote.erros.length)],
+      ["Com laboratório gravado (planilha)", String(lote.comLab)],
       ["Simulações de Monte Carlo por foto", String(regs[0].n_simulacoes)]
-    ]) + (lote.erros.length ? '<ul class="motivos">' + lote.erros.map(function (e) { return "<li>" + esc(e[0]) + ": " + esc(e[1]) + "</li>"; }).join("") + "</ul>" : "") + "</section>";
+    ]) + (lote.erros.length ? '<ul class="motivos">' + lote.erros.map(function (e) { return "<li>" + esc(e[0]) + ": " + esc(e[1]) + "</li>"; }).join("") + "</ul>" : "") +
+      (lote.avisosLab.length ? '<p class="sub"><b>Valores de laboratório recusados</b> (a foto foi analisada; só a coluna ficou de fora):</p><ul class="motivos">' +
+        lote.avisosLab.map(function (a) { return "<li>" + esc(a[0]) + ": " + esc(a[1].join("; ")) + "</li>"; }).join("") + "</ul>" : "") +
+      (regs.some(function (x) { return x.latitude !== null && x.latitude !== undefined; }) ? '<p class="dica">O lote não consulta a internet. ' +
+        "Para levar o território e as geociências destas amostras à estatística, use “Completar levantamentos” na aba Estatística.</p>" : "") + "</section>";
 
     if (c) {
       h += '<section class="cartao"><h2>Validação da classificação (SiBCS)</h2>' + linhasTabela([
@@ -1394,12 +1650,16 @@
 
   // ----------------------------------------------------------------- abas --
   function mostrarAba(qual) {
-    ["amostra", "lote"].forEach(function (a) {
+    ["amostra", "lote", "estatistica"].forEach(function (a) {
       $("aba-" + a).setAttribute("aria-selected", String(a === qual));
       $("painel-" + a).hidden = a !== qual;
     });
     window.scrollTo({ top: 0 });
+    if (qual === "estatistica") abaEstatistica.abrir();   // relê o banco: a tabela sempre reflete o que está gravado
   }
+  var abaEstatistica = GeoAbaEstatistica.iniciar({ $: $, esc: esc, n1: n1, banco: banco, Var: Var, E: window.GeoEstatistica, Pred: window.GeoPreditores,
+    A: A, baixarArquivo: baixarArquivo, lerArquivo: lerArquivo, sha256Bytes: Meteo.sha256Bytes, diaLocal: function (iso) { return diaLocal(iso); },
+    completar: completarLevantamentos, exportar: exportarAuditoria });
 
   // ----------------------------------------------------------------- sobre --
   function atualizarEstadoTecnico() {
@@ -1480,6 +1740,10 @@
   ["lab-ph", "lab-v", "lab-t", "lab-argila", "lab-m", "prnt"].forEach(function (id) {
     $(id).addEventListener("change", function () { if (estado.resultado) renderizarCorrecao(); });
   });
+  // mudança depois da análise atualiza o registro de laboratório da análise mostrada (com histórico)
+  FORM_LAB.forEach(function (p) {
+    $(p[0]).addEventListener("change", function () { if (estado.resultado && estado.formLabDe) gravarLabFormulario(); else avisarRecusadosLab(); });
+  });
 
   $("resultado").addEventListener("change", function (ev) {
     if (ev.target.id === "meteo-auto") {
@@ -1499,6 +1763,7 @@
   $("exportar-banco").addEventListener("click", exportarBanco);
   $("exportar-auditoria").addEventListener("click", function () { exportarAuditoria("json"); });
   $("exportar-variaveis").addEventListener("click", function () { exportarAuditoria("csv"); });
+  $("exportar-dicionario").addEventListener("click", function () { exportarAuditoria("dicionario"); });
   $("enviar-agora").addEventListener("click", function () {
     if (window.GeoAndroid && GeoAndroid.enviarAgora) GeoAndroid.enviarAgora();
   });
@@ -1511,6 +1776,7 @@
 
   $("aba-amostra").addEventListener("click", function () { mostrarAba("amostra"); });
   $("aba-lote").addEventListener("click", function () { mostrarAba("lote"); });
+  $("aba-estatistica").addEventListener("click", function () { mostrarAba("estatistica"); });
   $("lote-fotos").addEventListener("change", function (e) {
     lote.arquivos = Array.prototype.slice.call(e.target.files || []);
     mostrarErroLote("");

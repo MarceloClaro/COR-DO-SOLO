@@ -12,7 +12,14 @@ const RAIZ = path.resolve(__dirname, "..");
 const TERRITORIO = JSON.parse(fs.readFileSync(path.join(RAIZ, "dados", "territorio.json"), "utf8"));
 const METEO = require(path.join(RAIZ, "web", "meteorologia.js")).HOSTS;
 const RESPOSTAS = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "respostas.json"), "utf8"));
+// geociências (1.6.0): respostas gravadas da ANA, da NOAA e do ORNL (MODIS por banda) no ponto p1
+const GEO = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "geociencias", "respostas.json"), "utf8"));
+const GEOCFG = JSON.parse(fs.readFileSync(path.join(RAIZ, "dados", "geociencias.json"), "utf8"));
+const BANDAS = Object.fromEntries(Object.entries(GEOCFG.espectral.bandas).map(([k, v]) => [v, k]));
 const externas = [];
+// GEOMAKER_CAPTURAS=pasta grava capturas de tela das telas novas, para revisão visual (o teste não depende delas)
+const CAPTURAS = process.env.GEOMAKER_CAPTURAS;
+const capturar = (page, nome) => (CAPTURAS ? page.screenshot({ path: path.join(CAPTURAS, nome + ".png"), fullPage: true }) : null);
 
 /* Os serviços públicos do levantamento respondem com as respostas gravadas do ponto de teste e com
  * imagens sintéticas (tests/test_apk.py grava mapa.png e tile.png): o teste não depende da internet. */
@@ -30,6 +37,15 @@ async function servicosFalsos(rota) {
     return rota.fulfill({ status: 200, body: corpo, headers: { "Access-Control-Allow-Origin": "*" } });
   }
   if (u.hostname === "s3.amazonaws.com") return png(path.join(pasta, "tile.png"));
+  const corpo = (obj) => rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(obj), headers: { "Access-Control-Allow-Origin": "*" } });
+  if (url.startsWith(GEOCFG.bacia.divisoes.url + "/")) return corpo(GEO.divisoes.p1);
+  if (url.startsWith(GEOCFG.bacia.ottobacia.url + "/")) return corpo(GEO.ottobacia.p1);
+  if (url.startsWith(GEOCFG.bacia.trechos.url + "/")) return corpo(GEO.trechos.p1);
+  if (url.startsWith(GEOCFG.magnetismo.url + "/identify")) return corpo(GEO.magnetismo.p1);
+  if (url.startsWith(GEOCFG.magnetismo.url + "/export")) return png(path.join(pasta, "mapa.png"));
+  if (url.startsWith(GEOCFG.magnetismo.url + "/legend")) return corpo({ layers: [GEO.legenda_magnetica] });
+  // o MOD13Q1 serve o território (NDVI) e as geociências (seis bandas): a resposta vai pela banda pedida
+  if (url.startsWith(GEOCFG.espectral.url) && BANDAS[u.searchParams.get("band")]) return corpo(GEO.modis[BANDAS[u.searchParams.get("band")]]);
   if (u.searchParams.get("REQUEST") === "GetLegendGraphic") return png(path.join(RAIZ, "tests", "territorio", "legenda_pedologia.png"));
   if (u.searchParams.get("REQUEST") === "GetMap") return png(path.join(pasta, "mapa.png"));
   const fonte = TERRITORIO.fontes.find((f) => url.startsWith(f.url) &&
@@ -91,6 +107,12 @@ async function baixar(page, seletor, nome) {
   await page.fill("#argila-b", "42,5");
   await page.click("details.lab:has(#classe-ref) summary");
   await page.selectOption("#classe-ref", "LV");
+  // laboratório da amostra (1.6.0): vírgula decimal aceita; "<1" recusado com o motivo, sem impedir a análise
+  await page.fill("#lab-ph", "5,4");
+  await page.fill("#lab-argila", "48");
+  await page.fill("#lab-mo", "32");
+  await page.fill("#lab-k", "<1");
+  await page.fill("#lab-prod", "3200");
   await page.click("#analisar");
   out.dialogo_creditos_aberto = await page.evaluate(() => document.getElementById("creditos").open);
   out.resultado_sem_credito = await page.isVisible("#resultado");
@@ -135,10 +157,22 @@ async function baixar(page, seletor, nome) {
   out.consentimento = await page.evaluate(() => JSON.parse(localStorage.getItem("geomaker_consentimento")).nivel);
   await page.locator("#resultado [data-cultura]").nth(2).click();
   out.mudar_cultura_nao_cobra = await saldo(page);
-  // levantamento automático do território (serviços simulados) e mapas no cartão do ONR
+  // laboratório gravado com a análise; a mudança depois da análise vira nova versão, com a anterior no histórico
+  await page.waitForFunction(() => !document.getElementById("lab-gravado").hidden, null, { timeout: 10000 });
+  out.lab_aviso = limpo(await page.textContent("#lab-aviso"));
+  out.lab_gravado = limpo(await page.textContent("#lab-gravado"));
+  await page.fill("#lab-ph", "5,6");
+  await page.$eval("#lab-ph", (el) => el.dispatchEvent(new Event("change", { bubbles: true })));
+  await page.waitForFunction(() => /5,6/.test(document.getElementById("lab-gravado").textContent), null, { timeout: 10000 });
+  out.lab_registro = await page.evaluate(() => GeoApp.banco.lerLaboratorio(GeoApp.estado.analiseId));
+  // levantamento automático do território e das geociências (serviços simulados) e mapas no cartão do ONR
   await page.waitForSelector("#territorio .mapas-territorio img", { timeout: 60000 });
-  await page.waitForFunction(() => document.querySelectorAll("#territorio .mapas-territorio figure").length >= 6, null, { timeout: 60000 });
+  await page.waitForFunction(() => {
+    const b = document.getElementById("territorio-levantar");
+    return b && /Consultar de novo/.test(b.textContent) && document.querySelectorAll("#territorio .mapas-territorio figure").length >= 8;
+  }, null, { timeout: 90000 });
   out.territorio_texto = await page.textContent("#territorio");
+  if (CAPTURAS) await page.locator("#territorio").screenshot({ path: path.join(CAPTURAS, "territorio.png") });
   out.territorio_mapas = await page.locator("#territorio .mapas-territorio figure").count();
   out.territorio_alertas = await page.locator("#territorio tr.camada-alerta").count();
   out.hosts_externos = Array.from(new Set(externas)).sort();
@@ -207,8 +241,56 @@ async function baixar(page, seletor, nome) {
   out.lote_texto = await page.textContent("#lote-resultado");
   out.lote_pontos = await page.locator("#lote-resultado svg.mapa .ponto").count();
   out["lote.csv"] = await baixar(page, "#lote-csv", "lote.csv");
+  out.levantamentos_amostra = await page.evaluate(() => GeoApp.banco.listarLevantamentos().then((l) => l.map((x) => ({
+    tipo: x.tipo, analises: x.analises.length, data_referencia: x.data_referencia, origem_data: x.origem_data, versao: x.app_versao,
+    altitude: x.tipo === "geociencias" ? x.resultado.altitude_m : x.resultado.terreno && x.resultado.terreno.altitude_m }))));
   out["lote.geojson"] = await baixar(page, "#lote-geojson", "lote.geojson");
   out["validacao.pdf"] = await baixar(page, "#lote-pdf", "validacao.pdf");
+
+  // 5b. aba Estatística: banco, completar levantamentos do lote, laboratório importado, correlações e os outros cálculos
+  await page.click("#aba-estatistica");
+  await page.waitForFunction(() => /Análises no aparelho/.test(document.getElementById("est-resumo").textContent), null, { timeout: 10000 });
+  out.est_resumo_antes = limpo(await page.innerText("#est-resumo"));
+  await page.click("#est-completar");
+  await page.waitForFunction(() => /Concluído|Parado|Não foi possível/.test(document.getElementById("est-progresso-texto").textContent), null, { timeout: 120000 });
+  out.est_completar = limpo(await page.innerText("#est-progresso-texto"));
+  await page.waitForFunction(() => document.getElementById("est-parar").hidden && /Todas as análises com coordenadas|Pendente/.test(document.getElementById("est-resumo").textContent) &&
+    !/Pendente: 3 pontos/.test(document.getElementById("est-resumo").textContent), null, { timeout: 10000 }).catch(() => {});
+  out.est_resumo = limpo(await page.innerText("#est-resumo"));
+  await page.setInputFiles("#est-lab-arquivo", path.join(pasta, "laboratorio.csv"));
+  await page.waitForSelector("#est-lab-gravar", { timeout: 10000 });
+  out.est_lab_previa = limpo(await page.innerText("#est-lab-previa"));
+  await page.click("#est-lab-gravar");
+  await page.waitForFunction(() => /atualizad/.test(document.getElementById("est-lab-previa").textContent), null, { timeout: 10000 });
+  out.est_lab_gravado = limpo(await page.innerText("#est-lab-previa"));
+  out.est_opcoes_alvo = await page.$$eval("#est-pred-alvo option", (o) => o.map((x) => x.value));
+  await page.selectOption("#est-cor-variavel", "lab_ph");
+  await page.selectOption("#est-cor-metodo", "spearman");
+  await page.click("#est-cor-calcular");
+  out.est_correlacoes = limpo(await page.innerText("#est-cor-resultado"));
+  for (const [bt, alvo] of [["#est-grupo-calcular", "#est-grupo-resultado"], ["#est-pca-calcular", "#est-pca-resultado"], ["#est-esp-calcular", "#est-esp-resultado"]]) {
+    await page.click(bt);
+    out[alvo.slice(1)] = limpo(await page.innerText(alvo));
+  }
+  await page.selectOption("#est-pred-alvo", "lab_ph");
+  await page.click("#est-pred-calcular");
+  await page.waitForFunction(() => !/Calculando/.test(document.getElementById("est-pred-resultado").textContent), null, { timeout: 60000 });
+  out.est_preditores = limpo(await page.innerText("#est-pred-resultado"));
+  out["tabela.csv"] = await baixar(page, "#est-exportar-tabela", "tabela.csv");
+  out["dicionario.csv"] = await baixar(page, "#est-exportar-dicionario", "dicionario.csv");
+  await page.waitForFunction(() => document.getElementById("est-calculos").textContent === "5", null, { timeout: 10000 });
+  out.est_calculos = await page.evaluate(() => GeoApp.banco.listarEstatisticas().then((l) => l.map((x) => ({ tipo: x.tipo, n: x.n, sha: x.tabela_sha256 }))));
+  out.largura_estatistica = await page.evaluate(() => document.documentElement.scrollWidth);
+  await capturar(page, "estatistica");
+  await page.click("#aba-amostra");
+  // foto nova: o formulário de laboratório deixa de ser o da análise mostrada; mudar um campo não altera o registro dela
+  await page.setInputFiles("#entrada-galeria", path.join(pasta, "amostra.png"));
+  await page.waitForFunction(() => /análise anterior/.test(document.getElementById("lab-aviso").textContent), null, { timeout: 10000 });
+  out.lab_aviso_foto_nova = limpo(await page.textContent("#lab-aviso"));
+  await page.fill("#lab-ph", "");
+  await page.$eval("#lab-ph", (el) => el.dispatchEvent(new Event("change", { bubbles: true })));
+  await page.waitForTimeout(300);
+  out.lab_registro_depois = await page.evaluate(() => GeoApp.banco.lerLaboratorio(GeoApp.estado.analiseId).then((r) => r.valores));
 
   // 6. histórico (só as coletas individuais) com mapa e CSV
   await page.click("#abrir-historico");

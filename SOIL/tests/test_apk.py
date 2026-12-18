@@ -585,13 +585,23 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     (pasta / "lote").mkdir(parents=True)
     (pasta / "muitas").mkdir()
     (pasta / "amostra.png").write_bytes(_png(_foto("2.5YR 3/6", semente=9, forma=(240, 320))))
-    meta = ["arquivo;amostra;lat;lon;umidade;textura;horizonte;profundidade_cm;classe_ref;munsell_umida_ref"]
+    meta = [
+        "arquivo;amostra;lat;lon;umidade;textura;horizonte;profundidade_cm;classe_ref;munsell_umida_ref;"
+        "lab_ph;produtividade"
+    ]
+    # laboratório na planilha do lote (1.6.0): "<1" é recusado com o motivo, e a foto é analisada assim mesmo
+    lab_lote = {"lv1": ("5,1", "2800"), "lv2": ("4,8", ""), "la1": ("<1", "")}
     for i, (arq, notacao, umid, tex, lat, lon, ref, mref) in enumerate(LOTE[:3]):
         (pasta / "lote" / arq).write_bytes(_png(_foto(notacao, semente=i)))
-        meta.append(
-            f"{arq};{arq[:-4]};{str(lat).replace('.', ',')};{str(lon).replace('.', ',')};{umid};{tex};B;70;{ref};{mref}"
-        )
+        ph, prod = lab_lote[arq[:-4]]
+        lat_br, lon_br = str(lat).replace(".", ","), str(lon).replace(".", ",")
+        meta.append(f"{arq};{arq[:-4]};{lat_br};{lon_br};{umid};{tex};B;70;{ref};{mref};{ph};{prod}")
     (pasta / "metadados.csv").write_text("\n".join(meta) + "\n", encoding="utf-8")
+    # planilha do laboratório importada na aba Estatística: pareia pela amostra; linha sem análise e valor não numérico
+    # aparecem na prévia e não são gravados
+    (pasta / "laboratorio.csv").write_text(
+        "amostra;lab_ph;lab_argila;lab_p\nla1;6,0;;12\nlv2;;55;\nxx9;5,0;;\nlv1;abc;;\n", encoding="utf-8"
+    )
     # imagens dos serviços simulados do levantamento: mapa WMS e tile de relevo
     # (plano que sobe 3 m por pixel para leste)
     Image.new("RGB", (512, 512), (240, 128, 128)).save(pasta / "mapa.png")
@@ -692,6 +702,18 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert out["registro_perfil"]["relacao_textural"] == pytest.approx(42.5 / 18, abs=1e-3)
     assert out["registro_perfil"]["conjunto_tipo"] == "monte_carlo"
     assert out["mudar_cultura_nao_cobra"] == 14
+    # laboratório da amostra (1.6.0): gravado com a análise; "<1" recusado com o motivo; a correção vira nova versão
+    assert "Não gravado com a análise" in out["lab_aviso"] and "Potássio “<1”: não é número" in out["lab_aviso"]
+    assert (
+        "Laboratório gravado com esta análise: pH em água 5,4; Argila 48 %; Matéria orgânica 32 g/dm³; "
+        "Produtividade 3.200 kg/ha." in out["lab_gravado"]
+    )
+    reg_lab = out["lab_registro"]
+    assert reg_lab["valores"] == {"lab_ph": 5.6, "lab_argila": 48, "lab_mo": 32, "produtividade": 3200}, reg_lab
+    assert reg_lab["origem"] == "formulario" and reg_lab["amostra"] == "P01-Bw"
+    assert [a["valores"]["lab_ph"] for a in reg_lab["anteriores"]] == [5.4], "a versão anterior fica no histórico"
+    assert "análise anterior" in out["lab_aviso_foto_nova"] and out["lab_registro_depois"]["lab_ph"] == 5.6, \
+        "com outra foto carregada, o formulário não altera o laboratório da análise mostrada"
     # levantamento automático: só os serviços públicos listados, e o resultado aparece no cartão do ONR
     meteo = set(
         re.findall(
@@ -700,6 +722,8 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
         )
     )
     assert set(out["hosts_externos"]) <= set(TERRITORIO["hosts"]) | meteo and "geo.anm.gov.br" in out["hosts_externos"]
+    # geociências (1.6.0): bacia da ANA, anomalia magnética da NOAA e índices espectrais do ORNL
+    assert {"www.snirh.gov.br", "gis.ngdc.noaa.gov", "modis.ornl.gov"} <= set(out["hosts_externos"])
     # condições meteorológicas: rascunho bloqueia o laudo; "Agora" não entra no laudo;
     # aprovada, o laudo sai e a emissão fica registrada
     assert (
@@ -713,9 +737,20 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert "Último laudo emitido" in out["meteo_emitido"]
     assert out["meteo_guardado"] == {"revisoes": 1, "aprovada": True, "emitidos": 1, "origem_hora": "arquivo"}
     for trecho in ("Atenção: Territórios quilombolas (1); Processos minerários (1).", "QUEIMADAS", "Crateús", "Relevo:",
-                   "Vegetação e biomassa:", "Mapa de declive"):
+                   "Vegetação e biomassa:", "Mapa de declive", "Bacia hidrográfica e drenagem", "Anomalia magnética",
+                   "Campo magnético principal", "Índices espectrais (MODIS)", "Mapa de drenagem",
+                   "Geociências: índices espectrais de"):
         assert trecho in out["territorio_texto"], trecho
-    assert out["territorio_mapas"] == 6 and out["territorio_alertas"] == 2
+    assert out["territorio_mapas"] == 8 and out["territorio_alertas"] == 2
+    # o levantamento do ponto fica no banco, ligado à análise, com a data de referência das geociências
+    levs = {x["tipo"]: x for x in out["levantamentos_amostra"]}
+    assert len(out["levantamentos_amostra"]) == 2 and set(levs) == {"territorio", "geociencias"}, \
+        out["levantamentos_amostra"]
+    assert all(x["analises"] == 1 and x["versao"] == autor["versao"] for x in levs.values())
+    geo = levs["geociencias"]
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", geo["data_referencia"]) and geo["origem_data"]
+    assert levs["territorio"]["altitude"] is not None and geo["altitude"] == levs["territorio"]["altitude"], \
+        "IGRF na altitude do relevo"
     # laudo completo em PDF, com o levantamento e os mapas
     assert out["laudo"]["nome"].endswith(".pdf") and "P01-Bw" in out["laudo"]["nome"]
     _, txt, _ = _texto_pdf(out["laudo"]["arquivo"])
@@ -729,9 +764,13 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
         "Mineralogia provável",
         "Condições meteorológicas na coleta",
         "Limitações",
+        "Bacia hidrográfica e drenagem",
+        "Campo magnético",
+        "Índices espectrais da vegetação",
+        "WDVI",
     ):
         assert trecho in txt, trecho
-    assert pathlib.Path(out["laudo"]["arquivo"]).read_bytes().count(b"/Subtype /Image") >= 1 + 6 + 3
+    assert pathlib.Path(out["laudo"]["arquivo"]).read_bytes().count(b"/Subtype /Image") >= 1 + 8 + 3
     # chave seguinte soma ao saldo (cumulativo)
     assert out["chave_5_depois"]["saldo"] == 29
     # lote com planilha: 3 fotos, 3 créditos, validação, mapa e exportações
@@ -741,6 +780,9 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
                    "kappa ponderado", "Brier", "exatidão do produtor"):
         assert trecho in out["lote_texto"], trecho
     assert out["lote_pontos"] == 3
+    assert "Com laboratório gravado (planilha)" in out["lote_texto"]
+    assert "Valores de laboratório recusados" in out["lote_texto"]
+    assert "la1.png: lab_ph “<1”: não é número" in out["lote_texto"] and "Completar levantamentos" in out["lote_texto"]
     linhas = list(csv.DictReader(io.StringIO(pathlib.Path(out["lote.csv"]["arquivo"]).read_text(encoding="utf-8"))))
     assert [l["amostra"] for l in linhas] == ["lv1", "lv2", "la1"] and linhas[0]["classe_ref"] == "LV"
     assert float(linhas[0]["latitude"]) == pytest.approx(-15.78)
@@ -791,7 +833,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     ), "o nome leva o início do SHA-256 do conteúdo"
     aud = json.loads(arq.read_text(encoding="utf-8"))
     assert (
-        aud["esquema"] == "geomaker-auditoria-1"
+        aud["esquema"] == "geomaker-auditoria-2"
         and aud["app_versao"] == versao
         and aud["aparelho"] == banco[0]["aparelho"]
     )
@@ -816,6 +858,53 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
         assert col in tab[0], col
     p01 = next(t for t in tab if t["amostra"] == "P01-Bw")
     assert p01["meteo_aprovada"] == "1" and p01["chuva_24h_mm"] == "" and p01["classe_1"]
+    _confere_estatistica(out, aud, tab)
+
+
+def _confere_estatistica(out, aud, tab):
+    """Aba Estatística (1.6.0): levantamentos completados, laboratório importado e cálculos gravados no banco."""
+    assert "Análises no aparelho 4" in out["est_resumo_antes"] and "Com território 1" in out["est_resumo_antes"]
+    assert "Com laboratório 3 (lab_ph 3, lab_argila 1, lab_mo 1, produtividade 2)" in out["est_resumo_antes"]
+    assert "Pendente: 3 pontos sem território; 3 pontos e datas sem geociências." in out["est_resumo_antes"]
+    assert out["est_completar"] == "Concluído. 6 levantamentos gravados.", out["est_completar"]
+    for trecho in ("Com território 4", "Com geociências 4", "Todas as análises com coordenadas já têm levantamento."):
+        assert trecho in out["est_resumo"], trecho
+    prev = out["est_lab_previa"]
+    for trecho in ("laboratorio.csv", "4 linhas", "prontas para gravar 2", "sem análise correspondente 1",
+                   "sem valor aceito 1", "Linha 4 (xx9): sem análise correspondente.",
+                   "Linha 5, lab_ph “abc”: não é número", "Gravar 2 linhas"):
+        assert trecho in prev, trecho
+    assert out["est_lab_gravado"].startswith("2 análises atualizadas") and "laboratorio.csv" in out["est_lab_gravado"]
+    assert out["est_opcoes_alvo"] == ["lab_ph", "lab_argila", "lab_mo", "lab_p", "produtividade"]
+    cor = out["est_correlacoes"]
+    assert "ρ de Spearman entre pH em água" in cor and "em 4 análises" in cor and "Benjamini-Hochberg" in cor
+    assert "Amostra pequena" in cor and cor.count("Associação não é causa.") == 1, "o aviso aparece uma vez, no fim"
+    assert "Kruskal-Wallis" in out["est-grupo-resultado"] or "pelo menos dois grupos" in out["est-grupo-resultado"]
+    assert out["est-pca-resultado"]
+    assert "O I de Moran precisa de pelo menos 10 análises com coordenadas e valor (há 4)" in out["est-esp-resultado"]
+    assert "Alvo: pH em água" in out["est_preditores"] and "a predição exige 30" in out["est_preditores"]
+    calc = out["est_calculos"]
+    assert sorted(c["tipo"] for c in calc) == ["componentes", "correlacoes", "espacial", "grupos", "preditores"], calc
+    assert len({c["sha"] for c in calc}) == 1 and re.fullmatch(r"[0-9a-f]{64}", calc[0]["sha"]), \
+        "mesma tabela, mesmo SHA-256"
+    assert out["largura_estatistica"] <= 400
+    # tabela exportada na aba = a do "Sobre"; laboratório e geociências entram como colunas
+    t2 = list(csv.DictReader(io.StringIO(pathlib.Path(out["tabela.csv"]["arquivo"]).read_text(encoding="utf-8-sig"))))
+    assert out["tabela.csv"]["nome"].startswith("variaveis_estatistica") and t2 == tab
+    por = {t["amostra"]: t for t in tab}
+    assert [por[a]["lab_ph"] for a in ("P01-Bw", "lv1", "lv2", "la1")] == ["5.6", "5.1", "4.8", "6"]
+    assert por["lv2"]["lab_argila"] == "55" and por["la1"]["lab_p"] == "12" and por["lv1"]["produtividade"] == "2800"
+    assert por["la1"]["lab_origem"] == "importacao" and por["lv1"]["lab_origem"] == "planilha do lote"
+    assert all(t["esp_ndvi"] and t["terr_consulta_utc"] and t["geo_consulta_utc"] for t in tab), "levantamento em todas"
+    texto_dic = pathlib.Path(out["dicionario.csv"]["arquivo"]).read_text(encoding="utf-8-sig")
+    dic = list(csv.DictReader(io.StringIO(texto_dic)))
+    assert out["dicionario.csv"]["nome"].startswith("dicionario_variaveis")
+    assert [d["campo"] for d in dic] == list(tab[0])
+    # auditoria v2: todas as lojas do banco
+    assert len(aud["levantamentos"]) == 8 and len(aud["laboratorio"]) == 4 and len(aud["estatisticas"]) == 5
+    assert {x["origem"] for x in aud["laboratorio"]} == {"formulario", "planilha do lote", "importacao"}
+    assert all(x["arquivo"]["sha256"] for x in aud["laboratorio"] if x["origem"] != "formulario")
+    assert [d["campo"] for d in aud["dicionario"]] == list(tab[0])
 
 
 # ----------------------------------------------------------------- versão --
@@ -907,8 +996,9 @@ def test_apk_publicado_declara_as_permissoes_do_manifesto():
 def test_paginas_do_app_carregam_os_modulos_novos():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     ordem = [m.group(1) for m in re.finditer(r'<script src="([^"]+)"', html)]
-    assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js",
-                     "territorio.js", "meteorologia.js", "pdf.js", "relatorio.js", "creditos.js", "coleta.js", "app.js"]
+    assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js", "territorio.js",
+                     "meteorologia.js", "geociencias.js", "estatistica.js", "preditores.js", "variaveis.js", "pdf.js",
+                     "relatorio.js", "creditos.js", "coleta.js", "aba_estatistica.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro

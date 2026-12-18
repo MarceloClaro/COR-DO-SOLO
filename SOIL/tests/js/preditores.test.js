@@ -315,6 +315,11 @@ test("8.4 nenhuma candidata sobrou: sem preditoras", () => {
   assert.equal(res.situacao, "sem_preditoras");
   assert.equal(res.preparo.descartadas.length, 2);
   assert.match(P.relatar(res).join(" "), /nenhuma variável/i);
+  // a tela mostra as descartadas numa lista recolhida (a partir de preparo.descartadas): a frase pode ficar de fora do relato
+  assert.match(P.relatar(res)[0], /^Variáveis descartadas: fixo \(sem variação\), vazio \(100% de lacunas\)\.$/);
+  const sem = P.relatar(res, { semDescartadas: true });
+  assert.deepEqual(sem, P.relatar(res).slice(1));
+  assert.ok(sem.every((t) => !/descartadas/.test(t)));
 });
 
 test("8.4 sem blocos suficientes: validação espacial indisponível e a aleatória sai marcada como otimista", () => {

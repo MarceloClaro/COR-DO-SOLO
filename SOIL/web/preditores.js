@@ -601,14 +601,15 @@
 
   /* A análise em frases, com os limites ditos: o que foi recusado e por quê, o otimismo da validação aleatória,
    * e que importância não é causa. */
-  function relatar(a) {
+  /* opcoes.semDescartadas: sem a frase das variáveis descartadas (quem mostra a lista de a.preparo.descartadas à parte). */
+  function relatar(a, opcoes) {
     var t = [];
     if (a.situacao === "alvo_nao_permitido") {
       return ["“" + a.alvo + "” não é uma variável medida: estimativa do app ou de modelo regional não pode ser alvo de predição. " +
         "O alvo precisa ser análise de laboratório ou produtividade."];
     }
     var p = a.preparo;
-    if (p.descartadas.length) {
+    if (p.descartadas.length && !(opcoes && opcoes.semDescartadas)) {
       t.push("Variáveis descartadas: " + p.descartadas.map(function (q) {
         return q.coluna + (q.motivo === "sem_variacao" ? " (sem variação)" : " (" + Math.round(100 * q.lacunas) + "% de lacunas)");
       }).join(", ") + ".");
