@@ -1533,8 +1533,8 @@
     avaliar: avaliar, triagem: triagem, carDoPonto: carDoPonto, avaliarDossie: avaliarDossie, evidencia: evidencia,
     ROTULO_CLASSE: ROTULO_CLASSE, moduloFiscal: moduloFiscal, classeImovel: classeImovel, conferirModulosCar: conferirModulosCar,
     contextoMunicipio: contextoMunicipio, diaDoMes15: diaDoMes15, radiacaoExtraterrestre: radiacaoExtraterrestre, gMensal: gMensal,
-    et0Fao56: et0Fao56, zarcJanela: zarcJanela,
-    PARAMETROS_POWER: PARAMETROS_POWER, VARIAVEIS_PAM: VARIAVEIS_PAM, SERIES_SGS: SERIES_SGS, urlListaMma: urlListaMma,
+    et0Fao56: et0Fao56, zarcJanela: zarcJanela, pressaoVapor: pressaoVapor,
+    PARAMETROS_POWER: PARAMETROS_POWER, DIAS_MES: DIAS_MES, AVISO_POWER: AVISO_POWER, VARIAVEIS_PAM: VARIAVEIS_PAM, SERIES_SGS: SERIES_SGS, urlListaMma: urlListaMma,
     lerListaMma: lerListaMma, urlPowerMensal: urlPowerMensal, climaPower: climaPower, et0Mensal: et0Mensal,
     urlSoilgridsAgua: urlSoilgridsAgua, aguaSoilgrids: aguaSoilgrids, urlPam: urlPam, lerPam: lerPam, urlSgs: urlSgs, lerSgs: lerSgs
   };

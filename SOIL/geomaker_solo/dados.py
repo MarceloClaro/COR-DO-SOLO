@@ -20,6 +20,7 @@ CONFORMAL = _ler("conformal.json")
 TERRITORIO = _ler("territorio.json")
 AGRO = _ler("agro.json")
 BASES_AGRO = _ler("bases_agro.json")
+AGUA = _ler("agua.json")
 # A tábua do ZARC fica em web/ porque o app só a lê quando a calculadora precisa (no APK, entre os arquivos do app)
 ZARC_CE = json.loads((RAIZ / "web" / "zarc_ce.json").read_text(encoding="utf-8"))
 CULTURAS = _ler("culturas.json")["culturas"]
