@@ -89,7 +89,7 @@ Sem internet no momento da coleta, o levantamento fica em "sem_internet". Ele n�
 - Os endereços `data:` das imagens não são gravados. Na restauração, são refeitos dos bytes (base64).
 - O app mantém os 30 registros mais recentes, por `salvo_em`; os mais antigos saem.
 
-**Decisão da emissão (M3).** A função pura `proximoPassoMapas({ atual, salvo, online, coordenadas })` devolve um passo:
+**Decisão da emissão (M3).** A função pura `proximoPassoMapas({ atual, salvo, online, coordenadas, automatico })` devolve um passo. As linhas valem na ordem: a primeira que se aplica decide.
 
 | Situação | Passo | O que a emissão faz |
 |---|---|---|
@@ -97,7 +97,9 @@ Sem internet no momento da coleta, o levantamento fica em "sem_internet". Ele n�
 | Levantamento do ponto em "pronto" | `usar` | Emite com ele. |
 | Levantamento do ponto em "consultando" ou "mapas" | `aguardar` | Espera a promessa do levantamento (`atual.promessa`), até 120 s. |
 | Há registro salvo do ponto e da data | `restaurar` | Restaura e emite. |
-| Online, sem levantamento nem registro | `levantar` | Inicia o levantamento e espera, até 120 s. |
+| Levantamento do ponto em "falhou" | `usar` | Emite; o quadro M4 diz "o serviço não respondeu". A pessoa pode tocar em "Levantar agora" e emitir de novo. |
+| Nenhuma tentativa de levantamento e consulta automática desligada (`automatico` falso) | `nao_levantado` | Emite sem consultar; o quadro M4 diz "consulta automática desligada". As coordenadas só saem do aparelho com a consulta ligada ou com "Levantar agora". |
+| Online, sem levantamento nem registro, ou com levantamento "sem_internet" (a pessoa já tentou) | `levantar` | Inicia o levantamento e espera, até 120 s. |
 | Offline, sem registro | `sem_internet` | Emite; o quadro M4 diz "sem internet e sem mapas salvos deste ponto". |
 
 **Regras da espera:**
@@ -108,18 +110,31 @@ Sem internet no momento da coleta, o levantamento fica em "sem_internet". Ele n�
 **Situação dos mapas (M4).** A função pura `situacaoMapas(atual, contexto)` devolve:
 
 ```
-{ estado: "ok" | "parcial" | "sem_internet" | "falhou" | "tempo_esgotado" | "sem_coordenadas",
+{ estado: "ok" | "parcial" | "sem_internet" | "falhou" | "tempo_esgotado" | "sem_coordenadas" | "nao_levantado",
   presentes: [chave], faltam: [{ chave, titulo, motivo }], origem: "consulta" | "salvo" | null, salvo_em }
 ```
 
-- "ok" quer dizer os oito mapas presentes.
+O `contexto` é `{ coordenadas, online, automatico }`.
+
+- "ok" quer dizer os oito mapas presentes; "parcial", o levantamento terminou com parte deles.
+- "tempo_esgotado": o levantamento ainda está em "consultando" ou "mapas". A emissão só chega aqui depois de esperar os 120 s (M3). `presentes` lista o que chegou.
+- "nao_levantado": nenhuma tentativa de levantamento; o motivo é "consulta automática desligada" ou, com ela ligada, "levantamento não feito".
 - O motivo de cada ausência é um destes:
   - "o serviço não respondeu";
   - "sem internet";
   - "tempo esgotado";
   - "análise sem coordenadas";
-  - "depende do mapa topográfico", para a drenagem quando falta a topografia.
-- As três funções puras ficam em `territorio.js`: `registroMapas` recebe o `sha256` injetado; também ficam lá `proximoPassoMapas` e `situacaoMapas`.
+  - "consulta automática desligada";
+  - "levantamento não feito";
+  - "depende do mapa topográfico", para a drenagem quando falta a topografia (a drenagem é desenhada sobre ela).
+- Os títulos dos mapas ausentes são os mesmos das figuras: os quatro do WMS vêm de `territorio.json`; os outros quatro são "Mapa topográfico", "Mapa de declive", "Mapa de drenagem" e "Anomalia magnética a 4 km de altitude (EMAG2v3)".
+
+**Funções puras em `territorio.js`:**
+- `registroMapas(atual, { sha256, salvo_em, app_versao })`: o registro de M1. Recebe o `sha256` injetado (síncrono, sobre os bytes). Sem levantamento "pronto", devolve `null`.
+- `excedentesMapas(registros, limite = 30)`: os ids que saem pela retenção. Os mais recentes por `salvo_em` ficam; no empate, decide o id.
+- `restaurarMapas(registro, { base64 })`: o levantamento de volta, em "pronto", com origem "salvo" e os endereços `data:` refeitos.
+- `proximoPassoMapas` e `situacaoMapas`, acima.
+- `metadadosMapas(registros)`: a lista da exportação (B3), sem os bytes.
 
 ## 4. Parte B: produto `agua_solo` da consulta meteorológica
 
@@ -557,12 +572,12 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | A1 | `registroMapas` monta o registro com SHA-256 por imagem e legenda, sem endereços `data:` |
 | A2 | A retenção deixa os 30 registros mais recentes |
 | A3 | A restauração refaz os endereços `data:` e a origem "salvo" |
-| A4 | `proximoPassoMapas` devolve o passo certo nas seis situações |
+| A4 | `proximoPassoMapas` devolve o passo certo em cada linha da tabela de M3, na ordem da tabela |
 | A5 | A emissão espera o levantamento em andamento e emite com os oito mapas (e2e com respostas simuladas) |
 | A6 | Esgotado o limite, emite com o que chegou e "tempo esgotado" nos que faltam |
 | A7 | `situacaoMapas` e o quadro do laudo listam presentes e ausentes com o motivo |
 | A8 | O evento `online` inicia o levantamento pendente |
-| A9 | A exportação "geomaker-auditoria-4" tem os SHA-256 dos mapas e nenhum byte de imagem |
+| A9 | A exportação "geomaker-auditoria-4" tem os SHA-256 dos mapas e nenhum byte de imagem (`metadadosMapas`) |
 | A10 | Os endereços das duas consultas são idênticos aos da seção 4 |
 | A11 | A janela do dia solar local nos três exemplos de P2 |
 | A12 | Os anos das normais (2001 a 2025 para coleta em 2026) |

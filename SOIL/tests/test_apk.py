@@ -1165,9 +1165,10 @@ def test_apk_publicado_declara_as_permissoes_do_manifesto():
 def test_paginas_do_app_carregam_os_modulos_novos():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     ordem = [m.group(1) for m in re.finditer(r'<script src="([^"]+)"', html)]
+    # estatistica.js, agro.js e agua.js antes de meteorologia.js, que usa GeoAgua (AGUA_SOLO_ESPEC, parte B)
     assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js", "territorio.js",
-                     "meteorologia.js", "geociencias.js", "estatistica.js", "preditores.js", "variaveis.js", "pdf.js",
-                     "relatorio.js", "agro.js", "dossie.js", "minuta.js", "creditos.js", "coleta.js",
+                     "estatistica.js", "agro.js", "agua.js", "meteorologia.js", "geociencias.js", "preditores.js",
+                     "variaveis.js", "pdf.js", "relatorio.js", "dossie.js", "minuta.js", "creditos.js", "coleta.js",
                      "aba_estatistica.js", "aba_credito.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq

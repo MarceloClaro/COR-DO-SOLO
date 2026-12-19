@@ -892,3 +892,118 @@ test("banco: variáveis da revisão para estatística; acumulado parcial fica va
   assert.deepEqual(linhas[0].split(","), G.CAMPOS_VARIAVEIS);
   assert.ok(!/undefined|null|NaN/.test(linhas.join("\n")));
 });
+
+/* =============================== água no solo (1.8.0, docs/AGUA_SOLO_ESPEC.md, parte B) =============================== */
+const GA = require(path.join(RAIZ, "web", "agua.js"));
+const FXA = path.join(RAIZ, "tests", "agua");
+const T_AGUA = "2026-12-16T13:00:00Z", AGORA_AGUA = "2026-12-18T12:00:00Z";
+const COLETA_AGUA = { lat: -5.178, lon: -40.678, precisao_m: 5, data_hora_utc: T_AGUA, fuso: "America/Fortaleza", deslocamento_min: -180 };
+const TXT_DIARIO = fs.readFileSync(path.join(FXA, "power_diario_2026-08-18_12-15.json"), "utf8");
+const TXT_MENSAL = fs.readFileSync(path.join(FXA, "power_mensal_2001_2025.json"), "utf8");
+// endereços literais da seção 4 da especificação (P1)
+const URL_DIARIO = "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=PRECTOTCORR,T2M_MAX,T2M_MIN,T2MDEW,RH2M,WS2M," +
+  "ALLSKY_SFC_SW_DWN,PS,GWETTOP,GWETROOT,GWETPROF,EVLAND&community=AG&longitude=-40.6780&latitude=-5.1780" +
+  "&start=20260818&end=20261215&format=JSON&time-standard=LST";
+const URL_MENSAL_DECOD = "https://power.larc.nasa.gov/api/temporal/monthly/point?parameters=T2M_MAX_AVG,T2M_MIN_AVG,T2MDEW,WS2M," +
+  "ALLSKY_SFC_SW_DWN,PS,PRECTOTCORR&community=AG&longitude=-40.678000&latitude=-5.178000&start=2001&end=2025&format=JSON";
+const URL_MENSAL = GA.urlNormais(COLETA_AGUA.lat, COLETA_AGUA.lon, T_AGUA);
+function buscadorAgua(extra) {
+  return buscador(Object.assign({ [URL_DIARIO]: TXT_DIARIO, [URL_MENSAL]: TXT_MENSAL }, extra || {}));
+}
+const copiaJ = (x) => JSON.parse(JSON.stringify(x));
+
+test("água no solo (P1, P4, A10): 'Na coleta' pede à NASA POWER a série diária de 120 dias e as normais de 25 anos", async () => {
+  const { buscar, pedidas } = buscadorAgua();
+  const p = await G.consultar(G.coleta(COLETA_AGUA), opcoes({ buscar, modo: "coleta", agora: AGORA_AGUA }));
+  assert.ok(pedidas.includes(URL_DIARIO), "série diária: " + pedidas.filter((u) => u.includes("/daily/")).join(" "));
+  const mensal = pedidas.filter((u) => u.includes("/temporal/monthly/"));
+  assert.deepEqual(mensal.map(decodeURIComponent), [URL_MENSAL_DECOD]);
+  const a = p.agua_solo;
+  assert.equal(a.estado, "ok");
+  assert.equal(a.modo, "coleta");
+  assert.equal(a.T, T_AGUA);
+  assert.deepEqual(a.fontes, [URL_DIARIO, mensal[0]]);
+  assert.equal(a.diario.url, URL_DIARIO);
+  assert.equal(a.normais.url, mensal[0]);
+  assert.equal(a.diario.datas.length, 120);
+  assert.deepEqual([a.diario.inicio, a.diario.fim, a.diario.time_standard], ["2026-08-18", "2026-12-15", "LST"]);
+  assert.deepEqual([a.normais.ano_inicio, a.normais.ano_fim, a.normais.meses.length], [2001, 2025, 12]);
+  assert.equal(Object.keys(a.normais.chuva_anos).length, 25);
+  // a mesma leitura do módulo da água (P4): a consulta não recalcula nem preenche nada
+  assert.deepEqual(a.diario.valores, GA.lerPowerDiario(TXT_DIARIO).valores);
+  assert.equal(a.diario.valores.ALLSKY_SFC_SW_DWN.filter((v) => v === null).length, 3);
+  // o produto entra no resumo SHA-256 da revisão: mudar um valor muda o resumo
+  const outro = copiaJ(p);
+  outro.agua_solo.diario.valores.PRECTOTCORR[0] += 0.01;
+  assert.notEqual(G.resumo(outro), G.resumo(p));
+});
+
+test("água no solo (P1, P2, P4): 'Agora' usa o instante da consulta; falha da POWER dá produto indisponível com o motivo", async () => {
+  const { buscar, pedidas } = buscadorAgua();
+  const ag = await G.consultar(G.coleta(COLETA_AGUA), opcoes({ buscar, modo: "agora", agora: AGORA_AGUA }));
+  assert.equal(ag.agua_solo.modo, "agora");
+  assert.equal(ag.agua_solo.T, AGORA_AGUA);
+  // 18/12 às 9h17 no dia solar local: a série termina em 17/12 e começa 119 dias antes
+  assert.ok(pedidas.some((u) => u.includes("/temporal/daily/") && u.includes("&start=20260820&end=20261217&")), pedidas.join(" "));
+  assert.equal(ag.agua_solo.estado, "indisponivel");   // a fixture não cobre essa janela: o servidor falso responde 404
+  assert.match(ag.agua_solo.motivo, /NASA POWER/);
+  assert.match(ag.agua_solo.motivo, /404/);
+  // resposta que não é a da POWER: a leitura recusa e a consulta registra o motivo e os endereços pedidos
+  const mal = buscadorAgua({ [URL_DIARIO]: JSON.stringify({ properties: { parameter: { PRECTOTCORR: {} } } }) });
+  const p = await G.consultar(G.coleta(COLETA_AGUA), opcoes({ buscar: mal.buscar, modo: "coleta", agora: AGORA_AGUA }));
+  assert.equal(p.agua_solo.estado, "indisponivel");
+  assert.match(p.agua_solo.motivo, /parâmetro ausente na resposta da POWER: T2M_MAX/);
+  assert.deepEqual(p.agua_solo.fontes, [URL_DIARIO, URL_MENSAL]);
+  assert.equal(p.agua_solo.diario, undefined);
+});
+
+test("água no solo (P5, P7, A14): a auditoria confere o produto nas cinco verificações; as limitações dizem a célula e a baixa latência", async () => {
+  const { buscar } = buscadorAgua();
+  const c = G.coleta(COLETA_AGUA);
+  const p = await G.consultar(c, opcoes({ buscar, modo: "coleta", agora: AGORA_AGUA }));
+  const de = G.auditar(c, p).filter((a) => a.produto === "agua_solo");
+  assert.deepEqual(de, GA.conferirProduto(p.agua_solo, c));   // a regra é a do módulo da água, sem cópia
+  ["localizacao", "cronologia", "unidade", "cobertura", "procedencia"].forEach((v) => assert.ok(de.some((a) => a.verificacao === v), v));
+  assert.deepEqual(de.filter((a) => a.resultado === "bloqueio"), []);
+  assert.ok(de.some((a) => a.verificacao === "cobertura" && a.resultado === "alerta" && /ALLSKY_SFC_SW_DWN sem valor em 3 dias/.test(a.mensagem)));
+  assert.ok(de.some((a) => a.resultado === "alerta" && a.mensagem === GA.AVISO_GEOSIT));
+  // uma alteração no produto vira bloqueio, e a revisão não pode ser emitida
+  const longe = copiaJ(p);
+  longe.agua_solo.diario.ponto_fonte = { lat: -3.7, lon: -38.5, alt: 20 };
+  assert.ok(G.auditar(c, longe).some((a) => a.produto === "agua_solo" && a.verificacao === "localizacao" && a.resultado === "bloqueio"));
+  const utc = copiaJ(p);
+  utc.agua_solo.diario.time_standard = "UTC";
+  assert.ok(G.auditar(c, utc).some((a) => a.produto === "agua_solo" && a.verificacao === "unidade" && a.resultado === "bloqueio"));
+  const h = G.aprovar(G.registrarConsulta(G.historico(c), utc, AGORA_AGUA), 1, AGORA_AGUA);
+  assert.equal(G.podeEmitir(h, "").ok, false);
+  // P7: nome do produto e limitações
+  assert.equal(G.NOMES.agua_solo, "Água no solo (NASA POWER)");
+  assert.equal(G.NOMES.agua_solo, GA.NOME);
+  const lim = G.limitacoes(p);
+  assert.ok(lim.some((l) => /^Água no solo \(NASA POWER\)/.test(l) && l.includes("0,5° × 0,625°") && /talhão/.test(l)), lim.join(" | "));
+  assert.ok(lim.some((l) => /^Água no solo \(NASA POWER\)/.test(l) && l.includes(GA.AVISO_GEOSIT)), lim.join(" | "));
+});
+
+test("água no solo (P6, A15): produto indisponível ou revisão antiga sem ele não bloqueiam a emissão; o cálculo diz o que fazer", async () => {
+  const { buscar } = buscador();   // sem as respostas da POWER
+  const c = G.coleta(COLETA_AGUA);
+  const p = await G.consultar(c, opcoes({ buscar, modo: "coleta", agora: AGORA_AGUA }));
+  assert.equal(p.agua_solo.estado, "indisponivel");
+  const aud = G.auditar(c, p).filter((a) => a.produto === "agua_solo");
+  assert.deepEqual(aud.map((a) => [a.verificacao, a.resultado]), [["procedencia", "alerta"]]);
+  assert.match(aud[0].mensagem, /^Água no solo \(NASA POWER\): fonte indisponível \(consulta à NASA POWER falhou/);
+  assert.ok(G.limitacoes(p).some((l) => /^Água no solo \(NASA POWER\): consulta indisponível/.test(l) && /balanço/.test(l)));
+  assert.equal(G.podeEmitir(G.aprovar(G.registrarConsulta(G.historico(c), p, AGORA_AGUA), 1, AGORA_AGUA), "").ok, true);
+  // revisão aprovada antes da 1.8.0, sem o produto
+  const antiga = copiaJ(p);
+  delete antiga.agua_solo;
+  assert.deepEqual(G.auditar(c, antiga).filter((a) => a.produto === "agua_solo"), []);
+  assert.deepEqual(G.limitacoes(antiga).filter((l) => /Água no solo/.test(l)), []);
+  assert.equal(G.podeEmitir(G.aprovar(G.registrarConsulta(G.historico(c), antiga, AGORA_AGUA), 1, AGORA_AGUA), "").ok, true);
+  // o cálculo da água mostra a mensagem de P6
+  const { D } = iniciar();
+  const r = GA.avaliar({ produto: null, revisao_aprovada: true, coleta: c, cultura: "Milho", granulometria: { areia: 400, silte: 400, argila: 200 } },
+    { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro });
+  assert.equal(r.situacao, "sem_produto");
+  assert.equal(r.motivo, "A revisão aprovada não traz a série de água no solo; faça nova consulta \"Na coleta\" e aprove-a.");
+});
