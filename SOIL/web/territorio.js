@@ -114,7 +114,7 @@
       }
       pares = [["service", "WFS"], ["version", "1.0.0"], ["request", "GetFeature"], ["typeName", camada],
         ["outputFormat", "application/json"], ["srsName", "EPSG:4326"], ["maxFeatures", "20"],
-        ["propertyName", fonte.campos.join(",")],
+        ["propertyName", fonte.campos.concat(fonte.poligono ? [fonte.geometria] : []).join(",")],
         ["cql_filter", "INTERSECTS(" + fonte.geometria + ",POINT(" + x + " " + y + "))"]];
       return montarURL(fonte.url, pares);
     }
@@ -323,8 +323,49 @@
       else if (id === "geomorfologia") r.dados = { unidade: textoValor(a.nm_unidade), regiao: textoValor(a.nm_regiao) };
     }
     if (id === "car") r.dados = { imoveis: imoveisCar(attrs) };
+    if (f.poligono) r.dados = Object.assign(r.dados || {}, { poligonos: poligonosDe(id, feicoes) });
     if (f.fase) r.dados = { feicoes: feicoesComFase(f, attrs) };
     return r;
+  }
+
+  /* Coordenadas de um Polygon ou MultiPolygon do GeoJSON no formato de um MultiPolygon, a 6 casas e com os anéis
+   * fechados; null se a geometria não for válida (IMOVEL_USO_ESPEC, P2). */
+  function geometriaMulti(g) {
+    if (!g || typeof g !== "object") return null;
+    var partes = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : null;
+    if (!Array.isArray(partes) || !partes.length) return null;
+    var out = [];
+    for (var p = 0; p < partes.length; p++) {
+      if (!Array.isArray(partes[p]) || !partes[p].length) return null;
+      var aneis = [];
+      for (var k = 0; k < partes[p].length; k++) {
+        var a = partes[p][k], anel = [];
+        if (!Array.isArray(a) || a.length < 4) return null;
+        for (var i = 0; i < a.length; i++) {
+          var v = a[i];
+          if (!Array.isArray(v) || v.length < 2 || numeroOuNulo(v[0]) === null || numeroOuNulo(v[1]) === null) return null;
+          anel.push([arred(v[0] * 1e6) / 1e6, arred(v[1] * 1e6) / 1e6]);
+        }
+        var u = anel[anel.length - 1];
+        if (u[0] !== anel[0][0] || u[1] !== anel[0][1]) anel.push(anel[0].slice());
+        aneis.push(anel);
+      }
+      out.push(aneis);
+    }
+    return out;
+  }
+
+  /* Polígonos do CAR e do SIGEF com o código, a situação, a área declarada e os módulos fiscais (só no CAR). */
+  function poligonosDe(id, feicoes) {
+    var lista = [];
+    feicoes.forEach(function (x) {
+      var g = x && typeof x === "object" ? geometriaMulti(x.geometry) : null;
+      if (!g) return;
+      var a = x.properties || {}, car = id === "car";
+      lista.push({ codigo: limpoOuNulo(car ? a.cod_imovel : a.parcela_codigo), situacao: limpoOuNulo(car ? a.status_imovel : a.status),
+        area_declarada_ha: numeroOuNulo(car ? a.area : a.area_hectares), modulos_fiscais: car ? numeroOuNulo(a.m_fiscal) : null, geometria: g });
+    });
+    return lista;
   }
 
   /* Texto sem espaços repetidos, ou nulo. (numeroOuNulo fica na seção das variáveis, mais abaixo.) */
@@ -657,6 +698,8 @@
     var relevo = gradeDoPonto(geo, img).then(function (grade) {
       if (!grade) return;
       resultado.terreno = terreno(grade, geo);
+      // a grade de altitudes vai para a divisão do imóvel (web/imovel.js); não vai para o banco
+      resultado.grade = { geo: { z: geo.z, mpp: geo.mpp, x0: geo.x0, y0: geo.y0, lado: geo.lado }, alturas: grade };
       ["topografia", "declive"].forEach(function (k) {
         imagens[k] = { titulo: TITULOS_MAPAS[k], fonte: MAPAS.terreno.fonte, legenda: null, marcador: "cruz",
           mapa: { largura: geo.lado, altura: geo.lado, pixels: imagemTerreno(grade, geo, k) } };

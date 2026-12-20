@@ -42,6 +42,7 @@
       "url": "https://geoserver.car.gov.br/geoserver/sicar/ows",
       "camada_wfs": "sicar:sicar_imoveis_{uf}",
       "geometria": "geo_area_imovel",
+      "poligono": true,
       "raio_m": 0,
       "campos": [
         "cod_imovel",
@@ -71,6 +72,7 @@
       "url": "https://geoportal.incra.gov.br/geoserver/wfs",
       "camada_wfs": "geonode:sigef_geo",
       "geometria": "geometry",
+      "poligono": true,
       "raio_m": 0,
       "campos": [
         "parcela_codigo",
