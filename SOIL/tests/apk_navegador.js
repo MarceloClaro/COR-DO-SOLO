@@ -372,6 +372,7 @@ async function baixar(page, seletor, nome) {
 
   // 6. histórico (só as coletas individuais) com mapa e CSV
   await page.click("#abrir-historico");
+  await page.waitForSelector("#historico[open]");
   out.historico_itens = await page.locator("#lista-historico li").count();
   out.mapa_historico = await page.locator("#historico svg.mapa .ponto").count();
   out["historico.csv"] = await baixar(page, "#exportar-csv", "historico.csv");

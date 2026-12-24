@@ -631,6 +631,16 @@ def _servidor(pasta):
         servidor.shutdown()
 
 
+def _imagens_dos_servicos(pasta):
+    """Imagens dos serviços simulados do levantamento: mapa WMS e tile de relevo (plano que sobe 3 m por pixel para
+    leste)."""
+    Image.new("RGB", (512, 512), (240, 128, 128)).save(pasta / "mapa.png")
+    alt = np.zeros((256, 256, 3), np.uint8)
+    e = 32768 + 300 + 3 * np.arange(256)[None, :].repeat(256, 0)
+    alt[..., 0], alt[..., 1] = e // 256, e % 256
+    Image.fromarray(alt).save(pasta / "tile.png")
+
+
 @pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
 def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     pasta = tmp_path / "entrada"
@@ -654,13 +664,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     (pasta / "laboratorio.csv").write_text(
         "amostra;lab_ph;lab_argila;lab_p\nla1;6,0;;12\nlv2;;55;\nxx9;5,0;;\nlv1;abc;;\n", encoding="utf-8"
     )
-    # imagens dos serviços simulados do levantamento: mapa WMS e tile de relevo
-    # (plano que sobe 3 m por pixel para leste)
-    Image.new("RGB", (512, 512), (240, 128, 128)).save(pasta / "mapa.png")
-    alt = np.zeros((256, 256, 3), np.uint8)
-    e = 32768 + 300 + 3 * np.arange(256)[None, :].repeat(256, 0)
-    alt[..., 0], alt[..., 1] = e // 256, e % 256
-    Image.fromarray(alt).save(pasta / "tile.png")
+    _imagens_dos_servicos(pasta)
     pequena = _png(_foto("5YR 4/6", forma=(60, 80)))
     for i in range(16):
         (pasta / "muitas" / f"m{i:02d}.png").write_bytes(pequena)
@@ -925,15 +929,16 @@ def _camera(lab):
     return np.clip(255 * linear_para_srgb(lab_para_linear(lido) / ganhos_branco(FOLHA_NA_FOTO, "ar_livre")), 0, 255)
 
 
-def _foto_de_celular(cena, celular=None, exposicao=(1, 1000), iso=50):
-    """JPEG da cena (alt x larg x 3, em sRGB) com ruído e, se dado, o EXIF do celular (marca, modelo e exposição)."""
+def _foto_de_celular(cena, celular=None, exposicao=(1, 1000), iso=50, quando="2026:12:20 10:00:00"):
+    """JPEG da cena (alt x larg x 3, em sRGB) com ruído e, se dado, o EXIF do celular (marca, modelo, exposição e
+    hora local da foto)."""
     rgb = np.clip(cena + np.random.default_rng(3).normal(0, 1, cena.shape), 0, 255).astype(np.uint8)
     exif = Image.Exif()
     if celular:
         exif[0x010F], exif[0x0110] = celular
         ifd = exif.get_ifd(0x8769)
         ifd[0x829A], ifd[0x829D], ifd[0x8827] = IFDRational(*exposicao), IFDRational(18, 10), iso
-        ifd[0x9003] = "2026:12:20 10:00:00"
+        ifd[0x9003] = quando
     buf = io.BytesIO()
     Image.fromarray(rgb).save(buf, "JPEG", quality=95, exif=exif)
     return buf.getvalue()
@@ -983,6 +988,7 @@ def test_app_folha_branca_respostas_de_campo_e_calibracao_do_celular(tmp_path):
     with _servidor(WEB) as base:
         out = json.loads(_node(SOIL / "tests" / "cor_navegador.js", base, tmp_path, timeout=180))
     assert out["erros"] == [], out["erros"]
+    assert out["topo_cortado"] == 0
     assert "não foi calibrado" in out["aparelho_inicial"] and "folha branca na foto também" in out["esperado_inicial"]
     # folha sozinha: luz sugerida pela exposição e próximo passo
     assert "Luz pareja" in out["folha"] and "fotografe o solo sobre esta folha" in out["folha"]
@@ -1055,6 +1061,91 @@ def test_app_folha_branca_respostas_de_campo_e_calibracao_do_celular(tmp_path):
     assert all(c["itens"] == 10 and c["luz"] == "ar_livre" for c in out["banco"] if c["tipo"] == "analise")
     assert sum(1 for c in out["banco"] if c["tipo"] == "analise" and c["aparelho"]) == 1
     assert out["larguras"][0] <= out["larguras"][1]
+
+
+MAPAS_DO_LAUDO = ["pedologia", "geologia", "topografia", "declive", "drenagem", "vegetacao", "ndvi", "magnetismo"]
+
+
+def _quadro_dos_mapas(caminho):
+    """Texto do laudo e quantas vezes cada situação aparece no quadro "Mapas do território"."""
+    texto = _texto_por_celula(caminho)
+    ini = texto.rindex("Mapas do território no laudo e motivo de cada ausência")
+    quadro = texto[ini:texto.index("Fonte:", ini)]
+    return texto, quadro.count("no laudo –"), quadro.count("ausente")
+
+
+@pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
+def test_app_mapas_no_laudo_guardados_e_analise_reaberta(tmp_path):
+    """Seções 3 e 7 de docs/AGUA_SOLO_ESPEC.md no navegador: A5, A6, A8, A9, A43, A46, A48 e A49."""
+    _imagens_dos_servicos(tmp_path)
+    for nome, cor in (("campo", "2.5YR 4/6"), ("outra", "10YR 6/4")):
+        cena = np.empty((360, 480, 3))
+        cena[:] = _camera(rgb_para_lab(rgb_da_notacao(cor)))
+        foto = _foto_de_celular(cena, SAMSUNG, quando="2026:12:16 10:00:00")
+        (tmp_path / f"{nome}.jpg").write_bytes(foto)
+    sha = {n: hashlib.sha256((tmp_path / f"{n}.jpg").read_bytes()).hexdigest() for n in ("campo", "outra")}
+    with _servidor(WEB) as base:
+        out = json.loads(_node(SOIL / "tests" / "mapas_navegador.js", base, tmp_path, timeout=180))
+    assert out["erros"] == [], out["erros"]
+
+    # A5: a meteorologia em rascunho bloqueia na hora; com ela aprovada, o laudo espera os mapas que estão chegando
+    campo = out["campo"]
+    assert campo["espera_meteo"].startswith("Aguardando a meteorologia") and "aprov" in campo["bloqueio"]
+    assert campo["livre_no_bloqueio"]
+    assert campo["espera"]["texto"].startswith("Aguardando os mapas") and campo["espera"]["desabilitados"] == 3
+    assert campo["espera"]["baixados"] == 0 and campo["botao_depois"] == campo["botao_antes"]
+    texto, no_laudo, ausentes = _quadro_dos_mapas(tmp_path / "laudo_espera.pdf")
+    assert (no_laudo, ausentes) == (8, 0) and "Os oito mapas do território estão neste laudo" in texto
+    assert sha["campo"] in texto.replace(" ", "") and campo["barra_estourada"] == 0
+    assert "ficaram guardados neste aparelho" in campo["cartao"]
+
+    # A46: consulta que falhou, parcial ou sem internet não apaga o que já estava na tela
+    assert campo["falhou"]["figuras"] == 8 and "Nenhum serviço respondeu agora" in campo["falhou"]["cartao"]
+    assert campo["parcial"]["figuras"] == 8 and sorted(campo["parcial"]["antigos"]) == ["geologia", "ndvi", "pedologia",
+                                                                                      "vegetacao"]
+    assert "a consulta seguinte não trouxe este mapa" in _texto_por_celula(tmp_path / "laudo_parcial.pdf")
+
+    # A48: outra foto escolhida depois da análise não entra no laudo da análise mostrada
+    texto = _texto_por_celula(tmp_path / "laudo_outra_foto.pdf").replace(" ", "")
+    assert campo["sha_formulario"] == sha["outra"] and sha["campo"] in texto and sha["outra"] not in texto
+
+    # A9: a exportação leva os mapas só como metadados
+    aud = json.loads((tmp_path / "auditoria.json").read_text(encoding="utf-8"))
+    assert aud["esquema"] == "geomaker-auditoria-4" and "agua" in aud and "resultados" not in aud
+    assert len(aud["mapas"]) == 1 and list(aud["mapas"][0]["imagens"]) == MAPAS_DO_LAUDO
+    for im in aud["mapas"][0]["imagens"].values():
+        assert re.fullmatch(r"[0-9a-f]{64}", im["sha256"]) and im["bytes"] > 500 and "jpeg" not in im
+
+    # A49: página recarregada e celular sem internet; a análise reabre inteira, sem crédito e sem pedido à rede
+    re_ = out["reaberta"]
+    assert re_["botoes"] == 1 and re_["saldo"][0] == re_["saldo"][1] and re_["pedidos"] == 0
+    assert re_["figuras"] == 8 and "Mapas salvos em 16/12/2026" in re_["cartao"]
+    assert re_["campos"] == {"lab-ph": "5,4", "prnt": "90", "obs": "Barranco de estrada"}
+    assert re_["cultura"] == "Milho" and "aprovada" in re_["meteo"]
+    texto, no_laudo, ausentes = _quadro_dos_mapas(tmp_path / "laudo_reaberto.pdf")
+    assert (no_laudo, ausentes) == (8, 0) and "restaurados do banco do aparelho" in texto
+    assert sha["campo"] in texto.replace(" ", "") and "Barranco de estrada" in texto
+    assert re_["sem_internet"]["figuras"] == 8 and "Sem internet agora" in re_["sem_internet"]["cartao"]
+    # análise nova no mesmo ponto: usa o mesmo levantamento, ligado às duas
+    assert re_["nova"]["figuras"] == 8 and re_["nova"]["analises"] == [2, 2]
+    # outra versão do motor não reabre, e a pessoa sabe por quê
+    assert "motor 1.2.0" in re_["motor_antigo"] and re_["depois_de_apagar"] == [0, 0]
+
+    # A8: análise feita sem internet; quando o sinal volta, os mapas e a meteorologia vêm sozinhos
+    volta = out["volta"]
+    assert "Sem internet agora" in volta["cartao_antes"]
+    texto, no_laudo, ausentes = _quadro_dos_mapas(tmp_path / "laudo_sem_internet.pdf")
+    assert (no_laudo, ausentes) == (0, 8) and "sem internet" in texto
+    assert volta["figuras"] == 8 and "rascunho" in volta["meteo"]
+
+    # A6: esgotados os 120 s, o laudo sai com o que chegou
+    texto, no_laudo, ausentes = _quadro_dos_mapas(tmp_path / "laudo_limite.pdf")
+    assert (no_laudo, ausentes) == (1, 7) and texto.count("tempo esgotado") >= 7
+
+    # A43: o banco v4 passa a v5 com os dados
+    mig = out["migracao"]
+    assert mig["versao"] == 5 and {"mapas", "agua", "calibracoes", "resultados"} <= set(mig["lojas"])
+    assert mig["analises"] == ["v4-1"] and mig["dossies"] == 1 and len(mig["lojas"]) == 11
 
 
 def _confere_estatistica(out, aud, tab):
@@ -1363,7 +1454,7 @@ def test_paginas_do_app_carregam_os_modulos_novos():
                      "mapa.js", "territorio.js", "estatistica.js", "agro.js", "agua.js", "meteorologia.js",
                      "geociencias.js", "preditores.js", "variaveis.js", "pdf.js", "laudo_agua.js", "laudo_solo.js",
                      "relatorio.js", "dossie.js", "minuta.js", "creditos.js", "coleta.js", "aba_estatistica.js",
-                     "aba_credito.js", "tela_calibracao.js", "app.js"]
+                     "aba_credito.js", "tela_calibracao.js", "guardados.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro
@@ -1429,6 +1520,23 @@ def test_queda_do_webview_reabre_o_app_em_modo_seguro():
     assert "public void modoSeguro(boolean" in java
     app = (WEB / "app.js").read_text(encoding="utf-8")
     assert "seguro" in app and "GeoAndroid.modoSeguro" in app
+
+
+def test_o_app_conta_a_pagina_se_ha_internet():
+    """navigator.onLine e os eventos online/offline da página vêm de WebView.setNetworkAvailable (documentação do
+    Android). Sem isso o app não sabe quando usar os mapas salvos nem quando retomar a consulta com a volta do sinal."""
+    java = (ANDROID / "java" / "org" / "geomaker" / "solo" / "MainActivity.java").read_text(encoding="utf-8")
+    assert "observarRede()" in _corpo_do_metodo(java, "protected void onCreate")
+    observar = _corpo_do_metodo(java, "private void observarRede")
+    assert "getActiveNetwork()" in observar and "registerDefaultNetworkCallback(" in observar
+    assert "catch (RuntimeException" in observar, "sem o aviso do sistema o app continua, como se houvesse rede"
+    assert "avisarRede(true)" in _corpo_do_metodo(java, "public void onAvailable")
+    assert "avisarRede(false)" in _corpo_do_metodo(java, "public void onLost")
+    assert "setNetworkAvailable(" in _corpo_do_metodo(java, "private void avisarRede")
+    # página nova (abertura ou WebView trocada depois de uma queda) começa com o estado certo
+    assert "setNetworkAvailable(" in _corpo_do_metodo(java, "public void onPageFinished")
+    assert "unregisterNetworkCallback(" in _corpo_do_metodo(java, "protected void onDestroy")
+    assert "android.permission.ACCESS_NETWORK_STATE" in _permissoes_do_manifesto()
 
 
 def test_meteorologia_pela_ponte_nativa_so_nos_hosts_permitidos():

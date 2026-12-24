@@ -8,6 +8,8 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Insets;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -44,7 +46,8 @@ import java.util.Locale;
 
 /**
  * GeoMaker Solo – app offline. Mostra o app web (pasta SOIL/web, empacotada nos assets)
- * num WebView servido por https://appassets.androidplatform.net, sem acesso à rede.
+ * num WebView servido por https://appassets.androidplatform.net. Da internet, a página só alcança os serviços
+ * públicos de HOSTS_TERRITORIO.
  * Autor: Prof. Marcelo Claro.
  */
 public class MainActivity extends Activity {
@@ -83,6 +86,20 @@ public class MainActivity extends Activity {
     private File arquivoASalvar;
     private BancoColeta banco;
 
+    private ConnectivityManager conexoes;
+    private boolean temRede = true;
+    private final ConnectivityManager.NetworkCallback observador = new ConnectivityManager.NetworkCallback() {
+        @Override
+        public void onAvailable(Network rede) {
+            avisarRede(true);
+        }
+
+        @Override
+        public void onLost(Network rede) {
+            avisarRede(false);
+        }
+    };
+
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
@@ -109,6 +126,7 @@ public class MainActivity extends Activity {
         }
 
         configurarWeb(web);
+        observarRede();
         if (estado == null || web.restoreState(estado) == null) web.loadUrl(inicio());
 
         // envio diário (12 h) das análises para a pesquisa, só com consentimento
@@ -136,6 +154,29 @@ public class MainActivity extends Activity {
         w.addJavascriptInterface(new Ponte(), "GeoAndroid");
         w.setWebViewClient(new Cliente());
         w.setWebChromeClient(new Cromo());
+    }
+
+    /**
+     * A página só sabe se há internet (navigator.onLine e os eventos online/offline) porque o app conta à WebView.
+     * O sistema avisa quando a rede padrão chega ou some; sem rede na abertura ele não avisa nada, e o estado é lido aqui.
+     */
+    private void observarRede() {
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        try {
+            cm.registerDefaultNetworkCallback(observador);
+            conexoes = cm;
+            temRede = cm.getActiveNetwork() != null;
+        } catch (RuntimeException e) {
+            // sem os avisos do sistema, a página segue como se houvesse rede e descobre a falta dela ao consultar
+            android.util.Log.w("GeoMaker", "Sem os avisos de rede do sistema", e);
+        }
+    }
+
+    private void avisarRede(boolean ha) {
+        runOnUiThread(() -> {
+            temRede = ha;
+            if (web != null) web.setNetworkAvailable(ha);
+        });
     }
 
     /** Página inicial; no modo seguro o app web não carrega o TensorFlow.js nem usa WebGL. */
@@ -279,7 +320,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (conexoes != null) conexoes.unregisterNetworkCallback(observador);
         if (web != null) web.destroy();
+        web = null;  // um aviso de rede que já estava na fila não alcança mais a página
         if (banco != null) banco.close();
         super.onDestroy();
     }
@@ -320,6 +363,12 @@ public class MainActivity extends Activity {
             } catch (IOException e) {
                 return vazio(404, "Not Found");
             }
+        }
+
+        /** Página nova começa com o estado certo da rede, também depois de a WebView ser trocada. */
+        @Override
+        public void onPageFinished(WebView v, String url) {
+            v.setNetworkAvailable(temRede);
         }
 
         @Override

@@ -4,11 +4,13 @@
     <!-- Localização: só para preencher as coordenadas da coleta (GPS funciona sem internet). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- A página do app não acessa a rede (o WebView só serve os arquivos internos). A internet só é
-         usada pelo envio diário das análises para a pesquisa, e só com o consentimento de quem usa. -->
+    <!-- O app analisa o solo sem internet. Com ela, consulta serviços públicos de uma lista fechada (território,
+         geociências, meteorologia e dossiê), só com as coordenadas, o município e as datas; e envia as análises
+         para a pesquisa, só com o consentimento de quem usa. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- O envio é agendado para "quando houver internet" (JobScheduler com exigência de rede). Desde o Android 14
-         o sistema recusa esse agendamento com SecurityException se o app não declarar esta permissão. -->
+         o sistema recusa esse agendamento com SecurityException se o app não declarar esta permissão. Ela também
+         deixa o app avisar a página quando a internet cai ou volta (MainActivity.observarRede). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Envio diário às 12 h: reagenda após religar o aparelho e avisa por notificação. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

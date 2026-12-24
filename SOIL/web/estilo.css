@@ -167,8 +167,9 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--linha);
 }
-.barra-resultado .botao { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 10px; font-size: .92rem; }
-.barra-resultado .botao.primario { flex: 1.3 1 0; }
+/* cada botão do tamanho do seu texto; só o do laudo encolhe e quebra linha, quando diz o que está esperando */
+.barra-resultado .botao { flex: 1 0 auto; min-height: 44px; padding: 8px 10px; font-size: .92rem; }
+.barra-resultado .botao.primario { flex: 2 1 auto; min-width: 0; }
 .resumo { border-color: var(--acento); }
 .classe-principal { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .sub { color: var(--suave); font-size: .9rem; margin: 0; }
@@ -226,8 +227,12 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .lista-historico { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .lista-historico li { padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; font-size: .9rem; }
 .lista-historico small { color: var(--suave); display: block; }
+.lista-historico .acoes { margin-top: 10px; }
 
 @media (max-width: 380px) {
+  /* o nome do app e o do autor cabem inteiros ao lado dos três botões */
+  .topo { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .logo { width: 28px; height: 28px; }
   .botoes-foto, .linha { grid-template-columns: 1fr; }
   .cores { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 }

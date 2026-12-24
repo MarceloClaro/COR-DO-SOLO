@@ -40,6 +40,8 @@ const limpo = (t) => (t || "").replace(/\s+/g, " ").trim();
   const capturar = async (nome) => { if (CAPTURAS) await page.screenshot({ path: path.join(CAPTURAS, nome + ".png"), fullPage: true }); };
 
   await page.goto(base + "index.html");
+  // em 360 px, a largura mais comum no Android, os nomes do app e do autor aparecem inteiros no cabeçalho
+  out.topo_cortado = await page.evaluate(() => [...document.querySelectorAll(".marca h1, .marca p")].filter((el) => el.scrollWidth > el.clientWidth + 1).length);
   await page.click("#abrir-creditos");
   await page.fill("#chave", "3");
   await page.click("#resgatar");

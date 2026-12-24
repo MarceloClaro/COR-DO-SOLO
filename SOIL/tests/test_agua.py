@@ -885,8 +885,9 @@ def _casos_salinidade():
     return {"classes_agua": classes, "salinidade": salinidade}
 
 
-_RESPOSTAS = [None, {}, "ate_50", *({"profundidade": p, "drenagem": d} for p in (None, "ate_50", "50_a_100", "mais_de_100")
-                                    for d in (None, "", "boa", "moderada", "imperfeita", "ma")),
+_RESPOSTAS = [None, {}, "ate_50",
+              *({"profundidade": p, "drenagem": d} for p in (None, "ate_50", "50_a_100", "mais_de_100")
+                for d in (None, "", "boa", "moderada", "imperfeita", "ma")),
               {"profundidade": "fundo"}, {"drenagem": "ruim"}, {"drenagem": 5}]
 
 
@@ -962,8 +963,8 @@ _FUNCOES = {
     "url_normais": G.url_normais, "ler_power_diario": G.ler_power_diario, "ler_normais": G.ler_normais,
     "conferir_produto": G.conferir_produto, "classe_textural": lambda a, s, c: G.classe_textural(a, s, c, TAB),
     "agua_disponivel": G.agua_disponivel,
-    "profundidade_raizes": lambda param, classes, zr, campo=None: G.profundidade_raizes(param, classes, CLASSES, zr, TAB,
-                                                                                        campo),
+    "profundidade_raizes": lambda param, classes, zr, campo=None: G.profundidade_raizes(
+        param, classes, CLASSES, zr, TAB, campo),
     "fracao_p": G.fracao_p, "ur_minima": G.ur_minima, "kc_fase": G.kc_fase, "et0_diaria": G.et0_diaria,
     "balanco_intervalo": G.balanco_intervalo, "decisao": G.decisao, "balanco_irrigado": G.balanco_irrigado,
     "evaporacao_intervalo": G.evaporacao_intervalo, "emenda": G.emenda, "trechos": G.trechos,

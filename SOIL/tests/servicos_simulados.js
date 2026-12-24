@@ -24,18 +24,17 @@ const ABERTO = { "Access-Control-Allow-Origin": "*" };
 
 module.exports = function servicos(pasta) {
   const externas = [];
-  // controle.segurar: promessa que segura os mapas (WMS, relevo e anomalia) enquanto o teste confere a espera
-  const controle = { segurar: null };
+  // controle.antes(url): o teste segura uma resposta (promessa) ou a troca por outra ({ status, body })
+  const controle = { antes: null };
 
   async function responder(rota) {
     const url = rota.request().url(), u = new URL(url);
     externas.push(u.hostname);
+    const troca = controle.antes ? await controle.antes(u) : null;
+    if (troca) return rota.fulfill(Object.assign({ headers: ABERTO }, troca));
     const enviar = (corpo, tipo) => rota.fulfill({ status: 200, contentType: tipo || "application/json", body: corpo, headers: ABERTO });
     const corpo = (obj) => enviar(JSON.stringify(obj));
-    const png = async (arq) => {
-      if (controle.segurar) await controle.segurar;
-      return enviar(fs.readFileSync(arq), "image/png");
-    };
+    const png = (arq) => enviar(fs.readFileSync(arq), "image/png");
     const mapa = () => png(path.join(pasta, "mapa.png"));
     // fontes online do dossiê e da água, antes do ramo meteorológico: a POWER e o INPE também estão em GeoMeteo.HOSTS, e o
     // SoilGrids do território usa o mesmo endereço (com outras propriedades)

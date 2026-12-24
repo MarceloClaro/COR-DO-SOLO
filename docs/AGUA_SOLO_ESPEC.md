@@ -74,7 +74,7 @@ Sem internet no momento da coleta, o levantamento fica em "sem_internet". Ele n�
 | M2 | **Restaurar.** Ao mostrar um resultado com coordenadas, se o levantamento atual não é deste ponto e desta data, o app procura o registro pela chave e o restaura com origem "salvo". A tela mostra: "Mapas salvos em dd/mm/aaaa, hh:mm (consulta anterior)". | A3 |
 | M3 | **Esperar na emissão.** `baixarLaudo` vira assíncrono. Antes de gerar o PDF, pergunta a `proximoPassoMapas` o que fazer (tabela abaixo) e espera no máximo 120 s. | A4, A5, A6 |
 | M4 | **Dizer o que falta.** O laudo traz o quadro "Mapas do território" com os oito mapas: "no laudo" ou "ausente", com o motivo. | A7 |
-| M5 | **Refazer quando o sinal volta.** No evento `online` do navegador, se a consulta automática está ligada e o resultado na tela tem coordenadas sem levantamento (ou com levantamento "sem_internet"), o app inicia o levantamento. | A8 |
+| M5 | **Refazer quando o sinal volta.** No evento `online` do navegador, se a consulta automática está ligada e o resultado na tela tem coordenadas sem levantamento (ou com levantamento "sem_internet"), o app inicia o levantamento; a consulta meteorológica que ficou "sem_internet" também recomeça. No APK, `navigator.onLine` e o evento vêm de `WebView.setNetworkAvailable`, que o app chama quando a rede padrão do aparelho chega ou some. | A8, A50 |
 | M6 | **Integridade.** Cada imagem guardada leva o SHA-256 dos bytes do JPEG (`GeoPesquisa.sha256`). A exportação para auditoria lista os mapas com os SHA-256, sem os bytes. | A9 |
 | M7 | **Consulta nova não perde mapa.** O mapa que a consulta nova não trouxe continua sendo o da consulta anterior do mesmo ponto e data, com a data dela em `consulta_em`; a nota da figura no laudo diz isso. Consulta nova sem internet, ou que falhou por inteiro, deixa na tela o levantamento anterior, com um aviso. | A45, A46 |
 | M8 | **Dizer se guardou.** Com o levantamento pronto, o cartão diz que os mapas ficaram no aparelho ou, se a gravação falhou, pede para emitir o laudo antes de fechar o app. | A46 |
@@ -105,7 +105,8 @@ Sem internet no momento da coleta, o levantamento fica em "sem_internet". Ele n�
 | Offline, sem registro | `sem_internet` | Emite; o quadro M4 diz "sem internet e sem mapas salvos deste ponto". |
 
 **Regras da espera:**
-- Enquanto espera, o botão mostra "Aguardando os mapas do território…" e fica desabilitado.
+- A meteorologia vem primeiro: se a consulta está em andamento, o app espera por ela ("Aguardando a meteorologia…"); com a revisão em rascunho, o laudo é bloqueado sem esperar os mapas.
+- Enquanto espera, o botão mostra "Aguardando os mapas…", e os três botões do laudo ficam desabilitados. Se outra análise entra na tela, a emissão termina sem laudo.
 - Esgotados os 120 s, o laudo sai com o que chegou, e os mapas que faltam aparecem como "tempo esgotado".
 - `levantarTerritorio` guarda em `atual.promessa` a promessa do fim do levantamento.
 
@@ -635,6 +636,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | A47 | O registro da loja `resultados` tem o que o laudo usa e passa pela clonagem do IndexedDB; outra versão do motor não reabre |
 | A48 | O documento da análise não muda quando o formulário passa a ser de outra foto (unidade e e2e) |
 | A49 | e2e: depois de recarregar a página sem internet, a análise reabre pelo histórico, sem gastar crédito, e o laudo sai com os oito mapas salvos |
+| A50 | O código Android registra o aviso de rede do sistema, lê o estado na abertura, repete o estado em cada página nova e cancela o aviso ao fechar |
 
 **Paridade Python.** `geomaker_solo/agua.py` repete as funções de `GeoAgua`. Cada caso roda nos dois lados, e as saídas e as mensagens de erro têm de coincidir:
 - `tests/agua_paridade.js` roda os casos no JavaScript, com as tabelas de `dados/` injetadas como no app;
