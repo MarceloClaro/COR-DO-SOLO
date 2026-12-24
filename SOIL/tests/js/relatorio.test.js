@@ -79,14 +79,14 @@ test("referências no formato da NBR 6023, em ordem alfabética, com o aplicativ
   tem(/^ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS\. ABNT NBR 6023: /);
   tem(/^IBGE\. Normas de apresentação tabular\. 3\. ed\. Rio de Janeiro: IBGE, 1993\.$/);
   tem(/^IBGE\. Manual técnico de pedologia\. 3\. ed\./);
-  tem(/^SANTOS, H\. G\. dos et al\. Sistema Brasileiro de Classificação de Solos\. 5\. ed\. rev\. e ampl\. Brasília, DF: Embrapa, 2018\.$/);
+  tem(/^SANTOS, H\. G\. dos et al\. Sistema brasileiro de classificação de solos\. 6\. ed\. rev\. e ampl\. Brasília, DF: Embrapa, 2025\. Disponível em: https:\/\/www\.infoteca\.cnptia\.embrapa\.br\/infoteca\/handle\/doc\/1176834\. Acesso em: \d{1,2}º? \S+ \d{4}\.$/);
   tem(/^TEIXEIRA, P\. C\. et al\. \(ed\.\)\. Manual de métodos de análise de solo\. 3\. ed\./);
   tem(/^POGGIO, L\. et al\. SoilGrids 2\.0/);
   const sem = R.referencias({ app: D.autor, data: "2026-12-11T10:00:00Z", territorio: false }).map((r) => r.chave);
-  assert.ok(!sem.includes("Poggio et al., 2021") && sem.includes("Santos et al., 2018"), "sem levantamento, saem as fontes do levantamento");
+  assert.ok(!sem.includes("Poggio et al., 2021") && sem.includes("Santos et al., 2025"), "sem levantamento, saem as fontes do levantamento");
   // o título é o elemento em destaque
-  const sibcs = refs.find((r) => r.chave === "Santos et al., 2018");
-  assert.equal(sibcs.partes[1], "Sistema Brasileiro de Classificação de Solos");
+  const sibcs = refs.find((r) => r.chave === "Santos et al., 2025");
+  assert.equal(sibcs.partes[1], "Sistema brasileiro de classificação de solos");
 });
 
 test("laudo em PDF: margens de 3 e 2 cm, corpo 12 com tamanho menor uniforme e autoria nos metadados (NBR 10719)", () => {

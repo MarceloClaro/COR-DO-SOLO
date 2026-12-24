@@ -536,7 +536,7 @@
       risco("Salinidade do solo", so.cees === null ? "CE do extrato não medida" : "CE do extrato de " + fmt(so.cees, 1) + " dS/m", so.salinidade, "Caráter salino de 4 a menos de 7 dS/m e sálico a partir de 7, pelo SiBCS");
       risco("Sodicidade do solo", so.pst === null ? "PST não medida" : "PST de " + fmt(so.pst, 1) + "%", so.sodicidade, "Caráter solódico de 6 a menos de 15% e sódico a partir de 15%, pelo SiBCS");
       d.tabela([{ t: "Risco", w: 0.21 }, { t: "Valor", w: 0.2 }, { t: "Classe", w: 0.17, a: "c" }, { t: "Como se lê", w: 0.42 }], L,
-        { tipo: "Quadro", titulo: "Riscos de sais e de sódio na água e no solo", tam: 9, fonte: "classificação pelo aplicativo com os limites de " + cit.n("fao29") + " e de " + cit.n("santos2018") + "." });
+        { tipo: "Quadro", titulo: "Riscos de sais e de sódio na água e no solo", tam: 9, fonte: "classificação pelo aplicativo com os limites de " + cit.n("fao29") + " e de " + cit.n("santos2025") + "." });
       d.paragrafo(a.nota_sodio + (a.folhas ? " " + a.folhas : ""));
       if (s.localizada) d.paragrafo(s.localizada);
       if (tol && s.ece.usada !== null) {

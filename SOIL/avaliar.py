@@ -6,7 +6,10 @@ Uso:
 metadados.csv (todas as colunas são opcionais, exceto `arquivo`):
     arquivo, amostra, lat, lon, umidade (seco|umido), textura (arenosa|media|argilosa|muito_argilosa),
     horizonte (A|B), profundidade_cm, argila_a, argila_b (% de argila dos horizontes A e B),
-    ref_branco_x, ref_branco_y (posição relativa 0–1 do papel branco),
+    estrutura (graos_soltos|granular|blocos|prismas|macica), cerosidade (nao|fraca|nitida),
+    profundidade_solo (ate_50|50_a_100|mais_de_100), drenagem (boa|moderada|imperfeita|ma),
+    relevo (plano|suave_ondulado|ondulado|forte_ondulado|montanhoso),
+    ref_branco_x, ref_branco_y (posição relativa 0–1 da folha branca), luz (ar_livre|interior),
     classe_ref (código do SiBCS: LV, PVA...), munsell_umida_ref, munsell_seca_ref (ex.: 5YR 4/6)
 
 Sem metadados, processa todas as fotos da pasta com os valores padrão dos argumentos.
@@ -22,9 +25,12 @@ import sys
 
 from geomaker_solo import analisar_pixels
 from geomaker_solo.imagem import abrir_imagem, reduzir, ref_branco_em
-from geomaker_solo.pesquisa import avaliar, para_csv, para_geojson, registro, relatorio_markdown, sha256
+from geomaker_solo.pesquisa import (avaliar, para_csv, para_geojson, registro, relatorio_markdown, resposta_de_campo,
+                                    sha256)
 
 EXTENSOES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
+# respostas de campo aceitas na planilha: mais informação, mais acerto (docs/CLASSIFICACAO_ESPEC.md)
+RESPOSTAS = ("textura", "estrutura", "cerosidade", "profundidade_solo", "drenagem", "relevo", "luz")
 
 
 def numero(v):
@@ -62,12 +68,12 @@ def processar(fotos, linhas, padrao, area, k, progresso=None):
             ref = ref_branco_em(rgb, bx, by) if bx is not None and by is not None else None
             lat = numero(m.get("lat")) if m.get("lat") else padrao.get("lat")
             lon = numero(m.get("lon")) if m.get("lon") else padrao.get("lon")
+            campo = {c: resposta_de_campo(c, m.get(c)) or padrao.get(c) for c in RESPOSTAS}
             res = analisar_pixels(
-                rgb, lat, lon, m.get("umidade") or padrao.get("umidade", "seco"),
-                m.get("textura") or padrao.get("textura"), area, k, ref,
+                rgb, lat, lon, m.get("umidade") or padrao.get("umidade", "seco"), area=area, k=k, ref_branco=ref,
                 horizonte=(m.get("horizonte") or padrao.get("horizonte") or "").upper() or None,
                 profundidade_cm=numero(m.get("profundidade_cm")),
-                argila_a=numero(m.get("argila_a")), argila_b=numero(m.get("argila_b")))
+                argila_a=numero(m.get("argila_a")), argila_b=numero(m.get("argila_b")), **campo)
             extra = {
                 c: m.get(c) for c in ("classe_ref", "munsell_umida_ref", "munsell_seca_ref", "observacao") if m.get(c)
             }

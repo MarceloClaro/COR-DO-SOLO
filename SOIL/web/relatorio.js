@@ -8,8 +8,8 @@
  * de solo, a grafia do SiBCS (Embrapa), com a granulometria em g/kg.
  *
  * Reúne tudo o que o app calcula para uma amostra: identificação e proveniência, mapa do ponto nos biomas do
- * IBGE, cor Munsell, classe provável do SiBCS, incerteza por Monte Carlo com índices estatísticos, análise de
- * sensibilidade, composição provável, mineralogia provável, aptidão de 22 culturas e a correção do solo (calagem,
+ * IBGE, cor Munsell, calibrações da cor do celular, classe provável do SiBCS com a conta aberta e o acerto medido
+ * (web/laudo_solo.js), incerteza por Monte Carlo, sensibilidade, composição provável, mineralogia provável, aptidão de 22 culturas e a correção do solo (calagem,
  * gessagem, NPK e micronutrientes). Com internet, entram o levantamento automático das camadas do ponto e os
  * mapas de solos, geologia, relevo, declive e vegetação (web/territorio.js). O relatório de validação documenta
  * o desempenho do app num lote com classificação de referência. A seção "Condições meteorológicas na coleta"
@@ -19,9 +19,9 @@
 (function (raiz, fabrica) {
   if (typeof module === "object" && module.exports) {
     module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"), require("./territorio.js"),
-      require("./meteorologia.js"), require("./laudo_agua.js"));
-  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua);
-})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua) {
+      require("./meteorologia.js"), require("./laudo_agua.js"), require("./laudo_solo.js"));
+  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua, raiz.GeoLaudoSolo);
+})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo) {
   "use strict";
 
   var MARCA = [0.604, 0.247, 0.078], TINTA = [0.13, 0.11, 0.1], CINZA = [0.42, 0.4, 0.38], CLARO = [0.96, 0.94, 0.91];
@@ -166,7 +166,7 @@
       "SATELLITE-1 SYMPOSIUM, 3., 1973, Washington. ", "Proceedings", " [...]. Washington, DC: NASA, 1974. p. 309-317. (NASA SP-351)."],
     running: ["Running; Zhao, 2021", "RUNNING, S. W.; ZHAO, M. ", "MOD17A3HGF MODIS/Terra net primary production gap-filled yearly L4 global 500 m SIN grid V061", ". Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021."],
     santos2015: ["Santos et al., 2015", "SANTOS, R. D. dos et al. ", "Manual de descrição e coleta de solo no campo", ". 7. ed. rev. e ampl. Viçosa, MG: SBCS, 2015."],
-    santos2018: ["Santos et al., 2018", "SANTOS, H. G. dos et al. ", "Sistema Brasileiro de Classificação de Solos", ". 5. ed. rev. e ampl. Brasília, DF: Embrapa, 2018."],
+    santos2025: ["Santos et al., 2025", "SANTOS, H. G. dos et al. ", "Sistema brasileiro de classificação de solos", ". 6. ed. rev. e ampl. Brasília, DF: Embrapa, 2025. Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/handle/doc/1176834. Acesso em: {acesso}."],
     sfb: ["Serviço Florestal Brasileiro, {ano}", "SERVIÇO FLORESTAL BRASILEIRO. ", "Sistema Nacional de Cadastro Ambiental Rural (SICAR)", ". Brasília, DF: SFB, {ano}. Disponível em: https://www.car.gov.br. Acesso em: {acesso}."],
     sharma: ["Sharma; Wu; Dalal, 2005", "SHARMA, G.; WU, W.; DALAL, E. N. The CIEDE2000 color-difference formula: implementation notes, supplementary test data, and mathematical observations. ", "Color Research & Application", ", Hoboken, v. 30, n. 1, p. 21-30, 2005."],
     sousa: ["Sousa; Lobato, 2004", "SOUSA, D. M. G. de; LOBATO, E. (ed.). ", "Cerrado", ": correção do solo e adubação. 2. ed. Brasília, DF: Embrapa Informação Tecnológica, 2004."],
@@ -177,6 +177,16 @@
     torrent: ["Torrent et al., 1983", "TORRENT, J. et al. Quantitative relationships between soil color and hematite content. ", "Soil Science", ", Baltimore, v. 136, n. 6, p. 354-358, 1983."],
     weiss: ["Weiss, 2001", "WEISS, A. Topographic position and landforms analysis. In: ESRI USER CONFERENCE, 21., 2001, San Diego. ", "Pôster", " [...]. San Diego: ESRI, 2001."],
     wilson: ["Wilson, 1927", "WILSON, E. B. Probable inference, the law of succession, and statistical inference. ", "Journal of the American Statistical Association", ", v. 22, n. 158, p. 209-212, 1927."],
+    // classificação medida em perfis reais e cor do celular (1.8.0; docs/CLASSIFICACAO_ESPEC.md e docs/CALIBRACAO_ESPEC.md)
+    bdsolos: ["Embrapa Solos, 2026", "EMBRAPA SOLOS. ", "Dados morfológicos e analíticos de solos do Brasil", ". Versão 2. Brasília, DF: Redape, 2026. Base de dados. DOI: 10.48432/DDBVFO."],
+    bvdm: ["Bundesverband Druck und Medien, 2018", "BUNDESVERBAND DRUCK UND MEDIEN. ", "MediaStandard Print 2018", ": technical guidelines for data, proof and production run printing. Berlin: bvdm, 2018. Disponível em: https://printplanet.com/attachments/bvdm_mediastandard_print_2018-pdf.288327/. Acesso em: {acesso}."],
+    cie2018: ["Commission Internationale de l'Éclairage, 2018", "COMMISSION INTERNATIONALE DE L'ÉCLAIRAGE. ", "CIE 015:2018", ": colorimetry. 4th ed. Vienna: CIE, 2018. DOI: 10.25039/TR.015.2018."],
+    fan2017: ["Fan et al., 2017", "FAN, Z. et al. Measurement of soil color: a comparison between smartphone camera and the Munsell color charts. ", "Soil Science Society of America Journal", ", v. 81, n. 5, p. 1139-1146, 2017. DOI: 10.2136/sssaj2017.01.0009."],
+    gomez2013: ["Gómez-Robledo et al., 2013", "GÓMEZ-ROBLEDO, L. et al. Using the mobile phone as Munsell soil-colour sensor: an experiment under controlled illumination conditions. ", "Computers and Electronics in Agriculture", ", v. 99, p. 200-208, 2013. DOI: 10.1016/j.compag.2013.10.002."],
+    iec1999: ["International Electrotechnical Commission, 1999", "INTERNATIONAL ELECTROTECHNICAL COMMISSION. ", "IEC 61966-2-1", ": multimedia systems and equipment: colour measurement and management: part 2-1: colour management: default RGB colour space: sRGB. Geneva: IEC, 1999."],
+    li2025: ["Li et al., 2025", "LI, S. et al. Using a reference color plate to correct smartphone-derived soil color measurements with different smartphones under different lighting conditions. ", "Soil Systems", ", Basel, v. 9, n. 3, art. 93, 2025. DOI: 10.3390/soilsystems9030093."],
+    nodi2023: ["Nodi et al., 2023", "NODI, S. S. et al. Determination of Munsell soil colour using smartphones. ", "Sensors", ", Basel, v. 23, n. 6, art. 3181, 2023. DOI: 10.3390/s23063181."],
+    zaidi2013: ["Zaidi et al., 2013", "ZAIDI, N. A. et al. Alleviating naive Bayes attribute independence assumption by attribute weighting. ", "Journal of Machine Learning Research", ", v. 14, p. 1947-1988, 2013."],
     // água no solo, irrigação e salinidade (1.8.0; docs/AGUA_SOLO_FONTES.md)
     ana_atlas: ["Agência Nacional de Águas e Saneamento Básico, 2021", "AGÊNCIA NACIONAL DE ÁGUAS E SANEAMENTO BÁSICO. ", "Atlas irrigação", ": uso da água na agricultura irrigada. 2. ed. Brasília, DF: ANA, 2021."],
     bosilovich2016: ["Bosilovich; Lucchesi; Suarez, 2016", "BOSILOVICH, M. G.; LUCCHESI, R.; SUAREZ, M. ", "MERRA-2", ": file specification. Greenbelt: NASA Goddard Space Flight Center, 2016. (GMAO Office Note, n. 9, version 1.1). Disponível em: https://gmao.gsfc.nasa.gov/pubs/docs/Bosilovich785.pdf. Acesso em: {acesso}."],
@@ -189,9 +199,9 @@
     usda2017: ["Soil Science Division Staff, 2017", "SOIL SCIENCE DIVISION STAFF. ", "Soil survey manual", ". Washington, DC: USDA, 2017. (Agriculture Handbook, 18). Cap. 3. Disponível em: https://www.nrcs.usda.gov/sites/default/files/2022-09/SSM-ch3.pdf. Acesso em: {acesso}."]
   };
   /* O que o laudo pode citar: sempre, e só com o levantamento automático do ponto. */
-  var REFS_LAUDO = ["abnt10520", "abnt10719", "abnt6023", "abnt6024", "abnt6027", "abnt6028", "angelopoulos", "brasil1961", "brasil1979", "brasil1993",
-    "brasil2012", "claro", "ibge1993", "ibge2004", "ibge2015", "ker", "melo", "munsell", "newhall", "onr", "raij", "santos2015", "santos2018", "sharma",
-    "sousa", "teixeira", "torrent", "wilson"];
+  var REFS_LAUDO = ["abnt10520", "abnt10719", "abnt6023", "abnt6024", "abnt6027", "abnt6028", "angelopoulos", "bdsolos", "brasil1961", "brasil1979", "brasil1993",
+    "brasil2012", "bvdm", "cie2018", "claro", "fan2017", "gomez2013", "ibge1993", "ibge2004", "ibge2015", "iec1999", "ker", "li2025", "melo", "munsell", "newhall", "nodi2023", "onr",
+    "raij", "santos2015", "santos2025", "sharma", "sousa", "teixeira", "torrent", "wilson", "zaidi2013"];
   var REFS_TERRITORIO = ["anm", "didan", "horn", "ibama", "ibgebdia", "ipcc", "poggio", "running", "sfb", "terrain", "weiss"];
   var REFS_METEO = ["ana", "inmet", "inpe", "noaa"];   // + nasa_power quando a revisão traz a chuva estimada ou a água no solo
   var REFS_AGUA = ["ana_atlas", "bosilovich2016", "fao29", "fao56", "ibge_semiarido", "mapa2022", "nasa_power", "spearman1904", "sudene2021", "usda2017"];
@@ -758,16 +768,15 @@
       (app.versao ? ", versão " + app.versao : "") + ".");
     s.push("O objetivo é indicar a classe provável do solo no segundo nível categórico do Sistema Brasileiro de Classificação de Solos (SiBCS) " +
       "e orientar o planejamento da coleta de campo e da correção do solo.");
-    s.push("A cor foi medida na área central da fotografia, agrupada no espaço CIELAB e convertida para a notação Munsell; a classificação combinou " +
-      "a cor úmida com os critérios de cor do SiBCS" + (e.textura ? ", a textura ao tato" : "") + (e.horizonte ? ", o horizonte amostrado" : "") +
-      (res.bioma.nome ? " e a frequência das classes no bioma " + res.bioma.nome : "") + ".");
+    s.push(SecaoSolo.fraseMetodo(res));
     s.push(inc ? "A incerteza foi avaliada por simulação de Monte Carlo do erro de medição da cor, com " + inc.n + " repetições" +
-      (ctx.sensibilidade ? ", e por análise de sensibilidade às entradas." : ".") : "A simulação de Monte Carlo da incerteza foi desligada nesta análise.");
+      (ctx.sensibilidade ? ", e por análise de sensibilidade às informações." : ".") : "A simulação de Monte Carlo da incerteza foi desligada nesta análise.");
     s.push("A cor predominante da amostra " + (e.umidade === "umido" ? "úmida" : "seca") + " é " + munsell(dom.medida.notacao) +
       (e.umidade === "umido" ? "." : ", estimada em " + munsell(dom.umida.notacao) + " quando úmida."));
     s.push("A classe mais provável é " + nomeSiBCS(top) + ", com probabilidade de " + pct(top.prob) + " e confiança " + res.confianca +
       (res.classes[1] ? ", seguida de " + nomeSiBCS(res.classes[1]) + ", com " + pct(res.classes[1].prob) : "") +
       (res.classes[2] ? ", e de " + nomeSiBCS(res.classes[2]) + ", com " + pct(res.classes[2].prob) : "") + ".");
+    s.push(SecaoSolo.fraseAcerto(res));
     if (inc) s.push("Nas simulações, essa classe se manteve em primeiro lugar em " + pct(inc.estabilidade, 1) +
       " das repetições (intervalo de confiança de 95%: " + ic(ix.ic95_estabilidade, 1) + ").");
     s.push("A composição provável é de " + gKg(cp.argila.est) + " de argila, " + gKg(cp.silte.est) + " de silte e " + gKg(cp.areia.est) +
@@ -1106,8 +1115,9 @@
 
   // ------------------------------------------------- seções em módulos próprios --
   var UTIL = { fmt: fmt, pct: pct, dataDia: dataDia, NA: NA, ND: ND, MESES: MESES, MESES_ABNT: MESES_ABNT,
-    VERDE: VERDE, AMBAR: AMBAR, VERMELHO: VERMELHO, CINZA: CINZA };
-  var SecaoAgua = LaudoAgua.criar(UTIL);
+    VERDE: VERDE, AMBAR: AMBAR, VERMELHO: VERMELHO, CINZA: CINZA, ic: ic, munsell: munsell, nomeSiBCS: nomeSiBCS, emFrase: emFrase,
+    dados: function () { return Motor.dados(); }, desempenho: Motor.desempenhoMedido };
+  var SecaoAgua = LaudoAgua.criar(UTIL), SecaoSolo = LaudoSolo.criar(UTIL);
 
   /* Quadro dos oito mapas do território: no laudo ou ausente, com o motivo (docs/AGUA_SOLO_ESPEC.md, M4 e L4).
    * ctx.mapas é a situação calculada pelo app (Territorio.situacaoMapas); sem ela, vale o levantamento que veio no ctx. */
@@ -1159,6 +1169,7 @@
     var d = Diagramacao(doc), M = d.M, W = d.W, LH = d.LH;
     function doApp(complemento) { return "resultado do aplicativo " + nomeApp + " " + cit.c("claro") + (complemento ? ", " + complemento : "") + "."; }
     function proximo(tipo, n) { return tipo + " " + (d.contagem[tipo] + (n || 1)); }
+    var solo = { d: d, ctx: ctx, res: res, ix: ix, cit: cit, doApp: doApp, proximo: proximo, amostra: amostra };
 
     // ---- folha de rosto (NBR 10719: entidade, projeto, título, subtítulo, código, autor, local e ano) ----
     d.centrado((app.entidade || "GeoMaker").toUpperCase(), { negrito: true });
@@ -1190,7 +1201,7 @@
     d.secao("Introdução");
     d.paragrafo("Este laudo registra a triagem da amostra de solo " + amostra + " pelo aplicativo " + nomeApp + ", versão " + versao + " " + cit.c("claro") +
       ". O objetivo é indicar a classe provável do solo no segundo nível categórico do Sistema Brasileiro de Classificação de Solos (SiBCS) " +
-      cit.c("santos2018") + ", a partir da cor medida em fotografia e dos dados de campo, e orientar o planejamento da correção do solo para as culturas de interesse.");
+      cit.c("santos2025") + ", a partir da cor medida em fotografia e dos dados de campo, e orientar o planejamento da correção do solo para as culturas de interesse.");
     d.paragrafo("A triagem serve a quem precisa decidir, ainda no campo, onde descrever perfis, onde coletar amostras para o laboratório e que áreas " +
       "priorizar. Ela não substitui a descrição morfológica do perfil " + cit.c("santos2015") + " nem as análises físicas e químicas de laboratório " +
       cit.c("teixeira") + ", exigidas para a classificação definitiva e para a recomendação de corretivos e fertilizantes.");
@@ -1203,7 +1214,7 @@
     d.subsecao("Amostra e proveniência");
     d.paragrafo("O " + proximo("Quadro") + " reúne a identificação da amostra e as condições da coleta" +
       (ctx.foto && ctx.foto.jpeg ? ", e a " + proximo("Figura") + " mostra a fotografia analisada." : "."));
-    d.pares([
+    d.pares([].concat([
       ["Amostra", amostra],
       ["Código do laudo", codigo],
       ctx.observacao ? ["Observações de campo", ctx.observacao] : null,
@@ -1216,15 +1227,15 @@
       mun ? ["Município", mun.nome + " – " + mun.uf + " (código IBGE " + mun.ibge + ")"] : null,
       ["Bioma", b.nome ? b.nome + (b.dentro ? "" : " (ponto a " + fmt(b.distancia_km, 0) + " km do limite)") + " " + cit.c("ibge2004") : "não identificado"],
       ["Estado de umidade", umida ? "amostra úmida" : "amostra seca"],
-      ["Textura ao tato", ROT_TEXTURA[e.textura] || "não informada"],
-      ["Horizonte e profundidade", (ROT_HORIZONTE[e.horizonte] || "não informado") + (e.profundidade_cm !== null && e.profundidade_cm !== undefined ? "; " + fmt(e.profundidade_cm, 0) + " cm" : "")],
+      ["Horizonte e profundidade", (ROT_HORIZONTE[e.horizonte] || "não informado") + (e.profundidade_cm !== null && e.profundidade_cm !== undefined ? "; " + fmt(e.profundidade_cm, 0) + " cm" : "")]
+    ], SecaoSolo.respostas(res), [
       res.perfil ? ["Argila nos horizontes A e B", gKg(res.perfil.argila_a) + " e " + gKg(res.perfil.argila_b) + (e.transicao_abrupta ? "; transição em até 7,5 cm" : "")] : null,
-      ["Correção de cor", e.balanco_branco ? "sim, pelo papel branco da fotografia" : "não (sem referência de branco)"],
+      ["Correção de cor", SecaoSolo.correcaoDeCor(res)],
       ["Área analisada", pct(e.area) + " central da fotografia; " + res.pixels.validos + " de " + res.pixels.total + " pixels válidos (" + pct(ix.pixels_validos) + ")"],
-      ["Modelo treinado (TensorFlow)", e.modelo_treinado ? "sim, combinado ao motor de regras" : "não (só o motor de regras)"],
+      ["Modelo treinado (TensorFlow)", e.modelo_treinado ? "sim, como mais uma informação da conta" : "não (só as frequências medidas em perfis)"],
       ["SHA-256 da fotografia", ctx.sha256 || ND],
       ["Versão", nomeApp + " " + versao + "; motor " + res.versao_motor]
-    ], { titulo: "Identificação e proveniência da amostra " + amostra, fonte: "dados informados no aplicativo por quem coletou a amostra e registros do aparelho." });
+    ]), { titulo: "Identificação e proveniência da amostra " + amostra, fonte: "dados informados no aplicativo por quem coletou a amostra e registros do aparelho." });
 
     if (ctx.foto && ctx.foto.jpeg) {
       var fw = ctx.foto.largura, fh = ctx.foto.altura, esc_ = Math.min(185 / fw, 185 / fh), pw = fw * esc_, ph = fh * esc_;
@@ -1251,33 +1262,8 @@
         notas: ["o retângulo branco delimita a área de " + pct(e.area) + " da imagem usada na análise."] });
     }
 
-    d.subsecao("Procedimento de análise");
-    d.paragrafo("A fotografia foi analisada no próprio aparelho. Considerou-se a área central de " + pct(e.area) + " da imagem, da qual se descartaram os " +
-      "pixels de reflexo, fundo claro, sombra, vegetação e objetos azuis; restaram " + res.pixels.validos + " dos " + res.pixels.total + " pixels amostrados. " +
-      (e.balanco_branco ? "A cor foi corrigida pelo papel branco presente na fotografia. " : "Não havia referência de branco na fotografia, de modo que a cor não foi corrigida pela iluminação. ") +
-      "As cores foram convertidas do sRGB para o espaço CIELAB e reunidas em " + res.grupos.length + " grupos pelo algoritmo k-médias.");
-    d.paragrafo("A cor média de cada grupo foi convertida para a notação Munsell pela ficha mais próxima da carta de cores de solos " + cit.c("munsell") +
-      ", com as coordenadas colorimétricas da renotação Munsell " + cit.c("newhall") + "; a diferença entre a cor medida e a ficha é dada pelo ΔE2000 " +
-      cit.c("sharma") + ". A cor do outro estado de umidade foi estimada por deslocamentos de valor e de croma que dependem da textura. " +
-      "O índice de avermelhamento segue " + cit.n("torrent") + ". A textura ao tato e o horizonte foram informados por quem coletou a amostra, " +
-      "segundo os procedimentos de descrição de campo " + cit.c("ibge2015", "santos2015") + ".");
-    d.paragrafo("A classificação compara a cor úmida de cada grupo com os critérios de cor das classes do SiBCS " + cit.c("santos2018") +
-      ", por pertinência gradual, e a pondera pela textura ao tato, pela presença de mosqueados" + (res.perfil ? ", pela relação textural entre os horizontes A e B" : "") +
-      (b.nome ? " e pela frequência das classes no bioma " + b.nome + " " + cit.c("ibge2004") : "") + ". " +
-      (e.modelo_treinado ? "As probabilidades do modelo treinado em TensorFlow foram combinadas às do motor de regras. " : "") +
-      "As pontuações são normalizadas em probabilidades para as " + Object.keys(Motor.dados().classes).length + " classes avaliadas.");
-    if (inc) {
-      d.paragrafo("A incerteza foi estimada por simulação de Monte Carlo: a cor medida recebeu " + inc.n + " vezes um erro aleatório gaussiano de " +
-        fmt(inc.sigma_lab, 1) + " unidade CIELAB por canal, típico de câmera de celular, e a classificação foi refeita em cada repetição (semente " + inc.semente +
-        "). A estabilidade é a fração das repetições em que a classe mais provável se manteve, com intervalo de confiança de 95% pelo método de " + cit.n("wilson") + "." +
-        (res.conjunto ? " O conjunto de predição reúne as classes que, juntas, devem conter a verdadeira com a cobertura indicada; a garantia estatística só existe " +
-          "depois da calibração com amostras de referência, pela predição conforme " + cit.c("angelopoulos") + "." : "") +
-        (ctx.sensibilidade ? " A análise de sensibilidade refez a classificação mudando uma entrada por vez (textura ao tato e número de grupos de cor)." : ""));
-    } else d.paragrafo("A simulação de Monte Carlo da incerteza foi desligada nesta análise.");
-    d.paragrafo("A composição granulométrica e os atributos químicos são faixas típicas das classes mais prováveis, ponderadas pela probabilidade; não são " +
-      "medições. A granulometria é expressa em g/kg, como nos métodos de análise de solo da Embrapa " + cit.c("teixeira") + ". A aptidão agrícola de cada cultura é a " +
-      "menor entre a aptidão do solo e a do clima do bioma. A necessidade de calagem foi calculada pelo método da saturação por bases " + cit.c("raij", "sousa") +
-      ", e a mineralogia provável foi inferida da classe, da cor e, quando disponíveis, do mapa de solos e da geologia " + cit.c("ker", "melo") + ".");
+    SecaoSolo.procedimento(solo);
+    SecaoSolo.calibracoes(solo);
 
     // ---- 3 caracterização do local ----
     d.secao("Caracterização do local");
@@ -1334,55 +1320,12 @@
       ["Diferença entre a cor medida e a ficha", fmt(ix.delta_e2000_ficha, 2) + " (ΔE2000 até a ficha Munsell mais próxima; abaixo de 3 é muito boa)"]
     ], { titulo: "Índices derivados da cor", fonte: doApp() });
 
-    d.subsecao("Classificação provável (SiBCS)");
-    d.paragrafo("A classe mais provável é " + nomeSiBCS(top) + ", com probabilidade de " + pct(top.prob, 1) + " e confiança " + conf +
-      " (" + proximo("Tabela") + "). Os fundamentos das classes mais prováveis estão no " + proximo("Quadro") + ".");
-    d.tabela([{ t: "Classe (SiBCS, 2º nível categórico)", w: 0.5 }, { t: "Símbolo", w: 0.12, a: "c" }, { t: "Probabilidade (%)", w: 0.38 }],
-      res.classes.slice(0, 6).map(function (c, i) {
-        return [{ t: nomeSiBCS(c, true), negrito: i === 0 }, c.codigo, { t: fmt(100 * c.prob, 1), barra: c.prob / res.classes[0].prob, negrito: i === 0 }];
-      }), { titulo: "Classes prováveis do solo da amostra " + amostra, fonte: doApp("pelos critérios de cor do SiBCS " + cit.c("santos2018")),
-        notas: ["a barra é proporcional à probabilidade da classe mais provável."] });
-    if (res.conjunto) d.paragrafo("Conjunto de predição" + (res.conjunto.abster ? " (abstenção)" : "") + ": " + res.conjunto.texto.replace(/^Conjunto /, "conjunto "));
-    if (res.perfil) d.paragrafo("Perfil com dois horizontes: " + res.perfil.texto.charAt(0).toLowerCase() + res.perfil.texto.slice(1));
-    d.tabela([{ t: "Classe", w: 0.3 }, { t: "Fundamentos", w: 0.7 }],
-      res.classes.slice(0, 3).map(function (c) { return [{ t: nomeSiBCS(c), negrito: true }, emFrase(c.motivos)]; }),
-      { tipo: "Quadro", titulo: "Fundamentos das três classes mais prováveis", fonte: doApp() });
-    d.nota("Regra de confiança do aplicativo: a confiança alta exige probabilidade de 50% ou mais e vantagem de 20 pontos percentuais ou mais sobre a segunda classe; " +
-      "estabilidade de Monte Carlo abaixo de 50% rebaixa a confiança para baixa, e abaixo de 80% rebaixa a alta para moderada.");
-
-    d.subsecao("Incerteza e índices estatísticos (Monte Carlo)");
-    if (inc) {
-      var mu = inc.munsell_umida;
-      d.paragrafo("Em " + inc.n + " simulações, " + pct(inc.estabilidade, 1) + " mantiveram " + nomeSiBCS(top) + " em primeiro lugar. O " + proximo("Quadro") +
-        " resume os índices, e a " + proximo("Tabela") + " mostra a classe vencedora nas simulações.");
-      d.pares([
-        ["Estabilidade da classe", pct(inc.estabilidade, 1) + " das simulações mantêm " + top.codigo + " em 1º lugar (IC 95% de Wilson: " + ic(ix.ic95_estabilidade, 1) + ")"],
-        ["Probabilidade da classe", pct(top.prob, 1) + " (intervalo de 90% nas simulações: " + ic(inc.prob_intervalo, 1) + ")"],
-        ["Cor úmida (faixa de 90%)", "matiz " + fmt(mu.h[0], 1) + "–" + fmt(mu.h[1], 1) + "; valor " + fmt(mu.v[0], 1) + "–" + fmt(mu.v[1], 1) + "; croma " + fmt(mu.c[0], 1) + "–" + fmt(mu.c[1], 1)],
-        ["Margem entre a 1ª e a 2ª classe", fmt(100 * ix.margem, 1) + " pontos percentuais"],
-        ["Entropia normalizada", fmt(ix.entropia, 3) + " (0 = uma só classe possível; 1 = todas igualmente prováveis)"],
-        ["Número efetivo de classes", fmt(ix.classes_efetivas, 2)]
-      ], { titulo: "Índices de incerteza da classificação (" + inc.n + " simulações)", fonte: doApp() });
-      d.tabela([{ t: "Classe (SiBCS)", w: 0.5 }, { t: "Símbolo", w: 0.12, a: "c" }, { t: "Frequência (%)", w: 0.38 }],
-        ix.frequencia.slice(0, 6).map(function (f) { return [String(f.nome).toUpperCase(), f.codigo, { t: fmt(100 * f.freq, 1), barra: f.freq }]; }),
-        { titulo: "Classe vencedora nas simulações de Monte Carlo", fonte: doApp() });
-    } else d.paragrafo("A simulação de Monte Carlo foi desligada nesta análise; não há índices de incerteza.");
-
-    if (ctx.sensibilidade) {
-      var s = ctx.sensibilidade;
-      d.subsecao("Sensibilidade da classificação");
-      d.paragrafo("A classificação foi refeita mudando uma entrada por vez (textura ao tato e número de grupos de cor). A classe " + top.codigo +
-        " se manteve em " + pct(s.concordancia) + " dos cenários (" + proximo("Tabela") + ").");
-      d.tabela([{ t: "Cenário", w: 0.32 }, { t: "Classe mais provável", w: 0.4 }, { t: "Prob. (%)", w: 0.13, a: "d" }, { t: "Mesma classe", w: 0.15, a: "c" }],
-        s.cenarios.map(function (c) {
-          return [c.cenario, nomeSiBCS(c), fmt(100 * c.prob, 0), { t: c.igual ? "sim" : "não", negrito: true, cor: c.igual ? VERDE : VERMELHO }];
-        }), { titulo: "Classe mais provável em cada cenário da análise de sensibilidade", fonte: doApp() });
-    }
+    SecaoSolo.classificacao(solo);
+    SecaoSolo.incerteza(solo);
+    SecaoSolo.sensibilidade(solo);
 
     d.subsecao("Composição provável do solo");
-    d.paragrafo("A " + proximo("Figura") + " e a " + proximo("Tabela") + " apresentam a composição granulométrica e os atributos químicos prováveis: são faixas " +
-      "típicas das classes mais prováveis, ponderadas pela probabilidade" + (e.textura ? "; a argila segue a textura ao tato informada" : "") +
-      ". Não são medições: confirme com a análise de laboratório.");
+    d.paragrafo("A " + proximo("Figura") + " e a " + proximo("Tabela") + " apresentam a composição granulométrica e os atributos químicos prováveis. " + SecaoSolo.textoComposicao(solo));
     d.figura("Composição granulométrica provável: frações e posição no triângulo textural", 200, function (x, y) {
       barraGranulometrica(doc, x, y, W, cp);
       var h = trianguloTextural(doc, x + (W - 190) / 2, y + 44, 190, cp);
@@ -1398,7 +1341,7 @@
         ["Saturação por bases (V)", fmt(q.v_pct.est, 0), fmt(q.v_pct.min, 0) + "–" + fmt(q.v_pct.max, 0), "%"],
         ["Capacidade de troca de cátions (T)", fmt(q.ctc_t.est, 1), fmt(q.ctc_t.min, 1) + "–" + fmt(q.ctc_t.max, 1), "cmolc/dm³"],
         ["Saturação por alumínio (m)", fmt(q.m_pct.est, 0), fmt(q.m_pct.min, 0) + "–" + fmt(q.m_pct.max, 0), "%"]],
-      { titulo: "Composição granulométrica e atributos químicos prováveis do solo da amostra " + amostra, fonte: doApp("pelas faixas típicas das classes mais prováveis"),
+      { titulo: "Composição granulométrica e atributos químicos prováveis do solo da amostra " + amostra, fonte: doApp("com as análises de laboratório reunidas em " + cit.n("bdsolos")),
         notas: [NOTA_SINAIS] });
 
     var mi = Territorio.mineralogia(top.codigo, tl ? tl.lev.pedologia : null, tl ? tl.lev.geologia : null, res.indice_avermelhamento.interpretacao);
@@ -1414,13 +1357,16 @@
     // ---- 5 aptidão agrícola e correção do solo ----
     d.secao("Aptidão agrícola e correção do solo");
     d.subsecao("Aptidão agrícola");
-    d.paragrafo("A aptidão final de cada cultura é a menor entre a aptidão do solo (" + nomeSiBCS(top) + ") e a do clima do bioma" + (b.nome ? " " + b.nome : "") +
-      " (" + proximo("Quadro") + ").");
-    d.tabela([{ t: "Cultura", w: 0.2 }, { t: "Solo", w: 0.11, a: "c" }, { t: "Clima", w: 0.11, a: "c" }, { t: "Final", w: 0.11, a: "c" }, { t: "Restrições", w: 0.47 }],
+    d.paragrafo("Em cada classe possível, a aptidão final da cultura é a menor entre a do solo e a do clima do bioma" + (b.nome ? " " + b.nome : "") + ". O " + proximo("Quadro") +
+      " reúne todas as classes, cada uma com a sua chance: o nível é o que tem pelo menos metade da chance nele ou acima dele, e a coluna Chance soma as classes em que a aptidão é média ou alta." +
+      (e.drenagem || e.profundidade_solo || e.textura ? " A drenagem, a profundidade e a textura informadas no campo valem no lugar das típicas de cada classe." : ""));
+    d.tabela([{ t: "Cultura", w: 0.19 }, { t: "Solo", w: 0.1, a: "c" }, { t: "Clima", w: 0.1, a: "c" }, { t: "Final", w: 0.1, a: "c" }, { t: "Chance (%)", w: 0.1, a: "d" }, { t: "Restrições", w: 0.41 }],
       res.culturas.map(function (c) {
-        return [{ t: c.nome, negrito: c.nome === cultura }, c.solo, c.clima || ND, { t: c.final, negrito: true, cor: COR_NIVEL[c.final] }, c.motivos.join("; ") || "sem restrição apontada"];
-      }), { tipo: "Quadro", titulo: "Aptidão agrícola de " + res.culturas.length + " culturas para o solo e o clima do local", fonte: doApp(),
-        notas: b.nome ? undefined : ["sinal convencional utilizado: ... dado não disponível (sem coordenadas, não há clima do bioma)."] });
+        return [{ t: c.nome, negrito: c.nome === cultura }, c.solo, c.clima || ND, { t: c.final, negrito: true, cor: COR_NIVEL[c.final] }, fmt(100 * c.chance, 0),
+          c.motivos.join("; ").replace(/\(chance de (\d+%)\)/g, "($1)") || "sem restrição apontada"];
+      }), { tipo: "Quadro", titulo: "Aptidão agrícola de " + res.culturas.length + " culturas para o solo e o clima do local", tam: 9, fonte: doApp(),
+        notas: ["a porcentagem ao lado de uma restrição é a chance de ela existir, somada nas classes possíveis em que aparece; sem número, aparece em todas."].concat(
+          b.nome ? [] : ["sinal convencional utilizado: ... dado não disponível (sem coordenadas, não há clima do bioma)."]) });
 
     d.subsecao("Correção do solo para " + nomeComum(cultura));
     var cal = rec.calagem;
@@ -1471,9 +1417,9 @@
       d.paragrafo("Alertas desta análise:", { depois: 3 });
       d.alineas(res.alertas);
     }
-    d.paragrafo("Limites desta triagem: profundidade, estrutura, mineralogia, contato lítico e atividade da argila não aparecem numa fotografia; por isso classes como " +
-      "Neossolo Litólico, Cambissolo e Vertissolo pedem confirmação no campo. A classificação definitiva exige a descrição do perfil " + cit.c("santos2015") +
-      " e a análise de laboratório " + cit.c("teixeira") + ". As doses de corretivos e de adubos servem para planejamento.");
+    d.paragrafo("Limites desta triagem: a fotografia mostra só a cor. As respostas de campo ajudam, mas a mineralogia, a atividade da argila, a saturação por bases e o contato com a rocha só se " +
+      "confirmam no perfil e no laboratório. A classificação definitiva exige a descrição do perfil " + cit.c("santos2015") + " e a análise de laboratório " + cit.c("teixeira") +
+      ". O acerto citado neste laudo foi medido com perfis descritos por pedólogos; quem não é da área tende a errar mais nas respostas de campo. As doses de corretivos e de adubos servem para planejamento.");
     d.paragrafo("O " + nomeApp + " é um projeto independente, sem vínculo com a Embrapa. " + (tl ? "O laudo foi gerado no aparelho; as camadas do ponto foram " +
       "consultadas em serviços públicos em " + textoQuando(tl.lev.quando) + ", e só as coordenadas" + (tl.geo ? " e a data da coleta" : "") +
       " saíram do aparelho." : "O laudo foi gerado no aparelho, sem internet."));
@@ -1530,13 +1476,14 @@
     L.push("", "*Classe provável (SiBCS)*");
     res.classes.slice(0, 3).forEach(function (c, i) { L.push((i + 1) + ". " + nomeSiBCS(c) + " – " + pct(c.prob)); });
     L.push("Confiança: " + res.confianca);
+    L.push.apply(L, SecaoSolo.linhasTexto(res));
     if (res.conjunto) L.push(res.conjunto.texto);
     if (res.perfil) L.push(res.perfil.texto);
     if (inc) {
       L.push("Monte Carlo (" + inc.n + " simulações): estabilidade " + pct(inc.estabilidade, 1) + " (IC 95% " + ic(ix.ic95_estabilidade, 1) +
         "); probabilidade " + ic(inc.prob_intervalo) + "; entropia " + fmt(ix.entropia, 2));
     }
-    if (ctx.sensibilidade) L.push("Sensibilidade: mesma classe em " + pct(ctx.sensibilidade.concordancia) + " dos cenários (textura e nº de cores)");
+    if (ctx.sensibilidade) L.push("Sensibilidade: mesma classe em " + pct(ctx.sensibilidade.concordancia) + " dos " + ctx.sensibilidade.cenarios.length + " cenários (uma informação trocada ou retirada por vez)");
     L.push("", "*Composição provável*");
     L.push("Argila ~" + gKg(cp.argila.est) + " (" + faixaGKg(cp.argila.min, cp.argila.max) + ") · silte ~" + gKg(cp.silte.est) +
       " · areia ~" + gKg(cp.areia.est) + " · grupo " + cp.grupo_textural);
@@ -1637,7 +1584,7 @@
 
     d.secao("Classificação (SiBCS, 2º nível categórico)");
     if (c) {
-      d.paragrafo("O " + proximo("Quadro") + " resume os índices de exatidão da classe mais provável do aplicativo frente à classe de referência " + cit.c("santos2018") +
+      d.paragrafo("O " + proximo("Quadro") + " resume os índices de exatidão da classe mais provável do aplicativo frente à classe de referência " + cit.c("santos2025") +
         ". A " + proximo("Tabela") + " traz a matriz de confusão, e a " + proximo("Tabela", 2) + ", a exatidão por classe.");
       d.pares([
         ["Acurácia top-1", pct(c.acuracia_top1, 1) + " (IC 95% de Wilson: " + ic(c.ic95_top1, 1) + ")"],
@@ -1747,7 +1694,7 @@
       " mede a concordância além do acaso e é interpretado pelas faixas de " + cit.n("landis") + ".");
     d.paragrafo("A precisão, a revocação e o F1 por classe saem da matriz de confusão. A exatidão do usuário é a precisão (das amostras que o aplicativo chamou " +
       "de X, quantas são X); a exatidão do produtor é a revocação (das amostras X da referência, quantas o aplicativo acertou). A acurácia no 1º nível é o acerto " +
-      "da ordem do SiBCS " + cit.c("santos2018") + ". A acurácia e o kappa ponderados dão crédito parcial ao erro dentro da mesma ordem " + cit.c("rossiter") +
+      "da ordem do SiBCS " + cit.c("santos2025") + ". A acurácia e o kappa ponderados dão crédito parcial ao erro dentro da mesma ordem " + cit.c("rossiter") +
       ". O escore de Brier e o erro de calibração esperado (ECE) medem se as probabilidades do aplicativo são honestas " + cit.c("guo") + ".");
     d.paragrafo("Para estimar a acurácia sem viés, a validação deve usar amostragem probabilística, de preferência aleatória estratificada " + cit.c("brus") +
       ". Na cor, comparam-se a página de matiz, o valor e o croma da cor úmida estimada com os lidos na carta, e calcula-se o ΔE2000 " + cit.c("sharma") +

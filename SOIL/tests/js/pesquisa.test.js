@@ -20,6 +20,23 @@ test("CIEDE2000 bate com os valores de referência de Sharma, Wu e Dalal (2005)"
   }
 });
 
+test("resposta de campo da planilha: vale o código ou o nome, sem diferenciar maiúsculas e acentos", () => {
+  const casos = [
+    ["drenagem", "Boa", "boa"], ["drenagem", " MÁ ", "ma"], ["profundidade_solo", "mais de 100 cm", "mais_de_100"], ["profundidade_solo", "50_a_100", "50_a_100"],
+    ["estrutura", "Prismas ou colunas", "prismas"], ["cerosidade", "Brilho fraco", "fraca"], ["relevo", "forte ondulado", "forte_ondulado"], ["textura", "média", "media"],
+    ["textura", "muito_argilosa", "muito_argilosa"], ["luz", "ao ar livre", "ar_livre"], ["luz", "interior", "interior"], ["drenagem", "", null], ["luz", undefined, null],
+  ];
+  for (const [coluna, texto, esperado] of casos) assert.equal(P.respostaDeCampo(coluna, texto), esperado, `${coluna}: ${texto}`);
+  assert.throws(() => P.respostaDeCampo("drenagem", "ótima"), /drenagem: "ótima" não é uma das respostas \(boa, moderada, imperfeita, ma\)/);
+});
+
+test("CSV com registros de versões anteriores: as colunas novas ficam vazias", () => {
+  const linhas = P.paraCSV([{ amostra: "antiga", classe_1: "LV" }]).trim().split("\r\n");
+  assert.equal(linhas[0], P.CAMPOS.join(","));
+  assert.equal(linhas[1].split(",").length, P.CAMPOS.length);
+  assert.doesNotMatch(linhas[1], /undefined|null|NaN/);
+});
+
 test("intervalo de Wilson e kappa de Cohen", () => {
   const [lo, hi] = P.wilson(5, 10);
   perto(lo, 0.2366, 1e-3);

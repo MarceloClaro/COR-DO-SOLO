@@ -41,9 +41,10 @@ def pagina():
         st.subheader("2. Metadados (opcional)")
         meta = st.file_uploader("Planilha CSV, uma linha por foto", type=["csv", "txt"])
         st.download_button("Baixar modelo de planilha", MODELO_CSV.encode("utf-8"), "metadados_modelo.csv", "text/csv")
-        st.caption("Colunas: arquivo, amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, "
-                   "ref_branco_x, ref_branco_y, classe_ref, munsell_umida_ref, munsell_seca_ref. "
-                   "Só `arquivo` é obrigatória.")
+        st.caption("Colunas: arquivo, amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, argila_a, "
+                   "argila_b, estrutura, cerosidade, profundidade_solo, drenagem, relevo, ref_branco_x, ref_branco_y, "
+                   "luz, classe_ref, munsell_umida_ref, munsell_seca_ref. Só `arquivo` é obrigatória; as respostas de "
+                   "campo aumentam o acerto da classe.")
         st.subheader("3. Valores padrão")
         st.caption("Usados quando a planilha não informa o valor.")
         c1, c2 = st.columns(2)

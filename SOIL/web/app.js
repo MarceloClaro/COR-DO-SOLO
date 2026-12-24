@@ -1437,10 +1437,11 @@
   // ------------------------------------------------------------------ lote --
   var lote = { arquivos: [], meta: null, metaArquivo: null, metaPromessa: null, registros: [], erros: [], avisosLab: [], comLab: 0, metricas: null, data: null };
   var UMIDADES = { seco: "seco", seca: "seco", umido: "umido", "úmido": "umido", umida: "umido", "úmida": "umido" };
-  var TEXTURAS = { arenosa: "arenosa", media: "media", "média": "media", argilosa: "argilosa", muito_argilosa: "muito_argilosa", "muito argilosa": "muito_argilosa" };
-  var MODELO_CSV = "arquivo,amostra,lat,lon,umidade,textura,horizonte,profundidade_cm,classe_ref,munsell_umida_ref,munsell_seca_ref,observacao\r\n" +
-    "foto01.jpg,P01-Bw,-15.7801,-47.9292,seco,argilosa,B,80,LV,2.5YR 3/6,,barranco de estrada\r\n" +
-    "foto02.jpg,P02-Bt,-5.1800,-40.6800,umido,media,B,60,PVA,5YR 4/6,5YR 5/8,trincheira\r\n";
+  var RESPOSTAS_LOTE = ["textura", "estrutura", "cerosidade", "profundidade_solo", "drenagem", "relevo", "luz"];
+  var MODELO_CSV = "arquivo,amostra,lat,lon,umidade,textura,estrutura,cerosidade,profundidade_solo,drenagem,relevo,horizonte,profundidade_cm,argila_a,argila_b," +
+    "ref_branco_x,ref_branco_y,luz,classe_ref,munsell_umida_ref,munsell_seca_ref,observacao\r\n" +
+    "foto01.jpg,P01-Bw,-15.7801,-47.9292,seco,argilosa,granular,nao,mais_de_100,boa,plano,B,80,42,48,0.05,0.5,ar_livre,LV,2.5YR 3/6,,barranco de estrada\r\n" +
+    "foto02.jpg,P02-Bt,-5.1800,-40.6800,umido,media,blocos,nitida,mais_de_100,moderada,suave_ondulado,B,60,12,28,,,,PVA,5YR 4/6,5YR 5/8,trincheira\r\n";
 
   function atualizarBotaoLote() {
     var n = lote.arquivos.length, bt = $("lote-processar");
@@ -1506,17 +1507,18 @@
       return Promise.all([resumoSHA256(buf), abrirImagem(arquivo)]);
     }).then(function (x) {
       var sha = x[0], foto = x[1], img = reduzir(foto, cv);
-      var umid = valorMeta(m, "umidade").toLowerCase(), tex = valorMeta(m, "textura").toLowerCase();
+      var umid = valorMeta(m, "umidade").toLowerCase();
       var hor = valorMeta(m, "horizonte").toUpperCase() || $("lote-horizonte").value || null;
       if (umid && !UMIDADES[umid]) throw new Error("Umidade inválida: '" + m.umidade + "' (use seco ou umido).");
-      if (tex && !TEXTURAS[tex]) throw new Error("Textura inválida: '" + m.textura + "'.");
       var bx = numeroMeta(m, "ref_branco_x"), by = numeroMeta(m, "ref_branco_y");
       var op = { larg: img.width, alt: img.height, canais: 4, lat: numeroMeta(m, "lat"), lon: numeroMeta(m, "lon"),
-        umidade: UMIDADES[umid] || $("lote-umidade").value, textura: TEXTURAS[tex] || $("lote-textura").value || null,
+        umidade: UMIDADES[umid] || $("lote-umidade").value,
         area: 0.7, k: 4, horizonte: hor === "A" || hor === "B" ? hor : null, profundidade_cm: numeroMeta(m, "profundidade_cm"),
         argila_a: numeroMeta(m, "argila_a"), argila_b: numeroMeta(m, "argila_b"),
         ref_branco: bx !== null && by !== null ? brancoEm(img, Math.round(bx), Math.round(by)) : null,
         simulacoes: Number($("lote-simulacoes").value) || 1000, tf: estado.tf };
+      RESPOSTAS_LOTE.forEach(function (c) { op[c] = P.respostaDeCampo(c, valorMeta(m, c)); });
+      op.textura = op.textura || $("lote-textura").value || null;
       var carac = caracteristicasSeguras(img.data, op);
       if (MODELO && carac) op.modelo_probs = GeoMotor.preverMLP(MODELO, carac, estado.tf);
       var res = GeoMotor.analisarPixels(img.data, op), extra = {};

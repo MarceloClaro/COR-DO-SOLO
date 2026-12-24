@@ -89,10 +89,26 @@ def _texto_pdf(caminho):
     return leitor, _corrido("\n".join(paginas)), pdftotext
 
 
-def _citacoes(texto):
+def _texto_por_celula(caminho):
+    """Texto do PDF na ordem em que foi escrito: a citação quebrada dentro da célula de um quadro continua inteira."""
+    if not shutil.which("pdftotext"):
+        return _texto_pdf(caminho)[1]
+    texto = _corrido(subprocess.run(["pdftotext", "-raw", str(caminho), "-"], capture_output=True, text=True,
+                                    check=True).stdout)
+    # cabeçalho e pé de página cortariam a referência que passa de uma página para a outra
+    return re.sub(r"GeoMaker Solo · Laudo \S+(?: \d+)? Prof\. Marcelo Claro · ORCID \S+ · GeoMaker Solo \S+ ?", "",
+                  texto)
+
+
+def _citacoes(texto, chaves_conhecidas=()):
     """Chaves "Autor, ano" citadas num texto pelo sistema autor-data da ABNT NBR 10520:
     (Autor, 2018), (Autor, 2012a, 2012b; Outro; Mais, 2005) e Autor (2018), Um e Outro (2004)."""
     ano, chaves = r"\d{4}[a-z]?", set()
+    for chave in chaves_conhecidas:   # entidade de nome composto na frase: "Embrapa Solos (2026)"
+        nome, a = chave.rsplit(", ", 1)
+        if " " in nome and "et al." not in nome and ";" not in nome and f"{nome} ({a})" in texto:
+            texto = texto.replace(f"{nome} ({a})", " ")
+            chaves.add(chave)
     for grupo in re.findall(r"\(([^()]*?\d{4}[a-z]?)\)", texto):
         autores = []   # "Sharma; Wu; Dalal, 2005": os autores de uma obra também são separados por ponto e vírgula
         for parte in grupo.split("; "):
@@ -298,7 +314,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     assert laudo["classe"] == "Neossolo Litólico" and laudo["classe_sibcs"] == "NEOSSOLO LITÓLICO (RL)"
     assert re.fullmatch(r"GMS-LT-20261211-[0-9A-F]{8}", laudo["codigo"])
     leitor, txt, txt2 = _texto_pdf(tmp_path / "laudo_0.pdf")
-    assert 15 <= len(leitor.pages) <= 24
+    assert 18 <= len(leitor.pages) <= 30
     info = leitor.metadata
     assert "Laudo" in info.title and info.author == "Prof. Marcelo Claro" and "SiBCS" in info["/Keywords"]
     for trecho in (
@@ -312,7 +328,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
         "Cor Munsell",
         "NEOSSOLO LITÓLICO (RL)",
         "Monte Carlo",
-        "1000 simulações",
+        "1.000 simulações",
         "IC 95%",
         "Entropia",
         "Sensibilidade",
@@ -336,7 +352,15 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
         "REFERÊNCIAS",
         "0000-0001-8996-2887",
         "Conjunto de predição",
-        "Monte Carlo (não calibrado)",
+        # a chance, a conta aberta e o acerto medido em perfis reais; as calibrações por causa do celular
+        "Ordem (1º nível)",
+        "Outra classe, fora da lista",
+        "O que esperar desta resposta",
+        "3.021 perfis",
+        "Conta da classificação das três classes mais prováveis",
+        "Calibração da cor do celular",
+        "Contraprova",
+        "Com a folha branca na foto",
         "relação textural",
         "não atende",
         "Mapa do Registro de Imóveis",
@@ -419,9 +443,10 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     def confere_citacoes(texto):
         """NBR 10520 e 6023: toda citação tem a sua referência, e a lista só traz o que foi citado."""
         corpo = texto[:texto.rindex(" REFERÊNCIAS ")]
-        lista = texto[texto.rindex(" REFERÊNCIAS "):].split("FORMULÁRIO DE IDENTIFICAÇÃO")[0]
-        citadas = _citacoes(corpo)
-        conhecidas = {r["chave"]: _corrido(r["texto"]) for r in resumo["referencias"]}
+        # sem espaços nem hífens: um endereço longo quebra a linha no meio, e o pdftotext junta a palavra hifenizada
+        lista = re.sub(r"[\s-]", "", texto[texto.rindex(" REFERÊNCIAS "):].split("FORMULÁRIO DE IDENTIFICAÇÃO")[0])
+        conhecidas = {r["chave"]: re.sub(r"[\s-]", "", r["texto"]) for r in resumo["referencias"]}
+        citadas = _citacoes(corpo, conhecidas)
         assert citadas <= set(conhecidas), f"citação sem referência: {citadas - set(conhecidas)}"
         for chave, ref in conhecidas.items():
             assert (ref in lista) == (chave in citadas), f"{chave}: citada={chave in citadas}, na lista={ref in lista}"
@@ -430,7 +455,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
         assert posicoes == sorted(posicoes) and len(posicoes) >= 20
         return citadas
 
-    citadas = confere_citacoes(_corrido(txt2))
+    citadas = confere_citacoes(_texto_por_celula(tmp_path / "laudo_0.pdf"))
     # o laudo em Markdown do app Streamlit usa as mesmas referências, letra por letra
     no_pdf = {r["texto"] for r in resumo["referencias"]}
     em_md = laudo_md.referencias(
@@ -439,13 +464,15 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     assert len(em_md) >= 6
     for ref in em_md:
         assert ref.replace("*", "") in no_pdf, ref
-    assert {"Santos et al., 2018", "IBGE, 1993", "Claro, 2026", "Teixeira et al., 2017", "Wilson, 1927",
+    assert {"Santos et al., 2025", "Embrapa Solos, 2026", "Zaidi et al., 2013", "Li et al., 2025",
+            "Bundesverband Druck und Medien, 2018", "IBGE, 1993", "Claro, 2026", "Teixeira et al., 2017",
+            "Wilson, 1927",
             "Associação Brasileira de Normas Técnicas, 2025a"} <= citadas
     assert "Poggio et al., 2021" not in citadas, "sem levantamento, as fontes do levantamento não entram"
 
     # o mesmo laudo com o levantamento automático do ponto e os mapas do meio físico
     leitor, txt, txt2 = _texto_pdf(tmp_path / "laudo_0_territorio.pdf")
-    assert 20 <= len(leitor.pages) <= 30
+    assert 24 <= len(leitor.pages) <= 37
     for trecho in (
         "Levantamento automático das camadas no ponto",
         "Crateús – CE (IBGE 2304103)",
@@ -485,7 +512,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
         assert trecho in txt, trecho
     assert "Levantamento automático" in txt2
     assert {"Poggio et al., 2021", "Horn, 1981", "IPCC, 2006", "Weiss, 2001", "Didan, 2021"} <= confere_citacoes(
-        _corrido(txt2)
+        _texto_por_celula(tmp_path / "laudo_0_territorio.pdf")
     )
     assert (tmp_path / "laudo_0_territorio.pdf").read_bytes().count(b"/Subtype /Image") == 1 + 4 + 3 + 2, \
         "foto, 4 mapas WMS, 3 legendas e 2 mapas de relevo"
@@ -1167,11 +1194,12 @@ def test_apk_publicado_declara_as_permissoes_do_manifesto():
 def test_paginas_do_app_carregam_os_modulos_novos():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     ordem = [m.group(1) for m in re.finditer(r'<script src="([^"]+)"', html)]
-    # estatistica.js, agro.js e agua.js antes de meteorologia.js, que usa GeoAgua; laudo_agua.js antes de relatorio.js
-    assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js", "territorio.js",
-                     "estatistica.js", "agro.js", "agua.js", "meteorologia.js", "geociencias.js", "preditores.js",
-                     "variaveis.js", "pdf.js", "laudo_agua.js", "relatorio.js", "dossie.js", "minuta.js", "creditos.js",
-                     "coleta.js", "aba_estatistica.js", "aba_credito.js", "app.js"]
+    # estatistica.js, agro.js e agua.js antes de meteorologia.js, que usa GeoAgua; laudo_*.js antes de relatorio.js
+    assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "calibracao.js", "mapa.js",
+                     "territorio.js", "estatistica.js", "agro.js", "agua.js", "meteorologia.js", "geociencias.js",
+                     "preditores.js", "variaveis.js", "pdf.js", "laudo_agua.js", "laudo_solo.js", "relatorio.js",
+                     "dossie.js", "minuta.js", "creditos.js", "coleta.js", "aba_estatistica.js", "aba_credito.js",
+                     "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro

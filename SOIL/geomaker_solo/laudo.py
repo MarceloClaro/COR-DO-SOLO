@@ -9,17 +9,24 @@ Segue, no que cabe a um texto corrido, as mesmas regras do laudo em PDF do aplic
 from datetime import datetime
 
 from .cor import formatar_munsell
-from .dados import AUTOR
+from .dados import AUTOR, CALIBRACAO, PERGUNTAS, REFERENCIA
 from . import territorio as T
 
 
 HORIZONTE = {"A": "A (superficial)", "B": "B (subsuperficial)"}
-ROTULO_TEXTURA = {"arenosa": "arenosa", "media": "média", "argilosa": "argilosa", "muito_argilosa": "muito argilosa"}
 MESES_ABNT = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."]
+# respostas de campo na ordem do laudo: pergunta → campo da entrada do motor
+RESPOSTAS = (("textura", "textura"), ("profundidade", "profundidade_solo"), ("drenagem", "drenagem"),
+             ("estrutura", "estrutura"), ("cerosidade", "cerosidade"), ("relevo", "relevo"))
 
 # Referências (ABNT NBR 6023): id → (autoria, título em destaque, restante). O mesmo texto do laudo em PDF do aplicativo
 # (REFS em web/relatorio.js); tests/test_apk.py confere letra por letra.
 REFS = {
+    "bdsolos": (
+        "EMBRAPA SOLOS. ",
+        "Dados morfológicos e analíticos de solos do Brasil",
+        ". Versão 2. Brasília, DF: Redape, 2026. Base de dados. DOI: 10.48432/DDBVFO.",
+    ),
     "claro": (
         "CLARO, M. ",
         "GeoMaker Solo",
@@ -36,16 +43,23 @@ REFS = {
         "Manual técnico de pedologia",
         ". 3. ed. Rio de Janeiro: IBGE, 2015. (Manuais técnicos em geociências, n. 4).",
     ),
+    "li2025": (
+        "LI, S. et al. Using a reference color plate to correct smartphone-derived soil color measurements with "
+        "different smartphones under different lighting conditions. ",
+        "Soil Systems",
+        ", Basel, v. 9, n. 3, art. 93, 2025. DOI: 10.3390/soilsystems9030093.",
+    ),
     "munsell": ("MUNSELL COLOR. ", "Munsell soil color charts", ". Grand Rapids: Munsell Color, 2009."),
     "santos2015": (
         "SANTOS, R. D. dos et al. ",
         "Manual de descrição e coleta de solo no campo",
         ". 7. ed. rev. e ampl. Viçosa, MG: SBCS, 2015.",
     ),
-    "santos2018": (
+    "santos2025": (
         "SANTOS, H. G. dos et al. ",
-        "Sistema Brasileiro de Classificação de Solos",
-        ". 5. ed. rev. e ampl. Brasília, DF: Embrapa, 2018.",
+        "Sistema brasileiro de classificação de solos",
+        ". 6. ed. rev. e ampl. Brasília, DF: Embrapa, 2025. Disponível em: "
+        "https://www.infoteca.cnptia.embrapa.br/infoteca/handle/doc/1176834. Acesso em: {acesso}.",
     ),
     "sousa": (
         "SOUSA, D. M. G. de; LOBATO, E. (ed.). ",
@@ -72,6 +86,59 @@ def _br(x, casas=0):
 def _g_kg(p):
     """Percentagem em massa → g/kg, a unidade dos métodos de análise de solo da Embrapa."""
     return f"{10 * p:.0f} g/kg"
+
+
+def _milhar(n):
+    """Inteiro com ponto de milhar."""
+    return f"{n:,}".replace(",", ".")
+
+
+def _pergunta(i):
+    return next(p for p in PERGUNTAS if p["id"] == i)
+
+
+def _campo(e):
+    """Linhas com o que foi visto no campo e, no fim, o que ficou sem resposta."""
+    linhas, faltam = [], []
+    for i, chave in RESPOSTAS:
+        p = _pergunta(i)
+        if e[chave]:
+            nivel = next(n["rotulo"] for n in p["niveis"] if n["id"] == e[chave])
+            origem = "" if i != "textura" else " (pela argila)" if e["textura_origem"] == "argila" else " (ao tato)"
+            linhas.append(f"- {p['rotulo']}: {nivel}{origem}")
+        else:
+            faltam.append(p["rotulo"][0].lower() + p["rotulo"][1:])
+    if faltam:
+        linhas.append(f"- Não respondido no campo: {', '.join(faltam)}")
+    return linhas
+
+
+def _cor_do_celular(res):
+    """Como a cor foi corrigida e o erro que sobra, por canal CIELAB."""
+    e = res["entrada"]
+    como = "sem folha branca na foto"
+    if e["balanco_branco"]:
+        como = f"corrigida pela folha branca ({CALIBRACAO['folha'][e['luz']]['rotulo']})"
+        como += " e pela calibração do aparelho" if e["perfil_cor"] else ""
+    return (f"- Cor do celular: {como}; erro considerado de {_br(res['erro_cor']['camera'], 1)} por canal CIELAB "
+            "(Li *et al.*, 2025)")
+
+
+def _acerto(res):
+    """O que esperar da resposta: ordens, acerto medido em perfis reais e a informação que mais ajudaria."""
+    d = res["desempenho"]
+    ordens = "; ".join(f"{o['ordem']} – {_pct(o['prob'])}" for o in res["ordens"][:3])
+    melhora = ""
+    if d["proximas"]:
+        p = d["proximas"][0]
+        melhora = f" O que mais ajuda agora é informar {_pergunta(p['evidencia'])['pedido']}."
+    return [
+        f"- Ordem (1º nível): {ordens}",
+        f"- Outra classe, fora da lista do aplicativo: {_pct(res['fora_lista'])}",
+        f"- Acerto medido: com as mesmas informações, o método acertou a classe em {_pct(d['top1'])} e a ordem em "
+        f"{_pct(d['ordem'])} de {_milhar(d['n'])} perfis descritos por pedólogos (Embrapa Solos, 2026).{melhora}",
+        f"- {res['conjunto']['texto']}",
+    ]
 
 
 def nome_sibcs(c):
@@ -163,7 +230,7 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
     dom = res["grupos"][0]
     data = data or datetime.now()
     citadas = (
-        ["santos2018", "munsell", "teixeira", "santos2015"]
+        ["bdsolos", "li2025", "santos2025", "munsell", "teixeira", "santos2015"]
         + (["ibge2004"] if b["nome"] else [])
         + (["sousa"] if rec else [])
     )
@@ -181,31 +248,35 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
         ),
         f"- Bioma (IBGE, 2004): {b['nome'] or 'não identificado'}",
         f"- Estado da amostra: {'úmida' if e['umidade'] == 'umido' else 'seca'}",
-        f"- Textura ao tato: {ROTULO_TEXTURA.get(e['textura'], 'não informada')}",
         f"- Horizonte: {HORIZONTE.get(e.get('horizonte'), 'não informado')}"
         + (f" · profundidade {e['profundidade_cm']:g} cm" if e.get("profundidade_cm") is not None else ""),
+        *_campo(e),
         "",
         "## Cor (Munsell Color, 2009)",
         f"- Cor predominante medida: **{formatar_munsell(dom['medida']['notacao'])}** ({_pct(dom['prop'])} da área)",
         f"- Cor úmida: {formatar_munsell(dom['umida']['notacao'])} · "
         f"Cor seca: {formatar_munsell(dom['seca']['notacao'])}",
-        f"- Índice de avermelhamento: {res['indice_avermelhamento']['valor']:.1f} – "
+        f"- Índice de avermelhamento: {_br(res['indice_avermelhamento']['valor'], 1)} – "
         f"{res['indice_avermelhamento']['interpretacao']}",
+        _cor_do_celular(res),
         "",
-        "## Classificação provável no SiBCS (Santos *et al.*, 2018)",
+        "## Classificação provável no SiBCS (Santos *et al.*, 2025)",
+        f"A chance compara a amostra com {_milhar(REFERENCIA['perfis']['usados'])} perfis descritos e analisados por "
+        "pedólogos (Embrapa Solos, 2026).",
+        "",
     ]
     for c in res["classes"][:3]:
         linhas.append(f"- **{nome_sibcs(c)}** – {_pct(c['prob'])}")
         linhas += [f"  - {m}" for m in c["motivos"]]
-    linhas.append(f"- Confiança: {res['confianca']}")
+    linhas += [f"- Confiança: {res['confianca']}"] + _acerto(res)
     inc = res.get("incerteza")
     if inc:
         mu = inc["munsell_umida"]
         linhas.append(
-            f"- Incerteza ({inc['n']} simulações Monte Carlo do erro de cor, σ = {inc['sigma_lab']} por canal "
-            f"CIELAB): estabilidade da classe {_pct(inc['estabilidade'])}; probabilidade "
-            f"{_pct(inc['prob_intervalo'][0])}–{_pct(inc['prob_intervalo'][1])}; cor úmida valor "
-            f"{mu['v'][0]:.1f}–{mu['v'][1]:.1f}, croma {mu['c'][0]:.1f}–{mu['c'][1]:.1f} (90%)"
+            f"- Incerteza ({_milhar(inc['n'])} simulações de Monte Carlo do erro de cor): estabilidade da classe "
+            f"{_pct(inc['estabilidade'])}; chance {_pct(inc['prob_intervalo'][0])}–{_pct(inc['prob_intervalo'][1])}; "
+            f"cor úmida valor {_br(mu['v'][0], 1)}–{_br(mu['v'][1], 1)}, croma {_br(mu['c'][0], 1)}–"
+            f"{_br(mu['c'][1], 1)} (90%)"
         )
     linhas += [
         "",
@@ -215,9 +286,10 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
         f"- Silte: {_g_kg(comp['silte']['est'])} · Areia: {_g_kg(comp['areia']['est'])}",
         f"- Grupo textural: {comp['grupo_textural']}",
         f"- Matéria orgânica: {10 * comp['mo']['min']:.0f}–{_g_kg(comp['mo']['max'])} · {res['materia_organica_cor']}",
-        f"- pH (água): {q['ph']['min']:.1f}–{q['ph']['max']:.1f} · V%: {q['v_pct']['est']:.0f}% · "
-        f"CTC (T): {q['ctc_t']['est']:.1f} cmolc/dm³",
-        "- Faixas típicas das classes prováveis, não medições: confirme com análise de laboratório (Teixeira *et al.*, "
+        f"- pH (água): {_br(q['ph']['min'], 1)}–{_br(q['ph']['max'], 1)} · V%: {q['v_pct']['est']:.0f}% · "
+        f"CTC (T): {_br(q['ctc_t']['est'], 1)} cmolc/dm³",
+        "- São os valores de laboratório dos perfis das classes possíveis (Embrapa Solos, 2026), ponderados pela "
+        "chance de cada uma, e não medições desta amostra: confirme com análise de laboratório (Teixeira *et al.*, "
         "2017).",
         "",
         "## Culturas mais aptas",

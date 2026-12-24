@@ -514,8 +514,22 @@
     return out;
   }
 
+  function chaveDe(s) {
+    return String(s === null || s === undefined ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  /* Resposta de campo de uma planilha (código ou rótulo) → código do motor; vazio dá null e resposta desconhecida dá erro. */
+  function respostaDeCampo(coluna, texto) {
+    var t = chaveDe(texto), D = M.dados(), alvo = coluna === "profundidade_solo" ? "profundidade" : coluna, niveis, achado;
+    if (!t) return null;
+    niveis = coluna === "luz" ? ["ar_livre", "interior"].map(function (id) { return { id: id, rotulo: D.calibracao.folha[id].rotulo }; }) :
+      D.perguntas.filter(function (q) { return q.id === alvo; })[0].niveis;
+    achado = niveis.filter(function (n) { return chaveDe(n.id) === t || chaveDe(n.rotulo) === t; })[0];
+    if (!achado) throw new Error(coluna + ': "' + texto + '" não é uma das respostas (' + niveis.map(function (n) { return n.id; }).join(", ") + ")");
+    return achado.id;
+  }
+
   return {
-    CAMPOS: CAMPOS, ROTULO_TEXTURA: ROTULO_TEXTURA, numero: numero, wilson: wilson, kappaCohen: kappaCohen,
+    CAMPOS: CAMPOS, ROTULO_TEXTURA: ROTULO_TEXTURA, respostaDeCampo: respostaDeCampo, numero: numero, wilson: wilson, kappaCohen: kappaCohen,
     similaridade: similaridade, kappaPonderado: kappaPonderado, calibracao: calibracao,
     deltaE2000: deltaE2000, matizNumerico: matizNumerico, lerMunsell: lerMunsell, sha256: sha256,
     linhasCSV: linhasCSV, registro: registro, paraCSV: paraCSV, paraGeoJSON: paraGeoJSON,
