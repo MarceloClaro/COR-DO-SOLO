@@ -694,6 +694,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
         "Mapa",
         "ONR e território",
         "Meteorologia",
+        "Água",
         "Composição",
         "Culturas",
     ]
@@ -1148,6 +1149,59 @@ def test_app_mapas_no_laudo_guardados_e_analise_reaberta(tmp_path):
     assert mig["analises"] == ["v4-1"] and mig["dossies"] == 1 and len(mig["lojas"]) == 11
 
 
+@pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
+def test_app_cartao_agua_no_solo(tmp_path):
+    """Cartão "Água no solo e irrigação" no navegador (docs/AGUA_SOLO_ESPEC.md, 6.1): A37 e A38."""
+    _imagens_dos_servicos(tmp_path)
+    cena = np.empty((360, 480, 3))
+    cena[:] = _camera(rgb_para_lab(rgb_da_notacao("2.5YR 4/6")))
+    (tmp_path / "campo.jpg").write_bytes(_foto_de_celular(cena, SAMSUNG, quando="2026:12:16 10:00:00"))
+    with _servidor(WEB) as base:
+        out = json.loads(_node(SOIL / "tests" / "agua_navegador.js", base, tmp_path, timeout=120))
+    assert out["erros"] == [] and out["estouro"] == [], (out["erros"], out["estouro"])
+    assert max(out["largura"]) <= 360, out["largura"]
+
+    # A38: em rascunho, o cartão diz o que falta; a argila do laboratório (25%) já está no campo, em g/kg
+    assert out["rascunho"]["situacao"] == "Ainda não calculado: falta a revisão aprovada."
+    assert 'Faça a consulta "Na coleta" e aprove a revisão' in out["rascunho"]["texto"]
+    assert out["rascunho"]["argila"] == "250" and out["aberto"]
+    assert out["invalido"]["situacao"] == "Corrija o dado para calcular." and "PST" in out["invalido"]["erro"]
+    assert out["guardado_vazio"] is None and out["guardado_sem_calculo"]["campos"]["pst"] == "", "o dado apagado some"
+    assert "Série diária da NASA POWER de 18/08/2026 a 15/12/2026 (120 dias)" in out["lista_meteo"]
+
+    # A37: o cálculo acompanha a cultura, a fase e cada campo
+    milho, final, completo = out["milho"], out["final"], out["completo"]
+    assert milho["situacao"] == "Calculado para Milho com a revisão 1 da consulta." and milho["decisao"] == "Irrigar"
+    for trecho in ("Milho, fase intermediária · situação em 15/12/2026", "e 250 g/kg", "argila do laboratório",
+                   "117 de 120 dias com dado", "outubro", "não avaliados: informe a CE da água"):
+        assert trecho in milho["texto"], trecho
+    assert "Feijão-caupi" in out["caupi"]["situacao"] and out["caupi"]["texto"] != milho["texto"]
+    assert final["marcada"] == "final" and "Milho, fase final" in final["texto"] and final["texto"] != milho["texto"]
+    assert completo["linhas"] == 1 and "Gotejamento 95%" in completo["texto"]
+    assert "leve a moderada" in completo["texto"] and "lava os sais" in completo["texto"]
+    assert "10% do chão" in out["ajuda"]
+
+    # a loja agua traz o que foi digitado, a revisão usada e o resumo do resultado
+    reg = out["guardado"]
+    assert reg["cultura"] == "Milho" and reg["revisao"]["numero"] == 1 and reg["resultado"]["situacao"] == "ok"
+    assert reg["campos"] == {"areia": "", "silte": "", "argila": "", "fase": "intermediaria", "sistema": "gotejamento",
+                             "ecw": "1,2", "ras": "4", "cees": "", "pst": "", "zr": ""}
+
+    # o laudo traz a mesma decisão e os mesmos números do cartão
+    laudo = _texto_por_celula(tmp_path / "laudo_agua.pdf")
+    frase = re.search(r"Toda a faixa provável.*?de ([\d,]+) a ([\d,]+) mm e a RAW, de ([\d,]+) mm", completo["texto"])
+    assert frase and all(n in laudo for n in frase.groups()), completo["texto"][:400]
+    assert "argila do laboratório e silte estimado pela imagem" in laudo
+
+    # reaberto sem internet, o cartão volta como estava; a análise nova começa vazia
+    volta = out["reaberto"]
+    assert volta["texto"] == completo["texto"] and volta["pedidos"] == 0 and volta["mesmo_registro"]
+    digitado = {k: volta["campos"][k] for k in ("ecw", "sistema", "argila")}
+    assert digitado == {"ecw": "1,2", "sistema": "gotejamento", "argila": "250"}
+    assert set(out["nova"]["campos"].values()) == {""} and out["nova"]["fase"] == "intermediaria"
+    assert out["nova"]["situacao"].startswith("Ainda não calculado")
+
+
 def _confere_estatistica(out, aud, tab):
     """Aba Estatística (1.6.0): levantamentos completados, laboratório importado e cálculos gravados no banco."""
     assert "Análises no aparelho 4" in out["est_resumo_antes"] and "Com território 1" in out["est_resumo_antes"]
@@ -1454,7 +1508,7 @@ def test_paginas_do_app_carregam_os_modulos_novos():
                      "mapa.js", "territorio.js", "estatistica.js", "agro.js", "agua.js", "meteorologia.js",
                      "geociencias.js", "preditores.js", "variaveis.js", "pdf.js", "laudo_agua.js", "laudo_solo.js",
                      "relatorio.js", "dossie.js", "minuta.js", "creditos.js", "coleta.js", "aba_estatistica.js",
-                     "aba_credito.js", "tela_calibracao.js", "guardados.js", "app.js"]
+                     "aba_credito.js", "tela_calibracao.js", "tela_agua.js", "guardados.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro

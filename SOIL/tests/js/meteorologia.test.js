@@ -972,6 +972,8 @@ test("água no solo (P1, P4, A10): 'Na coleta' pede à NASA POWER a série diár
   // a mesma leitura do módulo da água (P4): a consulta não recalcula nem preenche nada
   assert.deepEqual(a.diario.valores, GA.lerPowerDiario(TXT_DIARIO).valores);
   assert.equal(a.diario.valores.ALLSKY_SFC_SW_DWN.filter((v) => v === null).length, 3);
+  assert.equal(G.textoAguaSolo(a), "Série diária da NASA POWER de 18/08/2026 a 15/12/2026 (120 dias) e normais mensais de 2001 a 2025, na célula que contém o ponto.");
+  assert.equal(G.textoAguaSolo({ estado: "indisponivel", motivo: "sem internet" }), "Série diária da NASA POWER: consulta indisponível (sem internet).");
   // o produto entra no resumo SHA-256 da revisão: mudar um valor muda o resumo
   const outro = copiaJ(p);
   outro.agua_solo.diario.valores.PRECTOTCORR[0] += 0.01;

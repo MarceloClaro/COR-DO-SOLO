@@ -3,36 +3,18 @@
  * antes da codificação WinAnsi, para nenhum sair como "?". */
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("fs");
 const path = require("path");
-const { iniciar, imagemFicha, WEB, RAIZ } = require("./_iniciar");
+const { iniciar, imagemFicha, WEB } = require("./_iniciar");
+const { T, LAT, LON, TABELAS, produto, entrada: base } = require("./_agua");
 
 const { D, motor, pesquisa: P, relatorio: R, territorio: Terr } = iniciar();
 const G = require(path.join(WEB, "agua.js"));
 const GeoPDF = require(path.join(WEB, "pdf.js"));
 const TAB = D.agua;
-const TABELAS = { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro };
-const LAT = -5.178, LON = -40.678, T = "2026-12-16T13:00:00Z";
 const REVISAO = { numero: 2, resumo: "5d41402abc4b2a76b9719d911017c592".repeat(2) };
 const MESES = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
-function fixture(nome) { return JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "agua", nome), "utf8")); }
-const DIARIO = fixture("power_diario_2026-08-18_12-15.json"), MENSAL = fixture("power_mensal_2001_2025.json");
-
-function produto() {
-  const j = G.janelaDiaria(T, LON);
-  const diario = Object.assign({ url: G.urlPowerDiario(LAT, LON, j) }, G.lerPowerDiario(DIARIO));
-  const normais = Object.assign({ url: G.urlNormais(LAT, LON, T) }, G.lerNormais(MENSAL));
-  return { estado: "ok", modo: "coleta", T, diario, normais, fontes: [diario.url, normais.url] };
-}
-function entrada(extra) {
-  return Object.assign({
-    produto: produto(), revisao_aprovada: true, coleta: { lat: LAT, lon: LON, data_hora_utc: T }, cultura: "Milho",
-    fase: "intermediaria", bioma: "Caatinga", classes: [{ codigo: "PV", fonte: "imagem" }],
-    granulometria: { areia: 400, silte: 400, argila: 200 }, composicao: null, zr_informada: null, sistema: null,
-    agua: { ecw: 1.2, ras: 4 }, solo_quimica: { cees: null, pst: null }, municipio_ibge: 2304103, relevo: null,
-  }, extra || {});
-}
+function entrada(extra) { return base(Object.assign({ agua: { ecw: 1.2, ras: 4 }, municipio_ibge: 2304103 }, extra)); }
 function contexto(opcoes, extra) {
   const im = imagemFicha(D, "2.5YR 3/6", 120, 90, 3);
   const op = Object.assign({ larg: im.larg, alt: im.alt, canais: 4, lat: LAT, lon: LON, umidade: "umido", textura: "media",
@@ -91,6 +73,15 @@ function limpo(l, msg) {
 const SECAO = "ÁGUA NO SOLO, EVAPORAÇÃO E IRRIGAÇÃO";
 const SUBSECOES = ["Condições meteorológicas e ET0 da série", "Água disponível no solo", "Balanço hídrico", "Manejo da irrigação",
   "Evaporação e reanálise", "Planejamento mensal", "Salinidade e sodicidade", "Cruzamentos", "Limitações"];
+
+// ------------------------------------------------------------------------------------------- A17 --
+test("o laudo diz quando só a argila foi medida", () => {
+  const comp = { argila: { min: 15, max: 25, est: 20 }, silte: { min: 35, max: 45, est: 40 }, areia: { min: 30, max: 50, est: 40 } };
+  const l = gerar(comAgua({ granulometria: { areia: null, silte: null, argila: 250 }, composicao: comp }));
+  assert.ok(l.tem("250 de argila (argila do laboratório e silte estimado pela imagem)"));
+  assert.ok(l.tem("só a argila foi medida, e a faixa provável vai de"));
+  assert.ok(l.tem("A análise granulométrica completa do laboratório estreita essa faixa."));
+});
 
 // ------------------------------------------------------------------------------------------- A39 --
 test("A39 laudo com a seção da água: nove subseções, figura do balanço, tabelas e frase final", () => {

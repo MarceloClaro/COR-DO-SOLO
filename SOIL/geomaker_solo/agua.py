@@ -538,11 +538,11 @@ def _ad_zarc(t):
 
 def agua_disponivel(gran, comp):
     """C2: AD do laboratório (g/kg somando 1000) ou da composição estimada, com a faixa dos cantos."""
-    informadas = sum(1 for k in _FRACOES if gran.get(k) is not None) if isinstance(gran, dict) else 0
-    if informadas == 3:
-        for k in _FRACOES:
-            if not _finito(gran[k]) or gran[k] < 0 or gran[k] > 1000:
-                raise ValueError(k + ": informe um valor de 0 a 1000 g/kg")
+    dadas = [k for k in _FRACOES if gran.get(k) is not None] if isinstance(gran, dict) else []
+    for k in dadas:
+        if not _finito(gran[k]) or gran[k] < 0 or gran[k] > 1000:
+            raise ValueError(k + ": informe um valor de 0 a 1000 g/kg")
+    if len(dadas) == 3:
         soma = gran["areia"] + gran["silte"] + gran["argila"]
         if abs(soma - 1000) > _FOLGA:
             raise ValueError("areia, silte e argila precisam somar 1000 g/kg (a soma é " + fmt(soma, 1) +
@@ -551,7 +551,7 @@ def agua_disponivel(gran, comp):
         adl = _ad_zarc(tl)
         return {"ad": adl, "faixa": [adl, adl], "origem": "laboratorio", "textura": tl, "aviso": None}
     if not isinstance(comp, dict):
-        raise ValueError("granulometria do laboratório incompleta e sem a composição estimada pelo motor" if informadas
+        raise ValueError("granulometria do laboratório incompleta e sem a composição estimada pelo motor" if dadas
                          else "informe a granulometria do laboratório (areia, silte e argila em g/kg) ou a composição "
                               "estimada")
     for k in _FRACOES:
@@ -559,20 +559,34 @@ def agua_disponivel(gran, comp):
         if not isinstance(f, dict) or any(not _finito(f.get(q)) or f[q] < 0 or f[q] > 100
                                           for q in ("min", "max", "est")):
             raise ValueError("composição estimada inválida: " + k)
-    t = {"areia": comp["areia"]["est"], "silte": comp["silte"]["est"], "argila": comp["argila"]["est"]}
+    medida = gran["argila"] / 10 if "argila" in dadas else None
+    t = _com_argila({k: comp[k]["est"] for k in _FRACOES}, medida)
     ad = _ad_zarc(t)
     valores = [ad]
     for c in (comp["argila"]["min"], comp["argila"]["max"]):
         for s in (comp["silte"]["min"], comp["silte"]["max"]):
-            a = 100 - c - s
-            if a < 0:
+            if 100 - c - s < 0:
                 continue
-            r = A.zarc_ad(a, s, c)
+            p = _com_argila({"areia": 100 - c - s, "silte": s, "argila": c}, medida)
+            r = A.zarc_ad(p["areia"], p["silte"], p["argila"])
             if r["ad"] is not None:
                 valores.append(r["ad"])
-    return {"ad": ad, "faixa": [min(valores), max(valores)], "origem": "estimativa", "textura": t,
-            "aviso": "Granulometria do laboratório incompleta: o app usou a composição estimada pela imagem."
-            if informadas else None}
+    aviso = None
+    if medida is not None:
+        aviso = ("Granulometria do laboratório incompleta: o app usou a argila medida e o silte estimado pela imagem; "
+                 "a areia é o que falta para 100%.")
+    elif dadas:
+        aviso = "Granulometria do laboratório incompleta: o app usou a composição estimada pela imagem."
+    return {"ad": ad, "faixa": [min(valores), max(valores)], "textura": t, "aviso": aviso,
+            "origem": "estimativa" if medida is None else "argila_medida"}
+
+
+def _com_argila(p, medida):
+    """Com a argila medida, o silte continua o do ponto, até onde couber, e a areia é o que falta para 100%."""
+    if medida is None:
+        return p
+    silte = min(p["silte"], 100 - medida)
+    return {"areia": 100 - medida - silte, "silte": silte, "argila": medida}
 
 
 def _zr_informada(z, tab):
@@ -1272,6 +1286,17 @@ def _entrada_solo(e, fase, param, tabelas):
     if e.get("municipio_ibge") is not None:
         A.contexto_municipio(e["municipio_ibge"], tabelas.get("bases"))
     return {"ad": ad, "tex": tex, "zr": zr, "agua": agua, "quim": quim}
+
+
+def conferir_entrada(e, tabelas):
+    """Mensagem do primeiro dado inválido do cartão, ou None: serve antes de haver consulta (I3)."""
+    nome, culturas = e.get("cultura"), tabelas["agua"]["culturas"]
+    param = culturas.get(nome) if isinstance(nome, str) else None
+    try:
+        _entrada_solo(e, "intermediaria" if e.get("fase") is None else e["fase"], param, tabelas)
+    except ValueError as erro:
+        return str(erro)
+    return None
 
 
 def _evaporacao(dias, tex, tab):

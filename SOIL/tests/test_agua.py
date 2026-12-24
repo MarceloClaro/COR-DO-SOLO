@@ -237,8 +237,16 @@ def test_agua_disponivel_do_laboratorio_e_da_estimativa():
     assert (est["origem"], est["ad"]) == ("estimativa", 1.33)
     cantos = [A.zarc_ad(100 - c - s, s, c)["ad"] for c, s in ((15, 35), (15, 45), (25, 35), (25, 45))] + [1.33]
     assert est["faixa"] == [min(cantos), max(cantos)] and est["faixa"][0] < est["faixa"][1]
-    parcial = G.agua_disponivel({"areia": None, "silte": None, "argila": 200}, COMPOSICAO)
+    parcial = G.agua_disponivel({"areia": 400, "silte": None, "argila": None}, COMPOSICAO)
     assert parcial["origem"] == "estimativa" and "incompleta" in parcial["aviso"]
+    # a argila medida vale mesmo sozinha: o silte continua o estimado, até onde couber, e a areia é o que falta
+    medida = G.agua_disponivel({"areia": None, "silte": None, "argila": 600}, COMPOSICAO)
+    assert medida["origem"] == "argila_medida" and "argila medida" in medida["aviso"]
+    assert medida["textura"] == {"areia": 0, "silte": 40, "argila": 60}
+    pontos = [A.zarc_ad(40 - s, s, 60)["ad"] for s in (40, 35)]
+    assert medida["ad"] == pontos[0] and medida["faixa"] == [min(pontos), max(pontos)]
+    with pytest.raises(ValueError, match="argila: informe um valor de 0 a 1000"):
+        G.agua_disponivel({"argila": 1200}, COMPOSICAO)
     with pytest.raises(ValueError, match="granulometria"):
         G.agua_disponivel(None, None)
     rasa = {"argila": {"min": 50, "max": 70, "est": 60}, "silte": {"min": 30, "max": 45, "est": 35},
@@ -619,8 +627,11 @@ def test_avaliar_de_ponta_a_ponta_na_fixture():
     b = G.avaliar(_entrada(produto=_alterado(_produto(), (("diario", "unidades", "PRECTOTCORR"), "mm/hour"))),
                   TABELAS)
     assert b["situacao"] == "bloqueado" and "mm/hour" in b["motivo"]
-    inval = G.avaliar(_entrada(granulometria={"areia": 400, "silte": 400, "argila": 100}), TABELAS)
+    errada = {"areia": 400, "silte": 400, "argila": 100}
+    inval = G.avaliar(_entrada(granulometria=errada), TABELAS)
     assert inval["situacao"] == "entrada_invalida" and "1000 g/kg" in inval["motivo"]
+    assert G.conferir_entrada(_entrada(produto=None, granulometria=errada), TABELAS) == inval["motivo"]
+    assert G.conferir_entrada(_entrada(produto=None), TABELAS) is None
     est = G.avaliar(_entrada(granulometria=None, composicao=COMPOSICAO), TABELAS)
     assert est["ad"]["origem"] == "estimativa" and est["sequeiro"]["taw_faixa"][0] < est["sequeiro"]["taw_faixa"][1]
 
@@ -739,6 +750,13 @@ def _casos_solo():
         [None, _alterado(COMPOSICAO, (("argila", "est"), 10))], [None, _alterado(COMPOSICAO, (("argila", "est"), 101))],
         [None, _alterado(COMPOSICAO, (("silte", "max"), _APAGAR))], [None, {**COMPOSICAO, "areia": None}],
         [{"areia": None, "silte": None, "argila": None}, COMPOSICAO]]
+    pontas = {"argila": {"min": 0, "max": 100, "est": 100}, "silte": {"min": 0, "max": 100, "est": 0},
+              "areia": {"min": 0, "max": 100, "est": 0}}
+    agua += [[{"argila": c}, comp] for c in (0, 1, 123.4, 250, 600, 999.9, 1000, 1000.1, -1, "200", True)
+             for comp in (COMPOSICAO, rasa, pontas)]
+    agua += [[{"areia": a, "silte": s, "argila": c}, COMPOSICAO] for a, s, c in (
+        (400, None, None), (None, 400, None), (400, None, 200), (None, 400, 200), (1200, None, 200), (None, -1, None))]
+    agua += [[{"argila": 200}, None], [{"argila": 1200}, None]]
     um = [[{"codigo": k, "fonte": "imagem"}] for k in CLASSES]
     rl = [{"codigo": "RL", "fonte": "imagem"}]
     prof = [[param, [{"codigo": "PV", "fonte": "imagem"}], None] for param in TAB["culturas"].values()]
@@ -946,8 +964,9 @@ def _casos_avaliar():
         _entrada(zr_informada=5), _entrada(agua={"ecw": -1, "ras": None}), _entrada(agua={"ecw": 1, "ras": "x"}),
         _entrada(solo_quimica={"cees": None, "pst": 120}), _entrada(solo_quimica={"cees": -2, "pst": None}),
         _entrada(municipio_ibge=123), _entrada(cultura="Uva"), _entrada(cultura=None),
+        _entrada(granulometria={"areia": None, "silte": None, "argila": 600}, composicao=COMPOSICAO),
         _entrada(produto=sem_et0), _entrada(produto=so_merra), _entrada(produto=plano), _entrada(produto=agora)]
-    return {"avaliar": [[x] for x in casos]}
+    return {"avaliar": [[x] for x in casos], "conferir_entrada": [[{**x, "produto": None}] for x in casos]}
 
 
 def _casos():
@@ -973,7 +992,8 @@ _FUNCOES = {
     "contexto_clima": lambda normais, cod: G.contexto_clima(normais, cod, BASES_AGRO, TAB),
     "classes_agua": lambda a: G.classes_agua(a, TAB),
     "salinidade": lambda e, cult, sistema, rhmin: G.salinidade(e, cult, sistema, TAB, rhmin),
-    "cruzamentos": lambda e: G.cruzamentos(e, TABELAS), "avaliar": lambda e: G.avaliar(e, TABELAS)}
+    "cruzamentos": lambda e: G.cruzamentos(e, TABELAS), "conferir_entrada": lambda e: G.conferir_entrada(e, TABELAS),
+    "avaliar": lambda e: G.avaliar(e, TABELAS)}
 
 
 def _python(entrada):

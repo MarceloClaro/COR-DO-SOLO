@@ -49,6 +49,7 @@ const FUNCOES = {
   classes_agua: (a) => G.classesAgua(a, TAB),
   salinidade: (x, cult, sistema, rhmin) => G.salinidade(x, cult, sistema, TAB, rhmin),
   cruzamentos: (x) => G.cruzamentos(x, TABELAS),
+  conferir_entrada: (x) => G.conferirEntrada(x, TABELAS),
   avaliar: (x) => G.avaliar(x, TABELAS),
 };
 

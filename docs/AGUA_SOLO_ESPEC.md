@@ -226,6 +226,15 @@ O gêmeo em Python (`geomaker_solo/agua.py`) repete cada função pública. Os t
 2. Senão, a composição estimada pelo motor (`res.composicao`):
    - a AD central usa as estimativas;
    - a faixa [AD mín., AD máx.] sai dos cantos: argila (mín., máx.) × silte (mín., máx.), com areia = 100 − argila − silte, desde que areia ≥ 0.
+3. Com a argila medida, mas sem as três frações (origem "argila_medida"), a argila é a do laboratório, o silte continua o estimado, até onde couber, e a areia é o que falta para 100%. É a regra que o motor já usa para a argila do perfil. Em 5.548 horizontes de 202 levantamentos do BDSolos, cada um julgado com medianas de classe calculadas sem ele, o erro médio da AD foi:
+
+   | Regra | Erro médio da AD (mm/cm) |
+   |---|---|
+   | Ignorar a argila medida e usar só a classe | 0,180 |
+   | Dividir o restante na proporção estimada entre areia e silte | 0,144 |
+   | Manter o silte estimado (adotada) | 0,125 |
+
+Cada fração informada é conferida (0 a 1000 g/kg), mesmo quando faltam as outras.
 
 A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma AD abaixo de 40 cm e diz isso nas limitações.
 
@@ -494,7 +503,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 |---|---|---|
 | I1 | **Cartão "Água no solo e irrigação"** (`cartao-agua`), depois do cartão da meteorologia (campos abaixo). | A37 |
 | I2 | **Cálculo ao vivo.** O cartão recalcula ao mudar um campo, a cultura ou a revisão aprovada. As entradas ficam na loja `agua`, pelo id da análise. Os campos novos não entram em `FORM_LAB` nem em `Pred.ALVOS`. | A37 |
-| I3 | **Sem revisão aprovada com o produto:** "Faça a consulta 'Na coleta' e aprove a revisão para calcular o balanço". | A38 |
+| I3 | **Sem revisão aprovada com o produto:** "Faça a consulta 'Na coleta' e aprove a revisão para calcular o balanço". Um dado inválido é avisado mesmo antes da consulta (`GeoAgua.conferirEntrada`, com as mensagens de `avaliar`). | A38, A51 |
 | I4 | **Resultado no cartão** (conteúdo abaixo). | A37 |
 | I5 | **Atalho.** O atalho "Água" entra na barra de atalhos. Os campos têm rótulo com unidade; a mensagem de cálculo tem `role="status"`. | A37 |
 
@@ -603,7 +612,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | A14 | A auditoria do produto: ponto, janela, unidades, LST, lacunas, GEOSIT e procedência, com um bloqueio para cada alteração |
 | A15 | Revisão antiga sem o produto: a mensagem de P6 |
 | A16 | `classeTextural` nos casos de fronteira da seção 7 de FONTES |
-| A17 | AD do laboratório e da estimativa, com a faixa dos cantos; soma diferente de 1000 g/kg é erro |
+| A17 | AD do laboratório, da estimativa, com a faixa dos cantos, e da argila medida sozinha; soma diferente de 1000 g/kg é erro |
 | A18 | Zr com e sem restrição, com profundidade rasa e com Zr informada, para a imagem e para o mapa |
 | A19 | p nos quatro exemplos de C4 |
 | A20 | Kc de Mocha, Taipei e Kimberly; limites de u2 e RHmin; fases inicial e final |
@@ -637,13 +646,15 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | A48 | O documento da análise não muda quando o formulário passa a ser de outra foto (unidade e e2e) |
 | A49 | e2e: depois de recarregar a página sem internet, a análise reabre pelo histórico, sem gastar crédito, e o laudo sai com os oito mapas salvos |
 | A50 | O código Android registra o aviso de rede do sistema, lê o estado na abertura, repete o estado em cada página nova e cancela o aviso ao fechar |
+| A51 | `conferirEntrada` dá, sem o produto, a mesma mensagem que `avaliar` dá para cada dado inválido |
+| A52 | O registro da loja `agua` traz os campos digitados, a revisão usada e o resumo do resultado, sem a série diária |
 
 **Paridade Python.** `geomaker_solo/agua.py` repete as funções de `GeoAgua`. Cada caso roda nos dois lados, e as saídas e as mensagens de erro têm de coincidir:
 - `tests/agua_paridade.js` roda os casos no JavaScript, com as tabelas de `dados/` injetadas como no app;
 - `tests/test_agua.py` monta os casos, roda-os no Python e compara. Os números são comparados com tolerância relativa e absoluta de 10⁻⁹; `null` do JavaScript equivale a valor não finito do Python; as chaves de cada objeto têm de ser as mesmas.
 
 Cobertura exigida pelo teste de paridade (cerca de 7 100 casos):
-- todas as 28 funções públicas, cada uma com ao menos um caso válido;
+- todas as 29 funções públicas, cada uma com ao menos um caso válido;
 - ao menos 6 500 casos válidos e 150 inválidos. Os inválidos cobrem cada mensagem de erro da leitura, da janela, da granulometria, da Zr, da salinidade e do município;
 - a grade completa de areia, silte e argila de 1 em 1% para `classeTextural`, com as 12 classes do USDA;
 - as seis situações de `avaliar`: ok, sem_produto, indisponivel, bloqueado, sem_parametro e entrada_invalida.

@@ -748,6 +748,7 @@
         estado.formLabDe = pac.id;
         estado.lab = null;
         var labForm = avisarRecusadosLab();
+        telaAgua.definir(null);
         renderizar();
         salvarHistorico();
         guardarResultado();
@@ -796,13 +797,14 @@
       var motivo = Guardados.impedimento(r, GeoMotor.VERSAO_MOTOR);
       if (motivo) { alert(motivo); return; }
       if (!estado.formLabDe && temValorLab() && !confirm("Os campos de laboratório digitados para a foto nova serão trocados pelos desta análise. Abrir mesmo assim?")) return;
-      return Promise.all([banco.lerMeteo(r.estado.dataAnalise), banco.lerLaboratorio(id)]).then(function (x) {
+      return Promise.all([banco.lerMeteo(r.estado.dataAnalise), banco.lerLaboratorio(id), banco.lerAgua(id)]).then(function (x) {
         Guardados.ESTADO.forEach(function (k) { estado[k] = r.estado[k]; });
         Guardados.FORMULARIO.forEach(function (c) { $(c).value = campoDaAnalise(c); });
         avisoLab("");
         estado.formLabDe = id;
         estado.lab = x[1];
         estado.meteo = { id: estado.dataAnalise, hist: x[0] ? x[0].hist : lerMeteo()[estado.dataAnalise] || null, agora: null, modo: "coleta", situacao: null, motivos: null };
+        telaAgua.definir(x[2]);
         $("historico").close();
         renderizar();
         $("resultado").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -889,11 +891,7 @@
       '<p class="sub">Cada celular e cada luz mudam a cor do solo. Aqui está cada correção feita nesta foto, com a conta e a contraprova.</p>' + Telas.calibracoes(r, citar) + "</section>";
   }
 
-  function linhasTabela(pares) {
-    return '<table class="tabela"><tbody>' + pares.map(function (p) {
-      return "<tr><td>" + esc(p[0]) + "</td><td>" + esc(p[1]) + "</td></tr>";
-    }).join("") + "</tbody></table>";
-  }
+  var linhasTabela = Telas.linhasTabela;
 
   function blocoIndices(r, ix) {
     var h = '<section class="cartao" id="sec-indices"><h2>Índices estatísticos</h2>';
@@ -1222,7 +1220,12 @@
     });
   }
 
-  function atualizarTerritorio() { var el = $("territorio"); if (el) el.innerHTML = htmlTerritorio(); }
+  /* O município, o mapa de solos e o relevo do levantamento também entram no cartão da água. */
+  function atualizarTerritorio() {
+    var el = $("territorio");
+    if (el) el.innerHTML = htmlTerritorio();
+    telaAgua.atualizar();
+  }
   function dataHora(iso) { return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); }
   /* Onde estão os mapas e o que houve com a última consulta (M2, M7 e M8). */
   function avisosTerritorio(t) {
@@ -1343,6 +1346,7 @@
       if (p.modo === "agora") m.agora = p;
       m.situacao = "pronto";
       atualizarMeteo();
+      telaAgua.atualizar();
     }).catch(function (e) {
       if (estado.meteo !== m) return;
       m.situacao = "falhou"; m.erro = (e && e.message) || "erro";
@@ -1356,6 +1360,7 @@
     m.motivos = null;
     gravarMeteo(m.id, m.hist);
     atualizarMeteo();
+    telaAgua.atualizar();
   }
   function trocarModoMeteo(modo) {
     var m = estado.meteo;
@@ -1369,8 +1374,8 @@
   function blocoMeteo(r) {
     var e = r.entrada, h = '<section class="cartao" id="cartao-meteo"><h2>Condições meteorológicas na coleta</h2>';
     if (e.lat === null || e.lon === null) return h + '<p class="dica">Sem coordenadas não há como consultar o tempo no ponto da coleta.</p></section>';
-    return h + '<p class="dica">Imagem infravermelha do GOES-19 (NOAA e CPTEC/INPE), chuva das estações e avisos oficiais do INMET e seca regional ' +
-      "(Monitor de Secas da ANA), no ponto e no instante da coleta. Só as coordenadas e a data saem do aparelho.</p>" +
+    return h + '<p class="dica">Imagem infravermelha do GOES-19 (NOAA e CPTEC/INPE), chuva das estações e avisos oficiais do INMET, seca regional ' +
+      "(Monitor de Secas da ANA) e a série diária do clima (NASA POWER) que calcula a água no solo, no ponto e no instante da coleta. Só as coordenadas e a data saem do aparelho.</p>" +
       '<label class="interruptor"><input type="checkbox" id="meteo-auto"' + (meteoAuto() ? " checked" : "") + "> Consultar sozinho quando houver internet</label>" +
       '<div id="meteo">' + htmlMeteo() + "</div></section>";
   }
@@ -1385,6 +1390,7 @@
       "<li><b>Satélite:</b> " + esc(Meteo.textoSatelite(s)) + "</li>" +
       "<li><b>Chuva medida:</b> " + esc(Meteo.textoChuva(p.chuva)) + "</li>" +
       (p.chuva_modelo ? "<li><b>Chuva estimada:</b> " + esc(Meteo.textoChuvaModelo(p.chuva_modelo)) + "</li>" : "") +
+      (p.agua_solo ? "<li><b>Água no solo:</b> " + esc(Meteo.textoAguaSolo(p.agua_solo)) + "</li>" : "") +
       "<li><b>Avisos:</b> " + esc(Meteo.textoAvisos(p.avisos, desloc)) + "</li>" +
       "<li><b>Seca:</b> " + esc(Meteo.textoSeca(p.seca)) + "</li></ul>";
     var lim = Meteo.limitacoes(p);
@@ -1401,7 +1407,7 @@
       " · hora: " + esc(ROT_ORIGEM_HORA[c.origem_hora] || "—") + "</p>";
     if (m.motivos && m.motivos.length) h += '<div class="alerta" role="alert"><b>Laudo bloqueado:</b><ul>' + m.motivos.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
     var consultar = function (rot) { return '<div class="acoes"><button class="botao" id="meteo-consultar">' + rot + "</button></div>"; };
-    if (m.situacao === "consultando") return h + '<p class="sub" role="status">Consultando NOAA, CPTEC/INPE, INMET e ANA…</p>';
+    if (m.situacao === "consultando") return h + '<p class="sub" role="status">Consultando NOAA, CPTEC/INPE, INMET, ANA e NASA POWER…</p>';
     if (m.situacao === "sem_internet") h += '<p class="alerta">Sem internet agora. A coleta está guardada; consulte quando houver sinal. O laudo pode sair sem esta seção.</p>';
     if (m.situacao === "falhou") h += '<p class="alerta">A consulta falhou (' + esc(m.erro) + ").</p>";
     if (m.modo === "agora") {
@@ -1497,6 +1503,7 @@
     h += blocoMapa(r);
     h += blocoONR(r);
     h += blocoMeteo(r);
+    h += telaAgua.bloco();
 
     var cp = r.composicao, q = r.quimica, ar = cp.argila.est, si = cp.silte.est, are = Math.max(0, 100 - ar - si);
     h += '<section class="cartao" id="sec-composicao"><h2>Composição provável</h2>' +
@@ -1546,7 +1553,8 @@
     var sec = $("resultado"); sec.innerHTML = h + cartaoConsentimento() + barra; sec.hidden = false;
     renderizarCorrecao();
     atualizarLabResultado();
-    decidirMapas(true);
+    // a água espera os mapas guardados: calcular antes, sem o município e o mapa de solos, gravaria outro resultado
+    decidirMapas(true).then(telaAgua.atualizar);
     if (meteoAuto() && estado.meteo && estado.meteo.hist && !ultimaRevisao()) consultarMeteo("coleta");
   }
 
@@ -1567,7 +1575,7 @@
   }
 
   var ATALHOS = [["sec-classificacao", "Classificação"], ["sec-calibracao", "Cor do celular"], ["sec-indices", "Estatística"], ["sec-sensibilidade", "Sensibilidade"],
-    ["sec-mapa", "Mapa"], ["cartao-onr", "ONR e território"], ["cartao-meteo", "Meteorologia"], ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
+    ["sec-mapa", "Mapa"], ["cartao-onr", "ONR e território"], ["cartao-meteo", "Meteorologia"], ["cartao-agua", "Água"], ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
   function irPara(id) {
     var alvo = $(id);
     if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1583,7 +1591,13 @@
       // as figuras saem com as camadas: sem elas, o quadro dos mapas também não conta as imagens que chegaram
       mapas: Territorio.situacaoMapas(t && !comCamadas ? Object.assign({}, t, { imagens: {} }) : t,
         { coordenadas: e.lat !== null && e.lon !== null, online: navigator.onLine !== false, automatico: territorioAuto() }),
-      coleta: estado.coleta, meteo: meteoDoLaudo() };
+      coleta: estado.coleta, meteo: meteoDoLaudo(), agua: telaAgua.doLaudo() };
+  }
+  /* O que o cartão da água usa da análise mostrada (docs/AGUA_SOLO_ESPEC.md, 6.1). */
+  function contextoAgua() {
+    var r = estado.resultado, t = territorioAtual();
+    return r ? { id: estado.analiseId, res: r, cultura: estado.cultura, argila_lab: analiseLab().argila, levantamento: t && t.lev ? t.lev : null,
+      terreno: t && t.terreno ? t.terreno : null, revisao: ultimaRevisao(), coleta: estado.coleta, versao: A.versao } : null;
   }
   /* Só a revisão aprovada entra no laudo (GeoMeteo.podeEmitir confere antes). */
   function meteoDoLaudo() {
@@ -2051,6 +2065,7 @@
       estado.cultura = b.getAttribute("data-cultura");
       document.querySelectorAll("[data-cultura]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
       renderizarCorrecao();
+      telaAgua.atualizar();
       guardarResultado();
       $("correcao").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -2069,7 +2084,7 @@
     if (ev.target.id === "meteo-aprovar") aprovarMeteo();
   });
   Guardados.FORMULARIO.forEach(function (id) {
-    $(id).addEventListener("change", function () { if (atualizarDocumento()) { renderizarCorrecao(); guardarResultado(); } });
+    $(id).addEventListener("change", function () { if (atualizarDocumento()) { renderizarCorrecao(); telaAgua.atualizar(); guardarResultado(); } });
   });
   // mudança depois da análise atualiza o registro de laboratório da análise mostrada (com histórico)
   FORM_LAB.forEach(function (p) {
@@ -2170,6 +2185,8 @@
   $("enviar-agora").hidden = !(window.GeoAndroid && GeoAndroid.enviarAgora);
   var telaCalibracao = GeoTelaCalibracao.iniciar({ $: $, D: D, Motor: GeoMotor, Cal: Calibracao, T: Telas, Meteo: Meteo, banco: banco, lerArquivo: lerArquivo,
     abrirImagem: abrirImagem, grupoRadio: grupoRadio, marcarRadio: marcarRadio, versao: A.versao, luz: function () { return estado.luz; }, aoMudar: atualizarAcerto });
+  var telaAgua = GeoTelaAgua.iniciar({ $: $, banco: banco, marcarRadio: marcarRadio, contexto: contextoAgua,
+    TABELAS: { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro } });
   desenharPerguntas();
   atualizarAcerto();
   telaCalibracao.carregar();

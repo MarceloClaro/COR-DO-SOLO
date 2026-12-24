@@ -566,6 +566,13 @@
     return s;
   }
 
+  function textoAguaSolo(r) {
+    if (r.estado !== "ok") return "Série diária da NASA POWER: consulta indisponível (" + (r.motivo || "sem motivo") + ").";
+    function dia(iso) { return dataBR(Date.parse(iso + "T00:00:00Z")); }
+    return "Série diária da NASA POWER de " + dia(r.diario.inicio) + " a " + dia(r.diario.fim) + " (" + r.diario.datas.length + " dias) e normais mensais de " +
+      r.normais.ano_inicio + " a " + r.normais.ano_fim + ", na célula que contém o ponto.";
+  }
+
   // ---------------------------------------------------------- água no solo --
   /* Série diária de 120 dias no dia solar local e normais mensais de 25 anos da NASA POWER, comunidade AG
    * (AGUA_SOLO_ESPEC, P1 a P4). A leitura é a do GeoAgua; falha de rede ou de leitura vira "indisponível" com o motivo,
@@ -1390,7 +1397,7 @@
     estacaoMaisProxima: estacaoMaisProxima, janelasChuva: janelasChuva, acumular: acumular, consultarChuva: consultarChuva,
     comRegistro: comRegistro, variaveis: variaveis, variaveisCSV: variaveisCSV, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, sha256Bytes: sha256Bytes,
     textoChuva: textoChuva, origemChuva: origemChuva, consultarChuvaModelo: consultarChuvaModelo, textoChuvaModelo: textoChuvaModelo, lerCSVHistorico: lerCSVHistorico,
-    consultarAguaSolo: consultarAguaSolo, NOMES: NOMES,
+    consultarAguaSolo: consultarAguaSolo, textoAguaSolo: textoAguaSolo, NOMES: NOMES,
     lerRSS: lerRSS, lerCAP: lerCAP, avisoAplicavel: avisoAplicavel, consultarAvisos: consultarAvisos,
     textoAvisos: textoAvisos, edicaoVigente: edicaoVigente, lerEntradasZip: lerEntradasZip, lerShapefile: lerShapefile,
     classeSeca: classeSeca, rotuloSeca: rotuloSeca, consultarSeca: consultarSeca, textoSeca: textoSeca,

@@ -3,21 +3,15 @@
  * tests/agua/oraculo.json, gerado por tests/oraculo_agua.py sem importar o módulo (força bruta, SciPy e NumPy). */
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("fs");
 const path = require("path");
-const { iniciar, WEB, RAIZ } = require("./_iniciar");
+const { iniciar, WEB } = require("./_iniciar");
+const { T, LAT, LON, COLETA, TABELAS, DIARIO_RESP, MENSAL_RESP, fixture, produto, entrada } = require("./_agua");
 
 const { D } = iniciar();
 const G = require(path.join(WEB, "agua.js"));
 const Agro = require(path.join(WEB, "agro.js"));
 const TAB = D.agua;
-const TABELAS = { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro };
-function fixture(nome) { return JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "agua", nome), "utf8")); }
-const DIARIO_RESP = fixture("power_diario_2026-08-18_12-15.json");
-const MENSAL_RESP = fixture("power_mensal_2001_2025.json");
 const OR = fixture("oraculo.json");
-const T = "2026-12-16T13:00:00Z", LAT = -5.178, LON = -40.678;
-const COLETA = { lat: LAT, lon: LON, data_hora_utc: T };
 
 function perto(a, b, tol, msg) {
   assert.ok(typeof a === "number" && Math.abs(a - b) <= (tol === undefined ? 1e-9 : tol), (msg || "") + ": " + a + " ≠ " + b);
@@ -25,20 +19,6 @@ function perto(a, b, tol, msg) {
 function relativo(a, b, tol, msg) { perto(a, b, (tol || 1e-9) * Math.max(1, Math.abs(b)), msg); }
 function copia(x) { return JSON.parse(JSON.stringify(x)); }
 
-function produto() {
-  const j = G.janelaDiaria(T, LON);
-  const diario = Object.assign({ url: G.urlPowerDiario(LAT, LON, j) }, G.lerPowerDiario(DIARIO_RESP));
-  const normais = Object.assign({ url: G.urlNormais(LAT, LON, T) }, G.lerNormais(MENSAL_RESP));
-  return { estado: "ok", modo: "coleta", T, diario, normais, fontes: [diario.url, normais.url] };
-}
-function entrada(extra) {
-  return Object.assign({
-    produto: produto(), revisao_aprovada: true, coleta: COLETA, cultura: "Milho", fase: "intermediaria", bioma: "Caatinga",
-    classes: [{ codigo: "PV", fonte: "imagem" }], granulometria: { areia: 400, silte: 400, argila: 200 }, composicao: null,
-    zr_informada: null, sistema: null, agua: { ecw: null, ras: null }, solo_quimica: { cees: null, pst: null },
-    municipio_ibge: null, relevo: null,
-  }, extra || {});
-}
 function dias(n, chuva, et0) {
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -226,9 +206,21 @@ test("A17 água disponível do laboratório e da estimativa", () => {
   const cantos = [[15, 35], [15, 45], [25, 35], [25, 45]].map(([c, s]) => Agro.zarcAD(100 - c - s, s, c).ad).concat([1.33]);
   assert.deepEqual(est.faixa, [Math.min.apply(null, cantos), Math.max.apply(null, cantos)]);
   assert.ok(est.faixa[0] < est.faixa[1]);
-  const parcial = G.aguaDisponivel({ areia: null, silte: null, argila: 200 }, comp);
-  assert.equal(parcial.origem, "estimativa");
+  const parcial = G.aguaDisponivel({ areia: 400, silte: null, argila: null }, comp);
+  assert.deepEqual([parcial.origem, parcial.ad, parcial.faixa], ["estimativa", est.ad, est.faixa]);
   assert.match(parcial.aviso, /incompleta/);
+  // a argila medida vale mesmo sozinha: o silte continua o estimado, até onde couber, e a areia é o que falta para 100%
+  for (const [argila, silte, siltes] of [[300, 40, [35, 40, 45]], [600, 40, [35, 40, 40]], [700, 30, [30, 30, 30]]]) {
+    for (const gran of [{ areia: null, silte: null, argila }, { areia: 100, silte: null, argila }]) {
+      const m = G.aguaDisponivel(gran, comp), c = argila / 10, ads = siltes.map((s) => Agro.zarcAD(100 - c - s, s, c).ad);
+      assert.deepEqual([m.origem, m.textura, m.ad], ["argila_medida", { areia: 100 - c - silte, silte, argila: c }, ads[1]]);
+      assert.deepEqual(m.faixa, [Math.min(...ads), Math.max(...ads)]);
+      assert.match(m.aviso, /argila medida/);
+    }
+  }
+  assert.deepEqual(G.aguaDisponivel({ argila: 1000 }, comp).textura, { areia: 0, silte: 0, argila: 100 });
+  assert.throws(() => G.aguaDisponivel({ argila: 1200 }, comp), /argila: informe um valor de 0 a 1000/);
+  assert.throws(() => G.aguaDisponivel({ silte: -5 }, comp), /silte: informe um valor de 0 a 1000/);
   assert.throws(() => G.aguaDisponivel(null, null), /granulometria/);
   const rasa = { argila: { min: 50, max: 70, est: 60 }, silte: { min: 30, max: 45, est: 35 }, areia: { min: 0, max: 20, est: 5 } };
   const r = G.aguaDisponivel(null, rasa);
@@ -734,6 +726,12 @@ test("A36 avaliar de ponta a ponta na fixture", () => {
   const inval = G.avaliar(entrada({ granulometria: { areia: 400, silte: 400, argila: 100 } }), TABELAS);
   assert.equal(inval.situacao, "entrada_invalida");
   assert.match(inval.motivo, /1000 g\/kg/);
+  // A51: o dado inválido do cartão é avisado antes de haver consulta, com a mesma mensagem do cálculo
+  assert.equal(G.conferirEntrada(entrada({ produto: null }), TABELAS), null);
+  for (const x of [{ granulometria: { areia: 400, silte: 400, argila: 100 } }, { fase: "colheita" }, { sistema: "xyz" }, { zr_informada: 5 }, { agua: { ecw: -1, ras: null } },
+    { agua: { ecw: 1, ras: -2 } }, { solo_quimica: { cees: null, pst: 120 } }, { cultura: "Caju", zr_informada: 5 }]) {
+    assert.equal(G.conferirEntrada(entrada({ produto: null, ...x }), TABELAS), G.avaliar(entrada(x), TABELAS).motivo, JSON.stringify(x));
+  }
   const est = G.avaliar(entrada({ granulometria: null, composicao: { argila: { min: 15, max: 25, est: 20 }, silte: { min: 35, max: 45, est: 40 }, areia: { min: 30, max: 50, est: 40 } } }), TABELAS);
   assert.equal(est.ad.origem, "estimativa");
   assert.ok(est.sequeiro.taw_faixa[0] < est.sequeiro.taw_faixa[1]);

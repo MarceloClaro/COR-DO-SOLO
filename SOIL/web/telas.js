@@ -29,6 +29,10 @@
   function css(c) { return "rgb(" + c.map(function (v) { return Math.round(Math.min(255, Math.max(0, v))); }).join(",") + ")"; }
   function perguntaDe(id) { return M.dados().perguntas.filter(function (q) { return q.id === id; })[0]; }
   function coluna(id) { return id === "profundidade" ? "profundidade_solo" : id; }
+  /* Tabela de duas colunas do resultado: [rótulo, valor]; o par ausente (null) fica de fora. */
+  function linhasTabela(pares) {
+    return '<table class="tabela"><tbody>' + pares.filter(Boolean).map(function (p) { return "<tr><td>" + esc(p[0]) + "</td><td>" + esc(p[1]) + "</td></tr>"; }).join("") + "</tbody></table>";
+  }
   function barra(nome, valor) {
     return '<div class="classe"><div class="classe-topo"><span>' + esc(nome) + "</span><span>" + pct(valor) + "</span></div>" +
       '<div class="trilho"><span style="width:' + Math.max(2, 100 * valor) + '%"></span></div></div>';
@@ -170,6 +174,7 @@
     }).join("");
   }
 
-  return { CAMPOS: CAMPOS, TEXTOS: TEXTOS, coluna: coluna, pergunta: pergunta, previsao: previsao, acerto: acerto, acertoGeral: acertoGeral, folha: folha, folhaNaFoto: folhaNaFoto, ajuste: ajuste,
+  return { CAMPOS: CAMPOS, TEXTOS: TEXTOS, esc: esc, linhasTabela: linhasTabela, barra: barra,
+    coluna: coluna, pergunta: pergunta, previsao: previsao, acerto: acerto, acertoGeral: acertoGeral, folha: folha, folhaNaFoto: folhaNaFoto, ajuste: ajuste,
     perfil: perfil, opcoesMunsell: opcoesMunsell, notacao: notacao, acertoMedido: acertoMedido, ordens: ordens, conta: conta, calibracoes: calibracoes };
 });

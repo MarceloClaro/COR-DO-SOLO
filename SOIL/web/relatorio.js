@@ -1061,11 +1061,8 @@
       linhas.push([{ t: "Chuva estimada (modelo)", negrito: true }, ROT_ESTADO[cm.estado] || ND, Meteo.textoChuvaModelo(cm), (cm.fontes || []).join(" ")]);
     }
     if (ag) {
-      var dia = ag.diario || {}, nor = ag.normais || {};
       linhas.push([{ t: "Água no solo (série POWER)", negrito: true }, ag.estado === "ok" ? "série obtida" : ROT_ESTADO[ag.estado] || ND,
-        ag.estado === "ok" ? "Série diária da NASA POWER de " + dataDia(dia.inicio) + " a " + dataDia(dia.fim) + " (" + (dia.datas || []).length +
-          " dias) e normais mensais de " + nor.ano_inicio + " a " + nor.ano_fim + " na célula que contém o ponto. O balanço está na seção da água no solo." :
-          (ag.motivo || "Consulta indisponível."), semToken((ag.fontes || []).join(" "))]);
+        ag.estado === "ok" ? Meteo.textoAguaSolo(ag) + " O balanço está na seção da água no solo." : (ag.motivo || "Consulta indisponível."), semToken((ag.fontes || []).join(" "))]);
     }
     linhas.push([{ t: "Avisos do INMET", negrito: true }, ROT_ESTADO[av.estado] || ND,
       av.estado === "ok" && !(av.aplicaveis || []).length ? "Nenhum aviso válido no horário da coleta cobria o ponto (histórico do feed desde " +
@@ -1768,5 +1765,5 @@
     nomeArquivo: nomeArquivo, nivelKappa: nivelKappa, fmt: fmt, pct: pct, CAMADAS_ONR: CAMADAS_ONR, URL_ONR: URL_ONR,
     coordenadasONR: coordenadasONR, coordenadas: coordenadas, resumo: resumo, nomeSiBCS: nomeSiBCS, gKg: gKg,
     codigoLaudo: codigoLaudo, referencias: referencias, ABNT: ABNT, Diagramacao: Diagramacao, Citador: Citador, dataABNT: dataABNT,
-    dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES_ABNT: MESES_ABNT };
+    dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES_ABNT: MESES_ABNT, agua: SecaoAgua };
 });

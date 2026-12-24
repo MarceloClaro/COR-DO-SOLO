@@ -18,6 +18,7 @@
     ALLSKY_SFC_SW_DWN: "radiação solar" };
   var ROT_FASE = { inicial: "inicial", intermediaria: "intermediária", final: "final" };
   var ROT_FONTE = { imagem: "pela imagem", mapa: "pelo mapa de solos do IBGE", campo: "visto no campo" };
+  var ROT_ORIGEM = { laboratorio: "laboratório", argila_medida: "argila do laboratório e silte estimado pela imagem", estimativa: "estimativa pela imagem" };
   var ROT_CAMPO = { ate_50: "rocha a até 50 cm", "50_a_100": "rocha entre 50 e 100 cm", mais_de_100: "mais de 100 cm até a rocha", boa: "drenagem boa",
     moderada: "drenagem moderada", imperfeita: "drenagem imperfeita", ma: "drenagem má" };
   var ROT_ACAO = { irrigar: "irrigar", aguardar: "aguardar", medir: "medir a umidade do solo antes de irrigar", indeterminada: "indeterminada" };
@@ -90,7 +91,7 @@
       var bio = alertaDe(r, "bioma"), rel = alertaDe(r, "relevo"), f = r.et0.frac_rad_media, sis = sistemaDe(r);
       var visto = e.campo ? [e.campo.profundidade, e.campo.drenagem].filter(Boolean).map(function (x) { return ROT_CAMPO[x]; }) : [];
       L.push(["Solo", "Textura " + r.textura.sbcs + ": " + fmt(10 * t.areia, 0) + " g/kg de areia, " + fmt(10 * t.silte, 0) + " de silte e " +
-        fmt(10 * t.argila, 0) + " de argila (" + (r.ad.origem === "laboratorio" ? "laboratório" : "estimativa pela imagem") + ")" +
+        fmt(10 * t.argila, 0) + " de argila (" + ROT_ORIGEM[r.ad.origem] + ")" +
         (classes.length ? "; classes consideradas: " + listar(classes) : ""),
       "Fixa a água disponível (AD de " + fmt(r.ad.ad, 2) + " mm/cm)" + (z ? ", a fração de esgotamento (fator " + fmt(z.fator, 2) + " da textura)" : "") +
         (r.evaporacao && r.evaporacao.situacao === "ok" ? " e a evaporação do solo exposto (TEW de " + fmt(r.evaporacao.tew, 0) + " mm)" : "")]);
@@ -188,8 +189,8 @@
         " na nomenclatura brasileira " + cit.c("santos2015") + ", “" + r.textura.usda + "” no triângulo do USDA " + cit.c("usda2017") +
         ". Pela equação da Instrução Normativa SPA/MAPA nº 1/2022, a mesma do Zoneamento Agrícola de Risco Climático, a água disponível (AD) é de " +
         fmt(a.ad, 2) + " mm/cm de solo " + cit.c("mapa2022") + (a.origem === "laboratorio" ? ", calculada com a granulometria do laboratório." :
-        "; a granulometria foi estimada pela imagem, e a faixa provável vai de " + entre(a.faixa[0], a.faixa[1], 2) + " mm/cm. A análise granulométrica do " +
-        "laboratório estreita essa faixa."));
+        "; " + (a.origem === "argila_medida" ? "só a argila foi medida" : "a granulometria foi estimada pela imagem") + ", e a faixa provável vai de " + entre(a.faixa[0], a.faixa[1], 2) +
+        " mm/cm. A análise granulométrica " + (a.origem === "argila_medida" ? "completa " : "") + "do laboratório estreita essa faixa."));
       if (a.aviso) d.paragrafo(a.aviso);
       if (r.zr) d.paragrafo(textoZr(r));
       if (!zi) {
@@ -658,7 +659,9 @@
       return inicio + "ET0 média de " + fmt(r.et0.et0_media, 1) + " mm/dia" + (r.etc ? " e ETc de " + fmt(r.etc.media, 1) + " mm/dia" : "") + "; sem balanço de depleção para " + nomeCultura(r) + sal;
     }
 
-    return { secao: secao, fraseFinal: fraseFinal, fraseResumo: fraseResumo, linhaTexto: linhaTexto, semCalculo: semCalculo, milhar: milhar };
+    // o cartão do app usa as mesmas frases, os mesmos nomes e os mesmos formatos
+    return { secao: secao, fraseFinal: fraseFinal, fraseResumo: fraseResumo, linhaTexto: linhaTexto, semCalculo: semCalculo, textoDecisao: textoDecisao, textoRiscoAgua: textoRiscoAgua,
+      milhar: milhar, entre: entre, dia: dia, mes: mes, contar: plural, ROTULOS: { tema: ROT_TEMA, fase: ROT_FASE, origem: ROT_ORIGEM } };
   }
 
   return { criar: criar, calculada: calculada };

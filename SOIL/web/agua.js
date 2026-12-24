@@ -380,11 +380,11 @@
 
   /* C2: AD do laboratório (g/kg somando 1000) ou da composição estimada, com a faixa dos cantos. */
   function aguaDisponivel(gran, comp) {
-    var informadas = objeto(gran) ? FRACOES.filter(function (k) { return !vazio(gran[k]); }).length : 0;
+    var dadas = objeto(gran) ? FRACOES.filter(function (k) { return !vazio(gran[k]); }) : [], informadas = dadas.length;
+    dadas.forEach(function (k) {
+      if (!finito(gran[k]) || gran[k] < 0 || gran[k] > 1000) erro(k + ": informe um valor de 0 a 1000 g/kg");
+    });
     if (informadas === 3) {
-      FRACOES.forEach(function (k) {
-        if (!finito(gran[k]) || gran[k] < 0 || gran[k] > 1000) erro(k + ": informe um valor de 0 a 1000 g/kg");
-      });
       var soma = gran.areia + gran.silte + gran.argila;
       if (Math.abs(soma - 1000) > FOLGA) {
         erro("areia, silte e argila precisam somar 1000 g/kg (a soma é " + Agro.fmt(soma, 1) + " g/kg); o app não renormaliza");
@@ -402,17 +402,25 @@
         erro("composição estimada inválida: " + k);
       }
     });
-    var t = { areia: comp.areia.est, silte: comp.silte.est, argila: comp.argila.est }, ad = adZarc(t), valores = [ad];
+    var medida = informadas && !vazio(gran.argila) ? gran.argila / 10 : null;
+    /* Com a argila medida, o silte continua o do ponto, até onde couber, e a areia é o que falta para 100%: a regra do motor, a que
+     * menos erra a AD nos perfis do BDSolos (docs/AGUA_SOLO_ESPEC.md, C2). */
+    function ajustar(p) {
+      if (medida === null) return p;
+      var silte = Math.min(p.silte, 100 - medida);
+      return { areia: 100 - medida - silte, silte: silte, argila: medida };
+    }
+    var t = ajustar({ areia: comp.areia.est, silte: comp.silte.est, argila: comp.argila.est }), ad = adZarc(t), valores = [ad];
     [comp.argila.min, comp.argila.max].forEach(function (c) {
       [comp.silte.min, comp.silte.max].forEach(function (s) {
-        var a = 100 - c - s;
-        if (a < 0) return;
-        var r = Agro.zarcAD(a, s, c);
+        if (100 - c - s < 0) return;
+        var p = ajustar({ areia: 100 - c - s, silte: s, argila: c }), r = Agro.zarcAD(p.areia, p.silte, p.argila);
         if (r.ad !== null) valores.push(r.ad);
       });
     });
-    return { ad: ad, faixa: [minimo(valores), maximo(valores)], origem: "estimativa", textura: t,
-      aviso: informadas ? "Granulometria do laboratório incompleta: o app usou a composição estimada pela imagem." : null };
+    return { ad: ad, faixa: [minimo(valores), maximo(valores)], origem: medida === null ? "estimativa" : "argila_medida", textura: t,
+      aviso: medida !== null ? "Granulometria do laboratório incompleta: o app usou a argila medida e o silte estimado pela imagem; a areia é o que falta para 100%." :
+        informadas ? "Granulometria do laboratório incompleta: o app usou a composição estimada pela imagem." : null };
   }
 
   function zrInformada(z, TAB) {
@@ -970,6 +978,18 @@
     return err instanceof Error && !(err instanceof TypeError) && !(err instanceof ReferenceError) && !(err instanceof RangeError);
   }
 
+  /* Mensagem do primeiro dado inválido do cartão, ou null: serve antes de haver consulta (I3), quando `avaliar` ainda não confere. */
+  function conferirEntrada(e, T) {
+    var culturas = T.agua.culturas, param = typeof e.cultura === "string" && tem(culturas, e.cultura) ? culturas[e.cultura] : null;
+    try {
+      entradaSolo(e, vazio(e.fase) ? "intermediaria" : e.fase, param, T);
+    } catch (err) {
+      if (!erroDeEntrada(err)) throw err;
+      return err.message;
+    }
+    return null;
+  }
+
   /* C18: junta tudo para a cultura, o solo e o produto da revisão aprovada. */
   function avaliar(e, T) {
     var TAB = T.agua, C = TAB.constantes, A = TAB.textos.alertas, nome = e.cultura;
@@ -1078,6 +1098,6 @@
     balancoIntervalo: balancoIntervalo, decisao: decisao, balancoIrrigado: balancoIrrigado, evaporacaoIntervalo: evaporacaoIntervalo,
     emenda: emenda, trechos: trechos, concordancia: concordancia,
     percentilSeco: percentilSeco, planoMensal: planoMensal, contextoClima: contextoClima, classesAgua: classesAgua,
-    salinidade: salinidade, cruzamentos: cruzamentos, avaliar: avaliar
+    salinidade: salinidade, cruzamentos: cruzamentos, conferirEntrada: conferirEntrada, avaliar: avaliar
   };
 });
