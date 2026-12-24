@@ -189,6 +189,32 @@ test("A16 classe textural nas fronteiras do USDA", () => {
   assert.throws(() => G.classeTextural(-1, 81, 20, TAB), /areia/);
 });
 
+test("A16 classe textural sem erro de arredondamento em toda composição em g/kg inteiros", () => {
+  // a regra em números inteiros não arredonda; o app recebe g/kg dividido por 10
+  function exata(a, s, c) {
+    if (2 * s + 3 * c < 300) return "Sand";
+    if (s + 2 * c < 300) return "Loamy sand";
+    if (c >= 400) return a > 450 ? "Sandy clay" : s >= 400 ? "Silty clay" : "Clay";
+    if (c >= 350 && a > 450) return "Sandy clay";
+    if (c >= 270) return a <= 200 ? "Silty clay loam" : a <= 450 ? "Clay loam" : "Sandy clay loam";
+    if (c >= 200 && s < 280 && a > 450) return "Sandy clay loam";
+    if (s >= 800 && c < 120) return "Silt";
+    if (s >= 500) return "Silt loam";
+    return c >= 70 && s >= 280 && a <= 520 ? "Loam" : "Sandy loam";
+  }
+  const erradas = [];
+  let n = 0;
+  for (let a = 0; a <= 1000; a++) {
+    for (let s = 0; s <= 1000 - a; s++) {
+      const c = 1000 - a - s;
+      n++;
+      if (G.classeTextural(a / 10, s / 10, c / 10, TAB).usda !== exata(a, s, c)) erradas.push([a, s, c].join("/"));
+    }
+  }
+  assert.equal(n, 501501);
+  assert.deepEqual(erradas, []);
+});
+
 test("A17 água disponível do laboratório e da estimativa", () => {
   const lab = G.aguaDisponivel({ areia: 400, silte: 400, argila: 200 }, null);
   assert.deepEqual(lab, { ad: 1.33, faixa: [1.33, 1.33], origem: "laboratorio", textura: { areia: 40, silte: 40, argila: 20 }, aviso: null });
@@ -386,6 +412,8 @@ test("A25 manejo irrigado na fixture igual ao oráculo", () => {
   ["total_liquido", "total_etc", "total_eta", "total_chuva", "percolacao", "lamina_media", "intervalo_medio"].forEach((k) => relativo(m[k], OR.manejo[k], 1e-12, k));
   const chuvoso = G.balancoIrrigado(dias(20, (i) => (i === 10 ? 80 : 0), 6), { taw: 100, kc: 1, p_tab: 0.5, fator: 1, trecho_minimo: 7 });
   assert.ok(chuvoso.percolacao > 0, "só a chuva gera percolação");
+  // a conta da água fecha com a água que falta no fim (teorema conta_da_agua_fecha, em provas/)
+  [m, chuvoso].forEach((x) => perto(x.total_chuva + x.total_liquido + x.falta_final, x.total_eta + x.percolacao, 1e-9));
   const seco = G.balancoIrrigado(dias(20, 0, 6), { taw: 100, kc: 1, p_tab: 0.5, fator: 1, trecho_minimo: 7 });
   assert.equal(seco.percolacao, 0, "a irrigação repõe só a depleção");
   assert.equal(G.balancoIrrigado(dias(6, 0, 6), { taw: 100, kc: 1, p_tab: 0.5, fator: 1, trecho_minimo: 7 }).situacao, "sem_trecho");

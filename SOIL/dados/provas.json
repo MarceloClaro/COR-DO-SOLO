@@ -1,0 +1,711 @@
+{
+ "gerado_em": "2026-12-24",
+ "lean": "4.37.1",
+ "mathlib": "v4.37.1",
+ "mathlib_commit": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+ "teoremas": [
+  {
+   "nome": "limitar_entre",
+   "arquivo": "Basico.lean",
+   "titulo": null,
+   "enunciado": "O valor limitado fica sempre entre os dois limites.",
+   "axiomas": [
+    "propext"
+   ]
+  },
+  {
+   "nome": "extremos_de_crescente",
+   "arquivo": "Basico.lean",
+   "titulo": null,
+   "enunciado": "Se a função não decresce no intervalo, os extremos calculados pelo aplicativo são os valores nas pontas.",
+   "axiomas": [
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "extremos_de_decrescente",
+   "arquivo": "Basico.lean",
+   "titulo": null,
+   "enunciado": "Se a função não cresce no intervalo, os extremos trocam de ponta: o menor valor é o do fim.",
+   "axiomas": [
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "coef_entre",
+   "arquivo": "Reservatorio.lean",
+   "titulo": null,
+   "enunciado": "O coeficiente fica sempre entre 0 e 1.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "coef_decresce",
+   "arquivo": "Reservatorio.lean",
+   "titulo": null,
+   "enunciado": "Quanto mais seco o solo, menor (ou igual) o coeficiente.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "passo_entre",
+   "arquivo": "Reservatorio.lean",
+   "titulo": null,
+   "enunciado": "A água que falta nunca passa da capacidade nem diminui por evapotranspiração.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "passo_cresce",
+   "arquivo": "Reservatorio.lean",
+   "titulo": null,
+   "enunciado": "Quem começa o dia com menos água termina com menos água (ou igual): a ordem não se inverte.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "passo_aproxima",
+   "arquivo": "Reservatorio.lean",
+   "titulo": null,
+   "enunciado": "A diferença entre dois estados não aumenta de um dia para o outro: a dúvida inicial só diminui.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "faixa_contem_o_real",
+   "arquivo": "Faixa.lean",
+   "titulo": "A faixa contém o estado real do solo.",
+   "enunciado": "A faixa contém o estado real do solo. Qualquer que fosse a umidade no começo da série e qualquer que tenha sido a chuva ou a ET0 dos dias sem registro (esta, até a maior da série), a água que falta no fim está entre os dois limites que o laudo mostra.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "faixa_dentro_do_solo",
+   "arquivo": "Faixa.lean",
+   "titulo": null,
+   "enunciado": "Os limites da faixa ficam sempre entre zero e a capacidade do solo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "faixa_e_a_menor_possivel",
+   "arquivo": "Faixa.lean",
+   "titulo": "A faixa é a menor possível.",
+   "enunciado": "A faixa é a menor possível. Com todos os dias completos, os dois limites acontecem de verdade para alguma umidade inicial: nenhum cálculo honesto daria uma faixa mais estreita com os mesmos dados.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "faixa_nao_alarga",
+   "arquivo": "Faixa.lean",
+   "titulo": "A dúvida nunca aumenta.",
+   "enunciado": "A dúvida nunca aumenta. Com todos os dias completos, a largura da faixa no fim é no máximo a do começo: o efeito da umidade inicial desconhecida só diminui com o tempo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "saida_do_dia_contida",
+   "arquivo": "Faixa.lean",
+   "titulo": null,
+   "enunciado": "Num dia, a água que saiu de verdade está dentro da faixa calculada.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "saida_total_contida",
+   "arquivo": "Faixa.lean",
+   "titulo": "A faixa da evaporação (e do consumo da cultura) contém o valor real",
+   "enunciado": "A faixa da evaporação (e do consumo da cultura) contém o valor real: qualquer que fosse a umidade inicial, a água que saiu na série inteira está entre os dois totais que o laudo mostra.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "irrigar_vale_sempre",
+   "arquivo": "Faixa.lean",
+   "titulo": "\"Irrigar\" vale para toda umidade inicial",
+   "enunciado": "\"Irrigar\" vale para toda umidade inicial: em qualquer história possível, a água que falta já chegou à RAW.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "aguardar_vale_sempre",
+   "arquivo": "Faixa.lean",
+   "titulo": "\"Aguardar\" vale para toda umidade inicial",
+   "enunciado": "\"Aguardar\" vale para toda umidade inicial: em qualquer história possível, ainda há água fácil no solo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "medir_so_quando_preciso",
+   "arquivo": "Faixa.lean",
+   "titulo": "O laudo só pede para medir quando é preciso",
+   "enunciado": "O laudo só pede para medir quando é preciso: com os dias completos, existem duas umidades iniciais possíveis que levam a decisões opostas, e só a medida no campo separa as duas.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "fracaoP_entre",
+   "arquivo": "Balanco.lean",
+   "titulo": null,
+   "enunciado": "A fração p fica sempre entre 0,1 e 0,8.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "fracaoP_decresce",
+   "arquivo": "Balanco.lean",
+   "titulo": null,
+   "enunciado": "Quanto maior a demanda do dia, menor (ou igual) a fração p: a cultura sente a falta de água mais cedo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "balanco_demanda",
+   "arquivo": "Balanco.lean",
+   "titulo": null,
+   "enunciado": "Mais demanda deixa o solo mais seco (ou igual) no fim do dia.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "balanco_valido",
+   "arquivo": "Balanco.lean",
+   "titulo": null,
+   "enunciado": "O balanço do aplicativo cumpre todas as exigências dos teoremas da faixa, para qualquer solo (TAW > 0), cultura (Kc ≥ 0) e clima, desde que p_tab × f ≤ 0,8 (verdade para todas as culturas da tabela).",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "decisao_do_laudo",
+   "arquivo": "Balanco.lean",
+   "titulo": "A decisão do laudo vale para toda umidade inicial",
+   "enunciado": "A decisão do laudo vale para toda umidade inicial: com a função e as dobras do aplicativo, \"irrigar\" garante que a água fácil acabou e \"aguardar\", que ainda há, qualquer que fosse a umidade no começo da série.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "evaporacao_valida",
+   "arquivo": "Evaporacao.lean",
+   "titulo": null,
+   "enunciado": "A evaporação do aplicativo cumpre todas as exigências dos teoremas da faixa.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "evaporacao_ate_a_energia",
+   "arquivo": "Evaporacao.lean",
+   "titulo": null,
+   "enunciado": "O solo exposto nunca evapora mais que a energia disponível permite (few × Kc,max × ET0).",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "conta_da_agua_fecha",
+   "arquivo": "Manejo.lean",
+   "titulo": "A conta da água fecha",
+   "enunciado": "A conta da água fecha: chuva + irrigação + água que falta no fim = consumo + drenagem, sem sobra.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "falta_no_manejo_entre",
+   "arquivo": "Manejo.lean",
+   "titulo": null,
+   "enunciado": "No manejo, a água que falta fica sempre entre zero e a capacidade do solo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "irrigacao_ate_o_consumo",
+   "arquivo": "Manejo.lean",
+   "titulo": "Sem desperdício na conta",
+   "enunciado": "Sem desperdício na conta: a irrigação somada nunca passa do que a cultura consumiu.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "drenagem_so_da_chuva",
+   "arquivo": "Manejo.lean",
+   "titulo": "A drenagem vem só da chuva",
+   "enunciado": "A drenagem vem só da chuva: a irrigação calculada nunca empurra água para baixo das raízes.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "lamina_entre_raw_e_taw",
+   "arquivo": "Manejo.lean",
+   "titulo": null,
+   "enunciado": "Cada irrigação repõe pelo menos a RAW do dia (não há lâminas inúteis) e no máximo o que cabe no solo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "lixiviacao_viavel",
+   "arquivo": "Laminas.lean",
+   "titulo": null,
+   "enunciado": "A lixiviação é possível (0 ≤ LR < 1) exatamente quando a água tem CE menor que 2,5 vezes a tolerada no solo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "lixiviacao_cresce",
+   "arquivo": "Laminas.lean",
+   "titulo": null,
+   "enunciado": "Água mais salgada pede mais lixiviação.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "sobra_e_a_fracao",
+   "arquivo": "Laminas.lean",
+   "titulo": "A lixiviação aplica só o necessário",
+   "enunciado": "A lixiviação aplica só o necessário: o que passa da ET é exatamente a fração LR da água aplicada.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "com_lixiviacao_cobre",
+   "arquivo": "Laminas.lean",
+   "titulo": null,
+   "enunciado": "A lâmina com lixiviação cobre a ET.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "perda_do_sistema",
+   "arquivo": "Laminas.lean",
+   "titulo": null,
+   "enunciado": "A perda do sistema é a fração (1 − eficiência) da lâmina bruta, e a bruta nunca é menor que a líquida.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "mais_eficiente_gasta_menos",
+   "arquivo": "Laminas.lean",
+   "titulo": "Sistema mais eficiente gasta menos água",
+   "enunciado": "Sistema mais eficiente gasta menos água para a mesma cultura.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "rendimento_entre",
+   "arquivo": "Laminas.lean",
+   "titulo": null,
+   "enunciado": "O rendimento estimado fica entre 0 e 100%.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "rendimento_com_sal",
+   "arquivo": "Laminas.lean",
+   "titulo": null,
+   "enunciado": "Até o limiar da cultura, o sal não tira rendimento; acima dele, mais sal nunca aumenta o rendimento.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "interpolado_entre",
+   "arquivo": "Laminas.lean",
+   "titulo": null,
+   "enunciado": "Interpolação do percentil de ano seco: fica entre as duas chuvas vizinhas da série ordenada.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "necessidade_cobre",
+   "arquivo": "Laminas.lean",
+   "titulo": null,
+   "enunciado": "A necessidade calculada, somada à chuva de ano seco, cobre a ETc do mês, e não sobra quando falta chuva.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "calagem_chega_em_v2",
+   "arquivo": "Laminas.lean",
+   "titulo": "A dose de calcário é a exata",
+   "enunciado": "A dose de calcário é a exata: aplicada na camada calculada, leva a saturação por bases de V1 a V2.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "calagem_zero",
+   "arquivo": "Laminas.lean",
+   "titulo": null,
+   "enunciado": "Com V1 já no alvo ou acima, a dose é zero: o laudo não recomenda calcário à toa.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "et0_em_duas_parcelas",
+   "arquivo": "Laminas.lean",
+   "titulo": "As duas parcelas da ET0 somam o total",
+   "enunciado": "As duas parcelas da ET0 somam o total e nenhuma é negativa (radiação líquida ≥ G e ar não saturado).",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "et0_cresce_com_radiacao",
+   "arquivo": "Laminas.lean",
+   "titulo": null,
+   "enunciado": "Mais radiação líquida, com o resto igual, nunca diminui a ET0.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "classe_cumpre_a_regra",
+   "arquivo": "Textura.lean",
+   "titulo": null,
+   "enunciado": "A classe que o aplicativo escolhe cumpre a regra do manual, em qualquer ponto do triângulo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "regras_sem_sobreposicao",
+   "arquivo": "Textura.lean",
+   "titulo": null,
+   "enunciado": "As regras do manual não se sobrepõem: nenhum solo cumpre duas ao mesmo tempo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "classe_textural_correta",
+   "arquivo": "Textura.lean",
+   "titulo": "Toda composição tem uma classe, e só uma, e é a que o aplicativo mostra.",
+   "enunciado": "Toda composição tem uma classe, e só uma, e é a que o aplicativo mostra.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "agua_disponivel_sempre_existe",
+   "arquivo": "Textura.lean",
+   "titulo": "A equação da água disponível vale para todo solo",
+   "enunciado": "A equação da água disponível vale para todo solo: em qualquer composição que some 100%, a base é positiva, e a potência da norma sempre existe.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "probabilidades_somam_um",
+   "arquivo": "Estatistica.lean",
+   "titulo": "As probabilidades das classes são probabilidades de verdade",
+   "enunciado": "As probabilidades das classes são probabilidades de verdade: entre 0 e 1 e com soma 1.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "media_ponderada_entre",
+   "arquivo": "Estatistica.lean",
+   "titulo": null,
+   "enunciado": "A média ponderada pelas probabilidades (areia, silte, argila, pH, V%...) fica entre o menor e o maior valor.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "correlacao_ate_um",
+   "arquivo": "Estatistica.lean",
+   "titulo": "A correlação fica entre −1 e 1",
+   "enunciado": "A correlação fica entre −1 e 1 (Pearson, e Spearman sobre os postos): o quadrado de Σxy nunca passa de Σx² × Σy², com x e y já centrados na média.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "concentracao_entre",
+   "arquivo": "Estatistica.lean",
+   "titulo": "O índice de concentração da chuva tem limites exatos",
+   "enunciado": "O índice de concentração da chuva tem limites exatos: de 100/n (chuva igual em todos os meses) a 100 (toda a chuva num mês só). Com 12 meses, de 8,33 a 100.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  }
+ ],
+ "lemas": 14,
+ "paridade": {
+  "casos": 511451,
+  "valores": 550165,
+  "maior_diferenca": 6.426304147467678e-13,
+  "por_conta": [
+   {
+    "conta": "balanco",
+    "casos": 94,
+    "valores": 25508,
+    "divergencias": 0,
+    "maior_diferenca": 1.3139545920874132e-13
+   },
+   {
+    "conta": "baseAD",
+    "casos": 5151,
+    "valores": 5151,
+    "divergencias": 0,
+    "maior_diferenca": 0.0
+   },
+   {
+    "conta": "bruta",
+    "casos": 612,
+    "valores": 612,
+    "divergencias": 0,
+    "maior_diferenca": 4.3594750883835845e-13
+   },
+   {
+    "conta": "calagem",
+    "casos": 300,
+    "valores": 300,
+    "divergencias": 0,
+    "maior_diferenca": 4.937383835112997e-15
+   },
+   {
+    "conta": "comLixiviacao",
+    "casos": 51,
+    "valores": 51,
+    "divergencias": 0,
+    "maior_diferenca": 3.242327998775987e-13
+   },
+   {
+    "conta": "decisao",
+    "casos": 400,
+    "valores": 400,
+    "divergencias": 0,
+    "maior_diferenca": 0.0
+   },
+   {
+    "conta": "et0",
+    "casos": 400,
+    "valores": 400,
+    "divergencias": 0,
+    "maior_diferenca": 3.12092706126279e-15
+   },
+   {
+    "conta": "evaporacao",
+    "casos": 36,
+    "valores": 12960,
+    "divergencias": 0,
+    "maior_diferenca": 5.122202771272577e-15
+   },
+   {
+    "conta": "fracaoP",
+    "casos": 1200,
+    "valores": 1200,
+    "divergencias": 0,
+    "maior_diferenca": 1.2190248810384205e-16
+   },
+   {
+    "conta": "lixiviacao",
+    "casos": 500,
+    "valores": 500,
+    "divergencias": 0,
+    "maior_diferenca": 2.1236688129348434e-16
+   },
+   {
+    "conta": "manejo",
+    "casos": 94,
+    "valores": 470,
+    "divergencias": 0,
+    "maior_diferenca": 6.426304147467678e-13
+   },
+   {
+    "conta": "necessidade",
+    "casos": 612,
+    "valores": 612,
+    "divergencias": 0,
+    "maior_diferenca": 1.9539925233402755e-14
+   },
+   {
+    "conta": "rendimento",
+    "casos": 500,
+    "valores": 500,
+    "divergencias": 0,
+    "maior_diferenca": 1.3034906487519036e-14
+   },
+   {
+    "conta": "textura",
+    "casos": 501501,
+    "valores": 501501,
+    "divergencias": 0,
+    "maior_diferenca": 0.0
+   }
+  ]
+ },
+ "fontes": {
+  "Basico.lean": "e1254d67d68d99de38ed229b6b09a20b790c91721d2db6a69dbb3149f89571f8",
+  "Reservatorio.lean": "848a809a90b803a38a9f6753454694564565318feb7029b57d2284e4a6291fc9",
+  "Faixa.lean": "b06b76486bcedad8b3013df1cfb36d3b0aa690fcd0d94326f6d5f11b61f2aecb",
+  "Balanco.lean": "240bec53ed04259cfb688e3e68487c604e4abcdde1148eacb5f89c451880ae3f",
+  "Evaporacao.lean": "3a25fc6c18cc8459f5b6f46c3e199ee99e311fee8f0bb739f53d0c123eea73f3",
+  "Manejo.lean": "7b627f015a0b8e2f339bb2c50001cd9de0ad6906dd3ccef52b96d45debd8aaca",
+  "Laminas.lean": "064603892f2d8915811cefe651f434dfd7f5a1b8f3a526bd67479cece54ce22c",
+  "Textura.lean": "2b721486ece6ecde99092b418e5630d8e45c8d00bbae8fd2a29eba1784003d21",
+  "Estatistica.lean": "71e10f7ec7519e2b6b14de41f725c7755b7d57fe4c67d2c11b8368c94bd8cfb0",
+  "GeoMakerProvas.lean": "ca555a1bfe15a2e37536850b965504fd03a029daf5a7987d2fa0d850ee1c28ff",
+  "Paridade.lean": "ec17a7c569e40b5c9e1a41df0e4449f2b23b7853c793b94ed9254119869830c8",
+  "lakefile.toml": "980090fad4699cde157195656aadf559b30cedc5dfc8f0634056646b8d55270d",
+  "lake-manifest.json": "6b599c49cdd711219225cf3498036ee71b8d73549ed691b736885d0065ffb233",
+  "lean-toolchain": "8fb7c58358b1b6d48fcc33c9b1346e0b3e1e0fca517e1e3c0f8d36860b75c205"
+ },
+ "funcoes": {
+  "agua.js": {
+   "limitar": "a88d2699f4521df7038f3221dde914cc757437623ebdd9f8173a8ea845719333",
+   "extremos": "5e95cc27264ac830c87fe1255f52cd3fe950cb69894845c8eb88f0b53555a48a",
+   "propagarFaixa": "6dd377ef26912a4aabc57eb8379614c8884fa9f165b72a11c191d47879cf1727",
+   "fracaoP": "5251471a784fc5d9bf595968b4aa39278750f76c498a0da858f304eaf1667569",
+   "balancoIntervalo": "ac71a6b68955750e6cc91167ac62f8aaf82c399e8f45ff5a683418a58542132a",
+   "decisao": "2a47b0b9e93c8990f58a462ee67566c76dc7d8d15570b06fe9c546ab980cf2c0",
+   "balancoIrrigado": "d47cec0b43ac5470d58b8d69be719cf49ed4cb0597e4c32f1e92cb1221cef800",
+   "evaporacaoIntervalo": "2537978f73beab2545e6c48edaa51a29a0be19b70843ec3d1ac1be9f0c978569",
+   "classeTextural": "3c3bf882248854ca42383fde0ceaad7b74fbecb390545c96e662dd2f90137837",
+   "brutos": "a69746a28c6a63865e7ffdb3c11d6674c3cf59748e8146517de51c6975e2da04",
+   "percentilSeco": "234c9615b965e2e000cb61efde8a75046c5646a80b87d636db116d25d131463e",
+   "planoMensal": "88a1793def33ec322aa7ad66f1a4ab2d8989f086cdc97b4896db1e3590ce69ec",
+   "salinidade": "5b3a5465556c4f74cb0018db0af3d3073f44410619374c8e7ee68bc0a3565b11"
+  },
+  "agro.js": {
+   "zarcAD": "9e94063a59d8bb09cdc450592bc103bf8457ca351088188bd14845a3afb318c6",
+   "et0Fao56": "e7237b6a2c517255c56b89d27a370a0f2a7947c7f8fb21d4c5514c6445d49b25"
+  },
+  "motor.js": {
+   "recomendar": "4e440311b029214e2394853910d6422223ee8caa45ed60c7c1046eb3fea098b0"
+  }
+ }
+}

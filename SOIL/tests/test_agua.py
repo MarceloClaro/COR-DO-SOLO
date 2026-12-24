@@ -210,6 +210,9 @@ def test_classe_textural_nas_fronteiras_do_usda():
         assert (r["usda"], r["sbcs"]) == (usda, sbcs), (a, s, c)
     assert [G.classe_textural(*x, TAB)["grupo"] for x in ((40, 40, 20), (86, 14, 0), (45, 15, 40))] == \
         ["media", "grossa", "fina"]
+    # seis solos em g/kg inteiros em que a soma binária dá 14,999999999999998 (achado pela conferência em Lean)
+    for a, s, c in ((878, 66, 56), (883, 51, 66), (888, 36, 76), (893, 21, 86), (896, 12, 92), (898, 6, 96)):
+        assert G.classe_textural(a / 10, s / 10, c / 10, TAB)["usda"] == "Loamy sand", (a, s, c)
     muito = G.classe_textural(15, 20, 65, TAB)
     assert (muito["sbcs"], muito["tabela19"]["linha"]) == ("Muito argilosa", "Clay")
     assert G.classe_textural(53, 27, 20, TAB)["tabela19"] is None

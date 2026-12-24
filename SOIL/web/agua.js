@@ -350,8 +350,9 @@
     var soma = areia + silte + argila;
     if (Math.abs(soma - 100) > FOLGA) erro("areia, silte e argila precisam somar 100% (a soma é " + Agro.fmt(soma, 2) + "%)");
     var a = areia, s = silte, c = argila, usda;
-    if (s + 1.5 * c < 15) usda = "Sand";
-    else if (s + 2 * c < 30) usda = "Loamy sand";
+    // a FOLGA evita que 6,6 + 1,5 × 5,6 = 14,999999999999998 passe por menor que 15
+    if (s + 1.5 * c < 15 - FOLGA) usda = "Sand";
+    else if (s + 2 * c < 30 - FOLGA) usda = "Loamy sand";
     else if (c >= 40) usda = a > 45 ? "Sandy clay" : s >= 40 ? "Silty clay" : "Clay";
     else if (c >= 35 && a > 45) usda = "Sandy clay";
     else if (c >= 27) usda = a <= 20 ? "Silty clay loam" : a <= 45 ? "Clay loam" : "Sandy clay loam";
@@ -616,7 +617,7 @@
     }
     if (ini === null) {
       return { situacao: "sem_trecho", inicio: null, fim: null, dias: 0, eventos: [], n: 0, total_liquido: null, total_etc: null,
-        total_eta: null, total_chuva: null, percolacao: null, lamina_media: null, intervalo_medio: null };
+        total_eta: null, total_chuva: null, percolacao: null, falta_final: null, lamina_media: null, intervalo_medio: null };
     }
     var D = 0, eventos = [], indices = [], perc = 0, etcT = 0, etaT = 0, chuvaT = 0;
     for (var k = ini; k <= fim; k++) {
@@ -639,7 +640,7 @@
     var total = somar(eventos.map(function (e) { return e.lamina; })), intervalos = [];
     for (k = 1; k < indices.length; k++) intervalos.push(indices[k] - indices[k - 1]);
     return { situacao: "ok", inicio: dias[ini].data, fim: dias[fim].data, dias: fim - ini + 1, eventos: eventos, n: eventos.length,
-      total_liquido: total, total_etc: etcT, total_eta: etaT, total_chuva: chuvaT, percolacao: perc,
+      total_liquido: total, total_etc: etcT, total_eta: etaT, total_chuva: chuvaT, percolacao: perc, falta_final: D,
       lamina_media: eventos.length ? total / eventos.length : null, intervalo_medio: intervalos.length ? media(intervalos) : null };
   }
 

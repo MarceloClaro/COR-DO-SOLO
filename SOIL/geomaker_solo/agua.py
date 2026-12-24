@@ -497,9 +497,10 @@ def classe_textural(areia, silte, argila, tab):
     if abs(soma - 100) > _FOLGA:
         raise ValueError("areia, silte e argila precisam somar 100% (a soma é " + fmt(soma, 2) + "%)")
     a, s, c = areia, silte, argila
-    if s + 1.5 * c < 15:
+    # a folga evita que 6,6 + 1,5 × 5,6 = 14,999999999999998 passe por menor que 15
+    if s + 1.5 * c < 15 - _FOLGA:
         usda = "Sand"
-    elif s + 2 * c < 30:
+    elif s + 2 * c < 30 - _FOLGA:
         usda = "Loamy sand"
     elif c >= 40:
         usda = "Sandy clay" if a > 45 else ("Silty clay" if s >= 40 else "Clay")
@@ -814,7 +815,7 @@ def balanco_irrigado(dias, op):
     if ini is None:
         return {"situacao": "sem_trecho", "inicio": None, "fim": None, "dias": 0, "eventos": [], "n": 0,
                 "total_liquido": None, "total_etc": None, "total_eta": None, "total_chuva": None, "percolacao": None,
-                "lamina_media": None, "intervalo_medio": None}
+                "falta_final": None, "lamina_media": None, "intervalo_medio": None}
     dr, eventos, indices, perc, etc_t, eta_t, chuva_t = 0, [], [], 0, 0, 0, 0
     for k in range(ini, fim + 1):
         d = dias[k]
@@ -838,7 +839,8 @@ def balanco_irrigado(dias, op):
     intervalos = [indices[k] - indices[k - 1] for k in range(1, len(indices))]
     return {"situacao": "ok", "inicio": dias[ini].get("data"), "fim": dias[fim].get("data"), "dias": fim - ini + 1,
             "eventos": eventos, "n": len(eventos), "total_liquido": total, "total_etc": etc_t, "total_eta": eta_t,
-            "total_chuva": chuva_t, "percolacao": perc, "lamina_media": total / len(eventos) if eventos else None,
+            "total_chuva": chuva_t, "percolacao": perc, "falta_final": dr,
+            "lamina_media": total / len(eventos) if eventos else None,
             "intervalo_medio": _media(intervalos) if intervalos else None}
 
 
