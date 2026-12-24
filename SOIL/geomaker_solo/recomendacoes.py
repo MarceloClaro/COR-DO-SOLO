@@ -71,7 +71,7 @@ def recomendar(resultado, cultura, analise=None, prnt=80.0, profundidade_cm=20.0
     attrs = principal["atributos"]
     if attrs["textura"] == "arenosa" or resultado["entrada"]["textura"] == "arenosa":
         manejo.append("Solo arenoso: parcelar N e K e manter palhada/adubação verde.")
-    if resultado["classes"][0]["codigo"] in ("LV", "LVA", "LA", "NV", "PV", "PVA", "PA"):
+    if resultado["classes"][0]["codigo"] in ("LV", "LVA", "LA", "NV", "NX", "PV", "PVA", "PA"):
         manejo.append("Solo com óxidos de ferro: o fósforo fica retido; aplique P no sulco, perto das raízes.")
     if resultado["entrada"]["umidade"] == "umido":
         manejo.append("Amostra úmida: não faça preparo nem tráfego de máquinas com o solo úmido "

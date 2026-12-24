@@ -1,35 +1,27 @@
 """Motor de análise do GeoMaker Solo (espelhado em web/motor.js).
 
-Fluxo: recorte central -> balanço de branco (opcional) -> remoção de pixels que
-não são solo -> k-means em CIELAB -> cor Munsell de cada grupo -> cor úmida e
-seca -> probabilidade de cada classe do SiBCS (cor x textura x bioma x modelo
-treinado opcional) -> incerteza por Monte Carlo -> composição provável ->
-aptidão das culturas.
+Fluxo: recorte central -> correção da luz pela folha branca (opcional) e pelo perfil do aparelho (opcional) ->
+remoção de pixels que não são solo -> k-means em CIELAB -> cor Munsell de cada grupo -> cor úmida e seca ->
+probabilidade de cada classe do SiBCS medida em perfis reais (classificacao.py: cor x lugar x respostas de campo x
+modelo treinado opcional) -> incerteza por Monte Carlo -> composição medida -> aptidão das culturas.
 """
 import math
 
 import numpy as np
 
+from . import classificacao as cls
 from . import cor
 from .biomas import detectar_bioma
-from .dados import CLASSES, CONFORMAL, CULTURAS, PERFIL_TEXTURAL, PRIORIS
+from .dados import CALIBRACAO, CLASSES, CONFORMAL, CULTURAS, PERFIL_TEXTURAL, REFERENCIA
 
-VERSAO_MOTOR = "1.2.0"
+VERSAO_MOTOR = "2.0.0"  # classificação medida em perfis reais: docs/CLASSIFICACAO_ESPEC.md
 MAX_PONTOS = 12000
-SIGMA = {"h": 1.25, "v": 0.6, "c": 1.0}
-# Horizonte A (superficial): a matéria orgânica escurece a cor (valor e croma menores);
-# os critérios de cor do SiBCS valem para o horizonte B, então a cor pesa menos.
-SIGMA_HORIZONTE_A = {"h": 1.25, "v": 1.2, "c": 1.6}
 HORIZONTES = ("A", "B")
-# Incerteza: erro típico da cor medida por celular (desvio por canal CIELAB).
-# Com papel branco o erro médio fica perto de ΔE 2,4; sem ele, perto de ΔE 4.
-SIGMA_LAB = {"com_branco": 1.5, "sem_branco": 2.5}
 N_SIMULACOES = 100
 SEMENTE = 12345
-ALVO_MC = 0.9  # fração das simulações que o conjunto Monte Carlo (não calibrado) precisa reunir
-TEXTURAS = ("arenosa", "media", "argilosa", "muito_argilosa")
-ARGILA_TEXTURA = {"arenosa": (2, 15, 8), "media": (15, 35, 25),
-                  "argilosa": (35, 60, 47), "muito_argilosa": (60, 85, 70)}
+CHANCE_MOTIVO = 0.2     # chance mínima para um motivo aparecer na aptidão das culturas
+TEXTURAS = cor.TEXTURAS
+PROFUNDIDADE_CLASSE = {"ate_50": "raso", "50_a_100": "medio", "mais_de_100": "profundo"}
 NIVEIS = ["Inapta", "Baixa", "Média", "Alta"]
 NIVEL_CLIMA = {"A": 3, "M": 2, "B": 1, "X": 0}
 
@@ -68,8 +60,8 @@ def _percentil(valores, q):
 
 
 # ----------------------------------------------------------------- pixels ---
-def preparar_pixels(rgb, area=0.7, ref_branco=None):
-    """Recorta o centro da imagem (fração `area` de cada lado) e aplica balanço de branco.
+def preparar_pixels(rgb, area=0.7, ref_branco=None, luz=None):
+    """Recorta o centro da imagem (fração `area` de cada lado) e corrige a luz pela folha branca.
 
     Retorna (pixels N x 3, largura, altura) do recorte.
     """
@@ -80,7 +72,7 @@ def preparar_pixels(rgb, area=0.7, ref_branco=None):
     x0, y0 = (larg - cw) // 2, (alt - ch) // 2
     px = rgb[y0:y0 + ch, x0:x0 + cw, :3].reshape(-1, 3)
     if ref_branco is not None:
-        px = cor.balancear_branco(px, ref_branco)
+        px = cor.balancear_branco(px, ref_branco, luz)
     return px, cw, ch
 
 
@@ -97,9 +89,14 @@ def mascara_solo(lab):
     return motivo
 
 
-def filtrar_solo(px):
-    """Remove reflexos, fundo, sombras, vegetação e objetos azuis."""
+def filtrar_solo(px, perfil_cor=None):
+    """Remove reflexos, fundo, sombras, vegetação e objetos azuis.
+
+    perfil_cor: calibração do aparelho (cor corrigida = A · cor + b, em CIELAB), ou None.
+    """
     lab = cor.rgb_para_lab(px)
+    if perfil_cor:
+        lab = lab @ np.array(perfil_cor["A"], float).T + np.array(perfil_cor["b"], float)
     motivo = mascara_solo(lab)
     nomes = ["brilho", "fundo", "sombra", "vegetacao", "azul"]
     excl = {n: int((motivo == i + 1).sum()) for i, n in enumerate(nomes)}
@@ -131,106 +128,75 @@ def kmeans(pontos, k, iteracoes=25):
     return centros, np.argmin(d, axis=1)
 
 
-# ---------------------------------------------------------- classificação ---
-def _trapezio(x, lo, hi, s):
-    if x < lo:
-        return math.exp(-0.5 * ((lo - x) / s) ** 2)
-    if x > hi:
-        return math.exp(-0.5 * ((x - hi) / s) ** 2)
-    return 1.0
-
-
-def pertinencia_cor(perfil, m, sigma=None):
-    """Quanto a cor úmida m = {h, v, c} combina com o perfil de cor da classe (0-1)."""
-    sigma = sigma or SIGMA
-    mv = _trapezio(m["v"], perfil["v"][0], perfil["v"][1], sigma["v"])
-    mc = _trapezio(m["c"], perfil["c"][0], perfil["c"][1], sigma["c"])
-    mh = 1.0
-    if perfil["h"] is not None:
-        mh = _trapezio(m["h"], perfil["h"][0], perfil["h"][1], sigma["h"])
-        mh = mh ** min(1.0, m["c"] / 2.0)  # matiz pouco confiável em cores acinzentadas
-    return mh * mv * mc
-
-
 def _mosqueado(grupos):
     vermelho = any(g["prop"] >= 0.1 and g["umida"]["h"] <= 6 and g["umida"]["c"] >= 4 for g in grupos)
     claro = any(g["prop"] >= 0.1 and g["umida"]["c"] <= 2.5 and g["umida"]["v"] >= 4.5 for g in grupos)
     return vermelho and claro
 
 
-def _umida_hvc(m, estado, textura):
-    """H/V/C da cor úmida (mesma conta de cor.converter_umidade, sem montar a notação)."""
+def _grupos_de_cor(px, lab, k, estado, textura, corrigido):
+    """Agrupa as cores do solo e lê cada grupo na carta de Munsell, seco e úmido."""
+    passo = int(math.ceil(len(px) / MAX_PONTOS))
+    px, lab = px[::passo], lab[::passo]
+    centros, rotulos = kmeans(lab, k)
+    grupos = []
+    for j in range(len(centros)):
+        membros = rotulos == j
+        n = int(membros.sum())
+        if n == 0:
+            continue
+        lab_c = lab[membros].mean(axis=0)
+        medida = cor.munsell_de_lab(lab_c)
+        grupos.append({"prop": n / len(lab), "lab": lab_c.tolist(),
+                       "rgb": (cor.lab_para_rgb(lab_c) if corrigido else px[membros].mean(axis=0)).tolist(),
+                       "medida": medida,
+                       "umida": medida if estado == "umido" else cor.converter_umidade(medida, "umido", textura),
+                       "seca": medida if estado == "seco" else cor.converter_umidade(medida, "seco", textura)})
+    return sorted(grupos, key=lambda g: (-g["prop"], g["lab"][0]))
+
+
+# -------------------------------------------------------------- incerteza ---
+def _umida_simulada(m, estado, textura, rng):
+    """Cor úmida de uma simulação: na amostra seca, soma o desvio medido da conversão (em unidades Munsell)."""
     if estado == "umido":
-        return {"h": m["h"], "v": m["v"], "c": m["c"]}
-    dv = cor.DELTA_VALOR.get(textura, 1.5)
-    return {"h": m["h"], "v": max(1.5, m["v"] - dv),
-            "c": m["c"] + cor.DELTA_CROMA if m["c"] >= 1 else m["c"]}
+        return m
+    u, dp = cor.mudar_umidade(m, "umido", textura), REFERENCIA["umidade"]["umido"]["dp"]
+    zh, zv, zc = rng.normal(), rng.normal(), rng.normal()
+    return {"gley": m["gley"], "notacao": m["notacao"], "h": min(max(u["h"] + dp["h"] * zh, 0.0), 15.0),
+            "v": max(u["v"] + dp["v"] * zv, 1.5), "c": u["c"] if m["gley"] else max(u["c"] + dp["c"] * zc, 0.0)}
 
 
-def _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma, fator_perfil=None):
-    """Pontuação (não normalizada) de cada classe. grupos_umida: lista de (proporção, cor úmida).
-
-    fator_perfil: fatores da relação textural B/A por classe (relacao_textural()), ou None.
-    """
-    pontos = {}
-    for codigo, cl in CLASSES.items():
-        l_cor = sum(prop * pertinencia_cor(cl["cor"], um, sigma) for prop, um in grupos_umida) + 0.01
-        if mosqueado and codigo == "FF":
-            l_cor *= 3.0
-        elif mosqueado and codigo == "GX":
-            l_cor *= 1.5
-        l_tex = cl["textura"][textura] if textura else 1.0
-        prior = (prioris.get(codigo, 0.3) if prioris else 1.0) ** 0.7
-        p = l_cor * l_tex * prior
-        if modelo_probs:  # classe fora do treino recebe peso neutro (1/n)
-            pm = modelo_probs.get(codigo, 1.0 / len(modelo_probs))
-            p *= (pm + 0.01) ** peso_modelo
-        if fator_perfil:
-            p *= fator_perfil.get(codigo, 1.0)
-        pontos[codigo] = p
-    return pontos
-
-
-def _vencedora(pts):
-    """Classe de maior pontuação; no empate, a que vem antes em CLASSES."""
-    return max(pts, key=lambda c: (pts[c], -list(CLASSES).index(c)))
-
-
-def _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma,
-               sigma_lab, topo, n=N_SIMULACOES, semente=SEMENTE, fator_perfil=None):
-    """Propaga o erro de medição da cor (ruído gaussiano em CIELAB) até a classificação."""
-    rng = Aleatorio(semente)
-    vencedoras, prob_topo, hs, vs, cs = {}, [], [], [], []
+def _incerteza(ctx, grupos, estado, textura, sigma_lab, topo, n=N_SIMULACOES):
+    """Propaga o erro da câmera (ruído gaussiano em CIELAB) e o da conversão seco -> úmido até a classificação."""
+    rng, codigos = Aleatorio(SEMENTE), cls.CODIGOS
+    vencedoras, prob_topo, dominantes, desvio = {}, [], [], 0.0
     for _ in range(n):
         grupos_umida = []
-        for g in grupos:
-            lab = [g["lab"][j] + sigma_lab * rng.normal() for j in range(3)]
-            grupos_umida.append((g["prop"], _umida_hvc(cor.munsell_de_lab(lab), estado, textura)))
-        pts = _pontuar(grupos_umida, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma, fator_perfil)
-        soma = sum(pts.values())
-        venc = _vencedora(pts)
+        for i, g in enumerate(grupos):
+            e = [sigma_lab * rng.normal() for _ in range(3)]
+            if i == 0:
+                desvio += math.hypot(math.hypot(e[0], e[1]), e[2])
+            m = cor.munsell_de_lab([g["lab"][j] + e[j] for j in range(3)])
+            grupos_umida.append((g["prop"], _umida_simulada(m, estado, textura, rng)))
+        p = cls.probabilidades(ctx, grupos_umida)["p"]
+        venc = codigos[int(np.argmax(p[:len(codigos)]))]
         vencedoras[venc] = vencedoras.get(venc, 0) + 1
-        prob_topo.append(pts[topo] / soma)
-        dom = grupos_umida[0][1]
-        hs.append(dom["h"])
-        vs.append(dom["v"])
-        cs.append(dom["c"])
-    freq = sorted(((c, k / n) for c, k in vencedoras.items()), key=lambda x: (-x[1], x[0]))
+        prob_topo.append(float(p[topo]))
+        dominantes.append(grupos_umida[0][1])
+    freq = sorted(((c, q / n) for c, q in vencedoras.items()), key=lambda x: (-x[1], x[0]))
 
     def faixa(xs):
         return [_percentil(xs, 0.05), _percentil(xs, 0.95)]
 
-    return {"metodo": "Monte Carlo (erro de cor em CIELAB)", "n": n, "semente": semente,
-            "sigma_lab": sigma_lab, "estabilidade": vencedoras.get(topo, 0) / n,
+    return {"metodo": "Monte Carlo (erro de cor em CIELAB)", "n": n, "semente": SEMENTE,
+            "sigma_lab": sigma_lab, "conversao": estado != "umido", "delta_e_medio": desvio / n,
+            "estabilidade": vencedoras.get(codigos[topo], 0) / n,
             "frequencia": [{"codigo": c, "freq": f} for c, f in freq],
             "prob_intervalo": faixa(prob_topo),
-            "munsell_umida": {"h": faixa(hs), "v": faixa(vs), "c": faixa(cs)}}
+            "munsell_umida": {ch: faixa([m[ch] for m in dominantes]) for ch in ("h", "v", "c")}}
 
 
-def _dec(x, casas):
-    return f"{x:.{casas}f}".replace(".", ",")
-
-
+# ------------------------------------------- perfil e conjunto de predição ---
 def _numero(x):
     if x is None or isinstance(x, bool):
         return None
@@ -247,13 +213,13 @@ def relacao_textural(argila_a, argila_b, transicao_abrupta=False, regras=None):
     argila_a, argila_b: teor de argila (%) do A e do B (laboratório ou estimativa ao tato).
     transicao_abrupta: a passagem do A (ou E) para o B ocupa até 7,5 cm.
     Devolve None sem os dois teores; senão a relação B/A, o limite do SiBCS para a argila do A,
-    se atende ao B textural, se há mudança textural abrupta e o fator de cada classe.
+    se atende ao gradiente do B textural e se há mudança textural abrupta.
     """
     regras = regras or PERFIL_TEXTURAL
     a, b = _numero(argila_a), _numero(argila_b)
     if a is None or b is None or not (0 < a <= 100 and 0 < b <= 100):
         return None
-    lim = regras["limites"]
+    lim, dec = regras["limites"], cls.numero
     if a > 40:
         limite, faixa = lim["acima_de_40"], "mais de 40%"
     elif a >= 15:
@@ -265,102 +231,70 @@ def relacao_textural(argila_a, argila_b, transicao_abrupta=False, regras=None):
     abrupta = None
     if transicao_abrupta:
         abrupta = b >= 2 * a if a < 20 else b - a >= 20
-    fatores = dict(regras["fatores_atende" if atende else "fatores_nao_atende"])
+    texto = (f"Relação textural B/A = {dec(rt, 2)} (argila {dec(a, 0)}% no A e {dec(b, 0)}% no B); o SiBCS pede mais "
+             f"de {dec(limite, 1)} quando o A tem {faixa} de argila: "
+             + ("atende ao gradiente do B textural, presente em Argissolos, Luvissolos e Planossolos." if atende else
+                "não atende ao gradiente do B textural, como nos Latossolos e Nitossolos (um Argissolo ainda é "
+                "possível se houver cerosidade)."))
     if abrupta:
-        for c, f in regras["fatores_mudanca_abrupta"].items():
-            fatores[c] = fatores.get(c, 1.0) * f
-    texto = (
-        f"Relação textural B/A = {_dec(rt, 2)} (argila {_dec(a, 0)}% no A e {_dec(b, 0)}% no B); o SiBCS pede mais de "
-        f"{_dec(limite, 1)} quando o A tem {faixa} de argila: "
-        + (
-            "atende ao B textural, o que favorece Argissolos, Luvissolos e Planossolos e desfavorece Latossolos e "
-            "Nitossolos."
-            if atende
-            else "não atende ao B textural pelo gradiente, o que favorece Latossolos e Nitossolos (Argissolos ainda "
-            "são possíveis se houver cerosidade)."
-        )
-    )
-    if abrupta:
-        texto += " Mudança textural abrupta: favorece Planossolos."
+        texto += " Há mudança textural abrupta, comum em Planossolos."
     elif abrupta is False:
         texto += " Transição curta, mas sem o salto de argila da mudança textural abrupta."
     return {"argila_a": a, "argila_b": b, "relacao": rt, "limite": limite, "atende_b_textural": atende,
-            "mudanca_abrupta": abrupta, "fatores": fatores, "texto": texto}
+            "mudanca_abrupta": abrupta, "texto": texto}
 
 
-def conjunto_predicao(classes, incerteza, conformal=None):
-    """Conjunto de classes que deve conter a verdadeira, ou a abstenção.
+def conjunto_predicao(classes, desempenho, conformal=None, fora_lista=None):
+    """Classes que passam do corte: o conjunto que deve conter a verdadeira em 90% dos casos.
 
-    Calibrado (conformal["qhat"] numérico): split conformal, entram as classes com p ≥ 1 − q̂ e a
-    cobertura de 1 − α vale em média (Angelopoulos & Bates, 2023). Sem calibração: as classes que
-    mais venceram no Monte Carlo até reunir 90% das simulações, sem garantia de cobertura.
-    O app se abstém quando o conjunto fica vazio ou tem mais de duas classes de ordens diferentes.
+    Com conformal["qhat"] numérico, vale o corte 1 - q̂ das amostras confirmadas de quem usa o app; senão, o corte
+    medido nos perfis reais com as mesmas informações (Angelopoulos & Bates, 2023). O app diz que as informações não
+    bastam quando o conjunto fica vazio ou tem mais de duas classes sem uma ordem em comum.
     """
     conformal = CONFORMAL if conformal is None else conformal
     qhat = conformal.get("qhat")
-    if qhat is not None:
-        limiar = 1 - qhat
-        membros = [c["codigo"] for c in classes if limiar <= 0 or c["prob"] >= limiar]
-        tipo, cobertura = "conformal", 1 - conformal["alfa"]
-    elif incerteza:
-        membros, acumulado = [], 0.0
-        for f in incerteza["frequencia"]:
-            membros.append(f["codigo"])
-            acumulado += f["freq"]
-            if acumulado >= ALVO_MC - 1e-9:
-                break
-        tipo, cobertura = "monte_carlo", ALVO_MC
-    else:
+    calibrado, dec = qhat is not None, cls.numero
+    if not calibrado and not desempenho:
         return None
-    ordens = sorted({CLASSES[c]["ordem"] for c in membros if c in CLASSES})
-    ordem = ordens[0] if len(ordens) == 1 and all(c in CLASSES for c in membros) else None
-    if not membros:
-        motivo = "nenhuma classe chega ao limiar calibrado (amostra atípica para os dados de calibração)"
-    elif len(membros) > 2 and ordem is None:
-        motivo = f"o conjunto tem {len(membros)} classes de ordens diferentes"
+    corte = 1 - qhat if calibrado else desempenho["corte"]
+    cobertura = 1 - (conformal["alfa"] if calibrado else REFERENCIA["alfa"])
+    membros = [c["codigo"] for c in classes if corte <= 0 or c["prob"] >= corte]
+    outras, n = fora_lista is not None and fora_lista >= corte, len(membros)
+    ordens = sorted({CLASSES[c]["ordem"] for c in membros})
+    ordem, motivo = ordens[0] if len(ordens) == 1 and not outras else None, None
+    if not n:
+        motivo = "nenhuma classe chega ao corte: amostra atípica para os dados medidos"
+    elif n + outras > 2 and ordem is None:
+        motivo = (f"o conjunto tem {n}" + (" classes" if n > 1 else " classe")
+                  + (" de ordens diferentes" if len(ordens) > 1 else "") + (", e pode ser outra" if outras else ""))
+    texto = f"Conjunto de {dec(100 * cobertura, 0)}%: {cls.enumerar(membros) if n else 'nenhuma classe'}. "
+    if calibrado:
+        texto += f"Corte calibrado com amostras de classe confirmada (n = {conformal.get('n_calibracao') or 0})."
     else:
-        motivo = None
-    lista = ", ".join(membros) if membros else "nenhuma classe"
-    if tipo == "conformal":
-        texto = (f"Conjunto conformal calibrado (cobertura de {_dec(100 * cobertura, 0)}%, "
-                 f"n = {conformal.get('n_calibracao', 0)} análises com classe confirmada): {lista}.")
-    else:
-        texto = (f"Conjunto Monte Carlo (não calibrado): {lista} reúne(m) {_dec(100 * ALVO_MC, 0)}% das simulações; "
-                 "sem garantia estatística de cobertura até a calibração com amostras de referência.")
+        texto += (f"O corte foi medido em {desempenho['n']:,} perfis".replace(",", ".")
+                  + " descritos por pedólogos, com as mesmas informações.")
+    if outras:
+        texto += " Também pode ser uma classe que o app não traz."
     if motivo:
-        texto += (
-            f" Abstenção: não identificável só pela imagem com a confiança exigida ({motivo}); "
-            "descreva o perfil (horizontes A e B, textura, estrutura, cerosidade) ou envie amostra ao laboratório."
-        )
-    elif len(membros) == 1:
-        texto += " Classe única: identificação firme para esta foto."
+        pedir = [cls.pedido_de(x["evidencia"]) for x in (desempenho or {}).get("proximas", [])[:2]]
+        texto += (f" As informações não bastam para apontar uma classe ({motivo}): "
+                  + (f"informe {cls.enumerar(pedir)}" if pedir else "informe o perfil completo a um profissional")
+                  + (", ou" if pedir else " ou") + " envie amostra ao laboratório.")
+    elif n == 1:
+        texto += " Só uma classe do app passa do corte: confirme no campo antes de decidir."
     elif ordem:
-        texto += f" Todas são {ordem}: a ordem (1º nível do SiBCS) está definida; o 2º nível, não."
+        texto += f" Todas são {ordem}: a ordem (1º nível do SiBCS) fica indicada; o 2º nível, não."
     else:
         texto += " Duas classes possíveis: confirme no campo qual delas."
-    return {"tipo": tipo, "cobertura_alvo": cobertura, "classes": membros, "ordem_comum": ordem,
-            "abster": motivo is not None, "motivo": motivo, "texto": texto,
-            "qhat": qhat, "n_calibracao": conformal.get("n_calibracao") if tipo == "conformal" else None}
+    return {"tipo": "conformal" if calibrado else "perfis", "cobertura_alvo": cobertura, "corte": corte,
+            "classes": membros, "outras": outras, "ordem_comum": ordem, "abster": motivo is not None, "motivo": motivo,
+            "texto": texto, "qhat": qhat,
+            "n_calibracao": conformal.get("n_calibracao") if calibrado else desempenho["n"]}
 
 
-def _faixa_ponderada(probs, chave_grupo, chave):
-    lo = sum(p * CLASSES[c][chave_grupo][chave][0] for c, p in probs.items())
-    hi = sum(p * CLASSES[c][chave_grupo][chave][1] for c, p in probs.items())
-    return {"min": lo, "max": hi, "est": (lo + hi) / 2}
-
-
-def _grupo_textural(argila):
-    if argila < 15:
-        return "arenosa"
-    if argila < 35:
-        return "média"
-    if argila < 60:
-        return "argilosa"
-    return "muito argilosa"
-
-
-def aptidao_cultura(attrs, cult, bioma, textura_usuario=None):
-    """Aptidão do solo e do clima (bioma) para uma cultura, com os motivos."""
+# --------------------------------------------------------------- culturas ---
+def aptidao_cultura(attrs, cult, bioma):
+    """Aptidão do solo e do clima (bioma) para uma cultura, com os motivos. Níveis de 0 (inapta) a 3 (alta)."""
     pen, motivos = 0, []
     dren, ench = attrs["drenagem"], cult["encharcamento"]
     if ench == "exige":
@@ -379,8 +313,7 @@ def aptidao_cultura(attrs, cult, bioma, textura_usuario=None):
     if attrs["profundidade"] == "raso" and cult["raiz"] in ("media", "profunda"):
         pen -= 2 if cult["raiz"] == "profunda" else 1
         motivos.append("solo raso limita as raízes")
-    textura = textura_usuario or attrs["textura"]
-    if textura == "arenosa" and not cult["tolera_arenoso"]:
+    if attrs["textura"] == "arenosa" and not cult["tolera_arenoso"]:
         pen -= 1
         motivos.append("textura arenosa: retém pouca água e poucos nutrientes")
     if attrs["fertilidade"] == "baixa" and cult["exigente"]:
@@ -410,187 +343,173 @@ def aptidao_cultura(attrs, cult, bioma, textura_usuario=None):
     if clima is not None and clima < 3:
         motivos.append({2: "clima do bioma com restrições", 1: "clima do bioma pouco favorável",
                         0: "clima do bioma inadequado ou restrição legal"}[clima])
-    final = solo if clima is None else min(solo, clima)
-    return {"solo": NIVEIS[solo], "clima": None if clima is None else NIVEIS[clima],
-            "final": NIVEIS[final], "nota": final * 10 + solo, "motivos": motivos}
+    return {"solo": solo, "clima": clima, "final": solo if clima is None else min(solo, clima), "motivos": motivos}
+
+
+def _nivel_mediano(pesos):
+    """Maior nível que tem pelo menos metade da probabilidade nele ou acima dele."""
+    acima = 0.0
+    for i in range(len(pesos) - 1, 0, -1):
+        acima += pesos[i]
+        if acima >= 0.5 - 1e-12:
+            return i
+    return 0
+
+
+def _aptidao_nas_classes(nome, probs, bioma, visto):
+    """Aptidão ponderada pelas classes possíveis; o observado no campo vale no lugar do típico da classe."""
+    finais, solos, peso_motivo, clima = [0.0] * 4, [0.0] * 4, {}, None
+    total = sum(probs[c] for c in CLASSES)
+    for codigo, cl in CLASSES.items():
+        attrs = {**cl["atributos"], **{k: v for k, v in visto.items() if v}}
+        w, a = probs[codigo] / total, aptidao_cultura(attrs, CULTURAS[nome], bioma)
+        finais[a["final"]] += w
+        solos[a["solo"]] += w
+        clima = a["clima"]
+        for m in a["motivos"]:
+            peso_motivo[m] = peso_motivo.get(m, 0.0) + w
+    chance, final, solo = min(1, finais[2] + finais[3]), _nivel_mediano(finais), _nivel_mediano(solos)
+    motivos = sorted((m for m, w in peso_motivo.items() if w >= CHANCE_MOTIVO),
+                     key=lambda m: (-cor.nove_casas(peso_motivo[m]), m))
+    return {"nome": nome, "solo": NIVEIS[solo], "clima": None if clima is None else NIVEIS[clima],
+            "final": NIVEIS[final], "chance": chance, "nota": cor.nove_casas(final + chance),
+            "motivos": [m if peso_motivo[m] >= 0.995 else f"{m} (chance de {_arred(100 * peso_motivo[m])}%)"
+                        for m in motivos]}
 
 
 def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=0.7,
                     k=4, ref_branco=None, modelo_probs=None, peso_modelo=1.0, bioma=None,
                     horizonte=None, profundidade_cm=None, simulacoes=N_SIMULACOES,
-                    argila_a=None, argila_b=None, transicao_abrupta=False):
+                    argila_a=None, argila_b=None, transicao_abrupta=False, luz=None, perfil_cor=None,
+                    profundidade_solo=None, drenagem=None, estrutura=None, cerosidade=None, relevo=None):
     """Analisa uma imagem (array H x W x 3, 0-255) e retorna o resultado completo.
 
     horizonte: 'A' (superficial), 'B' (subsuperficial, o usado pelo SiBCS) ou None.
     profundidade_cm: profundidade da coleta (só registro). simulacoes: 0 desliga a incerteza.
     argila_a, argila_b, transicao_abrupta: perfil com dois horizontes (relacao_textural()).
+    ref_branco, luz: cor da folha branca na foto e a luz do local ('ar_livre' ou 'interior').
+    perfil_cor: calibração do aparelho ({id, A, b, sigma}); só vale com a folha branca.
+    profundidade_solo, drenagem, estrutura, cerosidade, relevo: respostas de campo (códigos de dados.PERGUNTAS).
     """
-    textura = textura if textura in TEXTURAS else None
-    estado = "umido" if umidade == "umido" else "seco"
-    horizonte = horizonte if horizonte in HORIZONTES else None
-    sigma = SIGMA_HORIZONTE_A if horizonte == "A" else SIGMA
-    perfil = relacao_textural(argila_a, argila_b, bool(transicao_abrupta))
-    fator_perfil = perfil["fatores"] if perfil else None
-    if bioma is None:
-        bioma = detectar_bioma(lat, lon)
-    alertas = []
+    niveis = REFERENCIA["niveis"]
 
-    px, _, _ = preparar_pixels(rgb, area, ref_branco)
+    def escolha(evidencia, valor):
+        return valor if valor in niveis[evidencia] else None
+
+    estado, horizonte = "umido" if umidade == "umido" else "seco", horizonte if horizonte in HORIZONTES else None
+    h, bioma = "A" if horizonte == "A" else "B", detectar_bioma(lat, lon) if bioma is None else bioma
+    bnome, alertas, tato = bioma["nome"], [], escolha("textura", textura)
+    perfil = relacao_textural(argila_a, argila_b, bool(transicao_abrupta))
+    argila_medida = perfil["argila_a" if h == "A" else "argila_b"] if perfil else None
+    textura = tato or (None if argila_medida is None else cls.textura_da_argila(argila_medida))
+    visto = {"profundidade_solo": escolha("profundidade", profundidade_solo), "drenagem": escolha("drenagem", drenagem),
+             "estrutura": escolha("estrutura", estrutura), "cerosidade": escolha("cerosidade", cerosidade),
+             "relevo": escolha("relevo", relevo)}
+    com_folha = ref_branco is not None
+    if perfil_cor and not com_folha:
+        alertas.append("A calibração do aparelho não foi usada: ela só vale com a folha branca na foto.")
+    perfil_cor, luz = perfil_cor if com_folha and perfil_cor else None, cor.luz_valida(luz) if com_folha else None
+    erro = CALIBRACAO["erro"]
+    camera = (max(erro["minimo"], perfil_cor["sigma"]) if perfil_cor else erro["papel" if com_folha else "sem_papel"])
+    conversao = REFERENCIA["umidade"]["conversao"]["erro_conversao"] if estado == "seco" else 0
+    erro = {"camera": camera, "conversao": conversao, "total": math.hypot(camera, conversao)}
+
+    px, _, _ = preparar_pixels(rgb, area, ref_branco, luz)
     total = len(px)
-    px_ok, lab_ok, excluidos = filtrar_solo(px)
+    px_ok, lab_ok, excluidos = filtrar_solo(px, perfil_cor)
     if len(px_ok) < 200:
         raise ValueError("Pouco solo visível na área analisada. Aproxime a câmera da amostra, "
                          "evite sombras, reflexos e vegetação.")
     if len(px_ok) < 0.4 * total:
         alertas.append("Mais de 60% da área foi descartada (reflexo, fundo claro, sombra ou vegetação). "
                        "Aproxime a câmera ou reduza a área analisada.")
-    passo = int(math.ceil(len(px_ok) / MAX_PONTOS))
-    px_k, lab_k = px_ok[::passo], lab_ok[::passo]
+    grupos = _grupos_de_cor(px_ok, lab_ok, k, estado, textura, bool(perfil_cor))
+    dom, mosqueado = grupos[0], _mosqueado(grupos)
 
-    centros, rotulos = kmeans(lab_k, k)
-    grupos = []
-    for j in range(len(centros)):
-        membros = rotulos == j
-        n = int(membros.sum())
-        if n == 0:
-            continue
-        lab_c = lab_k[membros].mean(axis=0)
-        medida = cor.munsell_de_lab(lab_c)
-        umida = medida if estado == "umido" else cor.converter_umidade(medida, "umido", textura)
-        seca = medida if estado == "seco" else cor.converter_umidade(medida, "seco", textura)
-        grupos.append({"prop": n / len(lab_k), "lab": lab_c.tolist(),
-                       "rgb": px_k[membros].mean(axis=0).tolist(),
-                       "medida": medida, "umida": umida, "seca": seca})
-    grupos.sort(key=lambda g: (-g["prop"], g["lab"][0]))
+    pedido = {"horizonte": h, "sigma": erro["total"], "lat": lat, "lon": lon, "bioma": bnome, "textura": textura,
+              "gradiente": perfil["relacao"] if perfil else None, **visto, "mosqueado": mosqueado,
+              "modelo_probs": modelo_probs, "peso_modelo": peso_modelo}
+    ctx = cls.contexto(**pedido)
+    pr = cls.probabilidades(ctx, [(g["prop"], g["umida"]) for g in grupos])
+    probs, fora_lista = dict(zip(cls.CODIGOS, (float(x) for x in pr["p"]))), float(pr["p"][-1])
+    ranking = sorted(cls.CODIGOS, key=lambda c: -probs[c])
+    classes = [{"codigo": c, "nome": CLASSES[c]["nome"], "prob": probs[c],
+                "motivos": cls.motivos_da_classe(cls.CODIGOS.index(c), dom["umida"]["notacao"], pr, ctx, pedido)
+                if pos < 3 else []} for pos, c in enumerate(ranking)]
+    por_ordem = {}
+    for c, cl in CLASSES.items():
+        por_ordem[cl["ordem"]] = por_ordem.get(cl["ordem"], 0.0) + probs[c]
 
-    mosqueado = _mosqueado(grupos)
-    bnome = bioma["nome"]
-    prioris = PRIORIS.get(bnome) if bnome else None
-    pts = _pontuar([(g["prop"], g["umida"]) for g in grupos], textura, prioris, mosqueado,
-                   modelo_probs, peso_modelo, sigma, fator_perfil)
-    soma = sum(pts.values())
-    probs = {c: p / soma for c, p in pts.items()}
-    ranking = sorted(probs, key=lambda c: -probs[c])
-
-    dom = grupos[0]
-    classes = []
-    for pos, codigo in enumerate(ranking):
-        cl = CLASSES[codigo]
-        item = {"codigo": codigo, "nome": cl["nome"], "prob": probs[codigo], "motivos": []}
-        if pos < 3:
-            pc = pertinencia_cor(cl["cor"], dom["umida"], sigma)
-            item["motivos"].append(
-                f"Cor úmida {cor.formatar_munsell(dom['umida']['notacao'])} "
-                + ("compatível" if pc >= 0.5 else "parcialmente compatível" if pc >= 0.15 else "pouco compatível")
-                + f" com a classe ({cl['criterio_cor']})")
-            pr = prioris.get(codigo, 0.3) if prioris else None
-            if pr is not None:
-                freq = "frequente" if pr >= 6 else "ocasional" if pr >= 2 else "rara"
-                item["motivos"].append(f"Classe {freq} no bioma {bnome}")
-            if textura:
-                lt = cl["textura"][textura]
-                item["motivos"].append(f"Textura ao tato '{textura.replace('_', ' ')}' "
-                                       + ("compatível" if lt >= 0.6 else "pouco compatível"))
-            if mosqueado and codigo in ("FF", "GX"):
-                item["motivos"].append("Cores variegadas (mosqueados) detectadas na imagem")
-            fp = fator_perfil.get(codigo, 1.0) if fator_perfil else 1.0
-            if fp != 1.0:
-                item["motivos"].append(
-                    f"Relação textural B/A {_dec(perfil['relacao'], 2)} "
-                    + ("(gradiente de B textural)" if perfil["atende_b_textural"] else "(sem gradiente de B textural)")
-                    + (" e mudança textural abrupta" if perfil["mudanca_abrupta"] else "")
-                    + (": favorece a classe" if fp > 1 else ": desfavorece a classe")
-                )
-            if modelo_probs:
-                item["motivos"].append(f"Modelo treinado (TensorFlow): {100 * modelo_probs[codigo]:.0f}%"
-                                       if codigo in modelo_probs else "Modelo treinado: classe sem fotos de treino")
-        classes.append(item)
-
-    p1, p2 = probs[ranking[0]], probs[ranking[1]]
-    if p1 >= 0.5 and p1 - p2 >= 0.2:
-        confianca = "alta"
-    elif p1 >= 0.25 and p1 - p2 >= 0.08:
-        confianca = "moderada"
-    else:
-        confianca = "baixa"
-    incerteza = None
+    desempenho = cls.desempenho_medido(h, erro["total"], bnome is not None, ctx["niveis"])
+    baixa, alta = REFERENCIA["limites_confianca"]
+    p1 = probs[ranking[0]]
+    confianca, incerteza = "alta" if p1 >= alta else "moderada" if p1 >= baixa else "baixa", None
     if simulacoes:
-        sigma_lab = SIGMA_LAB["com_branco" if ref_branco is not None else "sem_branco"]
-        incerteza = _incerteza(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_modelo,
-                               sigma, sigma_lab, ranking[0], n=simulacoes, fator_perfil=fator_perfil)
-        est = incerteza["estabilidade"]
-        if est < 0.5:
+        incerteza = _incerteza(ctx, grupos, estado, textura, camera, cls.CODIGOS.index(ranking[0]), simulacoes)
+        if incerteza["estabilidade"] < 0.5:
             confianca = "baixa"
-        elif est < 0.8 and confianca == "alta":
+        elif incerteza["estabilidade"] < 0.8 and confianca == "alta":
             confianca = "moderada"
 
-    top = {c: probs[c] for c in ranking[:5]}
-    s = sum(top.values())
-    top = {c: p / s for c, p in top.items()}
-    argila = _faixa_ponderada(top, "composicao", "argila")
-    if textura:
-        lo, hi, est = ARGILA_TEXTURA[textura]
-        argila = {"min": lo, "max": hi, "est": est}
-    silte = _faixa_ponderada(top, "composicao", "silte")
-    mo = _faixa_ponderada(top, "composicao", "mo")
-    areia_est = max(0.0, 100 - argila["est"] - silte["est"])
-    composicao = {
-        "argila": argila, "silte": silte, "mo": mo,
-        "areia": {"min": max(0.0, 100 - argila["max"] - silte["max"]),
-                  "max": max(0.0, 100 - argila["min"] - silte["min"]), "est": areia_est},
-        "grupo_textural": _grupo_textural(argila["est"]),
-    }
-    quimica = {ch: _faixa_ponderada(top, "quimica", ch) for ch in ("ph", "ctc_t", "v_pct", "m_pct")}
-    rr = cor.indice_avermelhamento(dom["seca"])
+    quimica = {ch: cls.faixa_medida(REFERENCIA["faixas"]["quimica"], ch, probs)
+               for ch in ("ph", "ctc_t", "v_pct", "m_pct")}
     if dom["umida"]["v"] <= 3 and dom["umida"]["c"] <= 3:
         mo_txt = "Cor escura: sugere teor de matéria orgânica mais alto (ou horizonte A)."
     elif dom["umida"]["v"] >= 5.5 and dom["umida"]["c"] <= 3:
         mo_txt = "Cor clara: sugere pouca matéria orgânica e/ou perda de ferro."
     else:
         mo_txt = "Cor intermediária: matéria orgânica provavelmente baixa a média."
-
-    principal = CLASSES[ranking[0]]
-    culturas = []
-    for nome, cult in CULTURAS.items():
-        apt = aptidao_cultura(principal["atributos"], cult, bnome, textura)
-        culturas.append({"nome": nome, **apt})
-    culturas.sort(key=lambda c: (-c["nota"], c["nome"]))
+    campo = {"drenagem": visto["drenagem"], "profundidade": PROFUNDIDADE_CLASSE.get(visto["profundidade_solo"]),
+             "textura": textura}
+    culturas = [_aptidao_nas_classes(nome, probs, bnome, campo) for nome in CULTURAS]
+    culturas.sort(key=lambda c: (-c["nota"], -NIVEIS.index(c["solo"]), c["nome"]))
 
     if horizonte == "A":
         alertas.append("Amostra do horizonte A: a matéria orgânica escurece a cor e os critérios de cor do SiBCS "
                        "valem para o horizonte B. Para classificar, colete também abaixo de 30–50 cm.")
     if incerteza and incerteza["estabilidade"] < 0.6:
-        alertas.append(f"Classe sensível à medição da cor: em {100 * (1 - incerteza['estabilidade']):.0f}% das "
-                       "simulações de erro de câmera a classe mais provável muda. Use papel branco, luz difusa "
-                       "e informe a textura ao tato.")
+        alertas.append(f"Classe sensível à medição da cor: em {_arred(100 * (1 - incerteza['estabilidade']))}% das "
+                       "simulações de erro de câmera a classe mais provável muda. Use a folha branca e luz difusa "
+                       "e responda às perguntas de campo.")
     if bnome is None:
-        alertas.append("Coordenadas fora do Brasil ou não informadas: a classificação usou só a imagem.")
+        alertas.append("Coordenadas fora do Brasil ou não informadas: a classificação não usou o lugar.")
     if confianca == "baixa":
-        alertas.append("Confiança baixa: as classes mais prováveis têm cores parecidas. "
-                       "Informe a textura ao tato e confirme no campo.")
+        falta = desempenho["proximas"]
+        alertas.append("Confiança baixa: pela foto, várias classes são possíveis."
+                       + (f" A informação que mais ajuda agora é {cls.pedido_de(falta[0]['evidencia'])}." if falta
+                          else " Confirme no campo com um profissional."))
 
     return {
         "versao_motor": VERSAO_MOTOR,
         "entrada": {"lat": lat, "lon": lon, "umidade": estado, "textura": textura,
+                    "textura_origem": "tato" if tato else "argila" if textura else None,
                     "horizonte": horizonte, "profundidade_cm": profundidade_cm,
                     "argila_a": perfil["argila_a"] if perfil else None,
                     "argila_b": perfil["argila_b"] if perfil else None,
-                    "transicao_abrupta": bool(transicao_abrupta) if perfil else None,
-                    "area": area, "k": k, "balanco_branco": ref_branco is not None,
-                    "modelo_treinado": bool(modelo_probs)},
+                    "transicao_abrupta": bool(transicao_abrupta) if perfil else None, **visto,
+                    "area": area, "k": k, "balanco_branco": com_folha,
+                    "ref_branco": [float(v) for v in ref_branco[:3]] if com_folha else None, "luz": luz,
+                    "ganhos": cor.ganhos_branco(ref_branco, luz).tolist() if com_folha else None,
+                    "perfil_cor": perfil_cor, "modelo_treinado": bool(modelo_probs)},
         "bioma": bioma,
         "pixels": {"total": total, "validos": int(len(px_ok)), "excluidos": excluidos},
         "grupos": grupos,
         "mosqueado": mosqueado,
-        "indice_avermelhamento": rr,
+        "indice_avermelhamento": cor.indice_avermelhamento(dom["seca"]),
         "materia_organica_cor": mo_txt,
         "classes": classes,
+        "fora_lista": fora_lista,
+        "ordens": [{"ordem": o, "prob": p} for o, p in sorted(por_ordem.items(), key=lambda x: -x[1])],
+        "erro_cor": erro,
+        "desempenho": desempenho,
+        "vizinhanca": cls.vizinhanca(lat, lon),
         "confianca": confianca,
         "incerteza": incerteza,
-        "conjunto": conjunto_predicao(classes, incerteza),
+        "conjunto": conjunto_predicao(classes, desempenho, None, fora_lista),
         "perfil": perfil,
-        "composicao": composicao,
+        "composicao": cls.composicao_medida(h, probs, textura, argila_medida),
         "quimica": quimica,
         "culturas": culturas,
+        "conta": cls.conta_da_classificacao(ctx, pr),
         "alertas": alertas,
     }

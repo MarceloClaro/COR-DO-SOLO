@@ -585,7 +585,7 @@
     ]
   },
   "mineralogia": {
-    "_fontes": "Ker, J. C. et al. (ed.) Pedologia: fundamentos. Viçosa: SBCS, 2012; Melo, V. F.; Alleoni, L. R. F. (ed.) Química e mineralogia do solo. Viçosa: SBCS, 2009; Embrapa, SiBCS, 5. ed., 2018.",
+    "_fontes": "Ker, J. C. et al. (ed.) Pedologia: fundamentos. Viçosa: SBCS, 2012; Melo, V. F.; Alleoni, L. R. F. (ed.) Química e mineralogia do solo. Viçosa: SBCS, 2009; Embrapa, SiBCS, 6. ed., 2025.",
     "classes": {
       "LV": "caulinita e óxidos de ferro e alumínio (hematita, goethita, gibbsita); argila de atividade baixa. A hematita dá a cor vermelha",
       "LVA": "caulinita, goethita, hematita e gibbsita; argila de atividade baixa",
@@ -604,7 +604,11 @@
       "VX": "esmectita (argila 2:1 expansiva) dominante: fendas na seca e superfícies de fricção",
       "M": "esmectita e vermiculita com caulinita; carbonatos (calcita) comuns; argila de atividade alta",
       "E": "quartzo e complexos organometálicos de alumínio e ferro no horizonte espódico",
-      "O": "material orgânico (turfa) com pouca fração mineral"
+      "O": "material orgânico (turfa) com pouca fração mineral",
+      "NX": "caulinita com goethita e hematita; argila de atividade baixa, ou alta com muito alumínio (caráter alumínico)",
+      "RY": "mistura trazida pelo rio, em camadas; costuma ter minerais alteráveis (micas, feldspatos) e argila de atividade variável",
+      "RR": "quartzo com minerais primários alteráveis (feldspatos, micas) ou fragmentos da rocha de origem; pouca argila",
+      "SN": "argila de atividade alta no B plânico, com sódio trocável alto (PST de 15% ou mais); horizonte A arenoso, de quartzo"
     },
     "rochas": [
       {
