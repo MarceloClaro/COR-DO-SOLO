@@ -35,6 +35,8 @@ CAMPOS = [
     "argila_est", "silte_est", "areia_est", "mo_min", "mo_max", "ph_min", "ph_max",
     "v_pct_est", "ctc_t_est", "pixels_validos", "pixels_total",
     "argila_a", "argila_b", "relacao_textural", "conjunto", "conjunto_tipo", "abstencao",
+    "textura_origem", "profundidade_solo", "drenagem", "estrutura", "cerosidade", "relevo", "luz", "perfil_cor", "sigma_cor",
+    "ordem_1", "prob_ordem_1", "prob_outras", "acerto_medido",
 ]
 
 
@@ -85,6 +87,11 @@ def registro(res, amostra="", arquivo="", sha="", extra=None):
         "conjunto": "|".join(conj["classes"]) if conj else None,
         "conjunto_tipo": conj["tipo"] if conj else None,
         "abstencao": conj["abster"] if conj else None,
+        **{c: e.get(c) for c in ("textura_origem", "profundidade_solo", "drenagem", "estrutura", "cerosidade", "relevo", "luz")},
+        "perfil_cor": e["perfil_cor"]["id"] if e.get("perfil_cor") else None,
+        "sigma_cor": _r(res["erro_cor"]["total"], 2),
+        "ordem_1": res["ordens"][0]["ordem"], "prob_ordem_1": _r(res["ordens"][0]["prob"]),
+        "prob_outras": _r(res["fora_lista"]), "acerto_medido": _r(res["desempenho"]["top1"], 3),
     })
     for ch in ("h", "v", "c"):
         faixa = inc["munsell_umida"][ch] if inc else (None, None)

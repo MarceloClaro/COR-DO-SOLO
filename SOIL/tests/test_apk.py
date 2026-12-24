@@ -208,10 +208,11 @@ def test_validacao_e_registro_iguais_ao_app_streamlit(tmp_path):
     for rj, rp in zip(js["registros_js"], registros):
         for k in ("classe_1", "classe_2", "classe_3", "munsell_medida", "munsell_umida", "munsell_seca", "bioma",
                   "confianca", "horizonte", "pixels_validos", "pixels_total", "sha256", "amostra", "classe_ref",
-                  "argila_a", "argila_b", "conjunto_tipo"):
+                  "argila_a", "argila_b", "conjunto_tipo", "textura_origem", "profundidade_solo", "drenagem", "estrutura",
+                  "cerosidade", "relevo", "luz", "perfil_cor", "ordem_1"):
             assert rj[k] == rp[k], k
         for k in ("prob_1", "prob_2", "umida_h", "umida_v", "umida_c", "L", "a", "b", "argila_est", "v_pct_est",
-                  "relacao_textural"):
+                  "relacao_textural", "sigma_cor", "prob_outras", "prob_ordem_1", "acerto_medido"):
             assert rj[k] == pytest.approx(rp[k], abs=1e-3), k
         assert rj["estabilidade"] == pytest.approx(rp["estabilidade"], abs=0.02)
 
