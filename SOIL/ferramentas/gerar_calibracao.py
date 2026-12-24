@@ -53,6 +53,18 @@ def folha(rotulo, lab_d50, condicao):
     return {"rotulo": rotulo, "lab_d50": lab_d50, "lab": para_o_app(lab_d50), "condicao": condicao}
 
 
+# O que a pessoa lê quando a foto da folha não serve ou serve com ressalva ({} recebe o número medido).
+TEXTOS = {
+    "estourada": "A folha saiu clara demais: {} dos pontos bateram no limite da câmera. Vá para a sombra ou toque na "
+                 "folha na tela da câmera antes de fotografar.",
+    "escura": "A folha saiu escura demais. Fotografe em um lugar mais claro, sem flash.",
+    "sombra": "Um lado da folha recebe {} mais luz que o outro. Tire a sombra (sua ou do celular) e refaça a foto.",
+    "cor": "Isto não parece uma folha branca. Use uma folha de sulfite limpa, sem brilho, ocupando a foto toda.",
+    "luz_desigual": "A luz varia {} de um lado para o outro da folha. Dá para usar, mas luz pareja mede melhor.",
+    "ganho_limite": "A luz do lugar é colorida demais para corrigir por completo. Prefira a luz do dia.",
+}
+
+
 def main():
     """Grava dados/calibracao.json."""
     saida = {
@@ -68,7 +80,10 @@ def main():
         "ganho": {"min": 0.5, "max": 5.0},
         "limites": {"L_min": 55, "croma_max": 25, "nivel_estouro": 250, "fracao_estouro": 0.02, "uniforme": 1.1,
                     "uniforme_max": 1.25, "ev_ar_livre": 10, "mudanca_branco": 0.5, "delta_folha": 0.5},
-        "ajuste": {"reta_min": 6, "reta_faixa_L": 20, "afim_min": 12, "fotos_min": 3},
+        "busca": {"divisoes": 27, "L_min": 60, "croma_max": 20, "desvio_max": 2.5, "vizinho": 6, "blocos_min": 3,
+                  "area_max": 0.85},
+        "ajuste": {"reta_min": 6, "reta_faixa_L": 20, "afim_min": 12, "fotos_min": 3, "variancia_min": 4},
+        "textos": TEXTOS,
         "cartela24": {"nome": "ColorChecker Classic, 24 cores (edição a partir de novembro de 2014)", "linhas": 4,
                       "colunas": 6, "cores": cartela()},
     }

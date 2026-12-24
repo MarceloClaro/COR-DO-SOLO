@@ -135,8 +135,8 @@
       origem_hora: origem
     });
   }
-  /* Data e hora da foto pelo EXIF (DateTimeOriginal e, se houver, OffsetTimeOriginal). Sem EXIF legível: null. */
-  function dataDaFoto(b) {
+  /* EXIF da foto: {tag: valor} do bloco principal e do bloco da câmera (texto, inteiro ou fração). Sem EXIF legível: null. */
+  function tagsExif(b) {
     try {
       if (!b || b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
       var i = 2;
@@ -148,33 +148,43 @@
         }
         i += 2 + tam;
       }
-    } catch (e) { /* EXIF malformado: segue sem a data */ }
+    } catch (e) { /* EXIF malformado: segue sem ele */ }
     return null;
+  }
+  /* Data e hora da foto (DateTimeOriginal e, se houver, OffsetTimeOriginal). Sem EXIF legível: null. */
+  function dataDaFoto(b) {
+    var t = tagsExif(b);
+    return t ? montarData(t[0x9003], t[0x9011]) : null;
   }
   function lerTIFF(b, t0, fim) {
     var le = b[t0] === 0x49;
     if (!le && b[t0] !== 0x4d) return null;
     function u16t(o) { if (t0 + o + 2 > fim) throw new Error("EXIF truncado"); return le ? b[t0 + o] | (b[t0 + o + 1] << 8) : (b[t0 + o] << 8) | b[t0 + o + 1]; }
     function u32t(o) { return le ? u16t(o) + u16t(o + 2) * 65536 : u16t(o) * 65536 + u16t(o + 2); }
-    function entradas(o) {
-      var n = u16t(o), out = {};
-      for (var k = 0; k < n; k++) {
-        var e = o + 2 + 12 * k, cont = u32t(e + 4);
-        out[u16t(e)] = { tipo: u16t(e + 2), cont: cont, valor: cont <= 4 ? e + 8 : u32t(e + 8) };
+    function ascii(o, cont) {
+      var s = "";
+      for (var k = 0; k < cont && t0 + o + k < fim; k++) { var ch = b[t0 + o + k]; if (!ch) break; s += String.fromCharCode(ch); }
+      return s;
+    }
+    /* Valor da entrada: texto (2), inteiro (3 e 4) ou fração (5). O que não cabe em 4 bytes fica fora da entrada. */
+    function valor(e) {
+      var tipo = u16t(e + 2), cont = u32t(e + 4), o = cont * ({ 2: 1, 3: 2, 4: 4, 5: 8 }[tipo] || 1) <= 4 ? e + 8 : u32t(e + 8);
+      if (tipo === 2) return ascii(o, cont);
+      if (tipo === 3) return u16t(o);
+      if (tipo === 4) return u32t(o);
+      return tipo === 5 && u32t(o + 4) ? u32t(o) / u32t(o + 4) : undefined;
+    }
+    function entradas(o, out) {
+      for (var k = 0, n = u16t(o); k < n; k++) {
+        var tag = u16t(o + 2 + 12 * k), v;
+        try { v = valor(o + 2 + 12 * k); } catch (e) { v = undefined; }  // uma entrada ruim não derruba as outras
+        if (v !== undefined) out[tag] = v;
       }
       return out;
     }
-    function ascii(x) {
-      if (!x || x.tipo !== 2) return null;
-      var s = "";
-      for (var k = 0; k < x.cont && t0 + x.valor + k < fim; k++) { var ch = b[t0 + x.valor + k]; if (!ch) break; s += String.fromCharCode(ch); }
-      return s;
-    }
     if (u16t(2) !== 42) return null;
-    var ifd0 = entradas(u32t(4)), ptr = ifd0[0x8769];
-    if (!ptr) return null;
-    var ex = entradas(u32t(ptr.valor));  // o ponteiro (LONG, 1 valor) fica dentro da própria entrada
-    return montarData(ascii(ex[0x9003]), ascii(ex[0x9011]));
+    var tags = entradas(u32t(4), {});
+    return tags[0x8769] === undefined ? null : entradas(tags[0x8769], tags);
   }
   function montarData(dt, fz) {
     var m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(dt || "");
@@ -1374,7 +1384,7 @@
   }
 
   return {
-    HOSTS: HOSTS, PERFIL: PERFIL, ms: ms, horaLocal: horaLocal, horaUTC: horaUTC, coleta: coleta, dataDaFoto: dataDaFoto,
+    HOSTS: HOSTS, PERFIL: PERFIL, ms: ms, horaLocal: horaLocal, horaUTC: horaUTC, coleta: coleta, tagsExif: tagsExif, dataDaFoto: dataDaFoto,
     lerListaGOES: lerListaGOES, selecionarCena: selecionarCena, urlListaGOES: urlListaGOES, urlCPTEC: urlCPTEC,
     pixelCPTEC: pixelCPTEC, recorteCPTEC: recorteCPTEC, consultarSatelite: consultarSatelite, textoSatelite: textoSatelite,
     estacaoMaisProxima: estacaoMaisProxima, janelasChuva: janelasChuva, acumular: acumular, consultarChuva: consultarChuva,

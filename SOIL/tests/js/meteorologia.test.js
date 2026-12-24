@@ -99,6 +99,46 @@ test("coleta: guarda de onde veio a hora (EXIF da foto, arquivo, informada ou an
   assert.throws(() => G.coleta(Object.assign({}, COLETA, { origem_hora: "palpite" })));
 });
 
+/* JPEG mínimo com EXIF montado à mão. Entradas [tag, tipo, valor]: 2 texto, 3 e 4 inteiros, 5 fração [num, den]. */
+function jpegComExif(ifd0, exif, le) {
+  const b = new DataView(new ArrayBuffer(1024)), sub = 8 + 2 + 12 * (ifd0.length + 1) + 4;
+  let livre = sub + 2 + 12 * exif.length + 4;
+  const u16 = (o, v) => b.setUint16(12 + o, v, le), u32 = (o, v) => b.setUint32(12 + o, v, le);
+  const bloco = (o, entradas) => {
+    u16(o, entradas.length);
+    entradas.forEach(([tag, tipo, v], k) => {
+      const e = o + 2 + 12 * k;
+      u16(e, tag); u16(e + 2, tipo); u32(e + 4, tipo === 2 ? v.length + 1 : 1);
+      if (tipo === 2) {
+        const onde = v.length + 1 > 4 ? livre : e + 8;
+        if (onde === livre) { u32(e + 8, livre); livre += v.length + 1; }
+        [...v].forEach((c, i) => b.setUint8(12 + onde + i, c.charCodeAt(0)));
+      } else if (tipo === 5) { u32(e + 8, livre); u32(livre, v[0]); u32(livre + 4, v[1]); livre += 8; }
+      else (tipo === 3 ? u16 : u32)(e + 8, v);
+    });
+  };
+  b.setUint16(0, 0xffd8); b.setUint16(2, 0xffe1);
+  [..."Exif"].forEach((c, i) => b.setUint8(6 + i, c.charCodeAt(0)));
+  b.setUint16(12, le ? 0x4949 : 0x4d4d); u16(2, 42); u32(4, 8);
+  bloco(8, [...ifd0, [0x8769, 4, sub]]);
+  bloco(sub, exif);
+  b.setUint16(4, 8 + livre);
+  return new Uint8Array(b.buffer, 0, 12 + livre);
+}
+
+test("câmera na foto: EXIF com texto, inteiro e fração, nas duas ordens de bytes; sem EXIF dá null", () => {
+  const ifd0 = [[0x010f, 2, "samsung"], [0x0110, 2, "S21"]];
+  const exif = [[0x829a, 5, [1, 250]], [0x829d, 5, [18, 10]], [0x8827, 3, 50], [0x9003, 2, "2026:12:11 14:00:00"], [0x9209, 3, 16], [0xa403, 3, 1], [0xa20e, 5, [7, 0]]];
+  for (const le of [true, false]) {
+    const foto = jpegComExif(ifd0, exif, le), t = G.tagsExif(foto);
+    assert.deepEqual([t[0x010f], t[0x0110], t[0x829a], t[0x829d], t[0x8827], t[0x9209], t[0xa403]], ["samsung", "S21", 1 / 250, 1.8, 50, 16, 1]);
+    assert.equal(t[0xa20e], undefined, "fração com divisor zero não vira número");
+    assert.equal(G.dataDaFoto(foto).local, "2026-12-11T14:00:00");
+    assert.equal(G.tagsExif(foto.slice(0, 40)), null, "EXIF cortado");
+  }
+  assert.equal(G.tagsExif(bin("foto_sem_exif.jpg")), null);
+});
+
 test("data da foto: EXIF DateTimeOriginal com e sem fuso, nas duas ordens de bytes; sem EXIF dá null", () => {
   // fotos geradas com o Pillow (tests/meteorologia/foto_*.jpg) e conferidas com ele
   assert.deepEqual(G.dataDaFoto(bin("foto_exif_ii_fuso.jpg")), { local: "2026-12-11T14:00:00", deslocamento_min: -180, utc: "2026-12-11T17:00:00Z" });

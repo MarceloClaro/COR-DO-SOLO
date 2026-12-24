@@ -36,8 +36,12 @@ def linear_para_srgb(c):
 
 def rgb_para_lab(rgb):
     """RGB 0-255 (..., 3) -> CIELAB D65 (..., 3)."""
-    lin = srgb_para_linear(np.asarray(rgb, dtype=float) / 255.0)
-    xyz = lin @ _M.T / _BRANCO_D65
+    return linear_para_lab(srgb_para_linear(np.asarray(rgb, dtype=float) / 255.0))
+
+
+def linear_para_lab(lin):
+    """RGB linear -> CIELAB D65, sem corte em 1: a folha ao ar livre reflete mais azul do que o sRGB representa."""
+    xyz = np.asarray(lin, dtype=float) @ _M.T / _BRANCO_D65
     eps, kappa = 216 / 24389, 24389 / 27
     f = np.where(xyz > eps, np.cbrt(xyz), (kappa * xyz + 16) / 116)
     return np.stack([116 * f[..., 1] - 16,

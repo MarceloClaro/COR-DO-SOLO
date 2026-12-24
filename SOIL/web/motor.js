@@ -45,11 +45,12 @@
     c = Math.min(Math.max(c, 0), 1);
     return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
   }
-  function rgbParaLab(r, g, b) {
-    var lr = linear(r / 255), lg = linear(g / 255), lb = linear(b / 255);
+  function rgbParaLab(r, g, b) { return linearParaLab([linear(r / 255), linear(g / 255), linear(b / 255)]); }
+  /* Sem corte em 1: a folha branca ao ar livre reflete mais azul do que o sRGB representa. */
+  function linearParaLab(lin) {
     var eps = 216 / 24389, kappa = 24389 / 27, f = [];
     for (var i = 0; i < 3; i++) {
-      var t = (M[i][0] * lr + M[i][1] * lg + M[i][2] * lb) / BRANCO[i];
+      var t = (M[i][0] * lin[0] + M[i][1] * lin[1] + M[i][2] * lin[2]) / BRANCO[i];
       f.push(t > eps ? Math.cbrt(t) : (kappa * t + 16) / 116);
     }
     return [116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])];
@@ -988,8 +989,8 @@
     munsellDeLab: munsellDeLab, kmeans: kmeans, caracteristicas: caracteristicas, preverMLP: preverMLP,
     aleatorio: aleatorio, decompor: decompor, rgbDaNotacao: rgbDaNotacao, TEXTURAS: TEXTURAS.slice(),
     relacaoTextural: relacaoTextural, conjuntoPredicao: conjuntoPredicao, contexto: contexto, probabilidades: probabilidades,
-    quantilDaMistura: quantilDaMistura, converterUmidade: converterUmidade, alvoFolha: alvoFolha, ganhosBranco: ganhosBranco,
-    linear: linear, deLinear: deLinear, labParaLinear: labParaLinear, labParaRgb: labParaRgb,
+    quantilDaMistura: quantilDaMistura, converterUmidade: converterUmidade, luzValida: luzValida, alvoFolha: alvoFolha, ganhosBranco: ganhosBranco,
+    linear: linear, deLinear: deLinear, linearParaLab: linearParaLab, labParaLinear: labParaLinear, labParaRgb: labParaRgb,
     dados: function () { return D; }
   };
 });
