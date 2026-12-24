@@ -13,7 +13,7 @@
 })(typeof self !== "undefined" ? self : this, function (M, P) {
   "use strict";
 
-  var CANAIS = ["vermelho", "verde", "azul"];
+  var CANAIS = ["vermelho", "verde", "azul"], RAIO_PONTO = 0.012;
 
   function dados() { return M.dados().calibracao; }
   function numero(x) { return typeof x === "number" && isFinite(x) ? x : null; }
@@ -143,7 +143,8 @@
     });
     var lin = s.map(function (v) { return v / dentro.length; });
     return { x: (g.x0 + (melhor.i + 0.5) * g.lado) / op.larg, y: (g.y0 + (melhor.j + 0.5) * g.lado) / op.alt, ref: doLinear(lin),
-      lab: M.linearParaLab(lin), claridade: lin[1], area: membros.length / g.lista.length };
+      lab: M.linearParaLab(lin), claridade: lin[1], area: membros.length / g.lista.length,
+      estourado: media(dentro.map(function (k) { return g.lista[k].estourado; })) };
   }
   /* Acha a folha na foto do solo: a mancha mais clara e menos colorida, lisa e sem estourar. Sem candidata: null. */
   function acharFolha(rgb, op) {
@@ -168,6 +169,31 @@
     r.x = fx; r.y = fy;
     return r;
   }
+  /* Folha de uma foto do lote: no ponto da planilha ([x, y], de 0 a 1) ou, se pedido, achada sozinha. Sem folha: null.
+   * Ponto fora da foto, escuro ou estourado é erro, com o motivo. */
+  function folhaDaFoto(rgb, op, ponto, procurar) {
+    var T = dados().textos, achada;
+    if (!ponto) return procurar ? acharFolha(rgb, op) : null;
+    if (!(ponto[0] >= 0 && ponto[0] <= 1 && ponto[1] >= 0 && ponto[1] <= 1)) throw new Error(T.ponto_fora);
+    achada = folhaNoPonto(rgb, op, ponto[0], ponto[1]);
+    if (!achada) throw new Error(T.ponto_escuro);
+    if (achada.estourado > dados().limites.fracao_estouro) throw new Error(T.ponto_estourado);
+    return achada;
+  }
+  /* Cor em volta de um ponto da foto, já corrigida pelos ganhos da folha: lê uma ficha da carta ou o solo ao lado dela.
+   * op: {larg, alt, canais, ganhos, raio (fração do lado maior)}. `desvio` é o quanto a claridade varia em volta do ponto. */
+  function corNoPonto(rgb, op, fx, fy) {
+    var passo = op.canais || 4, g = op.ganhos || [1, 1, 1], raio = Math.max(1, Math.round((op.raio || RAIO_PONTO) * Math.max(op.larg, op.alt)));
+    var x = Math.min(op.larg - 1, Math.max(0, Math.floor(fx * op.larg))), y = Math.min(op.alt - 1, Math.max(0, Math.floor(fy * op.alt)));
+    var s = [0, 0, 0], q = 0, q2 = 0, cont = 0;
+    for (var j = Math.max(0, y - raio); j <= Math.min(op.alt - 1, y + raio); j++) for (var i = Math.max(0, x - raio); i <= Math.min(op.larg - 1, x + raio); i++) {
+      var o = passo * (j * op.larg + i), m = (rgb[o] + rgb[o + 1] + rgb[o + 2]) / 3;
+      for (var c = 0; c < 3; c++) s[c] += M.linear(rgb[o + c] / 255);
+      q += m; q2 += m * m; cont++;
+    }
+    var lin = s.map(function (v, k) { return v / cont * g[k]; });
+    return { lab: M.linearParaLab(lin), rgb: doLinear(lin.map(function (v) { return Math.min(1, v); })), desvio: Math.sqrt(Math.max(q2 / cont - (q / cont) * (q / cont), 0)) / 2.55 };
+  }
 
   /* A mesma folha nas duas fotos: quanto o celular mudou o branco (R/G e B/G) e a exposição, e se a luz mudou. */
   function compararFolhas(so, noSolo, cam1, cam2) {
@@ -176,7 +202,7 @@
     var temEV = cam1 && cam2 && numero(cam1.ev100) !== null && numero(cam2.ev100) !== null;
     var luz = temEV ? ev - (cam1.ev100 - cam2.ev100) : null, maior = Math.max(Math.abs(rg), Math.abs(bg));
     var mesma = maior <= dados().limites.mudanca_branco;
-    var sinal = function (x, casas, un) { return (x < 0 ? "\u2212" : "+") + n(Math.abs(x), casas) + un; };
+    var sinal = function (x, casas, un) { var t = n(Math.abs(x), casas); return (!/[1-9]/.test(t) ? "" : x < 0 ? "\u2212" : "+") + t + un; };
     return { rg: rg, bg: bg, mudou_branco: maior, mudou_exposicao_ev: ev, mudou_luz_ev: luz, mesma_folha: mesma,
       texto: mesma ? "entre a foto da folha e a do solo, o celular mudou o branco em " + sinal(100 * rg, 0, "%") + " (vermelho) e " + sinal(100 * bg, 0, "%") +
         " (azul) e a exposição em " + sinal(ev, 1, " EV") + (luz === null ? "" : "; descontados os ajustes da câmera, a luz do lugar mudou " + sinal(luz, 1, " EV")) +
@@ -300,6 +326,7 @@
     if (confirmado) return { serve: true, confirmar: false, motivo: "" };
     var dele = perfil.camera || {}, tem = cam && cam.modelo;
     if (!tem) return { serve: false, confirmar: true, motivo: "a foto não traz o modelo do celular; confirme se foi feita com o aparelho calibrado" };
+    if (!dele.modelo) return { serve: false, confirmar: true, motivo: "a calibração não traz o modelo do celular; confirme se a foto foi feita com o aparelho calibrado" };
     if (dele.modelo === cam.modelo && dele.fabricante === cam.fabricante) return { serve: true, confirmar: false, motivo: "" };
     return { serve: false, confirmar: false, motivo: "a foto é de " + camera({ 0x010f: cam.fabricante, 0x0110: cam.modelo }).nome +
       ", e a calibração é de " + (perfil.nome || dele.modelo || "outro aparelho") };
@@ -503,7 +530,8 @@
       numero(perfil.erro_antes) === null ? "a calibração não traz o erro medido" : "nas " + perfil.n + " cores conhecidas, deixadas de fora uma a uma ou por foto, o erro foi de " +
         n(perfil.erro_antes, 1) + " sem a calibração e " + n(perfil.erro_depois, 1) + " com ela"], ["nodi2023", "li2025"], { antes: perfil.erro_antes, depois: perfil.erro_depois }));
     } else {
-      itens.push(item("aparelho", "Calibração deste celular", "nao_usada", MOTIVO_AP, ["cor corrigida = A × cor + b, em CIELAB", "este celular não foi calibrado com cores conhecidas",
+      itens.push(item("aparelho", "Calibração deste celular", extras.perfil_fora ? "atencao" : "nao_usada", MOTIVO_AP, ["cor corrigida = A × cor + b, em CIELAB",
+        extras.perfil_fora ? "a calibração guardada não entrou na conta: " + extras.perfil_fora : "este celular não foi calibrado com cores conhecidas",
         "vale o erro médio publicado, " + n(erro.camera, 1) + " por canal", "com cartela de cores ou carta de Munsell, o app mede o erro deste celular"], ["nodi2023", "li2025"]));
     }
 
@@ -514,6 +542,6 @@
     return itens;
   }
 
-  return { camera: camera, sugerirLuz: sugerirLuz, avaliarFolha: avaliarFolha, acharFolha: acharFolha, folhaNoPonto: folhaNoPonto, compararFolhas: compararFolhas,
-    ajustar: ajustar, aplicar: aplicar, perfilServe: perfilServe, lerCartela: lerCartela, relatorio: relatorio };
+  return { camera: camera, sugerirLuz: sugerirLuz, avaliarFolha: avaliarFolha, acharFolha: acharFolha, folhaNoPonto: folhaNoPonto, folhaDaFoto: folhaDaFoto, corNoPonto: corNoPonto,
+    compararFolhas: compararFolhas, ajustar: ajustar, aplicar: aplicar, perfilServe: perfilServe, lerCartela: lerCartela, relatorio: relatorio };
 });

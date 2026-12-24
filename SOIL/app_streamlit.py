@@ -18,7 +18,8 @@ from PIL import ImageDraw
 from geomaker_solo import AUTOR, VERSAO_MOTOR, analisar_pixels, detectar_bioma, gerar_laudo, recomendar
 from geomaker_solo.cor import formatar_munsell
 from geomaker_solo.dados import CALIBRACAO, CLASSES, FONTE_BIOMAS, PERGUNTAS, REFERENCIA
-from geomaker_solo.imagem import abrir_imagem, reduzir, ref_branco_em
+from geomaker_solo.calibracao import folha_da_foto
+from geomaker_solo.imagem import abrir_imagem, reduzir
 from geomaker_solo.pesquisa import para_csv, para_geojson, registro, sha256
 from geomaker_solo import modelo_tf
 from geomaker_solo import territorio as territorio_auto
@@ -171,7 +172,12 @@ def foto(e):
     dados_arquivo = e.arquivo.getvalue()
     img = abrir_imagem(io.BytesIO(dados_arquivo))
     rgb = reduzir(img)
-    ref = ref_branco_em(rgb, e.bx, e.by) if e.usar_branco else None
+    ref = None
+    if e.usar_branco:
+        try:
+            ref = folha_da_foto(rgb, (e.bx, e.by))["ref"]
+        except ValueError as erro:
+            st.warning(f"{erro} Ajuste a posição da folha branca na barra lateral; por enquanto, a cor sai sem correção.")
     chave = hashlib.sha1(dados_arquivo + repr((e.area, ref, e.luz, e.lat, e.lon, e.umidade, sorted(e.campo.items()),
                                                e.horizonte, e.profundidade, e.k, e.usar_modelo, e.peso_modelo,
                                                e.argila_a, e.argila_b, e.transicao_abrupta)).encode()).hexdigest()

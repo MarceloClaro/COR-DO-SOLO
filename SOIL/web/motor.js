@@ -989,7 +989,7 @@
     munsellDeLab: munsellDeLab, kmeans: kmeans, caracteristicas: caracteristicas, preverMLP: preverMLP,
     aleatorio: aleatorio, decompor: decompor, rgbDaNotacao: rgbDaNotacao, TEXTURAS: TEXTURAS.slice(),
     relacaoTextural: relacaoTextural, conjuntoPredicao: conjuntoPredicao, contexto: contexto, probabilidades: probabilidades, desempenhoMedido: desempenhoMedido,
-    quantilDaMistura: quantilDaMistura, converterUmidade: converterUmidade, luzValida: luzValida, alvoFolha: alvoFolha, ganhosBranco: ganhosBranco,
+    quantilDaMistura: quantilDaMistura, converterUmidade: converterUmidade, texturaDaArgila: texturaDaArgila, luzValida: luzValida, alvoFolha: alvoFolha, ganhosBranco: ganhosBranco,
     linear: linear, deLinear: deLinear, linearParaLab: linearParaLab, labParaLinear: labParaLinear, labParaRgb: labParaRgb,
     dados: function () { return D; }
   };

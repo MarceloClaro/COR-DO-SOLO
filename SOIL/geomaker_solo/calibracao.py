@@ -13,6 +13,7 @@ from .dados import CALIBRACAO
 
 _LUMINANCIA = np.array([0.2126729, 0.7151522, 0.0721750])
 _CANAIS = ("vermelho", "verde", "azul")
+RAIO_PONTO = 0.012
 _MODELOS = (("nenhum", "sem correção"), ("reta", "uma reta por canal"), ("afim", "mistura dos três canais"))
 
 
@@ -154,7 +155,8 @@ def _resumir(g, membros):
     return {"x": (g["x0"] + (melhor[1] + 0.5) * g["lado"]) / g["larg"],
             "y": (g["y0"] + (melhor[0] + 0.5) * g["lado"]) / g["alt"],
             "ref": (linear_para_srgb(lin) * 255).tolist(), "lab": linear_para_lab(lin).tolist(),
-            "claridade": float(lin[1]), "area": len(membros) / (g["nx"] * g["ny"])}
+            "claridade": float(lin[1]), "area": len(membros) / (g["nx"] * g["ny"]),
+            "estourado": float(np.mean([g["estourado"][q] for q in dentro]))}
 
 
 def achar_folha(rgb):
@@ -186,8 +188,39 @@ def folha_no_ponto(rgb, fx, fy):
     return {**_resumir(g, minha), "x": fx, "y": fy}
 
 
+def folha_da_foto(rgb, ponto=None, procurar=False):
+    """Folha de uma foto do lote: no ponto da planilha (x, y de 0 a 1) ou, se pedido, achada sozinha. Sem folha: None.
+
+    Ponto fora da foto, escuro ou estourado é ValueError, com o motivo.
+    """
+    textos = CALIBRACAO["textos"]
+    if ponto is None:
+        return achar_folha(rgb) if procurar else None
+    if not all(0 <= p <= 1 for p in ponto):
+        raise ValueError(textos["ponto_fora"])
+    achada = folha_no_ponto(rgb, *ponto)
+    if achada is None:
+        raise ValueError(textos["ponto_escuro"])
+    if achada["estourado"] > CALIBRACAO["limites"]["fracao_estouro"]:
+        raise ValueError(textos["ponto_estourado"])
+    return achada
+
+
+def cor_no_ponto(rgb, fx, fy, ganhos=(1, 1, 1), raio=RAIO_PONTO):
+    """Cor em volta de um ponto da foto, já corrigida pelos ganhos da folha: lê uma ficha da carta ou o solo ao lado."""
+    alt, larg = rgb.shape[:2]
+    r = max(1, _arredondar(raio * max(larg, alt)))
+    x, y = min(larg - 1, max(0, math.floor(fx * larg))), min(alt - 1, max(0, math.floor(fy * alt)))
+    janela = np.asarray(rgb, dtype=float)[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1, :3]
+    lin, cinza = _linear(janela).mean(axis=(0, 1)) * np.asarray(ganhos, dtype=float), janela.mean(axis=2)
+    return {"lab": linear_para_lab(lin).tolist(), "rgb": (linear_para_srgb(np.minimum(lin, 1)) * 255).tolist(),
+            "desvio": math.sqrt(max((cinza ** 2).mean() - cinza.mean() ** 2, 0)) / 2.55}
+
+
 def _sinal(x, casas, unidade):
-    return ("\u2212" if x < 0 else "+") + _n(abs(x), casas) + unidade
+    """Número com sinal; o que arredonda para zero sai sem ele."""
+    t = _n(abs(x), casas)
+    return ("" if not t.strip("0,") else "\u2212" if x < 0 else "+") + t + unidade
 
 
 def comparar_folhas(so, no_solo, cam1=None, cam2=None):

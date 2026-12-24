@@ -46,9 +46,35 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
 
   <main id="principal">
    <div id="painel-amostra" role="tabpanel" aria-labelledby="aba-amostra" class="painel">
-    <!-- 1. Foto -->
+    <!-- 1. Folha branca: a cor conhecida que mostra a luz do lugar, antes da foto do solo -->
+    <section class="cartao" aria-labelledby="t-folha">
+      <h2 id="t-folha"><span class="passo">1</span> Folha branca</h2>
+      <p class="dica">No lugar onde vai fotografar o solo, fotografe primeiro uma folha de sulfite branca (tipo Chamequinho), limpa e ocupando a foto toda.
+        Ela tem cor conhecida e mostra a luz do lugar.</p>
+      <p class="rotulo">Luz do lugar</p>
+      <div class="segmentado" role="radiogroup" aria-label="Luz do lugar" id="grupo-luz">
+        <button type="button" role="radio" aria-checked="true" data-luz="ar_livre">Ao ar livre</button>
+        <button type="button" role="radio" aria-checked="false" data-luz="interior">Local fechado</button>
+      </div>
+      <p class="dica" id="origem-luz" role="status" hidden></p>
+      <div class="botoes-foto">
+        <label class="botao primario">
+          <input type="file" accept="image/*" capture="environment" id="folha-camera" hidden>
+          Fotografar a folha
+        </label>
+        <label class="botao">
+          <input type="file" accept="image/*" id="folha-galeria" hidden>
+          Escolher da galeria
+        </label>
+      </div>
+      <p class="erro" id="erro-folha" role="alert" hidden></p>
+      <div id="folha-medida" role="status"></div>
+      <p class="dica"><span id="estado-aparelho"></span> <button type="button" class="link" id="abrir-calibracao">Calibrar este celular</button></p>
+    </section>
+
+    <!-- 2. Foto -->
     <section class="cartao" aria-labelledby="t-foto">
-      <h2 id="t-foto"><span class="passo">1</span> Foto da amostra</h2>
+      <h2 id="t-foto"><span class="passo">2</span> Foto da amostra</h2>
       <div class="botoes-foto">
         <label class="botao primario">
           <input type="file" accept="image/*" capture="environment" id="entrada-camera" hidden>
@@ -59,7 +85,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
           Escolher da galeria
         </label>
       </div>
-      <p class="dica" id="dica-foto">Luz natural difusa, sem sombra nem flash. Para cores mais fiéis, coloque um papel branco ao lado da amostra.</p>
+      <p class="dica" id="dica-foto">Ponha o solo sobre a mesma folha e deixe um pedaço dela aparecendo. Luz difusa, sem sombra nem flash.</p>
       <div id="area-previa" hidden>
         <div class="previa">
           <canvas id="previa" aria-label="Pré-visualização da foto"></canvas>
@@ -70,22 +96,26 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
         </label>
         <label class="chave">
           <input type="checkbox" id="usar-branco">
-          <span>Corrigir a cor com o papel branco da foto</span>
+          <span>Corrigir a cor com a folha branca da foto</span>
         </label>
-        <p class="dica" id="dica-branco" hidden>Toque no papel branco na foto.</p>
+        <p class="dica" id="dica-branco" role="status" hidden></p>
+        <label class="chave" id="linha-aparelho" hidden>
+          <input type="checkbox" id="confirmar-aparelho">
+          <span id="texto-aparelho"></span>
+        </label>
       </div>
     </section>
 
-    <!-- Identificação -->
+    <!-- 3. Identificação -->
     <section class="cartao" aria-labelledby="t-id">
-      <h2 id="t-id"><span class="passo">2</span> Identificação</h2>
+      <h2 id="t-id"><span class="passo">3</span> Identificação</h2>
       <label class="campo"><span>Código da amostra</span><input id="id-amostra" maxlength="60" placeholder="ex.: P01-Bw" autocomplete="off"></label>
       <label class="campo"><span>Observações de campo (opcional)</span><textarea id="obs" rows="2" maxlength="400" placeholder="relevo, uso da terra, barranco ou trincheira…"></textarea></label>
     </section>
 
-    <!-- 3. Local -->
+    <!-- 4. Local -->
     <section class="cartao" aria-labelledby="t-local">
-      <h2 id="t-local"><span class="passo">3</span> Local da coleta</h2>
+      <h2 id="t-local"><span class="passo">4</span> Local da coleta</h2>
       <div class="linha">
         <label class="campo"><span>Latitude</span><input id="lat" inputmode="decimal" placeholder="-5,1800"></label>
         <label class="campo"><span>Longitude</span><input id="lon" inputmode="decimal" placeholder="-40,6800"></label>
@@ -96,27 +126,16 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
       <p class="dica" id="origem-hora">Vem da foto (EXIF) quando houver. Confira antes de analisar: é o instante usado nas condições meteorológicas do laudo.</p>
     </section>
 
-    <!-- 3. Condição -->
+    <!-- 5. Condição -->
     <section class="cartao" aria-labelledby="t-cond">
-      <h2 id="t-cond"><span class="passo">4</span> Condição da amostra</h2>
+      <h2 id="t-cond"><span class="passo">5</span> Condição da amostra</h2>
       <p class="rotulo">A amostra está:</p>
       <div class="segmentado" role="radiogroup" aria-label="Umidade" id="grupo-umidade">
         <button role="radio" aria-checked="true" data-umidade="seco">Seca</button>
         <button role="radio" aria-checked="false" data-umidade="umido">Úmida</button>
       </div>
-      <p class="rotulo">Textura ao tato <button class="link" id="ajuda-tato" aria-expanded="false">como avaliar?</button></p>
-      <div class="ajuda" id="texto-tato" hidden>
-        Umedeça um pouco de solo na mão e amasse. <b>Arenosa</b>: áspera, não forma rolinho.
-        <b>Média</b>: forma rolinho que se quebra. <b>Argilosa</b>: rolinho flexível, pegajosa.
-        <b>Muito argilosa</b>: muito plástica e pegajosa, brilha ao alisar.
-      </div>
-      <div class="fichas" role="radiogroup" aria-label="Textura">
-        <button role="radio" aria-checked="true" data-textura="">Não sei</button>
-        <button role="radio" aria-checked="false" data-textura="arenosa">Arenosa</button>
-        <button role="radio" aria-checked="false" data-textura="media">Média</button>
-        <button role="radio" aria-checked="false" data-textura="argilosa">Argilosa</button>
-        <button role="radio" aria-checked="false" data-textura="muito_argilosa">Muito argilosa</button>
-      </div>
+      <!-- as perguntas de campo (textura aqui, as demais no cartão 6) vêm de dados/solos_sibcs.json, por GeoTelas.pergunta -->
+      <div id="pergunta-textura"></div>
       <p class="rotulo">Horizonte coletado <button class="link" id="ajuda-horizonte" aria-expanded="false">por que importa?</button></p>
       <div class="ajuda" id="texto-horizonte" hidden>
         Os critérios de cor do SiBCS valem para o <b>horizonte B</b>, em geral abaixo de 30–50 cm.
@@ -143,7 +162,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
           <span>A passagem do A para o B ocupa até 7,5 cm (transição abrupta)</span>
         </label>
       </details>
-      <label class="campo"><span>Rigor estatístico (simulações de Monte Carlo)</span>
+      <label class="campo"><span>Rigor estatístico (simulações do erro de cor)</span>
         <select id="simulacoes">
           <option value="100">100 · rápido</option>
           <option value="500">500</option>
@@ -174,6 +193,16 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
       </details>
     </section>
 
+    <!-- 6. Perguntas de campo -->
+    <section class="cartao" aria-labelledby="t-campo">
+      <h2 id="t-campo"><span class="passo">6</span> O que você vê no campo</h2>
+      <p class="dica">Muitas classes têm a mesma cor. O que se vê no barranco, no torrão e no terreno separa umas das outras. Responda só o que souber.</p>
+      <p class="alerta" id="aviso-campo" role="status" hidden>As respostas são da amostra anterior. Confira cada uma ou
+        <button type="button" class="link" id="limpar-campo">limpe as respostas</button>.</p>
+      <div id="perguntas-campo"></div>
+      <p class="bioma" id="acerto-esperado" role="status"></p>
+    </section>
+
     <button class="botao primario grande" id="analisar" disabled>Analisar solo</button>
     <p class="erro" id="erro" role="alert" hidden></p>
 
@@ -195,7 +224,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
 
     <section class="cartao" aria-labelledby="t-lote-meta">
       <h2 id="t-lote-meta"><span class="passo">2</span> Planilha de metadados (opcional)</h2>
-      <p class="dica">CSV com uma linha por foto. A coluna <b>arquivo</b> liga a linha à foto. Colunas aceitas: amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, argila_a, argila_b, observacao e, para validar, <b>classe_ref</b>, <b>munsell_umida_ref</b> e munsell_seca_ref. Resultados de laboratório, se houver: lab_ph, lab_v, lab_ctc, lab_argila, lab_m, lab_mo, lab_p, lab_k e produtividade (unidades na aba Estatística). Separador vírgula, ponto e vírgula ou tabulação.</p>
+      <p class="dica">CSV com uma linha por foto. A coluna <b>arquivo</b> liga a linha à foto. Colunas aceitas: amostra, lat, lon, umidade, horizonte, profundidade_cm, argila_a, argila_b e observacao; respostas de campo: textura, estrutura, cerosidade, profundidade_solo, drenagem e relevo; folha branca: ref_branco_x e ref_branco_y (posição na foto, de 0 a 1) e luz; para validar, <b>classe_ref</b>, <b>munsell_umida_ref</b> e munsell_seca_ref. Resultados de laboratório, se houver: lab_ph, lab_v, lab_ctc, lab_argila, lab_m, lab_mo, lab_p, lab_k e produtividade (unidades na aba Estatística). Separador vírgula, ponto e vírgula ou tabulação.</p>
       <div class="acoes">
         <label class="botao">
           <input type="file" accept=".csv,.txt,text/csv,text/plain" id="lote-meta" hidden>
@@ -218,6 +247,10 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
           <select id="lote-horizonte"><option value="">Não sei</option><option value="A">A · superfície</option><option value="B">B · subsolo</option></select></label>
         <label class="campo"><span>Simulações por foto</span>
           <select id="lote-simulacoes"><option value="100">100 · rápido</option><option value="500">500</option><option value="1000" selected>1000 · rigoroso</option></select></label>
+        <label class="campo"><span>Folha branca nas fotos</span>
+          <select id="lote-folha"><option value="">Só onde a planilha informa</option><option value="procurar">Todas têm: procurar</option></select></label>
+        <label class="campo"><span>Luz das fotos com a folha</span>
+          <select id="lote-luz"><option value="ar_livre">Ao ar livre</option><option value="interior">Local fechado</option></select></label>
       </div>
     </section>
 
@@ -526,6 +559,58 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
     </div>
   </dialog>
 
+  <!-- Calibração do aparelho -->
+  <dialog id="calibracao" aria-labelledby="t-calibracao">
+    <div class="dialogo">
+      <h2 id="t-calibracao">Calibrar este celular</h2>
+      <p class="dica">Opcional. Cada modelo de celular lê as cores do seu jeito. Com cores conhecidas fotografadas junto da folha branca, o app mede o erro
+        deste celular e corrige as próximas análises. Impresso caseiro e tela não servem.</p>
+      <ul id="lista-calibracoes" class="lista-historico"></ul>
+      <p class="rotulo">Luz do lugar</p>
+      <div class="segmentado" role="radiogroup" aria-label="Luz das fotos de calibração" id="grupo-luz-calibracao">
+        <button type="button" role="radio" aria-checked="true" data-luz="ar_livre">Ao ar livre</button>
+        <button type="button" role="radio" aria-checked="false" data-luz="interior">Local fechado</button>
+      </div>
+      <p class="rotulo">Cores conhecidas</p>
+      <div class="segmentado" role="radiogroup" aria-label="Origem das cores conhecidas" id="grupo-origem-cores">
+        <button type="button" role="radio" aria-checked="true" data-origem="munsell">Carta de Munsell</button>
+        <button type="button" role="radio" aria-checked="false" data-origem="cartela">Cartela de 24 cores</button>
+      </div>
+      <p class="dica" id="dica-origem-cores"></p>
+      <div class="botoes-foto">
+        <label class="botao primario">
+          <input type="file" accept="image/*" capture="environment" id="calibracao-camera" hidden>
+          Tirar foto
+        </label>
+        <label class="botao">
+          <input type="file" accept="image/*" id="calibracao-galeria" hidden>
+          Escolher da galeria
+        </label>
+      </div>
+      <div id="area-calibracao" hidden>
+        <div class="previa"><canvas id="previa-calibracao" aria-label="Foto das cores conhecidas"></canvas></div>
+        <p class="alerta" id="passo-calibracao" role="status"></p>
+        <div class="linha" id="escolha-ficha" hidden>
+          <label class="campo"><span>Matiz</span><select id="ficha-matiz"></select></label>
+          <label class="campo"><span>Valor/croma</span><select id="ficha-valor"></select></label>
+        </div>
+        <div class="acoes">
+          <button type="button" class="botao" id="adicionar-cor" hidden>Adicionar esta cor</button>
+          <button type="button" class="botao" id="remarcar-folha" hidden>Marcar a folha de novo</button>
+        </div>
+      </div>
+      <p class="erro" id="erro-calibracao" role="alert" hidden></p>
+      <p class="dica" id="dica-cores-calibracao" hidden>Em cada par, a cor que o celular viu e a cor conhecida.</p>
+      <ul id="cores-calibracao" class="lista-historico" aria-label="Cores conhecidas lidas"></ul>
+      <div id="resultado-calibracao" role="status"></div>
+      <div class="acoes">
+        <button type="button" class="botao primario" id="calcular-calibracao" hidden>Calcular calibração</button>
+        <button type="button" class="botao primario" id="guardar-calibracao" hidden>Guardar e usar</button>
+        <button class="botao" data-fechar>Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Histórico -->
   <dialog id="historico" aria-labelledby="t-hist">
     <div class="dialogo">
@@ -556,9 +641,10 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
         </div>
       </div>
       <h3>Como funciona</h3>
-      <p>A foto é recortada no centro, o fundo branco, os reflexos, as sombras e a vegetação são descartados e as cores do solo são agrupadas (k-means em CIELAB, com TensorFlow.js). Cada cor é comparada às fichas da carta Munsell de solos. A cor é convertida para o estado úmido, que é a referência dos critérios de cor do SiBCS. Em seguida o app combina cor, textura ao tato, horizonte coletado e o bioma do ponto (limites oficiais do IBGE) para estimar a classe de solo mais provável.</p>
-      <p>A incerteza é medida simulando de 100 a 2000 vezes (padrão: 1000) o erro típico de cor de uma câmera de celular (Monte Carlo com semente fixa, resultado reproduzível): a <b>estabilidade</b> é a fração das simulações em que a mesma classe fica em primeiro lugar, com intervalo de confiança de 95% (Wilson). O app também mostra a entropia das probabilidades, a margem entre a 1ª e a 2ª classe, o ΔE2000 entre a cor medida e a ficha Munsell e uma análise de sensibilidade (a classificação é refeita com cada textura e com 3, 4 e 5 cores).</p>
-      <p>O <b>laudo em PDF</b> segue a estrutura de relatório técnico da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, referências e formulário de identificação), as normas de apresentação tabular do IBGE (tabelas, quadros, fontes e sinais convencionais) e a nomenclatura do SiBCS (Embrapa). Reúne foto, mapas, cor Munsell, classificação com motivos, índices estatísticos, sensibilidade, composição provável, aptidão de 22 culturas e a correção do solo (calagem, gessagem, NPK e micronutrientes). O modo <b>Lote e validação</b> processa várias fotos com uma planilha de referência e calcula acurácia, kappa de Cohen, matriz de confusão, precisão, revocação e F1.</p>
+      <p>O celular muda o branco e a claridade a cada foto. A folha de sulfite tem cor conhecida: o app acha a folha na foto do solo e desfaz essa mudança. Fundo branco, reflexos, sombras e vegetação são descartados, e as cores do solo são agrupadas (k-means em CIELAB, com TensorFlow.js) e comparadas às fichas da carta de Munsell. A cor seca é passada para úmida, que é a referência do SiBCS.</p>
+      <p>A classe sai da comparação com perfis descritos por pedólogos e reunidos pela Embrapa (BDSolos): contam a cor úmida, os perfis em volta do ponto e as respostas de campo. O resultado mostra a conta de cada classe. <span id="acerto-geral"></span></p>
+      <p>O app refaz a classificação de 100 a 2000 vezes (padrão: 1000) com o erro de cor da câmera. A <b>estabilidade</b> é a fração das vezes em que a mesma classe fica em primeiro lugar, com intervalo de confiança de 95% (Wilson). Ela mede só o efeito da cor. A análise de sensibilidade refaz a conta com outra textura, outro número de cores, outra luz, sem o lugar e sem as respostas de campo.</p>
+      <p>O <b>laudo em PDF</b> segue a estrutura de relatório técnico da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, referências e formulário de identificação), as normas de apresentação tabular do IBGE (tabelas, quadros, fontes e sinais convencionais) e a nomenclatura do SiBCS (Embrapa). Reúne foto, mapas, calibrações da cor com a contraprova, classificação com a conta aberta, acerto medido, sensibilidade, composição provável, aptidão de 22 culturas, correção do solo (calagem, gessagem, NPK e micronutrientes) e água no solo. O modo <b>Lote e validação</b> processa várias fotos com uma planilha de referência e calcula acurácia, kappa de Cohen, matriz de confusão, precisão, revocação e F1.</p>
       <p>A análise funciona sem internet. O levantamento do território, as geociências (bacia hidrográfica, anomalia magnética e índices espectrais do MODIS) e as condições meteorológicas usam a internet quando houver; sem ela, o laudo diz o que não foi consultado.</p>
       <h3>Estatística no aparelho</h3>
       <p>A aba <b>Estatística</b> cruza as variáveis guardadas no banco do aparelho: correlações de Spearman, Pearson e Kendall com intervalo de confiança e p ajustado por Benjamini-Hochberg, comparação entre grupos (Kruskal-Wallis), componentes principais, I de Moran e semivariograma, e a busca de preditores para resultados de laboratório e produtividade (regressão ridge e floresta aleatória, com validação cruzada em blocos espaciais, importância por permutação e intervalo de predição). Associação não é causa, e a estimativa de um modelo não é análise de laboratório.</p>
@@ -570,7 +656,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
       <p class="dica" id="estado-token">A API de dados horários recentes do INMET exige token. Ao pedido de token do projeto, o INMET respondeu em dezembro de 2026 indicando o portal, o BDMEP e, para instituições, um Acordo de Cooperação Técnica. Sem token, o app usa o arquivo de dados históricos do INMET (mesma estação, publicado mais ou menos uma vez por mês) e mostra à parte a estimativa de modelo da NASA POWER. Quem tiver um token pode salvá-lo aqui: ele fica só neste aparelho e não vai para o laudo, para os registros nem para a pesquisa.</p>
       <div class="acoes"><button class="botao" id="salvar-token">Salvar token</button><button class="botao" id="apagar-token">Apagar token</button></div>
       <h3>Limites</h3>
-      <p>É uma <b>triagem</b>. Classes como Neossolo Litólico, Cambissolo e Vertissolo dependem de profundidade, estrutura e mineralogia, que uma foto não mostra. A classificação definitiva exige a descrição do perfil no campo e análise de laboratório. As doses de corretivos e adubos são estimativas para planejamento.</p>
+      <p>É uma <b>triagem</b>. Muitas classes têm a mesma cor e se separam pela profundidade, pela estrutura e pela mineralogia, que uma foto não mostra. A classificação definitiva exige a descrição do perfil no campo e análise de laboratório. As doses de corretivos e adubos são estimativas para planejamento.</p>
       <h3>Dados para pesquisa</h3>
       <p>Cada análise fica guardada no aparelho, classificada (classe e ordem do SiBCS, bioma, confiança, rótulo). Com a sua autorização, o app envia uma vez por dia, às 12 h, as análises novas para a pesquisa do autor (planilha no Google Drive do autor, com resumo diário por e-mail e WhatsApp), que usa só as classes confirmadas para retreinar o modelo. Você pode mudar a escolha quando quiser (LGPD, Lei 13.709/2018).</p>
       <label class="campo"><span>Contribuir com a pesquisa</span>
@@ -593,7 +679,10 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
       <div class="acoes"><button class="botao" id="sair-modo-seguro" hidden>Voltar ao modo normal (com GPU)</button></div>
       <h3>Referências</h3>
       <ul class="refs">
-        <li>Embrapa. Sistema Brasileiro de Classificação de Solos (SiBCS), 5ª ed., 2018.</li>
+        <li>Santos, H. G. dos et al. Sistema Brasileiro de Classificação de Solos (SiBCS), 6ª ed. Embrapa, 2025.</li>
+        <li>Embrapa Solos. BDSolos: perfis de solo do Brasil. Redape, versão 2, licença CC BY-NC 4.0 (doi.org/10.48432/DDBVFO).</li>
+        <li>Li et al. Calibração da cor do solo em fotos de celular. Soil Systems, v. 9, n. 3, art. 93, 2025.</li>
+        <li>bvdm. MediaStandard Print 2018: cor do papel de escritório branco.</li>
         <li>Santos, R. D. et al. Manual de descrição e coleta de solo no campo. SBCS, 7ª ed., 2015.</li>
         <li>IBGE. Biomas do Brasil, escala 1:5.000.000.</li>
         <li>Munsell Soil Color Charts; dados de renotação Munsell (colour-science).</li>
@@ -613,6 +702,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
   <script src="motor.js"></script>
   <script src="pesquisa.js"></script>
   <script src="calibracao.js"></script>
+  <script src="telas.js"></script>
   <script src="mapa.js"></script>
   <script src="territorio.js"></script>
   <script src="estatistica.js"></script>
@@ -632,6 +722,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
   <script src="coleta.js"></script>
   <script src="aba_estatistica.js"></script>
   <script src="aba_credito.js"></script>
+  <script src="tela_calibracao.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

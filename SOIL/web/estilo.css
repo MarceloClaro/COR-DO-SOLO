@@ -141,6 +141,9 @@ input[type=range] { width: 100%; accent-color: var(--acento); min-height: 32px; 
 details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
 .erro { margin: 0; color: var(--baixa); font-weight: 600; }
 
+.pergunta, #perguntas-campo, #area-calibracao { display: grid; gap: 12px; min-width: 0; }
+#cores-calibracao { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+
 /* ---------- resultado ---------- */
 /* bloco (e não grade) para a barra de ações poder ficar presa ao pé da tela (position: sticky) */
 #resultado { display: block; min-width: 0; scroll-margin-top: var(--altura-topo); }
@@ -181,6 +184,7 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
 .cor { display: grid; gap: 6px; font-size: .8rem; color: var(--suave); text-align: center; }
 .cor .amostra { height: 56px; border-radius: 10px; border: 1px solid var(--linha); }
 .cor b { color: var(--tinta); font-size: .95rem; }
+.cores.duas { grid-template-columns: 1fr 1fr; }
 .barra-cores { display: flex; height: 22px; border-radius: 8px; overflow: hidden; border: 1px solid var(--linha); }
 .classes { display: grid; gap: 10px; }
 .classe { display: grid; gap: 6px; }
@@ -274,6 +278,7 @@ svg.mapa .ponto { stroke: #fff; stroke-width: .15; }
 .grade-tabela th, .matriz th { text-align: left; font-size: .78rem; color: var(--suave); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--linha); white-space: nowrap; }
 .grade-tabela td { padding: 7px 6px 7px 0; font-size: .85rem; }
 .grade-tabela td:last-child { text-align: left; }
+.numeros td, .numeros td:last-child { font-weight: 400; font-variant-numeric: tabular-nums; }
 .tabela td.sim { color: var(--alta); font-weight: 700; }
 .tabela td.nao { color: var(--baixa); font-weight: 700; }
 .matriz td, .matriz th { text-align: center; padding: 6px 4px; min-width: 38px; }
@@ -287,6 +292,13 @@ svg.mapa .ponto { stroke: #fff; stroke-width: .15; }
 .mini-cor { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
 #mapa-historico:empty { display: none; }
 .consentimento { border-color: var(--alta); background: color-mix(in srgb, var(--alta) 7%, var(--superficie)); }
+
+/* calibrações da cor do celular: cada item abre com a fórmula, a conta e a contraprova */
+.nome-calibracao { flex: 1; min-width: 0; margin-right: 8px; }
+#sec-calibracao details.lab + details.lab { border-top: 1px solid var(--linha); }
+.conta { margin: 0; display: grid; gap: 2px; font-size: .85rem; overflow-wrap: anywhere; }
+.conta dt { font-weight: 700; margin-top: 6px; }
+.conta dd { margin: 0; color: var(--suave); }
 
 /* levantamento automático do território */
 .interruptor { display: flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 600; }

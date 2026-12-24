@@ -44,7 +44,7 @@ async function celular(browser, esquema, aoLiberar) {
   await page.fill("#id-amostra", AMOSTRA.id);
   await page.fill("#lat", AMOSTRA.lat);
   await page.fill("#lon", AMOSTRA.lon);
-  await page.click('[data-textura="media"]');
+  await page.click('[data-campo="textura"][data-nivel="media"]');
   await page.click('[data-horizonte="B"]');
   await page.click("#analisar");
   if (await page.evaluate(() => document.getElementById("creditos").open)) {

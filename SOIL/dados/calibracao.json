@@ -75,7 +75,10 @@
   "sombra": "Um lado da folha recebe {} mais luz que o outro. Tire a sombra (sua ou do celular) e refaça a foto.",
   "cor": "Isto não parece uma folha branca. Use uma folha de sulfite limpa, sem brilho, ocupando a foto toda.",
   "luz_desigual": "A luz varia {} de um lado para o outro da folha. Dá para usar, mas luz pareja mede melhor.",
-  "ganho_limite": "A luz do lugar é colorida demais para corrigir por completo. Prefira a luz do dia."
+  "ganho_limite": "A luz do lugar é colorida demais para corrigir por completo. Prefira a luz do dia.",
+  "ponto_fora": "A posição da folha branca vai de 0 a 1: 0 é a borda esquerda ou de cima, e 1, a direita ou de baixo.",
+  "ponto_escuro": "O ponto escolhido é escuro demais para ser a folha branca.",
+  "ponto_estourado": "A folha saiu clara demais neste ponto, e a cor dela não pode ser medida. Escolha outra parte da folha ou refaça a foto mais escura."
  },
  "cartela24": {
   "nome": "ColorChecker Classic, 24 cores (edição a partir de novembro de 2014)",

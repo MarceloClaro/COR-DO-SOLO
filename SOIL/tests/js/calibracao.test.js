@@ -118,6 +118,24 @@ test("folha: sem folha na foto, não inventa uma", () => {
   semFolha.forEach((f, i) => assert.equal(Cal.acharFolha(f.rgb, f), null, "caso " + i));
 });
 
+test("folha tocada: um ponto estourado é medido e diz quanto estourou", () => {
+  const f = foto({ luz: [1.6, 1.6, 1.6], cena: () => folhaDe("ar_livre") }), g = foto({ luz: [0.7, 0.7, 0.6], cena: () => folhaDe("ar_livre") });
+  assert.ok(Cal.folhaNoPonto(f.rgb, f, 0.5, 0.5).estourado > 0.9);
+  assert.equal(Cal.folhaNoPonto(g.rgb, g, 0.5, 0.5).estourado, 0);
+  assert.equal(Cal.folhaNoPonto(foto({ cena: () => labDaFicha("5YR 3/4") }).rgb, f, 0.5, 0.5), null);
+});
+
+test("cor no ponto: lê a ficha tocada, corrigida pela folha da mesma foto", () => {
+  const luz = [0.75, 0.7, 0.5], alvo = labDaFicha("5YR 4/6");
+  const f = foto({ luz, larg: 320, alt: 240, ruido: 1, cena: (x, y) => (Math.abs(x - 0.6) < 0.05 && Math.abs(y - 0.5) < 0.06 ? alvo : folhaDe("ar_livre")) });
+  const folha = Cal.folhaNoPonto(f.rgb, f, 0.1, 0.1), ganhos = motor.ganhosBranco(folha.ref, "ar_livre");
+  const p = Cal.corNoPonto(f.rgb, { ...f, ganhos }, 0.6, 0.5);
+  assert.ok(deltaE(p.lab, alvo) < 1, "ΔE " + deltaE(p.lab, alvo));
+  assert.ok(p.desvio < 1);
+  assert.ok(Cal.corNoPonto(f.rgb, { ...f, ganhos }, 0.65, 0.5).desvio > 5);         // na borda da ficha, a cor não é uma só
+  for (const [x, y] of [[0, 0], [1, 1], [-1, 2]]) assert.ok(Cal.corNoPonto(f.rgb, f, x, y).lab.every(Number.isFinite));
+});
+
 test("folhas: a comparação mede quanto o celular mudou o branco e a exposição", () => {
   const em = (luz) => ({ ref: motor.labParaLinear(folhaDe("ar_livre")).map((v, i) => 255 * motor.deLinear(v * luz[i])) });
   const r = Cal.compararFolhas(em([0.3, 0.25, 0.2]), em([0.8, 0.6, 0.5]), { ev100: 13 }, { ev100: 11.9 });
@@ -131,6 +149,9 @@ test("folhas: a comparação mede quanto o celular mudou o branco e a exposiçã
   assert.equal(outra.mesma_folha, false);
   assert.equal(outra.mudou_luz_ev, null);
   assert.match(outra.texto, /refaça/i);
+  const igual = Cal.compararFolhas({ ref: [226.4, 229, 240] }, { ref: [226.3, 229, 239.9] }, { ev100: 11.7 }, { ev100: 11.7 });
+  assert.ok(igual.texto.includes("0% (vermelho) e 0% (azul) e a exposição em 0,0 EV; descontados os ajustes da câmera, a luz do lugar mudou 0,0 EV"), igual.texto);
+  assert.doesNotMatch(igual.texto, /[+\u2212]0/, "diferença que arredonda para zero sai sem sinal");
 });
 
 // ------------------------------------------------------ ajuste do aparelho ---
@@ -210,6 +231,11 @@ test("aparelho: o perfil só serve no mesmo aparelho ou com a confirmação da p
   assert.equal(semExif.serve, false);
   assert.equal(semExif.confirmar, true);
   assert.equal(Cal.perfilServe(p, null, true).serve, true);
+  // calibração feita com fotos sem o modelo do celular: não há como conferir sozinho
+  const semNome = Cal.perfilServe({ ...p, camera: null, nome: null }, { fabricante: "samsung", modelo: "SM-G991B" });
+  assert.equal(semNome.serve, false);
+  assert.equal(semNome.confirmar, true);
+  assert.match(semNome.motivo, /confirme/);
 });
 
 // -------------------------------------------------------------- cartela ---
@@ -294,6 +320,10 @@ test("relatório: sem folha e sem simulação, diz o que não foi feito", () => 
   assert.equal(por.umidade.situacao, "nao_usada");
   assert.equal(por.aparelho.situacao, "nao_usada");
   itens.forEach((i) => assert.doesNotMatch(JSON.stringify(i), /NaN|undefined|null|Infinity|\[object/, i.id));
+  // havia uma calibração guardada, mas ela não serviu para esta foto: o motivo aparece
+  const fora = Cal.relatorio(res, { perfil_fora: "a foto não tem a folha branca" }).find((i) => i.id === "aparelho");
+  assert.equal(fora.situacao, "atencao");
+  assert.match(fora.conta, /não tem a folha branca/);
 });
 
 test("relatório: o perfil do aparelho mostra o erro antes e depois", () => {

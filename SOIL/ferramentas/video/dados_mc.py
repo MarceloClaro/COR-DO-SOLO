@@ -1,4 +1,4 @@
-"""Roda o motor real na foto da demonstração e guarda as 100 simulações de Monte Carlo.
+"""Roda o motor real na foto da demonstração e guarda as simulações do erro de cor (Monte Carlo).
 
 Para desenhar as amostras no vídeo, captura os argumentos com que o motor chama o seu Monte Carlo interno
 (motor._incerteza) e refaz as simulações com as mesmas funções internas, conferindo que dão a mesma estabilidade.
@@ -10,7 +10,7 @@ import sys
 SOIL = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOIL))  # roda de ferramentas/video; o pacote geomaker_solo fica em SOIL/
 
-from geomaker_solo import cor, motor  # noqa: E402  # pylint: disable=wrong-import-position
+from geomaker_solo import classificacao, cor, motor  # noqa: E402  # pylint: disable=wrong-import-position
 from geomaker_solo.imagem import abrir_imagem, reduzir  # noqa: E402  # pylint: disable=wrong-import-position
 
 
@@ -32,28 +32,28 @@ def capturar_incerteza(rgb):
     return res, capt["a"]
 
 
-def simular(grupos, estado, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma, sigma_lab):
+def simular(ctx, grupos, estado, textura, sigma_lab, n):
     """Refaz as simulações do motor (mesma semente): cor Lab do grupo dominante e a classe vencedora em cada uma."""
-    # pylint: disable=protected-access  # as mesmas funções internas que o motor usa em cada simulação
-    rng = motor.Aleatorio(motor.SEMENTE)
+    # pylint: disable=protected-access  # a mesma função interna que o motor usa em cada simulação
+    rng, codigos = motor.Aleatorio(motor.SEMENTE), classificacao.CODIGOS
     sims = []
-    for _ in range(motor.N_SIMULACOES):
-        gu, labs = [], []
+    for _ in range(n):
+        umidas, labs = [], []
         for g in grupos:
             lab = [g["lab"][j] + sigma_lab * rng.normal() for j in range(3)]
             labs.append(lab)
-            gu.append((g["prop"], motor._umida_hvc(cor.munsell_de_lab(lab), estado, textura)))
-        pts = motor._pontuar(gu, textura, prioris, mosqueado, modelo_probs, peso_modelo, sigma)
-        sims.append({"lab": labs[0], "venc": motor._vencedora(pts)})
+            umidas.append((g["prop"], motor._umida_simulada(cor.munsell_de_lab(lab), estado, textura, rng)))
+        p = list(classificacao.probabilidades(ctx, umidas)["p"][:len(codigos)])
+        sims.append({"lab": labs[0], "venc": codigos[p.index(max(p))]})
     return sims
 
 
 def main():
     """Grava dados_mc.json (na pasta atual) com a classificação, a incerteza e as simulações."""
     rgb = reduzir(abrir_imagem(str(SOIL.parent / "imagens" / "solo3.jpg")))
-    res, args = capturar_incerteza(rgb)
-    grupos, sigma_lab, topo = args[0], args[8], args[9]
-    sims = simular(*args[:9])
+    res, (ctx, grupos, estado, textura, sigma_lab, indice, n) = capturar_incerteza(rgb)
+    topo = classificacao.CODIGOS[indice]
+    sims = simular(ctx, grupos, estado, textura, sigma_lab, n)
     inc = res["incerteza"]
     assert sum(s["venc"] == topo for s in sims) / len(sims) == inc["estabilidade"], "simulação diferente do motor"
     out = {

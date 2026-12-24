@@ -64,6 +64,13 @@ def _misturado(v):
     return 0.9 * v[0] + 0.25 * v[1] + 6, 0.8 * v[1] + 0.3 * v[2] - 4, -0.12 * v[0] + 0.2 * v[1] + 0.9 * v[2] + 5
 
 
+def _folha_da_foto(*args):
+    try:
+        return cal.folha_da_foto(*args)
+    except ValueError as e:
+        return {"erro": str(e)}
+
+
 def _casos():
     """(caso para o JS, função e argumentos em Python)."""
     casos = []
@@ -87,10 +94,16 @@ def _casos():
     for i, (fundo, faixa) in enumerate(cenas):
         rgb = _foto(_cena(fundo, faixa), (.75, .7, .5), i)
         casos.append((_imagem("achar", rgb), cal.achar_folha, (rgb,)))
+        pontos = ((None, False), (None, True), ([.05, .5], False), ([.55, .55], True), ([1.2, .5], False))
+        for ponto, procurar in pontos:
+            casos.append((_imagem("da_foto", rgb, ponto=ponto, procurar=procurar), _folha_da_foto,
+                          (rgb, ponto, procurar)))
         for fx, fy in ((0.08, 0.5), (0.55, 0.55), (0.99, 0.01)):
             casos.append((_imagem("ponto", rgb, fx=fx, fy=fy), cal.folha_no_ponto, (rgb, fx, fy)))
+            casos.append((_imagem("cor_ponto", rgb, fx=fx, fy=fy, ganhos=[1.3, 1.4, 2.1]), cal.cor_no_ponto,
+                          (rgb, fx, fy, [1.3, 1.4, 2.1])))
     folhas = (([120, 110, 100], [230, 220, 215], 13, 11.9), ([120, 110, 100], [230, 150, 90], None, 12),
-              ([99, 100, 101], [99, 100, 101], 10, 10))
+              ([99, 100, 101], [99, 100, 101], 10, 10), ([226.4, 229, 240], [226.3, 229, 239.9], 11.7, 11.7))
     for a, b, c1, c2 in folhas:
         cams = [None if ev is None else {"ev100": ev} for ev in (c1, c2)]
         casos.append(({"faz": "comparar", "so": {"ref": a}, "no_solo": {"ref": b}, "cam1": cams[0], "cam2": cams[1]},

@@ -81,7 +81,8 @@ fichas da carta de Munsell para solos; cartela ColorChecker Classic de 24 cores,
 lida na carta. Impresso caseiro e tela não valem como referência.
 
 - **Modelos** em CIELAB: nenhum; reta por canal (6 pares ou mais, com L\* variando 20 ou mais); transformação afim
-  completa (12 pares ou mais).
+  completa (12 pares ou mais). A reta de um canal só entra se as cores variam nele (variância de 4 ou mais); a afim, se
+  cada canal ainda varia 4 ou mais depois de descontado o que os outros dois explicam.
 - **Escolha** pelo erro dos pares deixados de fora (um por vez; por foto quando há três fotos ou mais): vale o modelo
   mais simples dentro de um erro padrão do melhor, e só se ele errar menos que não corrigir.
 - **Erro do aparelho** = raiz do erro quadrático médio por canal dos pares deixados de fora, no mínimo 2,35. É ele que
@@ -121,3 +122,34 @@ conta com os números desta foto, resultado, contraprova por outro caminho, situ
 8. O erro devolvido nunca é menor que 2,35, e o motor usa o perfil só com a folha na foto.
 9. Todo item do relatório tem fórmula, conta, contraprova e fonte; nenhum mostra `NaN` ou `undefined`.
 10. Sem EXIF, nada quebra: a sugestão de luz some e a pergunta continua.
+
+As contas usam a luz linear sem cortar em 1: a folha corrigida ao ar livre passa de 1 no azul (1,018), e cortá-la erraria a
+contraprova. Os limites da busca da folha (`busca`) e as mensagens (`textos`) ficam em `dados/calibracao.json`.
+
+## 7. Telas do app (1.8.0)
+
+Módulos: `web/telas.js` (`GeoTelas`, só HTML e texto, sem tocar na página), `web/tela_calibracao.js` (diálogo do aparelho)
+e `web/app.js` (estado e toques).
+
+- **Cartão 1, Folha branca.** Luz do lugar (ao ar livre ou local fechado), foto da folha e a medida: cor na foto, cor
+  corrigida e o próximo passo ou o que refazer. A foto da folha sozinha não corrige o solo.
+- **Cartão 2, Foto da amostra.** Ao abrir a foto, o app procura a folha, marca o ponto e liga a correção. O toque troca o
+  ponto. Se a folha das duas fotos não combina, o ponto achado sozinho não é usado; o tocado pela pessoa vale, com aviso.
+- **O que você vê no campo.** As perguntas de `perguntas` (`dados/solos_sibcs.json`), com "Não sei" marcado, e o acerto
+  esperado com as respostas dadas, que muda a cada toque.
+- **Calibrar este celular.** Fotos com a folha visível; fichas da carta de Munsell (toque e notação) ou a cartela de 24
+  cores (quatro toques). O app ajusta, mostra o erro antes e depois e guarda na loja `calibracoes`.
+- **Resultado.** Acerto medido, ordens, conta aberta das três primeiras classes e o cartão "Cor do celular" com os dez
+  itens da seção 5.
+- **Banco v5.** Loja `calibracoes`: calibrações de aparelho (`tipo` "aparelho") e o relatório de cada análise (`tipo`
+  "analise", com o ponto da folha, os ganhos e os dez itens). Sai na exportação para auditoria.
+
+Critérios:
+
+1. O acerto esperado no formulário é igual ao que o motor devolve depois da análise com as mesmas entradas.
+2. A análise usa a folha, a luz, a calibração do celular e as respostas de campo; o laudo e a tela mostram as mesmas
+   calibrações.
+3. Folha estourada no ponto tocado é recusada, com o motivo.
+4. Foto nova depois de uma análise com respostas: o app avisa que elas são da amostra anterior e oferece limpar.
+5. Calibração de outro aparelho não entra; sem o modelo na foto ou na calibração, a pessoa confirma.
+6. Todo texto vindo da foto ou da pessoa sai escapado.

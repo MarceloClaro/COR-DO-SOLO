@@ -9,7 +9,7 @@ metadados.csv (todas as colunas são opcionais, exceto `arquivo`):
     estrutura (graos_soltos|granular|blocos|prismas|macica), cerosidade (nao|fraca|nitida),
     profundidade_solo (ate_50|50_a_100|mais_de_100), drenagem (boa|moderada|imperfeita|ma),
     relevo (plano|suave_ondulado|ondulado|forte_ondulado|montanhoso),
-    ref_branco_x, ref_branco_y (posição relativa 0–1 da folha branca), luz (ar_livre|interior),
+    ref_branco_x, ref_branco_y (posição da folha branca na foto, de 0 a 1), luz (ar_livre|interior),
     classe_ref (código do SiBCS: LV, PVA...), munsell_umida_ref, munsell_seca_ref (ex.: 5YR 4/6)
 
 Sem metadados, processa todas as fotos da pasta com os valores padrão dos argumentos.
@@ -24,7 +24,8 @@ import pathlib
 import sys
 
 from geomaker_solo import analisar_pixels
-from geomaker_solo.imagem import abrir_imagem, reduzir, ref_branco_em
+from geomaker_solo.calibracao import folha_da_foto
+from geomaker_solo.imagem import abrir_imagem, reduzir
 from geomaker_solo.pesquisa import (avaliar, para_csv, para_geojson, registro, relatorio_markdown, resposta_de_campo,
                                     sha256)
 
@@ -65,12 +66,13 @@ def processar(fotos, linhas, padrao, area, k, progresso=None):
             img = abrir_imagem(caminho) if caminho else abrir_imagem(io.BytesIO(dados))
             rgb = reduzir(img)
             bx, by = numero(m.get("ref_branco_x")), numero(m.get("ref_branco_y"))
-            ref = ref_branco_em(rgb, bx, by) if bx is not None and by is not None else None
+            folha = folha_da_foto(rgb, None if bx is None or by is None else (bx, by), padrao.get("procurar_folha"))
             lat = numero(m.get("lat")) if m.get("lat") else padrao.get("lat")
             lon = numero(m.get("lon")) if m.get("lon") else padrao.get("lon")
             campo = {c: resposta_de_campo(c, m.get(c)) or padrao.get(c) for c in RESPOSTAS}
             res = analisar_pixels(
-                rgb, lat, lon, m.get("umidade") or padrao.get("umidade", "seco"), area=area, k=k, ref_branco=ref,
+                rgb, lat, lon, m.get("umidade") or padrao.get("umidade", "seco"), area=area, k=k,
+                ref_branco=folha["ref"] if folha else None,
                 horizonte=(m.get("horizonte") or padrao.get("horizonte") or "").upper() or None,
                 profundidade_cm=numero(m.get("profundidade_cm")),
                 argila_a=numero(m.get("argila_a")), argila_b=numero(m.get("argila_b")), **campo)
@@ -97,6 +99,9 @@ def main(argv=None):
     ap.add_argument("--umidade", choices=["seco", "umido"], default="seco")
     ap.add_argument("--textura", choices=["arenosa", "media", "argilosa", "muito_argilosa"])
     ap.add_argument("--horizonte", choices=["A", "B"])
+    ap.add_argument("--procurar-folha", action="store_true",
+                    help="acha sozinho a folha branca nas fotos sem posição na planilha (todas devem ter a folha)")
+    ap.add_argument("--luz", choices=["ar_livre", "interior"], help="luz das fotos com a folha (padrão: ar_livre)")
     ap.add_argument("--area", type=float, default=0.7)
     ap.add_argument("-k", type=int, default=4)
     a = ap.parse_args(argv)
@@ -107,7 +112,8 @@ def main(argv=None):
         linhas = [{"arquivo": p.name} for p in sorted(a.fotos.iterdir()) if p.suffix.lower() in EXTENSOES]
     if not linhas:
         sys.exit("Nenhuma foto encontrada.")
-    padrao = {"lat": a.lat, "lon": a.lon, "umidade": a.umidade, "textura": a.textura, "horizonte": a.horizonte}
+    padrao = {"lat": a.lat, "lon": a.lon, "umidade": a.umidade, "textura": a.textura, "horizonte": a.horizonte,
+              "procurar_folha": a.procurar_folha, "luz": a.luz}
     registros, erros = processar(a.fotos, linhas, padrao, a.area, a.k,
                                  lambda i, n: print(f"\r{i}/{n} fotos", end="", file=sys.stderr))
     print(file=sys.stderr)
