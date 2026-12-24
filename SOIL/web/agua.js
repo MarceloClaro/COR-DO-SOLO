@@ -427,29 +427,41 @@
     return cl && objeto(cl.atributos) ? cl.atributos : null;
   }
 
-  /* C3: Zr da Tabela 22 cruzada com os atributos das classes de solo consideradas. */
-  function profundidadeRaizes(param, classes, solos, zr, TAB) {
-    var tabela = [param.zr[0], param.zr[1]], restricoes = [], raso = false, z = zrInformada(zr, TAB);
+  /* Respostas de campo sobre a rocha e a drenagem: o que foi visto vale sobre o típico da classe. */
+  function respostasDeCampo(campo, TAB) {
+    var x = objeto(campo) ? campo : {}, niveis = TAB.respostas_de_campo, r = {};
+    ["profundidade", "drenagem"].forEach(function (k) {
+      var v = x[k];
+      if (!vazio(v) && v !== "" && niveis[k].indexOf(v) < 0) erro("resposta de campo (" + k + "): use " + niveis[k].join(", "));
+      r[k] = v || null;
+    });
+    r.drenagem_restritiva = TAB.drenagem_restritiva.indexOf(r.drenagem) >= 0;
+    r.sem_encharcar = !!r.drenagem && !r.drenagem_restritiva;
+    return r;
+  }
+
+  /* C3: Zr da Tabela 22 cruzada com os atributos das classes de solo e com as respostas de campo. */
+  function profundidadeRaizes(param, classes, solos, zr, TAB, campo) {
+    var tabela = [param.zr[0], param.zr[1]], restricoes = [], teto = Infinity, C = TAB.constantes, z = zrInformada(zr, TAB);
+    var visto = respostasDeCampo(campo, TAB);
     lista(classes).forEach(function (k) {
       var at = atributos(solos, k);
       if (!at) return;
-      lista(at.restricoes).forEach(function (m) {
-        if (TAB.restricoes_zr.indexOf(m) >= 0) restricoes.push({ codigo: k.codigo, fonte: nulo(k.fonte), motivo: m });
-      });
-      if (TAB.drenagem_restritiva.indexOf(at.drenagem) >= 0) {
-        restricoes.push({ codigo: k.codigo, fonte: nulo(k.fonte), motivo: "drenagem " + at.drenagem });
-      }
-      if (at.profundidade === "raso") {
-        restricoes.push({ codigo: k.codigo, fonte: nulo(k.fonte), motivo: "raso" });
-        raso = true;
-      }
+      function restringe(motivo) { restricoes.push({ codigo: k.codigo, fonte: nulo(k.fonte), motivo: motivo }); }
+      lista(at.restricoes).forEach(function (m) { if (TAB.restricoes_zr.indexOf(m) >= 0 && !(visto.sem_encharcar && m === "encharcamento")) restringe(m); });
+      if (!visto.drenagem && TAB.drenagem_restritiva.indexOf(at.drenagem) >= 0) restringe("drenagem " + at.drenagem);
+      if (!visto.profundidade && at.profundidade === "raso") { restringe("raso"); teto = C.zr_raso_m; }
     });
+    if (visto.drenagem_restritiva) restricoes.push({ codigo: null, fonte: "campo", motivo: "drenagem " + visto.drenagem });
+    if (visto.profundidade === "ate_50") { restricoes.push({ codigo: null, fonte: "campo", motivo: "raso" }); teto = C.zr_raso_m; }
     var r = { zr_irrigacao: tabela[0], zr_sequeiro: restricoes.length ? tabela[0] : tabela[1], tabela: tabela, origem: "tabela",
       restricoes: restricoes };
-    if (raso) {
-      r.zr_irrigacao = Math.min(r.zr_irrigacao, TAB.constantes.zr_raso_m);
-      r.zr_sequeiro = Math.min(r.zr_sequeiro, TAB.constantes.zr_raso_m);
+    if (visto.profundidade === "50_a_100" && r.zr_sequeiro > C.zr_pouco_profundo_m) {
+      restricoes.push({ codigo: null, fonte: "campo", motivo: "pouco profundo" });
+      teto = C.zr_pouco_profundo_m;
     }
+    r.zr_irrigacao = Math.min(r.zr_irrigacao, teto);
+    r.zr_sequeiro = Math.min(r.zr_sequeiro, teto);
     if (z !== null) {
       r.zr_irrigacao = z;
       r.zr_sequeiro = z;
@@ -903,9 +915,9 @@
   }
 
   // ------------------------------------------- Parte C: cruzamentos e resultado --
-  /* C15: alertas do bioma, das classes de solo (sem repetir o tema) e do relevo. */
+  /* C15: alertas do bioma, das classes de solo e das respostas de campo (sem repetir o tema) e do relevo. */
   function cruzamentos(e, T) {
-    var TAB = T.agua, A = TAB.textos.alertas, out = [], vistos = {};
+    var TAB = T.agua, A = TAB.textos.alertas, out = [], vistos = {}, visto = respostasDeCampo(e.campo, TAB);
     function alerta(tema, texto, fonte) {
       if (tem(vistos, tema)) return;
       vistos[tema] = true;
@@ -920,10 +932,14 @@
       var at = atributos(T.solos, k);
       if (!at) return;
       var fonte = "classe " + k.codigo + " (" + nulo(k.fonte) + ")";
-      lista(at.restricoes).forEach(function (m) { if (TAB.restricoes_alerta.indexOf(m) >= 0) alerta(m, A[m], fonte); });
-      if (at.profundidade === "raso") alerta("raso", A.raso, fonte);
-      if (TAB.drenagem_restritiva.indexOf(at.drenagem) >= 0) alerta("drenagem", A.drenagem, fonte + ", drenagem " + at.drenagem);
+      lista(at.restricoes).forEach(function (m) {
+        if (TAB.restricoes_alerta.indexOf(m) >= 0 && !(visto.sem_encharcar && m === "encharcamento")) alerta(m, A[m], fonte);
+      });
+      if (!visto.profundidade && at.profundidade === "raso") alerta("raso", A.raso, fonte);
+      if (!visto.drenagem && TAB.drenagem_restritiva.indexOf(at.drenagem) >= 0) alerta("drenagem", A.drenagem, fonte + ", drenagem " + at.drenagem);
     });
+    if (visto.profundidade === "ate_50") alerta("raso", A.raso, "resposta de campo");
+    if (visto.drenagem_restritiva) alerta("drenagem", A.drenagem, "resposta de campo, drenagem " + visto.drenagem);
     if (typeof e.relevo === "string" && TAB.relevo_escoamento.indexOf(e.relevo) >= 0) alerta("relevo", A.relevo, "relevo " + e.relevo);
     return out;
   }
@@ -931,7 +947,7 @@
   function eco(e) {
     return { cultura: nulo(e.cultura), fase: nulo(e.fase), bioma: nulo(e.bioma), classes: copia(e.classes), granulometria: copia(e.granulometria),
       composicao: copia(e.composicao), sistema: nulo(e.sistema), agua: copia(e.agua), solo_quimica: copia(e.solo_quimica),
-      zr_informada: nulo(e.zr_informada), municipio_ibge: nulo(e.municipio_ibge), relevo: nulo(e.relevo) };
+      zr_informada: nulo(e.zr_informada), municipio_ibge: nulo(e.municipio_ibge), relevo: nulo(e.relevo), campo: copia(e.campo) };
   }
 
   /* Entradas do cartão validadas antes do cálculo; um erro aqui vira "entrada_invalida". */
@@ -941,7 +957,8 @@
     if (!vazio(e.sistema)) sistema(e.sistema, TAB);
     var ad = aguaDisponivel(e.granulometria, e.composicao);
     var tex = classeTextural(ad.textura.areia, ad.textura.silte, ad.textura.argila, TAB);
-    var zr = param ? profundidadeRaizes(param, e.classes, T.solos, e.zr_informada, TAB) : (zrInformada(e.zr_informada, TAB), null);
+    respostasDeCampo(e.campo, TAB);
+    var zr = param ? profundidadeRaizes(param, e.classes, T.solos, e.zr_informada, TAB, e.campo) : (zrInformada(e.zr_informada, TAB), null);
     classesAgua(agua, TAB);
     medida(quim.cees, "CE do extrato de saturação (dS/m)");
     if (medida(quim.pst, "PST (%)") > 100) erro("PST (%): informe um valor de 0 a 100%");
@@ -987,7 +1004,7 @@
     r.clima = contextoClima(p.normais, e.municipio_ibge, T.bases, TAB);
     r.salinidade = salinidade({ ecw: base.agua.ecw, ras: base.agua.ras, cees: base.quim.cees, pst: base.quim.pst }, param, e.sistema, TAB,
       et.resumo.rhmin_media);
-    r.alertas = cruzamentos({ cultura: nome, bioma: e.bioma, classes: e.classes, relevo: e.relevo }, T);
+    r.alertas = cruzamentos({ cultura: nome, bioma: e.bioma, classes: e.classes, relevo: e.relevo, campo: e.campo }, T);
     if (!et.resumo.com_et0) return fim("indisponivel", "A série da POWER não tem nenhum dia com ET0: o balanço não pode ser calculado.");
     var dias = et.dias.map(function (d) { return { data: d.data, chuva: d.chuva, et0: d.et0 }; });
     // evaporação do solo exposto (não depende da cultura)

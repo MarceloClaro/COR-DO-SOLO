@@ -139,6 +139,30 @@ test("A3: a restauração refaz os endereços data: e marca a origem 'salvo'", (
   assert.equal(T.restaurarMapas({ id: "" }, { base64: b64 }), null);
 });
 
+/* --------------------------------------------------------------- A45 -- */
+test("A45: a consulta nova não perde mapa: o que não veio fica com a data da consulta anterior", () => {
+  const antes = atualPronto(), nova = atualPronto(["pedologia", "topografia"]);
+  nova.lev = Object.assign({}, nova.lev, { quando: "2026-12-20T10:00:00Z" });
+  nova.imagens.pedologia.titulo = "Mapa novo";
+  const ims = T.completarMapas(nova, antes);
+  assert.deepEqual(Object.keys(ims).sort(), ORDEM.slice().sort());
+  assert.equal(ims.pedologia.titulo, "Mapa novo", "o mapa que veio agora vale");
+  assert.ok(!("consulta_em" in ims.pedologia));
+  assert.equal(ims.geologia.consulta_em, "2026-12-16T15:00:00Z");
+  assert.ok(!("consulta_em" in antes.imagens.geologia), "o levantamento anterior não muda");
+  // a data é a da consulta que trouxe a imagem, mesmo depois de outra consulta sem ela e de guardar e restaurar
+  nova.imagens = ims;
+  const volta = T.restaurarMapas(structuredClone(T.registroMapas(nova, OP)), { base64: b64 });
+  assert.equal(volta.imagens.geologia.consulta_em, "2026-12-16T15:00:00Z");
+  const terceira = atualPronto(["pedologia"]);
+  assert.equal(T.completarMapas(terceira, volta).geologia.consulta_em, "2026-12-16T15:00:00Z");
+  assert.equal(T.completarMapas(terceira, volta).topografia.consulta_em, "2026-12-20T10:00:00Z");
+  assert.equal(T.metadadosMapas([T.registroMapas(nova, OP)])[0].imagens.geologia.consulta_em, "2026-12-16T15:00:00Z");
+  // sem consulta anterior, ou com imagem sem bytes, não inventa nada
+  assert.deepEqual(Object.keys(T.completarMapas(terceira, null)), ["pedologia"]);
+  assert.deepEqual(Object.keys(T.completarMapas(terceira, { imagens: { ndvi: { titulo: "x" } } })), ["pedologia"]);
+});
+
 /* ---------------------------------------------------------------- A4 -- */
 test("A4: proximoPassoMapas segue a tabela de M3, na ordem", () => {
   const salvo = { id: "x" };

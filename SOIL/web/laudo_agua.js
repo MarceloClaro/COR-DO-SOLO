@@ -17,7 +17,9 @@
   var ENTRADAS = { T2M_MAX: "temperatura máxima", T2M_MIN: "temperatura mínima", T2MDEW: "ponto de orvalho", WS2M: "vento a 2 m",
     ALLSKY_SFC_SW_DWN: "radiação solar" };
   var ROT_FASE = { inicial: "inicial", intermediaria: "intermediária", final: "final" };
-  var ROT_FONTE = { imagem: "pela imagem", mapa: "pelo mapa de solos do IBGE" };
+  var ROT_FONTE = { imagem: "pela imagem", mapa: "pelo mapa de solos do IBGE", campo: "visto no campo" };
+  var ROT_CAMPO = { ate_50: "rocha a até 50 cm", "50_a_100": "rocha entre 50 e 100 cm", mais_de_100: "mais de 100 cm até a rocha", boa: "drenagem boa",
+    moderada: "drenagem moderada", imperfeita: "drenagem imperfeita", ma: "drenagem má" };
   var ROT_ACAO = { irrigar: "irrigar", aguardar: "aguardar", medir: "medir a umidade do solo antes de irrigar", indeterminada: "indeterminada" };
   var GWET = [["GWETTOP", "Superfície (0–5 cm)"], ["GWETROOT", "Zona das raízes (0–100 cm)"], ["GWETPROF", "Perfil até a rocha"]];
   var L_S_HA = 10 / 86.4;   // 1 mm/dia em 1 ha = 10 m³/dia = 0,1157 L/s
@@ -86,11 +88,13 @@
     function linhasFatores(r) {
       var e = r.entrada, t = r.ad.textura, c = r.clima, k = r.kc, z = r.irrigacao_zona, L = [], ag = r.salinidade.agua, classes = textoClasses(r);
       var bio = alertaDe(r, "bioma"), rel = alertaDe(r, "relevo"), f = r.et0.frac_rad_media, sis = sistemaDe(r);
+      var visto = e.campo ? [e.campo.profundidade, e.campo.drenagem].filter(Boolean).map(function (x) { return ROT_CAMPO[x]; }) : [];
       L.push(["Solo", "Textura " + r.textura.sbcs + ": " + fmt(10 * t.areia, 0) + " g/kg de areia, " + fmt(10 * t.silte, 0) + " de silte e " +
         fmt(10 * t.argila, 0) + " de argila (" + (r.ad.origem === "laboratorio" ? "laboratório" : "estimativa pela imagem") + ")" +
         (classes.length ? "; classes consideradas: " + listar(classes) : ""),
       "Fixa a água disponível (AD de " + fmt(r.ad.ad, 2) + " mm/cm)" + (z ? ", a fração de esgotamento (fator " + fmt(z.fator, 2) + " da textura)" : "") +
         (r.evaporacao && r.evaporacao.situacao === "ok" ? " e a evaporação do solo exposto (TEW de " + fmt(r.evaporacao.tew, 0) + " mm)" : "")]);
+      if (visto.length) L.push(["Visto no campo", listar(visto), "Vale no lugar do que é típico da classe para a profundidade das raízes e para os alertas"]);
       L.push(["Bioma", e.bioma || "não identificado", !e.bioma ? "Sem bioma, a aptidão climática da cultura não entra nos cruzamentos" :
         bio ? bio.texto : "A aptidão climática de " + nomeCultura(r) + " no bioma não é baixa nem inapta: sem alerta"]);
       L.push(["Clima", "Chuva de " + milhar(c.chuva_anual) + " mm/ano e ET0 de " + milhar(c.et0_anual) + " mm/ano nas normais; razão de " + fmt(c.razao, 2) +
@@ -163,7 +167,8 @@
 
     // ------------------------------------------------------------ 2: água disponível --
     var ROT_RESTRICAO = { horizontes_coesos: "horizontes coesos", pedregosidade: "pedregosidade", encharcamento: "encharcamento", plintita: "plintita",
-      sodicidade: "sodicidade", argila_expansiva: "argila expansiva", raso: "solo raso" };
+      sodicidade: "sodicidade", argila_expansiva: "argila expansiva", raso: "solo raso", "pouco profundo": "rocha entre 50 e 100 cm",
+      "drenagem ma": "drenagem má" };
     function textoZr(r) {
       var z = r.zr, res = z.restricoes || [];
       if (z.origem === "informada") return "A profundidade efetiva das raízes (Zr) foi a informada no aplicativo, de " + fmt(z.zr_irrigacao, 1) + " m, nas duas zonas.";
@@ -172,7 +177,7 @@
         "lavoura de sequeiro em solo sem impedimento.";
       if (!res.length) return t + " Nenhuma classe considerada tem impedimento registrado: a zona de sequeiro ficou em " + fmt(z.zr_sequeiro, 1) + " m.";
       return t + " Neste ponto, a zona de sequeiro ficou em " + fmt(z.zr_sequeiro, 1) + " m por causa de " + listar(res.map(function (x) {
-        return (ROT_RESTRICAO[x.motivo] || x.motivo) + " (" + x.codigo + ", " + (ROT_FONTE[x.fonte] || x.fonte) + ")";
+        return (ROT_RESTRICAO[x.motivo] || x.motivo) + " (" + (x.codigo ? x.codigo + ", " : "") + (ROT_FONTE[x.fonte] || x.fonte) + ")";
       })) + ".";
     }
 

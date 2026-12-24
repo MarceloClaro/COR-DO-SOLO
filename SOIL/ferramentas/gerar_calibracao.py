@@ -63,10 +63,11 @@ TEXTOS = {
     "luz_desigual": "A luz varia {} de um lado para o outro da folha. Dá para usar, mas luz pareja mede melhor.",
     "ganho_limite": "A luz do lugar é colorida demais para corrigir por completo. Prefira a luz do dia.",
     # ponto da folha escolhido com o dedo ou informado na planilha do lote
-    "ponto_fora": "A posição da folha branca vai de 0 a 1: 0 é a borda esquerda ou de cima, e 1, a direita ou de baixo.",
+    "ponto_fora": "A posição da folha branca vai de 0 a 1: 0 é a borda esquerda ou de cima, e 1, a direita ou de "
+                  "baixo.",
     "ponto_escuro": "O ponto escolhido é escuro demais para ser a folha branca.",
-    "ponto_estourado": "A folha saiu clara demais neste ponto, e a cor dela não pode ser medida. Escolha outra parte da "
-                       "folha ou refaça a foto mais escura.",
+    "ponto_estourado": "A folha saiu clara demais neste ponto, e a cor dela não pode ser medida. Escolha outra parte "
+                       "da folha ou refaça a foto mais escura.",
 }
 
 

@@ -113,6 +113,7 @@
     "chuva_semiarido_mm": 800,
     "p_textura": { "fina": 0.95, "grossa": 1.05, "media": 1 },
     "zr_raso_m": 0.5,
+    "zr_pouco_profundo_m": 1,
     "zr_informada": [0.1, 3.0],
     "trecho_minimo": 7,
     "dias_referencia": 7,
@@ -123,6 +124,10 @@
   "restricoes_alerta": ["lixiviacao", "argila_expansiva", "sodicidade", "subsidencia", "horizontes_coesos", "plintita",
     "pedregosidade", "encharcamento"],
   "drenagem_restritiva": ["imperfeita", "ma"],
+  "respostas_de_campo": {
+    "profundidade": ["ate_50", "50_a_100", "mais_de_100"],
+    "drenagem": ["boa", "moderada", "imperfeita", "ma"]
+  },
   "relevo_escoamento": ["ondulado", "forte ondulado", "montanhoso", "escarpado"],
   "textos": {
     "sem_revisao": "Faça a consulta \"Na coleta\" e aprove a revisão para calcular o balanço.",
@@ -146,7 +151,7 @@
       "plintita": "A plintita limita o aprofundamento das raízes e a drenagem: sem Zr informada, a Zr de sequeiro passa à mínima da Tabela 22.",
       "pedregosidade": "Pedregosidade reduz o volume de terra fina: a água disponível pela granulometria pode estar superestimada.",
       "encharcamento": "Encharcamento periódico limita as raízes: sem Zr informada, a Zr de sequeiro passa à mínima da Tabela 22.",
-      "raso": "Solo raso (contato lítico a até 50 cm no Neossolo Litólico): sem Zr informada, a Zr fica limitada a 0,5 m.",
+      "raso": "Solo raso (rocha a até 50 cm, como no Neossolo Litólico): sem Zr informada, a Zr fica limitada a 0,5 m.",
       "sem_parametro": "A cultura não tem linha nas tabelas do FAO-56: o app não calcula Kc, Zr, p, balanço da cultura, manejo nem plano. Os blocos que não dependem da cultura foram calculados.",
       "arroz": "No arroz irrigado por inundação o p é fração da saturação: não há balanço de depleção. O app mostra a ETc.",
       "sem_tabela19": "A Tabela 19 do FAO-56 não traz esta classe textural: a evaporação do solo exposto não foi estimada; a EVLAND da reanálise fica como referência."

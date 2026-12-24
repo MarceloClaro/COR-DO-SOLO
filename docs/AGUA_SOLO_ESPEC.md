@@ -75,7 +75,9 @@ Sem internet no momento da coleta, o levantamento fica em "sem_internet". Ele n�
 | M3 | **Esperar na emissão.** `baixarLaudo` vira assíncrono. Antes de gerar o PDF, pergunta a `proximoPassoMapas` o que fazer (tabela abaixo) e espera no máximo 120 s. | A4, A5, A6 |
 | M4 | **Dizer o que falta.** O laudo traz o quadro "Mapas do território" com os oito mapas: "no laudo" ou "ausente", com o motivo. | A7 |
 | M5 | **Refazer quando o sinal volta.** No evento `online` do navegador, se a consulta automática está ligada e o resultado na tela tem coordenadas sem levantamento (ou com levantamento "sem_internet"), o app inicia o levantamento. | A8 |
-| M6 | **Integridade.** Cada imagem guardada leva o SHA-256 dos bytes do JPEG (`GeoMeteo.sha256`). A exportação para auditoria lista os mapas com os SHA-256, sem os bytes. | A9 |
+| M6 | **Integridade.** Cada imagem guardada leva o SHA-256 dos bytes do JPEG (`GeoPesquisa.sha256`). A exportação para auditoria lista os mapas com os SHA-256, sem os bytes. | A9 |
+| M7 | **Consulta nova não perde mapa.** O mapa que a consulta nova não trouxe continua sendo o da consulta anterior do mesmo ponto e data, com a data dela em `consulta_em`; a nota da figura no laudo diz isso. Consulta nova sem internet, ou que falhou por inteiro, deixa na tela o levantamento anterior, com um aviso. | A45, A46 |
+| M8 | **Dizer se guardou.** Com o levantamento pronto, o cartão diz que os mapas ficaram no aparelho ou, se a gravação falhou, pede para emitir o laudo antes de fechar o app. | A46 |
 
 **Registro da loja `mapas` (M1):**
 
@@ -135,6 +137,7 @@ O `contexto` é `{ coordenadas, online, automatico }`.
 - `restaurarMapas(registro, { base64 })`: o levantamento de volta, em "pronto", com origem "salvo" e os endereços `data:` refeitos.
 - `proximoPassoMapas` e `situacaoMapas`, acima.
 - `metadadosMapas(registros)`: a lista da exportação (B3), sem os bytes.
+- `completarMapas(novo, anterior)`: as imagens do levantamento novo mais as que só o anterior tem (M7).
 
 ## 4. Parte B: produto `agua_solo` da consulta meteorológica
 
@@ -233,6 +236,12 @@ A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma
 - **Zr para irrigação** = Zr mínima da Tabela 22. A nota 1 da Tabela 22 diz: "smaller values for Zr may be used for irrigation scheduling".
 - **Zr de sequeiro** = Zr máxima, "for modeling soil water stress or for rainfed conditions". Passa a Zr mínima quando alguma classe considerada tem restrição; cada restrição leva a sua fonte.
 - **Profundidade rasa** (o Neossolo Litólico, com contato lítico até 50 cm pelo SiBCS): as duas Zr ficam limitadas a 0,5 m.
+- **Resposta de campo** (`campo.profundidade` e `campo.drenagem`, os códigos das perguntas do app): o que foi visto vale sobre o típico da classe.
+  - Rocha até 50 cm: as duas Zr ficam limitadas a 0,5 m, em qualquer classe.
+  - Rocha entre 50 e 100 cm: as duas ficam limitadas a 1,0 m (`zr_pouco_profundo_m`), sem baixar a de sequeiro à mínima.
+  - Mais de 100 cm: a profundidade rasa típica da classe não vale.
+  - Drenagem respondida: substitui a da classe. Boa ou moderada também tira a restrição de encharcamento típica da classe.
+  - Os alertas de C15 seguem as mesmas respostas, com a fonte "resposta de campo".
 - **Zr informada no cartão** (0,1 a 3,0 m): vale para as duas, com a origem "informada".
 
 **Saída de C3:**
@@ -436,7 +445,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | Subsidência (O) | "drenagem e secagem do solo orgânico causam subsidência" |
 | Horizontes coesos, plintita e encharcamento | "… limita(m) o aprofundamento das raízes: sem Zr informada, a Zr de sequeiro passa à mínima da Tabela 22" (C3) |
 | Pedregosidade | "pedregosidade reduz o volume de terra fina: a água disponível pela granulometria pode estar superestimada" |
-| Solo raso | "solo raso (contato lítico a até 50 cm no Neossolo Litólico): sem Zr informada, a Zr fica limitada a 0,5 m" |
+| Solo raso | "solo raso (rocha a até 50 cm, como no Neossolo Litólico): sem Zr informada, a Zr fica limitada a 0,5 m" |
 
 **Como o alerta é montado (C15):**
 - Os textos ficam em `agua.json` (`textos.alertas`). As restrições do SiBCS que geram alerta ficam em `restricoes_alerta`. Drenagem e relevo usam `drenagem_restritiva` e `relevo_escoamento`.
@@ -557,10 +566,13 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 
 | Regra | Descrição | Testes |
 |---|---|---|
-| B1 | **Banco v5.** A versão 5 do `geomaker_solo` cria as lojas `mapas` (chave `id`) e `agua` (chave `id`, o da análise). A migração da v4 mantém as sete lojas. | A43 |
-| B2 | **Retenção.** A loja `mapas` guarda os 30 registros mais recentes (M1). | A2 |
+| B1 | **Banco v5.** A versão 5 do `geomaker_solo` cria as lojas `mapas` (chave `id`), `agua` (chave `id`, o da análise), `calibracoes` (docs/CALIBRACAO_ESPEC.md) e `resultados` (B5). A migração da v4 mantém as sete lojas. | A43 |
+| B2 | **Retenção.** As lojas `mapas` (M1) e `resultados` (B5) guardam os 30 registros mais recentes. | A2 |
 | B3 | **Exportação.** A exportação para auditoria passa ao esquema "geomaker-auditoria-4". Inclui a loja `agua` e os metadados dos mapas (id, ponto, `salvo_em`, versão e, por imagem, título, fonte, largura, altura, SHA-256 e número de bytes), sem os bytes. | A9 |
 | B4 | **Revisões.** A revisão da meteorologia com o produto `agua_solo` já fica na loja `meteo` com o seu resumo SHA-256. Nenhuma estrutura nova é necessária. | A14 |
+| B5 | **Análise guardada por inteiro.** A loja `resultados` guarda o que o laudo usa: resultado do motor, sensibilidade, cultura, coleta, registro e o "documento" (foto, SHA-256 dela, nome do arquivo e os campos do formulário que são da análise). O registro é regravado quando a cultura ou um desses campos muda. Ele não entra na exportação para auditoria, porque leva a foto; "Apagar histórico" apaga a loja. | A47 |
+| B6 | **Reabrir.** No histórico, a análise guardada por inteiro tem o botão "Abrir". Reabrir não gasta crédito: a análise volta com a cultura, o laboratório, as observações e a revisão da meteorologia, e os mapas salvos são restaurados. Análise feita com outra versão do motor não reabre, porque o laudo descreve o método do motor atual; o app diz para analisar a foto de novo. | A47, A49 |
+| B7 | **O laudo é da análise mostrada.** Escolher outra foto não muda a foto, o SHA-256 nem os campos da análise que ainda está na tela. Até a 1.7.0, o laudo emitido depois de escolher outra foto levava a foto nova com o resultado antigo. | A48 |
 
 ## 8. Testes de aceitação
 
@@ -617,6 +629,12 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | A41 | Referências novas só com a seção calculada |
 | A42 | Linha da água no laudo em texto |
 | A43 | Banco v5 a partir de um banco v4 com dados |
+| A44 | Respostas de campo de rocha e de drenagem na Zr, nos alertas, no resultado e no laudo |
+| A45 | `completarMapas` guarda o mapa que não veio, com a data da consulta que o trouxe |
+| A46 | e2e: consulta sem internet ou que falhou não apaga os mapas da tela; o cartão diz que os mapas ficaram no aparelho |
+| A47 | O registro da loja `resultados` tem o que o laudo usa e passa pela clonagem do IndexedDB; outra versão do motor não reabre |
+| A48 | O documento da análise não muda quando o formulário passa a ser de outra foto (unidade e e2e) |
+| A49 | e2e: depois de recarregar a página sem internet, a análise reabre pelo histórico, sem gastar crédito, e o laudo sai com os oito mapas salvos |
 
 **Paridade Python.** `geomaker_solo/agua.py` repete as funções de `GeoAgua`. Cada caso roda nos dois lados, e as saídas e as mensagens de erro têm de coincidir:
 - `tests/agua_paridade.js` roda os casos no JavaScript, com as tabelas de `dados/` injetadas como no app;

@@ -69,6 +69,13 @@ function gerar(ctx) {
   const junto = todos.join(" "), semEspaco = todos.join("").replace(/\s+/g, "");
   return { ps, todos, junto, semEspaco, brutos, tem: (frase) => semEspaco.includes(String(frase).replace(/\s+/g, "")) };
 }
+test("A44 o que foi visto no campo aparece nos fatores e no motivo da profundidade das raízes", () => {
+  const l = gerar(comAgua({ campo: { profundidade: "ate_50", drenagem: "ma" }, classes: [{ codigo: "LV", fonte: "imagem" }] }));
+  assert.ok(l.tem("Visto no campo") && l.tem("rocha a até 50 cm e drenagem má"));
+  assert.ok(l.tem("ficou em 0,5 m por causa de drenagem má (visto no campo) e solo raso (visto no campo)"));
+  assert.ok(!gerar(comAgua()).tem("Visto no campo"), "sem resposta, a linha não aparece");
+});
+
 /* Trecho do laudo entre dois títulos (índices em todos). O sumário repete os títulos antes: vale a última ocorrência do primeiro. */
 function entre(l, de, ate) {
   const i = l.todos.lastIndexOf(de), j = ate ? l.todos.indexOf(ate, i + 1) : l.todos.length;

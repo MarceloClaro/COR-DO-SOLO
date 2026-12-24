@@ -31,7 +31,7 @@ const FUNCOES = {
   conferir_produto: G.conferirProduto,
   classe_textural: (a, s, c) => G.classeTextural(a, s, c, TAB),
   agua_disponivel: G.aguaDisponivel,
-  profundidade_raizes: (param, classes, zr) => G.profundidadeRaizes(param, classes, D.classes, zr, TAB),
+  profundidade_raizes: (param, classes, zr, campo) => G.profundidadeRaizes(param, classes, D.classes, zr, TAB, campo),
   fracao_p: G.fracaoP,
   ur_minima: G.urMinima,
   kc_fase: G.kcFase,

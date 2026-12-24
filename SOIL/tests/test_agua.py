@@ -747,6 +747,8 @@ def _casos_solo():
         [{"codigo": "PV"}, {"codigo": "LA", "fonte": "mapa do IBGE"}, {"codigo": "RL", "fonte": None}],
         [{"codigo": "GX", "fonte": "a"}, {"codigo": "GX", "fonte": "b"}]]]
     prof += [[MILHO, rl, z] for z in (0.8, 0.1, 3.0, 0.09, 3.01, "1", True, 0, -1)]
+    prof += [[param, [{"codigo": k, "fonte": "imagem"}], z, campo] for param in (MILHO, TAB["culturas"]["Feijão"])
+             for k in ("LV", "RL", "GX", "PA") for z in (None, 0.8) for campo in _RESPOSTAS]
     return {"classe_textural": textura, "agua_disponivel": agua, "profundidade_raizes": prof,
             "fracao_p": [[p, f, c] for p in (0.1, 0.3, 0.55, 0.65, 0.8) for f in (0.95, 1, 1.05)
                          for c in (0, 1, 5, 8, 10, 15)]}
@@ -883,6 +885,11 @@ def _casos_salinidade():
     return {"classes_agua": classes, "salinidade": salinidade}
 
 
+_RESPOSTAS = [None, {}, "ate_50", *({"profundidade": p, "drenagem": d} for p in (None, "ate_50", "50_a_100", "mais_de_100")
+                                    for d in (None, "", "boa", "moderada", "imperfeita", "ma")),
+              {"profundidade": "fundo"}, {"drenagem": "ruim"}, {"drenagem": 5}]
+
+
 def _casos_cruzamentos():
     pv = [{"codigo": "PV", "fonte": "imagem"}]
     biomas = ["Amazônia", "Caatinga", "Cerrado", "Mata Atlântica", "Pampa", "Pantanal", None, "Desconhecido"]
@@ -896,6 +903,8 @@ def _casos_cruzamentos():
     casos += [{"cultura": "Milho", "bioma": "Cerrado", "classes": pv, "relevo": r} for r in (
         "ondulado", "forte ondulado", "montanhoso", "escarpado", "suave ondulado", "plano", 5)]
     casos += [{"cultura": "Uva", "bioma": "Cerrado", "classes": pv, "relevo": None}, {"cultura": None, "classes": pv}]
+    casos += [{"cultura": "Milho", "bioma": "Cerrado", "classes": [{"codigo": k, "fonte": "imagem"}], "relevo": None,
+               "campo": campo} for k in ("LV", "RL", "GX", "SX") for campo in _RESPOSTAS]
     return {"cruzamentos": [[x] for x in casos]}
 
 
@@ -913,6 +922,8 @@ def _casos_avaliar():
     casos += [_entrada(cultura=c) for c in list(TAB["culturas"]) + TAB["sem_parametro"] if c != "Milho"]
     casos += [_entrada(fase=f) for f in ("inicial", "final", None)]
     casos += [_entrada(classes=[{"codigo": k, "fonte": "imagem"}]) for k in ("LA", "RL", "GX", "VX", "SX", "O", "RQ")]
+    casos += [_entrada(campo=campo) for campo in ({"profundidade": "ate_50", "drenagem": "ma"},
+                                                  {"profundidade": "50_a_100"}, {"drenagem": "ruim"})]
     casos += [
         _entrada(granulometria=None, composicao=COMPOSICAO),
         _entrada(granulometria={"areia": 400, "silte": None, "argila": None}, composicao=COMPOSICAO),
@@ -951,7 +962,8 @@ _FUNCOES = {
     "url_normais": G.url_normais, "ler_power_diario": G.ler_power_diario, "ler_normais": G.ler_normais,
     "conferir_produto": G.conferir_produto, "classe_textural": lambda a, s, c: G.classe_textural(a, s, c, TAB),
     "agua_disponivel": G.agua_disponivel,
-    "profundidade_raizes": lambda param, classes, zr: G.profundidade_raizes(param, classes, CLASSES, zr, TAB),
+    "profundidade_raizes": lambda param, classes, zr, campo=None: G.profundidade_raizes(param, classes, CLASSES, zr, TAB,
+                                                                                        campo),
     "fracao_p": G.fracao_p, "ur_minima": G.ur_minima, "kc_fase": G.kc_fase, "et0_diaria": G.et0_diaria,
     "balanco_intervalo": G.balanco_intervalo, "decisao": G.decisao, "balanco_irrigado": G.balanco_irrigado,
     "evaporacao_intervalo": G.evaporacao_intervalo, "emenda": G.emenda, "trechos": G.trechos,

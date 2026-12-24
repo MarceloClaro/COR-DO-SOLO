@@ -590,27 +590,47 @@ def _atributos(solos, k):
     return cl["atributos"] if isinstance(cl, dict) and isinstance(cl.get("atributos"), dict) else None
 
 
-def profundidade_raizes(param, classes, solos, zr, tab):
-    """C3: Zr da Tabela 22 cruzada com os atributos das classes de solo consideradas."""
-    tabela, restricoes, raso = [param["zr"][0], param["zr"][1]], [], False
-    z = _zr_informada(zr, tab)
+def _respostas_de_campo(campo, tab):
+    """Respostas de campo sobre a rocha e a drenagem: o que foi visto vale sobre o típico da classe."""
+    x, niveis, saida = _objeto(campo), tab["respostas_de_campo"], {}
+    for k in ("profundidade", "drenagem"):
+        v = x.get(k)
+        if v is not None and v != "" and not (isinstance(v, str) and v in niveis[k]):
+            raise ValueError(f"resposta de campo ({k}): use {', '.join(niveis[k])}")
+        saida[k] = v or None
+    saida["drenagem_restritiva"] = saida["drenagem"] in tab["drenagem_restritiva"]
+    saida["sem_encharcar"] = saida["drenagem"] is not None and not saida["drenagem_restritiva"]
+    return saida
+
+
+def profundidade_raizes(param, classes, solos, zr, tab, campo=None):
+    """C3: Zr da Tabela 22 cruzada com os atributos das classes de solo e com as respostas de campo."""
+    tabela, restricoes, teto = [param["zr"][0], param["zr"][1]], [], math.inf
+    z, visto, c = _zr_informada(zr, tab), _respostas_de_campo(campo, tab), tab["constantes"]
     for k in _lista(classes):
         at = _atributos(solos, k)
         if at is None:
             continue
-        for m in _lista(at.get("restricoes")):
-            if m in tab["restricoes_zr"]:
-                restricoes.append({"codigo": k["codigo"], "fonte": k.get("fonte"), "motivo": m})
-        if at.get("drenagem") in tab["drenagem_restritiva"]:
-            restricoes.append({"codigo": k["codigo"], "fonte": k.get("fonte"), "motivo": "drenagem " + at["drenagem"]})
-        if at.get("profundidade") == "raso":
-            restricoes.append({"codigo": k["codigo"], "fonte": k.get("fonte"), "motivo": "raso"})
-            raso = True
+        motivos = [m for m in _lista(at.get("restricoes"))
+                   if m in tab["restricoes_zr"] and not (visto["sem_encharcar"] and m == "encharcamento")]
+        if visto["drenagem"] is None and at.get("drenagem") in tab["drenagem_restritiva"]:
+            motivos.append("drenagem " + at["drenagem"])
+        if visto["profundidade"] is None and at.get("profundidade") == "raso":
+            motivos.append("raso")
+            teto = c["zr_raso_m"]
+        restricoes += [{"codigo": k["codigo"], "fonte": k.get("fonte"), "motivo": m} for m in motivos]
+    if visto["drenagem_restritiva"]:
+        restricoes.append({"codigo": None, "fonte": "campo", "motivo": "drenagem " + visto["drenagem"]})
+    if visto["profundidade"] == "ate_50":
+        restricoes.append({"codigo": None, "fonte": "campo", "motivo": "raso"})
+        teto = c["zr_raso_m"]
     r = {"zr_irrigacao": tabela[0], "zr_sequeiro": tabela[0] if restricoes else tabela[1], "tabela": tabela,
          "origem": "tabela", "restricoes": restricoes}
-    if raso:
-        r["zr_irrigacao"] = min(r["zr_irrigacao"], tab["constantes"]["zr_raso_m"])
-        r["zr_sequeiro"] = min(r["zr_sequeiro"], tab["constantes"]["zr_raso_m"])
+    if visto["profundidade"] == "50_a_100" and r["zr_sequeiro"] > c["zr_pouco_profundo_m"]:
+        restricoes.append({"codigo": None, "fonte": "campo", "motivo": "pouco profundo"})
+        teto = c["zr_pouco_profundo_m"]
+    r["zr_irrigacao"] = min(r["zr_irrigacao"], teto)
+    r["zr_sequeiro"] = min(r["zr_sequeiro"], teto)
     if z is not None:
         r.update(zr_irrigacao=z, zr_sequeiro=z, origem="informada")
     return r
@@ -1183,7 +1203,7 @@ def salinidade(e, cult, sistema_id, tab, rhmin):
 def cruzamentos(e, tabelas):
     """C15: alertas do bioma, das classes de solo (sem repetir o tema) e do relevo."""
     tab = tabelas["agua"]
-    txt = tab["textos"]["alertas"]
+    txt, visto = tab["textos"]["alertas"], _respostas_de_campo(e.get("campo"), tab)
     saida, vistos = [], set()
 
     def alerta(tema, texto, fonte):
@@ -1203,12 +1223,16 @@ def cruzamentos(e, tabelas):
             continue
         fonte = "classe " + k["codigo"] + " (" + _texto_js(k.get("fonte")) + ")"
         for m in _lista(at.get("restricoes")):
-            if m in tab["restricoes_alerta"]:
+            if m in tab["restricoes_alerta"] and not (visto["sem_encharcar"] and m == "encharcamento"):
                 alerta(m, txt[m], fonte)
-        if at.get("profundidade") == "raso":
+        if visto["profundidade"] is None and at.get("profundidade") == "raso":
             alerta("raso", txt["raso"], fonte)
-        if at.get("drenagem") in tab["drenagem_restritiva"]:
+        if visto["drenagem"] is None and at.get("drenagem") in tab["drenagem_restritiva"]:
             alerta("drenagem", txt["drenagem"], fonte + ", drenagem " + at["drenagem"])
+    if visto["profundidade"] == "ate_50":
+        alerta("raso", txt["raso"], "resposta de campo")
+    if visto["drenagem_restritiva"]:
+        alerta("drenagem", txt["drenagem"], "resposta de campo, drenagem " + visto["drenagem"])
     relevo = e.get("relevo")
     if isinstance(relevo, str) and relevo in tab["relevo_escoamento"]:
         alerta("relevo", txt["relevo"], "relevo " + relevo)
@@ -1220,7 +1244,7 @@ def _eco(e):
             "classes": _copia(e.get("classes")), "granulometria": _copia(e.get("granulometria")),
             "composicao": _copia(e.get("composicao")), "sistema": e.get("sistema"), "agua": _copia(e.get("agua")),
             "solo_quimica": _copia(e.get("solo_quimica")), "zr_informada": e.get("zr_informada"),
-            "municipio_ibge": e.get("municipio_ibge"), "relevo": e.get("relevo")}
+            "municipio_ibge": e.get("municipio_ibge"), "relevo": e.get("relevo"), "campo": _copia(e.get("campo"))}
 
 
 def _entrada_solo(e, fase, param, tabelas):
@@ -1234,8 +1258,10 @@ def _entrada_solo(e, fase, param, tabelas):
     ad = agua_disponivel(e.get("granulometria"), e.get("composicao"))
     tex = classe_textural(ad["textura"]["areia"], ad["textura"]["silte"], ad["textura"]["argila"], tab)
     zr = None
+    _respostas_de_campo(e.get("campo"), tab)
     if param is not None:
-        zr = profundidade_raizes(param, e.get("classes"), tabelas.get("solos"), e.get("zr_informada"), tab)
+        zr = profundidade_raizes(param, e.get("classes"), tabelas.get("solos"), e.get("zr_informada"), tab,
+                                 e.get("campo"))
     else:
         _zr_informada(e.get("zr_informada"), tab)
     classes_agua(agua, tab)
@@ -1361,7 +1387,7 @@ def avaliar(e, tabelas):
                      et["resumo"]["rhmin_media"])
     r["salinidade"] = sal
     r["alertas"] = cruzamentos({"cultura": nome, "bioma": e.get("bioma"), "classes": e.get("classes"),
-                                "relevo": e.get("relevo")}, tabelas)
+                                "relevo": e.get("relevo"), "campo": e.get("campo")}, tabelas)
     if not et["resumo"]["com_et0"]:
         return fim("indisponivel", "A série da POWER não tem nenhum dia com ET0: o balanço não pode ser calculado.")
     dias = [{"data": d["data"], "chuva": d["chuva"], "et0": d["et0"]} for d in et["dias"]]

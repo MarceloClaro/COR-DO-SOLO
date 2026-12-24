@@ -258,6 +258,47 @@ test("A18 profundidade das raízes pelas classes do solo", () => {
   assert.deepEqual([fe.zr_irrigacao, fe.zr_sequeiro], [0.6, 0.9]);
 });
 
+test("A44 a resposta de campo vale sobre a profundidade e a drenagem típicas da classe", () => {
+  const milho = TAB.culturas.Milho, um = (codigo) => [{ codigo, fonte: "imagem" }];
+  const zr = (codigo, campo, z) => G.profundidadeRaizes(milho, um(codigo), D.classes, z === undefined ? null : z, TAB, campo);
+  const motivos = (r) => r.restricoes.map((x) => [x.codigo, x.fonte, x.motivo]);
+  // rocha até 50 cm vista no campo limita a raiz mesmo em classe profunda
+  const raso = zr("LV", { profundidade: "ate_50", drenagem: null });
+  assert.deepEqual([raso.zr_irrigacao, raso.zr_sequeiro], [0.5, 0.5]);
+  assert.deepEqual(motivos(raso), [[null, "campo", "raso"]]);
+  // rocha entre 50 e 100 cm: a raiz vai no máximo até 1 m; não é motivo para baixar à mínima da tabela
+  const medio = zr("LV", { profundidade: "50_a_100", drenagem: "" });
+  assert.deepEqual([medio.zr_irrigacao, medio.zr_sequeiro], [1, 1]);
+  assert.deepEqual(motivos(medio), [[null, "campo", "pouco profundo"]]);
+  const cana = G.profundidadeRaizes(TAB.culturas["Cana-de-açúcar"], um("LV"), D.classes, null, TAB, { profundidade: "50_a_100" });
+  assert.deepEqual([cana.zr_irrigacao, cana.zr_sequeiro], [1, 1], "a mínima da tabela da cana (1,2 m) também não passa da rocha");
+  // mais de 1 m até a rocha: o "raso" típico do Neossolo Litólico não vale neste ponto
+  const fundo = zr("RL", { profundidade: "mais_de_100", drenagem: "boa" });
+  assert.deepEqual([fundo.zr_irrigacao, fundo.zr_sequeiro], [1, 1]);
+  assert.deepEqual(motivos(fundo), [["RL", "imagem", "pedregosidade"]]);
+  // drenagem respondida substitui a da classe e o encharcamento típico dela
+  assert.deepEqual(motivos(zr("GX", { drenagem: "boa" })), []);
+  assert.deepEqual(motivos(zr("LV", { drenagem: "ma" })), [[null, "campo", "drenagem ma"]]);
+  assert.deepEqual(motivos(zr("GX", { drenagem: "imperfeita" })), [["GX", "imagem", "encharcamento"], [null, "campo", "drenagem imperfeita"]]);
+  // a Zr digitada continua valendo sobre tudo
+  assert.equal(zr("LV", { profundidade: "ate_50" }, 0.8).zr_irrigacao, 0.8);
+  // sem resposta, nada muda
+  assert.deepEqual(zr("GX", { profundidade: null, drenagem: null }), zr("GX", undefined));
+  assert.throws(() => zr("LV", { profundidade: "fundo" }), /profundidade/);
+  assert.throws(() => zr("LV", { drenagem: "ruim" }), /drenagem/);
+  // os alertas seguem as mesmas respostas
+  const temas = (codigo, campo) => G.cruzamentos({ cultura: "Milho", bioma: "Cerrado", classes: um(codigo), relevo: null, campo },
+    { agua: TAB, solos: D.classes, culturas: D.culturas }).map((a) => a.tema + "|" + a.fonte);
+  assert.deepEqual(temas("LV", { profundidade: "ate_50", drenagem: "ma" }), ["raso|resposta de campo", "drenagem|resposta de campo, drenagem ma"]);
+  assert.deepEqual(temas("GX", { drenagem: "moderada" }), []);
+  assert.deepEqual(temas("RL", { profundidade: "50_a_100" }), ["pedregosidade|classe RL (imagem)"]);
+  // e o resultado inteiro: metade da raiz, metade da água disponível
+  const base = entrada({ classes: um("LV") }), a = G.avaliar(base, TABELAS), b = G.avaliar(Object.assign({}, base, { campo: { profundidade: "ate_50" } }), TABELAS);
+  perto(b.irrigacao_zona.taw, a.irrigacao_zona.taw / 2, 1e-9);
+  assert.deepEqual(b.entrada.campo, { profundidade: "ate_50" });
+  assert.equal(G.avaliar(Object.assign({}, base, { campo: { drenagem: "x" } }), TABELAS).situacao, "entrada_invalida");
+});
+
 test("A19 fração p ajustada à ETc e à textura", () => {
   perto(G.fracaoP(0.55, 1, 8), 0.43, 1e-12);
   perto(G.fracaoP(0.55, 0.95, 5), 0.5225, 1e-12);

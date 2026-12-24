@@ -177,7 +177,8 @@ def foto(e):
         try:
             ref = folha_da_foto(rgb, (e.bx, e.by))["ref"]
         except ValueError as erro:
-            st.warning(f"{erro} Ajuste a posição da folha branca na barra lateral; por enquanto, a cor sai sem correção.")
+            st.warning(f"{erro} Ajuste a posição da folha branca na barra lateral; por enquanto, a cor sai sem "
+                       "correção.")
     chave = hashlib.sha1(dados_arquivo + repr((e.area, ref, e.luz, e.lat, e.lon, e.umidade, sorted(e.campo.items()),
                                                e.horizonte, e.profundidade, e.k, e.usar_modelo, e.peso_modelo,
                                                e.argila_a, e.argila_b, e.transicao_abrupta)).encode()).hexdigest()

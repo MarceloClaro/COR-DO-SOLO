@@ -818,7 +818,8 @@
       norteEEscala(doc, x, y, lado, altIm, largura_m / lado);
       if (leg) doc.imagemJPEG(leg.jpeg, x + lado + 14, y, leg.largura * escL, leg.altura * escL);
       return altIm;
-    }, { fonte: fonte, notas: [nota || "janela de " + km + " km × " + km + " km centrada no ponto da amostra (marcado no mapa); coordenadas geográficas, datum SIRGAS 2000."] });
+    }, { fonte: fonte, notas: [nota || "janela de " + km + " km × " + km + " km centrada no ponto da amostra (marcado no mapa); coordenadas geográficas, datum SIRGAS 2000."]
+      .concat(im.consulta_em ? ["imagem da consulta de " + textoQuando(im.consulta_em) + "; a consulta seguinte não trouxe este mapa."] : []) });
   }
 
   function secoesTerritorio(d, doc, tl, top, cit, fig) {

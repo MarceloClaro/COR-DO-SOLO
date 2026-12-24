@@ -749,7 +749,18 @@
       extra(im.legenda)) : null;
     if (im.largura_m !== undefined && im.largura_m !== null) r.largura_m = im.largura_m;
     if (im.nota) r.nota = im.nota;
+    if (im.consulta_em) r.consulta_em = im.consulta_em;
     return r;
+  }
+
+  /* M7: a consulta nova não perde mapa. A imagem que ela não trouxe continua sendo a da consulta anterior, com a data dela. */
+  function completarMapas(novo, anterior) {
+    var ims = Object.assign({}, novo.imagens), antes = (anterior && anterior.imagens) || {};
+    chavesMapas(antes).forEach(function (k) {
+      if (tem(ims, k) || !temBytes(antes[k])) return;
+      ims[k] = Object.assign({}, antes[k], { consulta_em: antes[k].consulta_em || (anterior.lev && anterior.lev.quando) || anterior.salvo_em || null });
+    });
+    return ims;
   }
 
   /* M1: registro da loja "mapas" para um levantamento "pronto". op = { sha256(bytes) → hex, salvo_em, app_versao }. */
@@ -832,7 +843,8 @@
       var imagens = {}, ims = r.imagens || {};
       chavesMapas(ims).forEach(function (k) {
         var im = ims[k];
-        imagens[k] = Object.assign({ titulo: im.titulo, fonte: im.fonte }, meta(im), { legenda: im.legenda ? meta(im.legenda) : null });
+        imagens[k] = Object.assign({ titulo: im.titulo, fonte: im.fonte }, meta(im), { legenda: im.legenda ? meta(im.legenda) : null },
+          im.consulta_em ? { consulta_em: im.consulta_em } : {});
       });
       return { id: r.id, ponto: r.ponto, salvo_em: r.salvo_em || null, app_versao: r.app_versao || null, imagens: imagens };
     });
@@ -920,7 +932,7 @@
     inicioUltimaSecao: inicioUltimaSecao, larguraUtil: larguraUtil, tilesTerreno: tilesTerreno, gradeTerreno: gradeTerreno,
     terreno: terreno, classeRelevo: classeRelevo, intervaloCurvas: intervaloCurvas, imagemTerreno: imagemTerreno,
     levantar: levantar, mapas: mapas, relevo: relevo, hosts: hosts,
-    ORDEM_MAPAS: ORDEM_MAPAS, TITULOS_MAPAS: TITULOS_MAPAS, MAX_MAPAS: MAX_MAPAS, registroMapas: registroMapas,
+    ORDEM_MAPAS: ORDEM_MAPAS, TITULOS_MAPAS: TITULOS_MAPAS, MAX_MAPAS: MAX_MAPAS, registroMapas: registroMapas, completarMapas: completarMapas,
     excedentesMapas: excedentesMapas, restaurarMapas: restaurarMapas, proximoPassoMapas: proximoPassoMapas,
     situacaoMapas: situacaoMapas, metadadosMapas: metadadosMapas,
     FONTES_VARIAVEIS: FONTES_VARIAVEIS, VARIAVEIS: VARIAVEIS, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, variaveis: variaveis,
