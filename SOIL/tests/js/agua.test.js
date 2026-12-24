@@ -160,13 +160,34 @@ test("A16 classe textural nas fronteiras do USDA", () => {
   assert.equal(G.classeTextural(86, 14, 0, TAB).grupo, "grossa");
   assert.equal(G.classeTextural(45, 15, 40, TAB).grupo, "fina");
   assert.equal(G.classeTextural(15, 20, 65, TAB).sbcs, "Muito argilosa");
-  assert.equal(G.classeTextural(15, 20, 65, TAB).tabela19.linha, "Clay");
-  assert.equal(G.classeTextural(53, 27, 20, TAB).tabela19, null);
-  assert.equal(G.classeTextural(10, 55, 35, TAB).tabela19.linha, "Silt clay loam");
-  assert.deepEqual(G.classeTextural(40, 40, 20, TAB).tabela19, { linha: "Loam", theta_cc: [0.2, 0.3], theta_pmp: [0.07, 0.17], rew: [8, 10], tew: [16, 22] });
+  assert.equal(G.classeTextural(15, 20, 65, TAB).retencao.linha, "Clay");
+  assert.equal(G.classeTextural(10, 55, 35, TAB).retencao.linha, "Silt clay loam");
+  assert.deepEqual(G.classeTextural(40, 40, 20, TAB).retencao, { linha: "Loam", theta_cc: [0.2, 0.3], theta_pmp: [0.07, 0.17], rew: [8, 10], tew: [16, 22], calculada: false });
+  assert.deepEqual(G.classeTextural(53, 27, 20, TAB).retencao, { linha: "Sandy clay loam", theta_cc: [0.18, 0.32], theta_pmp: [0.1, 0.2], rew: [5, 9], tew: [13, 22], calculada: true });
   for (let c = 0; c <= 100; c += 2.5) for (let s = 0; s <= 100 - c; s += 2.5) G.classeTextural(100 - c - s, s, c, TAB);
   assert.throws(() => G.classeTextural(40, 40, 21, TAB), /somar 100%/);
   assert.throws(() => G.classeTextural(-1, 81, 20, TAB), /areia/);
+});
+
+test("A53 as três texturas fora da Tabela 7.5 saem da Eq. 7.5 e da Eq. 3.9b do AquaCrop, com as partes guardadas", () => {
+  const calculadas = Object.keys(TAB.retencao).filter((k) => TAB.retencao[k].calculada);
+  assert.deepEqual(calculadas, ["Sandy clay loam", "Clay loam", "Sandy clay"]);
+  calculadas.forEach((k) => {
+    const x = TAB.retencao[k], p = x.calculada, q = p.aquacrop;
+    // TEW = 1000 (θcc − 0,5 θpmp) 0,10: com a AD e a θpmp do Brasil, 10 AD + 50 θpmp; com o AquaCrop, 100 (θcc − 0,5 θpmp)
+    const v = [10 * p.ad[0] + 50 * p.theta_pmp[0], 10 * p.ad[1] + 50 * p.theta_pmp[1], 100 * (q.theta_cc - 0.5 * q.theta_pmp)];
+    const menor = Math.min(...v), maior = Math.max(...v);
+    assert.deepEqual(x.tew, [Math.round(menor), Math.round(maior)], k + " TEW");
+    assert.deepEqual(x.rew, [Math.round(0.4 * menor), Math.round(0.4 * maior)], k + " REW");
+    assert.ok(p.n >= 40 && p.levantamentos >= 10, k + ": horizontes medidos");
+    assert.ok(x.theta_cc[0] <= q.theta_cc && q.theta_cc <= x.theta_cc[1] && x.theta_pmp[0] <= q.theta_pmp && q.theta_pmp <= x.theta_pmp[1], k);
+  });
+  // cada classe textural aponta para uma linha, e em toda linha 0 ≤ REW < TEW e θpmp < θcc
+  Object.values(TAB.classes_texturais).forEach((c) => assert.ok(TAB.retencao[c.retencao], c.sbcs));
+  Object.entries(TAB.retencao).forEach(([k, x]) => {
+    ["rew", "tew", "theta_cc", "theta_pmp"].forEach((q) => assert.ok(x[q][0] < x[q][1], k + " " + q));
+    assert.ok(x.rew[0] >= 0 && x.rew[1] < x.tew[1] && x.rew[0] < x.tew[0] && x.theta_pmp[0] < x.theta_cc[0] && x.theta_pmp[1] < x.theta_cc[1], k);
+  });
 });
 
 test("A16 classe textural sem erro de arredondamento em toda composição em g/kg inteiros", () => {
@@ -227,32 +248,54 @@ test("A17 água disponível do laboratório e da estimativa", () => {
   assert.ok(r.faixa[0] <= r.ad && r.ad <= r.faixa[1], "cantos com areia negativa ficam de fora");
 });
 
-test("A18 profundidade das raízes pelas classes do solo", () => {
-  const milho = TAB.culturas.Milho;
-  const pv = G.profundidadeRaizes(milho, [{ codigo: "PV", fonte: "imagem" }], D.classes, null, TAB);
-  assert.deepEqual(pv, { zr_irrigacao: 1.0, zr_sequeiro: 1.7, tabela: [1.0, 1.7], origem: "tabela", restricoes: [] });
-  const la = G.profundidadeRaizes(milho, [{ codigo: "PV", fonte: "imagem" }, { codigo: "LA", fonte: "mapa do IBGE" }], D.classes, null, TAB);
+test("A18 profundidade das raízes pelas fontes oficiais e pelas classes do solo", () => {
+  const cana = TAB.culturas["Cana-de-açúcar"], de = (param, codigo, zr) => G.profundidadeRaizes(param, [{ codigo, fonte: "imagem" }], D.classes, zr === undefined ? null : zr, TAB);
+  assert.deepEqual(de(cana, "PV"), { zr_irrigacao: 1.0, zr_sequeiro: 1.5, tabela: [1.0, 1.5], origem: "tabela", restricoes: [], fontes: cana.zr });
+  const la = G.profundidadeRaizes(cana, [{ codigo: "PV", fonte: "imagem" }, { codigo: "LA", fonte: "mapa do IBGE" }], D.classes, null, TAB);
   assert.equal(la.zr_sequeiro, 1.0);
   assert.deepEqual(la.restricoes, [{ codigo: "LA", fonte: "mapa do IBGE", motivo: "horizontes_coesos" }]);
-  const rl = G.profundidadeRaizes(milho, [{ codigo: "RL", fonte: "imagem" }], D.classes, null, TAB);
-  assert.equal(rl.zr_irrigacao, 0.5);
-  assert.equal(rl.zr_sequeiro, 0.5);
+  const rl = de(cana, "RL");
+  assert.deepEqual([rl.zr_irrigacao, rl.zr_sequeiro], [0.5, 0.5]);
   assert.deepEqual(rl.restricoes.map((x) => x.motivo), ["pedregosidade", "raso"]);
-  const gx = G.profundidadeRaizes(milho, [{ codigo: "GX", fonte: "mapa do IBGE" }], D.classes, null, TAB);
+  const gx = de(cana, "GX");
   assert.deepEqual(gx.restricoes.map((x) => x.motivo), ["encharcamento", "drenagem ma"]);
   assert.equal(gx.zr_sequeiro, 1.0);
-  const inf = G.profundidadeRaizes(milho, [{ codigo: "RL", fonte: "imagem" }], D.classes, 0.8, TAB);
-  assert.equal(inf.zr_irrigacao, 0.8);
-  assert.equal(inf.zr_sequeiro, 0.8);
-  assert.equal(inf.origem, "informada");
-  assert.throws(() => G.profundidadeRaizes(milho, [], D.classes, 5, TAB), /Zr/);
-  const fe = G.profundidadeRaizes(TAB.culturas.Feijão, [{ codigo: "LVA", fonte: "imagem" }], D.classes, null, TAB);
-  assert.deepEqual([fe.zr_irrigacao, fe.zr_sequeiro], [0.6, 0.9]);
+  const inf = de(cana, "RL", 0.8);
+  assert.deepEqual([inf.zr_irrigacao, inf.zr_sequeiro, inf.origem], [0.8, 0.8, "informada"]);
+  assert.throws(() => G.profundidadeRaizes(cana, [], D.classes, 5, TAB), /Zr/);
+  // [irrigação, sequeiro] de cada cultura: a menor das fontes para irrigar; no sequeiro, o zoneamento, a pesquisa ou a maior da FAO
+  const esperado = { Soja: [0.6, 0.6], Milho: [0.6, 0.6], Feijão: [0.5, 0.6], "Feijão-caupi": [0.45, 0.45], "Arroz de sequeiro": [0.45, 0.45], "Arroz irrigado": [0.5, 0.5],
+    Trigo: [0.6, 0.6], Café: [0.8, 0.8], "Cana-de-açúcar": [1.0, 1.5], Algodão: [0.45, 0.45], Mandioca: [0.5, 0.6], Sorgo: [0.5, 0.5], Citros: [1.0, 1.0], Banana: [0.5, 0.6],
+    Caju: [0.6, 1.0], Coco: [0.6, 0.6], Açaí: [0.3, 0.6], Cacau: [0.7, 1.0], Pastagens: [0.5, 1.5], Hortaliças: [0.3, 0.5], "Palma forrageira": [0.3, 0.4] };
+  assert.deepEqual(Object.keys(esperado), Object.keys(TAB.culturas));
+  Object.entries(esperado).forEach(([k, v]) => {
+    const r = de(TAB.culturas[k], "LVA"), z = TAB.culturas[k].zr;
+    assert.deepEqual([r.zr_irrigacao, r.zr_sequeiro], v, k);
+    [z.zarc, z.pesquisa, z.fao && z.fao[0]].filter((x) => typeof x === "number").forEach((x) => assert.ok(r.zr_irrigacao <= x, k + ": nenhuma fonte é mais rasa"));
+    assert.ok(r.zr_irrigacao <= r.zr_sequeiro, k);
+    assert.equal(!!z.zarc, !!z.portaria, k + ": a Ze do zoneamento traz a portaria");
+    assert.equal(!!z.pesquisa, !!z.fonte && !!TAB.fontes[z.fonte], k + ": a pesquisa traz a fonte");
+  });
+});
+
+test("A54 cada cultura do app tem a linha das tabelas de 2025 ou está em sem_parametro", () => {
+  assert.deepEqual(Object.keys(D.culturas).filter((k) => !TAB.culturas[k]), TAB.sem_parametro);
+  Object.entries(TAB.culturas).forEach(([k, c]) => {
+    assert.ok(D.culturas[k], k);
+    assert.match(c.tabela_kc, /^6\.[1-4]$/, k);
+    assert.equal(c.tabela_p, "8." + c.tabela_kc.slice(2), k + ": o p está na tabela do mesmo grupo");
+    ["ini", "mid", "end"].forEach((f) => [].concat(c.kc[f]).forEach((x) => assert.ok(x > 0 && x <= 1.3, k + " Kc " + f)));
+    [].concat(c.h).forEach((x) => assert.ok(x > 0 && x < 10, k + " h"));
+    // o p é um só: o da tabela, a fração da saturação (arroz inundado) ou o limiar na capacidade de campo (arroz de sequeiro)
+    assert.equal([typeof c.p === "number", !!c.p_saturacao, !!c.p_limiar_cc].filter(Boolean).length, 1, k + " p");
+    const s = c.salinidade;
+    if (s) assert.equal(s.limiar === null, s.b === null, k + ": limiar e inclinação vêm juntos");
+  });
 });
 
 test("A44 a resposta de campo vale sobre a profundidade e a drenagem típicas da classe", () => {
-  const milho = TAB.culturas.Milho, um = (codigo) => [{ codigo, fonte: "imagem" }];
-  const zr = (codigo, campo, z) => G.profundidadeRaizes(milho, um(codigo), D.classes, z === undefined ? null : z, TAB, campo);
+  const cana = TAB.culturas["Cana-de-açúcar"], um = (codigo) => [{ codigo, fonte: "imagem" }];
+  const zr = (codigo, campo, z) => G.profundidadeRaizes(cana, um(codigo), D.classes, z === undefined ? null : z, TAB, campo);
   const motivos = (r) => r.restricoes.map((x) => [x.codigo, x.fonte, x.motivo]);
   // rocha até 50 cm vista no campo limita a raiz mesmo em classe profunda
   const raso = zr("LV", { profundidade: "ate_50", drenagem: null });
@@ -262,8 +305,9 @@ test("A44 a resposta de campo vale sobre a profundidade e a drenagem típicas da
   const medio = zr("LV", { profundidade: "50_a_100", drenagem: "" });
   assert.deepEqual([medio.zr_irrigacao, medio.zr_sequeiro], [1, 1]);
   assert.deepEqual(motivos(medio), [[null, "campo", "pouco profundo"]]);
-  const cana = G.profundidadeRaizes(TAB.culturas["Cana-de-açúcar"], um("LV"), D.classes, null, TAB, { profundidade: "50_a_100" });
-  assert.deepEqual([cana.zr_irrigacao, cana.zr_sequeiro], [1, 1], "a mínima da tabela da cana (1,2 m) também não passa da rocha");
+  const funda = Object.assign({}, cana, { zr: { fao: [1.2, 1.8] } });
+  const f = G.profundidadeRaizes(funda, um("LV"), D.classes, null, TAB, { profundidade: "50_a_100" });
+  assert.deepEqual([f.zr_irrigacao, f.zr_sequeiro], [1, 1], "a zona da irrigação também não passa da rocha");
   // mais de 1 m até a rocha: o "raso" típico do Neossolo Litólico não vale neste ponto
   const fundo = zr("RL", { profundidade: "mais_de_100", drenagem: "boa" });
   assert.deepEqual([fundo.zr_irrigacao, fundo.zr_sequeiro], [1, 1]);
@@ -285,7 +329,7 @@ test("A44 a resposta de campo vale sobre a profundidade e a drenagem típicas da
   assert.deepEqual(temas("GX", { drenagem: "moderada" }), []);
   assert.deepEqual(temas("RL", { profundidade: "50_a_100" }), ["pedregosidade|classe RL (imagem)"]);
   // e o resultado inteiro: metade da raiz, metade da água disponível
-  const base = entrada({ classes: um("LV") }), a = G.avaliar(base, TABELAS), b = G.avaliar(Object.assign({}, base, { campo: { profundidade: "ate_50" } }), TABELAS);
+  const base = entrada({ classes: um("LV"), cultura: "Cana-de-açúcar" }), a = G.avaliar(base, TABELAS), b = G.avaliar(Object.assign({}, base, { campo: { profundidade: "ate_50" } }), TABELAS);
   perto(b.irrigacao_zona.taw, a.irrigacao_zona.taw / 2, 1e-9);
   assert.deepEqual(b.entrada.campo, { profundidade: "ate_50" });
   assert.equal(G.avaliar(Object.assign({}, base, { campo: { drenagem: "x" } }), TABELAS).situacao, "entrada_invalida");
@@ -296,6 +340,28 @@ test("A19 fração p ajustada à ETc e à textura", () => {
   perto(G.fracaoP(0.55, 0.95, 5), 0.5225, 1e-12);
   assert.equal(G.fracaoP(0.65, 1.05, 1), 0.8);
   assert.equal(G.fracaoP(0.30, 0.95, 10), 0.1);
+  // Exemplo 8.1 da edição de 2025: TAW e RAW, em mm, de cebola, tomate e milho em areia franca, franco-siltosa e argilossiltosa
+  [[0.4, 0.30, [[36, 11], [68, 20], [48, 14]]], [0.8, 0.40, [[72, 29], [136, 54], [96, 38]]], [1.0, 0.50, [[90, 45], [170, 85], [120, 60]]]].forEach(([zr, p, v]) => {
+    [90, 170, 120].forEach((ad, i) => {
+      assert.equal(Math.round(ad * zr), v[i][0]);
+      assert.equal(Math.round(G.fracaoP(p, 1, 5) * ad * zr), v[i][1]);
+    });
+  });
+});
+
+test("A55 arroz de sequeiro: a irrigação começa em 90% da capacidade de campo", () => {
+  const r = G.avaliar(entrada({ cultura: "Arroz de sequeiro" }), TABELAS), z = r.irrigacao_zona;
+  // solo franco da tabela: θcc 0,25 e θpmp 0,12 nos pontos médios; p = 0,1 × 0,25 ÷ (0,25 − 0,12)
+  const p = 0.1 * 0.25 / 0.13;
+  perto(z.p_fixo, p, 1e-12);
+  assert.equal(z.p_tab, null);
+  perto(z.decisao.p_ref, p, 1e-12);
+  perto(z.decisao.raw_ref, p * z.taw, 1e-9);
+  z.dias.filter((d) => d.p !== null).forEach((d) => perto(d.p, p, 1e-12, d.data));
+  r.plano.meses.filter((m) => m.lamina !== null).forEach((m) => perto(m.lamina, p * z.taw, 1e-9, "mês " + m.mes));
+  // no mesmo solo, a água no limiar é 90% da capacidade de campo
+  perto(0.25 - p * (0.25 - 0.12), 0.9 * 0.25, 1e-12);
+  assert.equal(G.avaliar(entrada(), TABELAS).irrigacao_zona.p_fixo, null, "nas outras culturas o p segue a ETc");
 });
 
 // ------------------------------------------------------------------ Parte C: clima e cultura --
@@ -324,7 +390,7 @@ test("A20 Kc da fase: exemplos do FAO-56, limites e fases", () => {
   const semClima = G.kcFase(milho, "intermediaria", null, null);
   assert.equal(semClima.kc, 1.2);
   assert.equal(semClima.ajustado, false);
-  perto(G.kcFase(TAB.culturas.Algodão, "intermediaria", 2, 45).kc_tab, 1.175, 1e-12, "ponto médio da faixa");
+  perto(G.kcFase(TAB.culturas["Feijão-caupi"], "final", 2, 45).kc_tab, 0.475, 1e-12, "ponto médio da faixa");
   assert.throws(() => G.kcFase(milho, "colheita", 2, 45), /fase/);
   perto(G.urMinima(30, 15), 100 * 0.6108 * Math.exp(17.27 * 15 / 252.3) / (0.6108 * Math.exp(17.27 * 30 / 267.3)), 1e-12);
   assert.equal(G.urMinima(20, 22), 100);
@@ -369,8 +435,8 @@ test("A22 balanço do exemplo do tomate do FAO-56", () => {
 test("A23 balanço em faixa da fixture igual ao oráculo de força bruta", () => {
   const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP));
   const ds = e.dias.map((d) => ({ data: d.data, chuva: d.chuva, et0: d.et0 }));
-  const op = { kc: OR.kc, p_tab: 0.55, fator: 1, convergencia: 0.05 };
-  [["sequeiro", OR.caso.taw_seq], ["irrigacao", OR.caso.taw_irr]].forEach(([zona, taw]) => {
+  const op = { kc: OR.kc, p_tab: 0.5, fator: 1, convergencia: 0.05 };
+  [["funda", OR.caso.taw_funda], ["irrigacao", OR.caso.taw_irr]].forEach(([zona, taw]) => {
     const b = G.balancoIntervalo(ds, Object.assign({ taw }, op));
     b.dias.forEach((d, i) => {
       perto(d.lo, OR[zona].dias[i][0], 0.02, zona + " lo " + d.data);
@@ -386,17 +452,17 @@ test("A23 balanço em faixa da fixture igual ao oráculo de força bruta", () =>
     perto(d.eta[1], OR.irrigacao.eta[i][1], 0.02, "ETa máx. " + d.data);
   });
   assert.ok(irr.final.lo / OR.caso.taw_irr > 0.98, "cerca de 99% da TAW consumida");
-  const seq = G.balancoIntervalo(ds, Object.assign({ taw: OR.caso.taw_seq }, op));
-  assert.equal(seq.primeiro_convergido, OR.sequeiro.primeiro_convergido);
-  assert.deepEqual([seq.dias[0].lo, seq.dias[0].hi].map((x) => x <= OR.caso.taw_seq), [true, true]);
+  const seq = G.balancoIntervalo(ds, Object.assign({ taw: OR.caso.taw_funda }, op));
+  assert.equal(seq.primeiro_convergido, OR.funda.primeiro_convergido);
+  assert.deepEqual([seq.dias[0].lo, seq.dias[0].hi].map((x) => x <= OR.caso.taw_funda), [true, true]);
   // a faixa contém o balanço pontual de qualquer estado inicial e de qualquer ET0 nos dias sem ET0
   const emax = e.resumo.et0_max;
   [0, 0.25, 0.5, 0.75, 1].forEach((f) => [0, 0.5, 1].forEach((g) => {
-    const taw = OR.caso.taw_seq;
+    const taw = OR.caso.taw_funda;
     let D0 = f * taw;
     ds.forEach((d, i) => {
       const e0 = d.et0 === null ? g * emax : d.et0;
-      const c = OR.kc * e0, p = G.fracaoP(0.55, 1, c), raw = p * taw;
+      const c = OR.kc * e0, p = G.fracaoP(0.5, 1, c), raw = p * taw;
       const D1 = Math.max(D0 - d.chuva, 0);
       const k = D1 <= raw ? 1 : (taw - D1) / ((1 - p) * taw);
       D0 = Math.min(taw, D1 + c * k);
@@ -432,7 +498,7 @@ test("A24 decisão nas quatro situações", () => {
 test("A25 manejo irrigado na fixture igual ao oráculo", () => {
   const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP));
   const ds = e.dias.map((d) => ({ data: d.data, chuva: d.chuva, et0: d.et0 }));
-  const m = G.balancoIrrigado(ds, { taw: OR.caso.taw_irr, kc: OR.kc, p_tab: 0.55, fator: 1, trecho_minimo: 7 });
+  const m = G.balancoIrrigado(ds, { taw: OR.caso.taw_irr, kc: OR.kc, p_tab: 0.5, fator: 1, trecho_minimo: 7 });
   assert.equal(m.situacao, "ok");
   assert.equal(m.inicio, OR.manejo.inicio);
   assert.equal(m.fim, OR.manejo.fim);
@@ -452,7 +518,7 @@ test("A25 manejo irrigado na fixture igual ao oráculo", () => {
   assert.equal(G.balancoIrrigado(dias(6, 0, 6), { taw: 100, kc: 1, p_tab: 0.5, fator: 1, trecho_minimo: 7 }).situacao, "sem_trecho");
 });
 
-test("A26 evaporação do solo exposto: Exemplo 35 e fixture", () => {
+test("A26 evaporação do solo exposto: Exemplo 7.3 (35 na edição de 1998) e fixture", () => {
   const ev = G.evaporacaoIntervalo(dias(10, 0, 4.5), { tew: 20, rew: 9, kcb: 0.15, kc_max: 1.2, few: 1, de0: [0, 0] });
   const de = [4.73, 9.45, 13.98, 16.57, 18.04, 18.88, 19.36, 19.64, 19.79, 19.88];
   ev.dias.forEach((d, i) => {
@@ -470,10 +536,68 @@ test("A26 evaporação do solo exposto: Exemplo 35 e fixture", () => {
   perto(f.total[1], OR.evaporacao.total[1], 0.05);
   perto(f.ultimos7[0], OR.evaporacao.ultimos7[0], 0.01);
   perto(f.ultimos7[1], OR.evaporacao.ultimos7[1], 0.01);
-  const r = G.avaliar(entrada({ granulometria: { areia: 530, silte: 270, argila: 200 } }), TABELAS);
-  assert.equal(r.textura.usda, "Sandy clay loam");
-  assert.equal(r.evaporacao.situacao, "sem_tabela19");
-  assert.equal(r.evaporacao.texto, TAB.textos.alertas.sem_tabela19);
+});
+
+/* Balanço da superfície de um ponto: um par REW e TEW, uma umidade inicial e uma escolha para os dias sem dado. */
+function evaporado(ds, tew, rew, de, chuvaSem, et0Sem) {
+  const e = [];
+  ds.forEach((d) => {
+    const p = d.chuva === null ? chuvaSem : d.chuva, et0 = d.et0 === null ? et0Sem : d.et0;
+    de = Math.max(0, de - p);
+    const kr = de <= rew ? 1 : (tew - de) / (tew - rew), x = Math.min(tew - de, Math.min(kr * 1.05, 1.2) * et0);
+    de += x;
+    e.push(x);
+  });
+  const soma = (v) => v.reduce((a, b) => a + b, 0);
+  return [soma(e), soma(e.slice(-7))];
+}
+
+test("A56 a faixa da evaporação contém todo par REW e TEW da textura, toda umidade inicial e todo valor nos dias sem dado", () => {
+  const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP)), emax = e.resumo.et0_max;
+  const seca = e.dias.map((d) => ({ data: d.data, chuva: d.chuva, et0: d.et0 }));
+  const chuvosa = seca.map((d, i) => ({ data: d.data, chuva: i % 17 === 5 ? null : i % 9 === 0 ? 4 + (7 * i) % 23 : 0, et0: i % 23 === 7 ? null : 3 + (5 * i) % 4 }));
+  const op = { kcb: 0.15, kc_max: 1.2, few: 1 }, grade = (f, n) => Array.from({ length: n }, (_, i) => f[0] + (f[1] - f[0]) * i / (n - 1));
+  let casos = 0;
+  Object.entries(TAB.retencao).forEach(([linha, x]) => [seca, chuvosa].forEach((serie, k) => {
+    const maior = k ? 6 : emax, r = G.evaporacaoFaixa(serie, Object.assign({ tew: x.tew, rew: x.rew }, op));
+    const achado = [[Infinity, -Infinity], [Infinity, -Infinity]];
+    grade(x.tew, 5).forEach((tew) => grade(x.rew, 5).filter((rew) => rew < tew).forEach((rew) => [0, 0.5, 1].forEach((f) => {
+      [[0, 0], [0, maior], [200, 0], [200, maior], [6, maior / 2]].forEach(([p, et0]) => {
+        casos++;
+        evaporado(serie, tew, rew, f * tew, p, et0).forEach((v, q) => { achado[q] = [Math.min(achado[q][0], v), Math.max(achado[q][1], v)]; });
+      });
+    })));
+    [r.total, r.ultimos7].forEach((v, q) => {
+      assert.ok(v[0] <= achado[q][0] + 1e-9 && v[1] >= achado[q][1] - 1e-9, linha + ", série " + k + ": " + v + " não contém " + achado[q]);
+      assert.ok(v[0] >= 0 && v[0] <= v[1]);
+    });
+    perto(r.total[1], achado[0][1], 1e-9, linha + ": o máximo do total é alcançado");
+    // sem chuva que encha a camada, o mínimo é o de um solo que começou seco: toda a chuva evapora
+    if (!k) perto(r.total[0], achado[0][0], 0.35, linha + ": mínimo na série seca");
+  }));
+  assert.ok(casos > 7000, "casos conferidos: " + casos);
+  // com um par só e a umidade inicial livre, a faixa contém a de evaporacaoIntervalo
+  const um = G.evaporacaoFaixa(seca, Object.assign({ tew: [19, 19], rew: [9, 9] }, op)), banda = G.evaporacaoIntervalo(seca, Object.assign({ tew: 19, rew: 9 }, op));
+  assert.ok(um.total[0] <= OR.evaporacao.total[0] + 0.05 && um.total[1] >= OR.evaporacao.total[1] - 0.05);
+  assert.ok(um.total[1] <= banda.total[1] + 1e-9, "a soma dos máximos de cada dia passa do máximo do total");
+  [{ tew: [6, 12], rew: [12, 13] }, { tew: [0, 5], rew: [0, 1] }, { tew: 19, rew: 9 }, { tew: [6, 5], rew: [1, 2] }, { tew: [6, 12], rew: [-1, 2] }].forEach((x) => {
+    assert.throws(() => G.evaporacaoFaixa(seca, Object.assign({}, op, x)), /TEW e REW/, JSON.stringify(x));
+  });
+  assert.throws(() => G.evaporacaoFaixa(dias(5, 0, null), Object.assign({ tew: [6, 12], rew: [2, 7] }, op)), /ET0/);
+});
+
+test("A26 toda classe textural tem a evaporação do solo exposto", () => {
+  const casos = { "Franco-argiloarenosa": [530, 270, 200], "Franco-argilosa": [300, 400, 300], Argiloarenosa: [460, 140, 400], Areia: [900, 60, 40], Argila: [300, 200, 500] };
+  Object.entries(casos).forEach(([nome, [areia, silte, argila]]) => {
+    const r = G.avaliar(entrada({ granulometria: { areia, silte, argila } }), TABELAS), v = r.evaporacao, x = r.textura.retencao;
+    assert.equal(r.textura.sbcs, nome);
+    assert.deepEqual([v.situacao, v.linha, v.calculada, v.tew, v.rew], ["ok", x.linha, x.calculada, x.tew, x.rew]);
+    assert.deepEqual([v.tew_medio, v.rew_medio], [(x.tew[0] + x.tew[1]) / 2, (x.rew[0] + x.rew[1]) / 2]);
+    const f = G.evaporacaoFaixa(r.et0.serie, { tew: x.tew, rew: x.rew, kcb: 0.15, kc_max: 1.2, few: 1 });
+    assert.deepEqual([v.total, v.ultimos7], [f.total, f.ultimos7]);
+    assert.ok(v.total[1] <= 1.05 * r.et0.et0_total + 1.05 * 3 * r.et0.et0_max, "a energia limita a evaporação");
+    assert.equal(r.concordancia.superficie.calculada, true, nome);
+  });
 });
 
 // ------------------------------------------------------------------ Parte C: reanálise --
@@ -621,10 +745,17 @@ test("A32 lixiviação do milho (FAO-29) e caracteres do SiBCS", () => {
   const vazio = G.salinidade({ ecw: null, ras: null, cees: null, pst: null }, TAB.culturas.Milho, null, TAB, null);
   assert.deepEqual(vazio.medir, ["CE da água a 25 °C (dS/m)", "RAS da água", "CE do extrato de saturação do solo (dS/m)", "PST do solo (%)"]);
   assert.equal(vazio.lixiviacao, null);
-  const sem = G.salinidade({ ecw: 1.2, ras: null, cees: null, pst: null }, TAB.culturas.Banana, null, TAB, null);
-  assert.equal(sem.rendimento, null);
-  assert.equal(sem.lixiviacao, null);
-  assert.equal(sem.nota_tolerancia, TAB.textos.salinidade.sem_tolerancia);
+  // só a classe de tolerância (banana) ou nenhuma linha (café): sem rendimento e sem lixiviação
+  [["Banana", { linha: "Banana", limiar: null, b: null, classe: "MS", faixa: null }], ["Café", null]].forEach(([k, tol]) => {
+    const sem = G.salinidade({ ecw: 1.2, ras: null, cees: null, pst: null }, TAB.culturas[k], null, TAB, null);
+    assert.deepEqual([sem.tolerancia, sem.rendimento, sem.lixiviacao, sem.nota_tolerancia], [tol, null, null, TAB.textos.salinidade.sem_tolerancia], k);
+  });
+  // limiar e inclinação em faixa (laranja): vale o ponto médio, com a faixa ao lado
+  const la = G.salinidade({ ecw: 1.4, ras: null, cees: null, pst: null }, TAB.culturas.Citros, null, TAB, null), b = (13.1 + 16) / 2;
+  assert.deepEqual(la.tolerancia, { linha: "Orange", limiar: 1.5, b, classe: "S", faixa: { limiar: [1.3, 1.7], b: [13.1, 16] } });
+  perto(la.rendimento, 100 - b * (2.1 - 1.5), 1e-9);
+  perto(la.lixiviacao.alvo, 1.5 + 10 / b, 1e-12);
+  assert.equal(s.tolerancia.faixa, null);
   const asp = G.salinidade({ ecw: 1.2, ras: 4, cees: null, pst: null }, TAB.culturas.Milho, "pivo_central", TAB, 25);
   assert.equal(asp.agua.folhas, TAB.textos.salinidade.folhas_ur_baixa);
   const asp2 = G.salinidade({ ecw: 1.2, ras: 4, cees: null, pst: null }, TAB.culturas.Milho, "pivo_central", TAB, 45);
@@ -661,14 +792,15 @@ test("A33 alertas de cruzamento com o solo, o bioma e o relevo", () => {
 });
 
 test("A34 culturas sem parâmetro e arroz irrigado", () => {
-  const caju = G.avaliar(entrada({ cultura: "Caju" }), TABELAS);
-  assert.equal(caju.situacao, "sem_parametro");
-  assert.equal(caju.motivo, TAB.textos.alertas.sem_parametro);
-  ["kc", "zr", "sequeiro", "irrigacao_zona", "manejo", "plano"].forEach((k) => assert.equal(caju[k], null, k));
-  assert.ok(caju.et0.com_et0 > 0);
-  assert.ok(caju.evaporacao.total[1] > 0);
-  assert.equal(caju.reanalise.evland.length, 2);
-  assert.equal(caju.clima.hipotese_fao29 !== undefined, true);
+  const euc = G.avaliar(entrada({ cultura: "Eucalipto" }), TABELAS);
+  assert.equal(euc.situacao, "sem_parametro");
+  assert.equal(euc.motivo, TAB.textos.alertas.sem_parametro);
+  ["kc", "zr", "sequeiro", "irrigacao_zona", "manejo", "plano", "referencia"].forEach((k) => assert.equal(euc[k], null, k));
+  assert.ok(euc.et0.com_et0 > 0);
+  assert.ok(euc.evaporacao.total[1] > 0);
+  assert.equal(euc.reanalise.evland.length, 2);
+  assert.equal(euc.clima.hipotese_fao29 !== undefined, true);
+  assert.match(euc.alertas.find((x) => x.tema === "sem_parametro").fonte, /Tabelas 6\.1 a 6\.4/);
   const arroz = G.avaliar(entrada({ cultura: "Arroz irrigado" }), TABELAS);
   assert.equal(arroz.situacao, "ok");
   assert.equal(arroz.sequeiro, null);
@@ -676,18 +808,24 @@ test("A34 culturas sem parâmetro e arroz irrigado", () => {
   assert.equal(arroz.manejo, null);
   assert.ok(arroz.kc.kc > 1);
   assert.ok(arroz.etc.total > 0);
-  assert.ok(arroz.alertas.some((x) => x.texto === TAB.textos.alertas.arroz));
-  const coco = G.avaliar(entrada({ cultura: "Coco" }), TABELAS);
-  assert.ok(coco.alertas.some((x) => x.texto === TAB.culturas.Coco.aproximacao));
+  assert.ok(arroz.alertas.some((x) => x.texto === TAB.textos.alertas.arroz && x.fonte === "FAO-56 (2025), Tabela 8.2, linha “Rice, flooded”"));
   assert.throws(() => G.avaliar(entrada({ cultura: "Uva" }), TABELAS), /cultura/);
+  // toda cultura com linha nas tabelas calcula, e o resultado diz de qual linha e para que lavoura
+  Object.keys(TAB.culturas).filter((k) => k !== "Arroz irrigado").forEach((k) => {
+    const r = G.avaliar(entrada({ cultura: k }), TABELAS), c = TAB.culturas[k];
+    assert.equal(r.situacao, "ok", k);
+    assert.deepEqual(r.referencia, { linha: c.linha, condicao: c.condicao, tabela_kc: c.tabela_kc, tabela_p: c.tabela_p }, k);
+    assert.ok(r.irrigacao_zona.taw > 0 && r.plano.total_liquido > 0, k);
+    assert.equal(r.alertas.some((x) => /aproxima/.test(x.tema)), false, k);
+  });
 });
 
 test("A35 limitações sempre presentes", () => {
-  [entrada(), entrada({ cultura: "Caju" }), entrada({ produto: null }), entrada({ cultura: "Arroz irrigado" })].forEach((e) => {
+  [entrada(), entrada({ cultura: "Eucalipto" }), entrada({ produto: null }), entrada({ cultura: "Arroz irrigado" })].forEach((e) => {
     const r = G.avaliar(e, TABELAS);
     assert.deepEqual(r.limitacoes, TAB.textos.limitacoes, r.situacao);
   });
-  assert.equal(TAB.textos.limitacoes.length, 10);
+  assert.equal(TAB.textos.limitacoes.length, 11);
 });
 
 test("A36 avaliar de ponta a ponta na fixture", () => {
@@ -696,7 +834,7 @@ test("A36 avaliar de ponta a ponta na fixture", () => {
   assert.equal(r.motivo, null);
   assert.equal(r.textura.sbcs, "Franca");
   assert.equal(r.ad.ad, OR.caso.ad);
-  assert.deepEqual([r.zr.zr_irrigacao, r.zr.zr_sequeiro], [1.0, 1.7]);
+  assert.deepEqual([r.zr.zr_irrigacao, r.zr.zr_sequeiro], [0.6, 0.6]);
   relativo(r.kc.kc, OR.kc, 1e-12);
   relativo(r.irrigacao_zona.taw, OR.caso.taw_irr, 1e-12);
   relativo(r.sequeiro.taw, OR.caso.taw_seq, 1e-12);
@@ -729,7 +867,7 @@ test("A36 avaliar de ponta a ponta na fixture", () => {
   // A51: o dado inválido do cartão é avisado antes de haver consulta, com a mesma mensagem do cálculo
   assert.equal(G.conferirEntrada(entrada({ produto: null }), TABELAS), null);
   for (const x of [{ granulometria: { areia: 400, silte: 400, argila: 100 } }, { fase: "colheita" }, { sistema: "xyz" }, { zr_informada: 5 }, { agua: { ecw: -1, ras: null } },
-    { agua: { ecw: 1, ras: -2 } }, { solo_quimica: { cees: null, pst: 120 } }, { cultura: "Caju", zr_informada: 5 }]) {
+    { agua: { ecw: 1, ras: -2 } }, { solo_quimica: { cees: null, pst: 120 } }, { cultura: "Eucalipto", zr_informada: 5 }]) {
     assert.equal(G.conferirEntrada(entrada({ produto: null, ...x }), TABELAS), G.avaliar(entrada(x), TABELAS).motivo, JSON.stringify(x));
   }
   const est = G.avaliar(entrada({ granulometria: null, composicao: { argila: { min: 15, max: 25, est: 20 }, silte: { min: 35, max: 45, est: 40 }, areia: { min: 30, max: 50, est: 40 } } }), TABELAS);

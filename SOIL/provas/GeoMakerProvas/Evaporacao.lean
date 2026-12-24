@@ -4,7 +4,7 @@ namespace GeoMaker
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- `evaporacaoIntervalo` de agua.js: Eq. 71 a 77 do FAO-56 num dia, para o solo exposto. -/
+/-- `evaporacaoIntervalo` de agua.js: Eq. 7.3 a 7.10 do FAO-56 de 2025 num dia, para o solo exposto. -/
 def evaporacao (tew rew kcb kcmax few et0 D : K) : K :=
   min tew (D + min ((if D ≤ rew then 1 else (tew - D) / (tew - rew)) * (kcmax - kcb)) (few * kcmax) * et0)
 

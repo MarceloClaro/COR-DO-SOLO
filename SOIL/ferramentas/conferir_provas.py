@@ -31,11 +31,15 @@ SOIL = Path(__file__).resolve().parents[1]
 PROVAS = SOIL / "provas"
 CERTIFICADO = SOIL / "dados" / "provas.json"
 PERMITIDOS = {"propext", "Classical.choice", "Quot.sound"}
+# uma composição (areia, silte e argila, g/kg) de cada classe textural, na ordem da tabela de retenção
+COMPOSICOES = [(920, 50, 30), (820, 120, 60), (650, 250, 100), (400, 400, 200), (200, 650, 150), (70, 880, 50),
+               (600, 130, 270), (320, 340, 340), (100, 560, 340), (520, 60, 420), (60, 470, 470), (200, 200, 600)]
 SEMENTE = 20261224
 ESCALA = 10 ** 30
 FUNCOES = {
-    "agua.js": ["limitar", "extremos", "propagarFaixa", "fracaoP", "balancoIntervalo", "decisao", "balancoIrrigado",
-                "evaporacaoIntervalo", "classeTextural", "brutos", "percentilSeco", "planoMensal", "salinidade"],
+    "agua.js": ["limitar", "extremos", "maiorEt0", "propagarFaixa", "fracaoP", "pDoDia", "pDoLimiar",
+                "balancoIntervalo", "decisao", "balancoIrrigado", "evaporacaoIntervalo", "caminhoSuperficie",
+                "evaporacaoFaixa", "classeTextural", "brutos", "percentilSeco", "planoMensal", "salinidade"],
     "agro.js": ["zarcAD", "et0Fao56"],
     "motor.js": ["recomendar"],
 }
@@ -157,7 +161,47 @@ def _emax(dias):
     return max(e for _, e in dias if e is not None)
 
 
-def casos(serie, tab):
+def _manejos(serie, tab, limiares):
+    """Cada cultura com balanço, da menor à maior profundidade de raízes das fontes: (nome, opções da conta).
+
+    A fração p é a da tabela ou, no arroz de sequeiro, a fixa de cada textura (`p_tab` vazio e o valor em `fator`).
+    """
+    saida = []
+    for nome, cult in tab["culturas"].items():
+        if cult.get("p_saturacao"):   # arroz irrigado: solo com lâmina de água, sem balanço
+            continue
+        kc = cult["kc"]["mid"]
+        kc = sum(kc) / 2 if isinstance(kc, list) else kc
+        zrs = [x for x in (cult["zr"].get("zarc"), cult["zr"].get("pesquisa"), *(cult["zr"].get("fao") or [])) if x]
+        for p in ([cult["p"]] if cult["p"] else limiares):
+            regra = {"p_tab": p, "fator": 1} if cult["p"] else {"p_tab": None, "fator": p}
+            for zr in sorted({min(zrs), max(zrs)}):
+                saida.append((nome, {"taw": round(100 * 1.33 * zr, 1), "kc": kc, "emax": _emax(serie), **regra}))
+    return saida
+
+
+def _evaporacoes(rng, serie, tab):
+    """Solo exposto: o ponto médio e a faixa inteira de REW e TEW de cada textura, e faixas sorteadas."""
+    fixo = {"kcb": 0.15, "kc_max": 1.2}
+    lista = []
+    for val in tab["retencao"].values():
+        for few in (1, 0.4):
+            for dias in (serie, _serie(rng, 60, 0.08)):
+                op = {"dias": dias, "emax": _emax(dias), "few": few, **fixo}
+                lista.append({"conta": "evaporacao", "tew": sum(val["tew"]) / 2, "rew": sum(val["rew"]) / 2, **op})
+                lista.append({"conta": "evaporacao_faixa", "tew": val["tew"], "rew": val["rew"], **op})
+    for _ in range(300):
+        dias = _serie(rng, rng.randint(1, 45), rng.choice([0, 0.05, 0.3]))
+        if all(e is None for _, e in dias):
+            continue
+        tew = sorted(round(rng.uniform(4, 32), 1) for _ in range(2))
+        rew = sorted(round(rng.uniform(0, 0.9 * tew[1]), 1) for _ in range(2))
+        lista.append({"conta": "evaporacao_faixa", "dias": dias, "emax": _emax(dias), "tew": tew, "rew": rew,
+                      "few": rng.choice([1, 0.4]), **fixo})
+    return lista
+
+
+def casos(serie, tab, limiares):
     """Casos de cada conta: as tabelas do app sobre a série real de Crateús e sorteios com semente fixa."""
     rng = random.Random(SEMENTE)
     fatores = list(tab["constantes"]["p_textura"].values())
@@ -170,23 +214,15 @@ def casos(serie, tab):
         lista.append({"conta": "fracaoP", "p_tab": round(rng.uniform(0.2, 0.7), 2), "fator": rng.choice(fatores),
                       "etc": round(rng.uniform(0, 16), 3)})
     completos = [d for d in serie if None not in d]
-    for cult in tab["culturas"].values():
-        kc = cult["kc"]["mid"]
-        kc = sum(kc) / 2 if isinstance(kc, list) else kc
-        for zr in cult["zr"]:
-            op = {"taw": round(100 * 1.33 * zr, 1), "kc": kc, "p_tab": cult["p"], "fator": 1}
-            lista.append({"conta": "balanco", "dias": serie, "emax": _emax(serie), **op})
-            lista.append({"conta": "manejo", "dias": completos, **op})
+    manejos = _manejos(serie, tab, limiares)
+    for _, op in manejos:
+        lista.append({"conta": "balanco", "dias": serie, **op})
+        lista.append({"conta": "manejo", "dias": completos, **op})
     for _ in range(60):
         dias = _serie(rng, rng.randint(20, 60), rng.choice([0, 0, 0.1]))
         lista.append({"conta": "balanco", "dias": dias, "emax": _emax(dias), **solo()})
         lista.append({"conta": "manejo", "dias": _serie(rng, rng.randint(20, 90), 0), **solo()})
-    linhas19 = [(sum(v["tew"]) / 2, sum(v["rew"]) / 2) for v in tab["tabela19"].values()]
-    for tew, rew in linhas19:
-        for few in (1, 0.4):
-            for dias in (serie, _serie(rng, 60, 0.08)):
-                lista.append({"conta": "evaporacao", "dias": dias, "emax": _emax(dias), "tew": tew, "rew": rew,
-                              "kcb": 0.15, "kc_max": 1.2, "few": few})
+    lista += [{"conta": "limiar", "composicao": c} for c in COMPOSICOES] + _evaporacoes(rng, serie, tab)
     for _ in range(400):
         op = solo()
         lo = round(rng.uniform(0, op["taw"]), 2)
@@ -199,9 +235,8 @@ def casos(serie, tab):
         limiar = round(rng.uniform(0.7, 8), 1)
         lista.append({"conta": "sais", "limiar": limiar, "b": round(rng.uniform(3, 33), 1),
                       "ecw": round(rng.uniform(0.1, 2.4 * limiar), 2)})
-    for cult, par in tab["culturas"].items():
-        for lr in (0, 0.105, 0.4):
-            lista.append({"conta": "plano", "cultura": cult, "taw": 133, "p_tab": par["p"], "fator": 1, "lr": lr})
+    for cult, op in manejos:
+        lista += [{"conta": "plano", "cultura": cult, "lr": lr, **op} for lr in (0, 0.105, 0.4)]
     for _ in range(300):
         lista.append({"conta": "calagem", "cultura": rng.choice(["Milho", "Soja", "Café", "Feijão"]),
                       "v1": round(rng.uniform(1, 95), 1), "t": round(rng.uniform(1, 25), 1),
@@ -240,7 +275,10 @@ def _pares_plano(c, js):
 PARES = {
     "fracaoP": lambda c, js: [(_linha("fracaoP", c["p_tab"], c["fator"], c["etc"]), [js])],
     "balanco": _serie_diaria("balanco", "taw", "kc", "p_tab", "fator", "emax"),
+    "limiar": lambda c, js: [(_linha("pDoLimiar", *js[:3]), [js[3]])],
     "evaporacao": _serie_diaria("evaporacao", "tew", "rew", "kcb", "kc_max", "few", "emax"),
+    "evaporacao_faixa": lambda c, js: [(_linha("evaporacaoFaixa", *c["tew"], *c["rew"], c["kcb"], c["kc_max"],
+                                               c["few"], c["emax"], _dias(c["dias"])), js)],
     "manejo": _serie_diaria("manejo", "taw", "kc", "p_tab", "fator"),
     "decisao": lambda c, js: [(_linha("decisao", js[0], c["lo"], c["hi"]), js[1])],
     "sais": _pares_sais,
@@ -269,8 +307,8 @@ def _grade_textura():
 def comparar():
     """Roda as contas no app e no Lean e devolve o resumo por conta."""
     tab = json.loads((SOIL / "dados" / "agua.json").read_text(encoding="utf-8"))
-    serie = _node([{"conta": "serie"}])[0]
-    lista = casos(serie, tab)
+    serie, *limiares = _node([{"conta": "serie"}, *({"conta": "limiar", "composicao": c} for c in COMPOSICOES)])
+    lista = casos(serie, tab, [x[3] for x in limiares])
     linhas, esperado = [], []
     for caso, js in zip(lista, _node(lista)):
         for linha, valor in PARES[caso["conta"]](caso, js):

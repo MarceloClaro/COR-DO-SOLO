@@ -40,6 +40,7 @@ const FUNCOES = {
   decisao: G.decisao,
   balanco_irrigado: G.balancoIrrigado,
   evaporacao_intervalo: G.evaporacaoIntervalo,
+  evaporacao_faixa: G.evaporacaoFaixa,
   emenda: G.emenda,
   trechos: G.trechos,
   concordancia: G.concordancia,

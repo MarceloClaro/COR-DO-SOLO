@@ -4,8 +4,8 @@ namespace GeoMaker
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- Coeficiente que freia a perda de água quando o solo seca além de `r`: é o Ks da Eq. 84 e o Kr da
-Eq. 74 do FAO-56. `L` é a água que cabe (TAW ou TEW) e `D`, a que falta. -/
+/-- Coeficiente que freia a perda de água quando o solo seca além de `r`: é o Ks da Eq. 8.6 e o Kr da
+Eq. 7.6 do FAO-56 de 2025. `L` é a água que cabe (TAW ou TEW) e `D`, a que falta. -/
 def coef (L r D : K) : K := if D ≤ r then 1 else (L - D) / (L - r)
 
 /-- Água que falta no fim do dia, com demanda `a` e a perda freada por `coef`. -/

@@ -100,7 +100,7 @@ test("A37 resultado: decisão, água que resta, zonas, ET0, evaporação, manejo
   assert.ok(t.includes(R.agua.textoDecisao(r)), "a frase é a do laudo");
   assert.match(t, /Milho, fase intermediária · situação em 15\/12\/2026, véspera da coleta/);
   const z = r.irrigacao_zona, dr = R.agua.entre(z.final.lo, z.final.hi, 1);
-  for (const x of [dr + " mm", R.fmt(z.decisao.raw_ref, 1) + " mm", R.fmt(z.taw, 0) + " mm", R.fmt(r.sequeiro.taw, 0) + " mm", R.fmt(r.et0.et0_media, 1) + " mm/dia", "117 de 120 dias",
+  for (const x of [dr + " mm", R.fmt(z.decisao.raw_ref, 1) + " mm", R.fmt(z.taw, 0) + " mm", "com raízes até 0,6 m", R.fmt(r.et0.et0_media, 1) + " mm/dia", "117 de 120 dias",
     R.fmt(r.etc.media, 1) + " mm/dia", R.fmt(r.manejo.lamina_media, 1) + " mm", "outubro", R.fmt(r.plano.meses[9].necessidade, 0) + " mm", "leve a moderada", R.pct(r.manejo.lr, 1)]) {
     assert.ok(t.includes(x), x);
   }
@@ -113,6 +113,10 @@ test("A37 resultado: decisão, água que resta, zonas, ET0, evaporação, manejo
   const got = r.manejo.sistemas.find((s) => s.id === "gotejamento"), ano = r.plano.brutos.find((s) => s.id === "gotejamento");
   assert.ok(t.includes(`Gotejamento 95% ${R.fmt(got.total_bruto / r.manejo.n, 1)} ${R.agua.milhar(ano.m3_ha)}`), "gotejamento");
   for (const a of r.alertas) assert.ok(t.includes(a.texto), a.tema);
+  // com as raízes na mesma profundidade, a lavoura sem irrigação não repete a linha; com raízes mais fundas, ela aparece
+  assert.doesNotMatch(t, /Na lavoura sem irrigação/);
+  const fundo = contexto({ cultura: "Caju" }, { areia: "400", silte: "400", argila: "200" }), rf = avaliar(fundo);
+  assert.ok(texto(T.resultado(rf, fundo)).includes("Na lavoura sem irrigação, com raízes até 1,0 m TAW de " + R.fmt(rf.sequeiro.taw, 0) + " mm"));
 });
 
 test("com o sistema escolhido, só ele; sem dados da água, o cartão pede a medida", () => {
@@ -137,7 +141,7 @@ test("cada decisão tem o seu título, e a água que resta só aparece com a fai
 });
 
 test("arroz inundado e cultura sem parâmetro: sem balanço, mas com a ET0, a evaporação e os sais", () => {
-  for (const [cultura, titulo] of [["Arroz irrigado", "Manter a lâmina de inundação"], ["Caju", "Sem decisão"]]) {
+  for (const [cultura, titulo] of [["Arroz irrigado", "Manter a lâmina de inundação"], ["Eucalipto", "Sem decisão"]]) {
     const c = contexto({ cultura }, { ecw: "1,2", ras: "4" }), r = avaliar(c), h = T.resultado(r, c), t = texto(h);
     limpo(h);
     assert.ok(h.includes(`<p class="destaque">${titulo}</p>`), cultura);

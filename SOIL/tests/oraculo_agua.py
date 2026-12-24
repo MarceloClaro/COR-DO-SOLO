@@ -27,9 +27,10 @@ NC = 201           # valores de ET0 testados nos dias sem ET0
 FOLGA = 1e-9
 
 # Caso de teste: milho, fase intermediária, solo 40/40/20 (franco), classe PV (sem restrição à profundidade das raízes).
-KC_MID, H_MILHO, P_MILHO, ZR_MILHO = 1.20, 2.0, 0.55, (1.0, 1.7)
+# As duas zonas do milho têm a mesma Zr; a zona funda, de 1,7 m, confere o balanço em faixa com outra TAW.
+KC_MID, H_MILHO, P_MILHO, ZR_MILHO, ZR_FUNDA = 1.20, 3.0, 0.50, (0.60, 0.60), 1.7
 GRAN = (40, 40, 20)
-TEW, REW, KCB, KC_MAX, FEW = 19.0, 9.0, 0.15, 1.2, 1.0     # Tabela 19, linha Loam (pontos médios), solo exposto
+TEW, REW, KCB, KC_MAX, FEW = 19.0, 9.0, 0.15, 1.2, 1.0     # Tabela 7.5, linha Loam (pontos médios), solo exposto
 COD_CRATEUS = 2304103
 
 
@@ -77,14 +78,14 @@ def media(xs):
 
 
 def kc_eq62(kc, h, u2, rh):
-    """Kc ajustado ao clima pela Eq. 62 do FAO-56, com u2 e RHmin nos limites da equação."""
+    """Kc ajustado ao clima pela Eq. 6.16 do FAO-56 (2025), com u2 e RHmin nos limites da equação."""
     u = min(max(u2, 1.0), 6.0)
     r = min(max(rh, 20.0), 80.0)
     return kc + (0.04 * (u - 2) - 0.004 * (r - 45)) * (h / 3) ** 0.3
 
 
 def p_ajustado(p_tab, fator, etc):
-    """Fração p da Tabela 22 ajustada à ETc e à textura, limitada a 0,1–0,8."""
+    """Fração p da Tabela 8.2 ajustada à ETc e à textura, limitada a 0,1–0,8."""
     return min(max(p_tab * fator + 0.04 * (5 - etc), 0.1), 0.8)
 
 
@@ -155,7 +156,7 @@ def balanco_irrigado(datas, chuva, et0, kc, taw):
 
 
 def passo_superficie(e_dia):
-    """Um dia da evaporação do solo exposto (Eq. 71 a 77) para uma grade de estados."""
+    """Um dia da evaporação do solo exposto (Eq. 7.3 a 7.10) para uma grade de estados."""
     def f(d1, _c=None):
         kr = np.where(d1 <= REW, 1.0, (TEW - d1) / (TEW - REW))
         ke = np.minimum(kr * (KC_MAX - KCB), FEW * KC_MAX)
@@ -257,12 +258,13 @@ def main():
     rhm = media(rhs)
     kc = kc_eq62(KC_MID, H_MILHO, u2m, rhm)
     ad = agro.zarc_ad(*GRAN)["ad"]
-    taw_irr, taw_seq = 100 * ad * ZR_MILHO[0], 100 * ad * ZR_MILHO[1]
+    taw_irr, taw_seq, taw_funda = 100 * ad * ZR_MILHO[0], 100 * ad * ZR_MILHO[1], 100 * ad * ZR_FUNDA
 
     def passo_para(taw):
         return lambda d1, c: passo_raiz(d1, c, taw, p_ajustado(P_MILHO, 1.0, c))
     seq = faixa_bruta(chuva, et0, taw_seq, passo_para(taw_seq), kc, et0_max)
     irr = faixa_bruta(chuva, et0, taw_irr, passo_para(taw_irr), kc, et0_max)
+    funda = faixa_bruta(chuva, et0, taw_funda, passo_para(taw_funda), kc, et0_max)
 
     ult = [e for e in et0[n - 7:] if e is not None]
     etc_ref = kc * sum(ult) / len(ult)
@@ -297,7 +299,7 @@ def main():
     saida = {
         "_sobre": "Gerado por tests/oraculo_agua.py (independente de geomaker_solo.agua). Não edite à mão.",
         "caso": {"cultura": "Milho", "fase": "intermediaria", "granulometria_pct": list(GRAN), "classe": "PV",
-                 "ad": ad, "taw_irr": taw_irr, "taw_seq": taw_seq, "tew": TEW, "rew": REW},
+                 "ad": ad, "taw_irr": taw_irr, "taw_seq": taw_seq, "taw_funda": taw_funda, "tew": TEW, "rew": REW},
         "et0": {"dias": n, "com_et0": sum(e is not None for e in et0),
                 "lacunas": [d["datas"][i] for i in range(n) if et0[i] is None],
                 "total": sum(e for e in et0 if e is not None), "media": media(et0), "maxima": et0_max,
@@ -309,6 +311,9 @@ def main():
         "sequeiro": {"final": [seq[-1]["lo"], seq[-1]["hi"]], "convergidos": sum(x["convergiu"] for x in seq),
                      "primeiro_convergido": next(d["datas"][i] for i in range(n) if seq[i]["convergiu"]),
                      "dias": [[x["lo"], x["hi"]] for x in seq]},
+        "funda": {"final": [funda[-1]["lo"], funda[-1]["hi"]], "convergidos": sum(x["convergiu"] for x in funda),
+                  "primeiro_convergido": next(d["datas"][i] for i in range(n) if funda[i]["convergiu"]),
+                  "dias": [[x["lo"], x["hi"]] for x in funda]},
         "irrigacao": {"final": [lo, hi], "convergidos": sum(x["convergiu"] for x in irr),
                       "dias": [[x["lo"], x["hi"]] for x in irr], "eta": [x["eta"] for x in irr]},
         "decisao": {"acao": acao, "etc_ref": etc_ref, "raw_ref": raw_ref},

@@ -112,15 +112,15 @@
     var z = r.irrigacao_zona, s = r.sequeiro, x = z.decisao;
     return [["Falta para encher o solo (depleção, Dr)", S.entre(z.final.lo, z.final.hi, 1) + " mm"],
       x.raw_ref === null ? null : ["A planta usa sem sofrer (RAW)", mm(x.raw_ref, 1)],
-      ["Cabe ao todo (TAW), com raízes até " + fmt(z.zr, 1) + " m", mm(z.taw, 0)],
-      ["Na lavoura sem irrigação, com raízes até " + fmt(s.zr, 1) + " m", "TAW de " + mm(s.taw, 0) + (x.p_ref === null ? "" : ", RAW de " + mm(x.p_ref * s.taw, 1)) + "; faltam " +
+      ["Cabe ao todo (TAW), com raízes até " + S.metros(z.zr) + " m", mm(z.taw, 0)],
+      S.zonasIguais(r) ? null : ["Na lavoura sem irrigação, com raízes até " + S.metros(s.zr) + " m", "TAW de " + mm(s.taw, 0) + (x.p_ref === null ? "" : ", RAW de " + mm(x.p_ref * s.taw, 1)) + "; faltam " +
         S.entre(s.final.lo, s.final.hi, 1) + " mm"]];
   }
   function linhasClima(r) {
     var v = r.evaporacao;
     return [["Evapotranspiração de referência (ET0)", fmt(r.et0.et0_media, 1) + " mm/dia; " + r.et0.com_et0 + " de " + r.et0.dias + " dias com dado"],
       r.etc ? ["Consumo da cultura (ETc)", fmt(r.etc.media, 1) + " mm/dia, com Kc de " + fmt(r.kc.kc, 2)] : null,
-      ["Evaporação do solo nu", v.situacao === "ok" ? S.entre(v.ultimos7[0], v.ultimos7[1], 1) + " mm em 7 dias; " + S.entre(v.total[0], v.total[1], 0) + " mm na série" : "não calculada para esta textura"]];
+      ["Evaporação do solo nu", S.entre(v.ultimos7[0], v.ultimos7[1], 1) + " mm em 7 dias; " + S.entre(v.total[0], v.total[1], 0) + " mm na série"]];
   }
   function linhasManejo(r) {
     var m = r.manejo, p = r.plano, critico = p && p.mes_critico ? p.meses[p.mes_critico - 1] : null;
@@ -195,7 +195,7 @@
       resultado: {
         situacao: r.situacao, motivo: r.motivo, entrada: r.entrada, decisao: z ? z.decisao : null, taw: z ? z.taw : null, taw_sequeiro: r.sequeiro ? r.sequeiro.taw : null,
         ad: r.ad ? { ad: r.ad.ad, faixa: r.ad.faixa, origem: r.ad.origem } : null, et0_media: r.et0 ? r.et0.et0_media : null, etc_media: r.etc ? r.etc.media : null,
-        evaporacao: r.evaporacao && r.evaporacao.situacao === "ok" ? { total: r.evaporacao.total, ultimos7: r.evaporacao.ultimos7 } : null,
+        evaporacao: r.evaporacao ? { total: r.evaporacao.total, ultimos7: r.evaporacao.ultimos7 } : null,
         manejo: m && m.situacao === "ok" ? { inicio: m.inicio, fim: m.fim, n: m.n, lamina_media: m.lamina_media, intervalo_medio: m.intervalo_medio, total_liquido: m.total_liquido, lr: m.lr } : null,
         plano: p ? { mes_critico: p.mes_critico, total_liquido: p.total_liquido, total_lr: p.total_lr } : null, salinidade: r.salinidade, auditoria: r.auditoria
       }

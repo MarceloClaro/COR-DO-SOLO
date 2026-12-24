@@ -17,6 +17,7 @@ Espelho de web/agua.js (GeoAgua), com teste de paridade (tests/test_agua.py). Fu
 (dados/agua.json) entram por parâmetro. Entradas inválidas levantam ValueError com a mesma mensagem do app.
 """
 import calendar
+import copy
 import datetime
 import json
 import math
@@ -489,7 +490,7 @@ def conferir_produto(p, c):
 
 # ------------------------------------------------------------ Parte C: solo --
 def classe_textural(areia, silte, argila, tab):
-    """C1: classe textural do USDA (AGUA_SOLO_FONTES, seção 7), com o nome da SBCS, o grupo e a linha da Tabela 19."""
+    """C1: classe textural do USDA (AGUA_SOLO_FONTES, seção 7), o nome da SBCS, o grupo e a retenção de água."""
     for x, nome in ((areia, "areia"), (silte, "silte"), (argila, "argila")):
         if not _finito(x) or x < 0 or x > 100:
             raise ValueError(nome + ": informe um valor de 0 a 100%")
@@ -519,14 +520,12 @@ def classe_textural(areia, silte, argila, tab):
     else:
         usda = "Sandy loam"
     cl = tab["classes_texturais"][usda]
-    linha, t19 = cl.get("tabela19"), None
-    if _verdadeiro(linha):
-        t = tab["tabela19"][linha]
-        t19 = {"linha": linha, "theta_cc": list(t["theta_cc"]), "theta_pmp": list(t["theta_pmp"]),
-               "rew": list(t["rew"]), "tew": list(t["tew"])}
+    t = tab["retencao"][cl["retencao"]]
     muito_argilosa = "argila_muito_argilosa" in cl and c > cl["argila_muito_argilosa"]
     sbcs = cl["sbcs_muito_argilosa"] if muito_argilosa else cl["sbcs"]
-    return {"usda": usda, "sbcs": sbcs, "grupo": cl["grupo"], "tabela19": t19}
+    return {"usda": usda, "sbcs": sbcs, "grupo": cl["grupo"],
+            "retencao": {"linha": cl["retencao"], "theta_cc": list(t["theta_cc"]), "theta_pmp": list(t["theta_pmp"]),
+                         "rew": list(t["rew"]), "tew": list(t["tew"]), "calculada": "calculada" in t}}
 
 
 def _ad_zarc(t):
@@ -617,9 +616,16 @@ def _respostas_de_campo(campo, tab):
     return saida
 
 
+def _zr_das_fontes(z):
+    """C3: para irrigar, a menor das fontes; no sequeiro, a do zoneamento, a da pesquisa ou a maior da FAO."""
+    fao, zarc, pesquisa = z.get("fao"), z.get("zarc"), z.get("pesquisa")
+    sequeiro = zarc if zarc is not None else (pesquisa if pesquisa is not None else fao[1])
+    return [min(_validos([zarc, pesquisa, fao[0] if fao else None])), sequeiro]
+
+
 def profundidade_raizes(param, classes, solos, zr, tab, campo=None):
-    """C3: Zr da Tabela 22 cruzada com os atributos das classes de solo e com as respostas de campo."""
-    tabela, restricoes, teto = [param["zr"][0], param["zr"][1]], [], math.inf
+    """C3: Zr das fontes oficiais cruzada com os atributos das classes de solo e com as respostas de campo."""
+    tabela, restricoes, teto = _zr_das_fontes(param["zr"]), [], math.inf
     z, visto, c = _zr_informada(zr, tab), _respostas_de_campo(campo, tab), tab["constantes"]
     for k in _lista(classes):
         at = _atributos(solos, k)
@@ -639,7 +645,7 @@ def profundidade_raizes(param, classes, solos, zr, tab, campo=None):
         restricoes.append({"codigo": None, "fonte": "campo", "motivo": "raso"})
         teto = c["zr_raso_m"]
     r = {"zr_irrigacao": tabela[0], "zr_sequeiro": tabela[0] if restricoes else tabela[1], "tabela": tabela,
-         "origem": "tabela", "restricoes": restricoes}
+         "origem": "tabela", "restricoes": restricoes, "fontes": copy.deepcopy(param["zr"])}
     if visto["profundidade"] == "50_a_100" and r["zr_sequeiro"] > c["zr_pouco_profundo_m"]:
         restricoes.append({"codigo": None, "fonte": "campo", "motivo": "pouco profundo"})
         teto = c["zr_pouco_profundo_m"]
@@ -655,14 +661,26 @@ def fracao_p(p_tab, fator, etc):
     return _limitar(p_tab * fator + 0.04 * (5 - etc), 0.1, 0.8)
 
 
+def _p_do_dia(op, etc):
+    return fracao_p(op["p_tab"], op["fator"], etc) if op.get("p_fixo") is None else op["p_fixo"]
+
+
+def _p_do_limiar(param, ret):
+    """C4: no arroz de sequeiro o limite é uma fração da capacidade de campo (Tabela 8.2)."""
+    if param.get("p_limiar_cc") is None:
+        return None
+    cc = _medio(ret["theta_cc"])
+    return _limitar((1 - param["p_limiar_cc"]) * cc / (cc - _medio(ret["theta_pmp"])), 0.1, 0.8)
+
+
 # ------------------------------------------------- Parte C: clima e cultura --
 def ur_minima(tmax, tdew):
-    """Eq. 63 do FAO-56: RHmin = 100 · e°(Tdew)/e°(Tmax), até 100%."""
+    """Eq. 6.17 do FAO-56 (2025): RHmin = 100 · e°(Tdew)/e°(Tmax), até 100%."""
     return min(100, 100 * A.pressao_vapor(tdew) / A.pressao_vapor(tmax))
 
 
 def kc_fase(param, fase, u2, rhmin):
-    """C5: Kc da fase pela Tabela 12 (ponto médio das faixas) e pelas Eq. 62 e 65."""
+    """C5: Kc da fase pelas Tabelas 6.1 a 6.4 (ponto médio das faixas) e pelas Eq. 6.16 e 6.19."""
     if fase not in FASES:
         raise ValueError(_ERRO_FASE)
     tab, h = _medio(param["kc"][_CHAVE_KC[fase]]), _medio(param["h"])
@@ -770,7 +788,7 @@ def _propagar_faixa(dias, inicio, limite, emax, conv, passo):
 def _passo_raizes(taw, kc, op):
     def passo(et0):
         c = kc * et0
-        p = fracao_p(op["p_tab"], op["fator"], c) if op.get("p_fixo") is None else op["p_fixo"]
+        p = _p_do_dia(op, c)
         raw = p * taw
 
         def ks(dr):
@@ -787,7 +805,7 @@ def _passo_raizes(taw, kc, op):
 
 
 def balanco_intervalo(dias, op):
-    """C7: balanço em faixa da zona de raízes (Eq. 84 a 86), com p do dia (C4) ou fixo."""
+    """C7: balanço em faixa da zona de raízes (Eq. 8.6 e 8.7), com p do dia (C4) ou fixo."""
     taw, kc = op.get("taw"), op.get("kc")
     if not _finito(taw) or taw <= 0:
         raise ValueError("TAW: informe um número maior que zero")
@@ -812,7 +830,7 @@ def decisao(bal, op):
         r["acao"] = "indeterminada"
         return r
     etc = op["kc"] * _media(e0)
-    p = fracao_p(op["p_tab"], op["fator"], etc) if op.get("p_fixo") is None else op["p_fixo"]
+    p = _p_do_dia(op, etc)
     raw = p * op["taw"]
     r.update(etc_ref=etc, p_ref=p, raw_ref=raw)
     if lo >= raw:
@@ -854,8 +872,7 @@ def balanco_irrigado(dias, op):
     for k in range(ini, fim + 1):
         d = dias[k]
         c = op["kc"] * d["et0"]
-        p = fracao_p(op["p_tab"], op["fator"], c) if op.get("p_fixo") is None else op["p_fixo"]
-        raw = p * op["taw"]
+        raw = _p_do_dia(op, c) * op["taw"]
         d1 = dr - d["chuva"]
         if d1 >= raw:
             eventos.append({"data": d.get("data"), "lamina": d1})
@@ -879,7 +896,7 @@ def balanco_irrigado(dias, op):
 
 
 def evaporacao_intervalo(dias, op):
-    """C9: evaporação do solo exposto em faixa (Eq. 71 a 77 do FAO-56, com Kcb = 0,15 e few = 1)."""
+    """C9: evaporação do solo exposto em faixa (Eq. 7.3 a 7.10 do FAO-56 de 2025, com Kcb = 0,15 e few = 1)."""
     tew, rew, kcb, kcmax, few = op.get("tew"), op.get("rew"), op.get("kcb"), op.get("kc_max"), op.get("few")
     if not _finito(tew) or not _finito(rew) or tew <= rew or rew < 0:
         raise ValueError("TEW e REW: informe 0 ≤ REW < TEW")
@@ -908,6 +925,48 @@ def evaporacao_intervalo(dias, op):
     r["total"] = [soma(r["dias"], 0), soma(r["dias"], 1)]
     r["ultimos7"] = [soma(ult, 0), soma(ult, 1)]
     return r
+
+
+def _caminho_superficie(dias, w, cap, queda, op, alta):
+    """C9: um caminho da água que ainda pode evaporar (w = TEW − De); `cap` é a TEW e `queda`, TEW − REW.
+
+    `alta` diz o caso dos dias sem dado: se a chuva enche a camada e qual é a ET0. Devolve a água no fim e a soma
+    evaporada.
+    """
+    total, ke, teto = 0, op["kc_max"] - op["kcb"], op["few"] * op["kc_max"]
+    for d in dias:
+        if d.get("chuva") is None:
+            w = cap if alta["chuva"] else w
+        else:
+            w = min(cap, w + d["chuva"])
+        et0 = alta["et0"] if d.get("et0") is None else d["et0"]
+        e = min(w, min((min(1, w / queda) if queda > 0 else 1) * ke, teto) * et0)
+        w -= e
+        total += e
+    return w, total
+
+
+def _eh_faixa(x):
+    return isinstance(x, list) and len(x) > 1 and _finito(x[0]) and _finito(x[1]) and x[0] <= x[1]
+
+
+def evaporacao_faixa(dias, op):
+    """C9: evaporação total e dos últimos 7 dias, garantida para todo par REW e TEW da textura e toda umidade inicial.
+
+    A evaporação cresce com a TEW, com a REW e com a água de partida (teoremas em provas/).
+    """
+    tew, rew = op.get("tew"), op.get("rew")
+    if not _eh_faixa(tew) or not _eh_faixa(rew) or rew[0] < 0 or tew[0] <= 0 or rew[1] >= tew[1]:
+        raise ValueError("TEW e REW: informe as faixas, com 0 ≤ REW < TEW")
+    emax, corte = _maior_et0(dias, op), max(0, len(dias) - 7)
+    ult = dias[corte:]
+
+    def seco(v):
+        return _caminho_superficie(v, 0, tew[0], tew[1] - rew[0], op, {"chuva": False, "et0": 0})[1]
+    cheio = _caminho_superficie(dias[:corte], tew[1], tew[1], tew[1] - rew[0], op, {"chuva": True, "et0": 0})[0]
+    alta = {"chuva": True, "et0": emax}
+    return {"total": [seco(dias), _caminho_superficie(dias, tew[1], tew[1], tew[1] - rew[1], op, alta)[1]],
+            "ultimos7": [seco(ult), _caminho_superficie(ult, cheio, tew[1], tew[0] - rew[1], op, alta)[1]]}
 
 
 # ------------------------------------------------------ Parte C: reanálise --
@@ -1096,7 +1155,7 @@ def _mes_do_plano(i, m, e, p80, param, fase, op):
         if p80 is not None:
             r["necessidade"] = max(0, r["etc_mm"] - p80)
         if r["necessidade"] is not None and r["necessidade"] > 0:
-            raw = fracao_p(op["p_tab"], op["fator"], r["etc_mm_dia"]) * op["taw"]
+            raw = _p_do_dia(op, r["etc_mm_dia"]) * op["taw"]
             r.update(lamina=raw, intervalo=raw / r["etc_mm_dia"])
         if r["chuva_normal"] is not None:
             r["lixiviacao_natural"] = r["chuva_normal"] > r["etc_mm"]
@@ -1177,6 +1236,18 @@ def _lixiviacao(ecw, tol, f29, textos):
             "texto": None if viavel else textos["inviavel"]}
 
 
+def _tolerancia(cult):
+    """Tolerância da cultura (Tabelas 8.8 a 8.11): faixa da fonte pelo ponto médio; sem limiar, fica só a classe."""
+    s = cult.get("salinidade") if _verdadeiro(cult) else None
+    if not _verdadeiro(s):
+        return None
+    limiar, b, sem = s["limiar"], s["b"], s["limiar"] is None
+    em_faixa = isinstance(limiar, list) or isinstance(b, list)
+    return {"linha": s["linha"], "limiar": None if sem else _medio(limiar), "b": None if sem else _medio(b),
+            "classe": s["tolerancia"],
+            "faixa": {"limiar": copy.deepcopy(limiar), "b": copy.deepcopy(b)} if em_faixa else None}
+
+
 def salinidade(e, cult, sistema_id, tab, rhmin):
     """C14: água (FAO-29), ECe e rendimento (FAO-56), lixiviação (FAO-29) e caracteres do solo (SiBCS)."""
     f29, textos, sibcs, medir_txt = tab["fao29"], tab["textos"]["salinidade"], tab["sibcs"], tab["textos"]["medir"]
@@ -1186,7 +1257,8 @@ def salinidade(e, cult, sistema_id, tab, rhmin):
     if pst is not None and pst > 100:
         raise ValueError(_ERRO_PST)
     sis = None if sistema_id is None else _sistema(sistema_id, tab)
-    tol = cult["salinidade"] if _verdadeiro(cult) and _verdadeiro(cult.get("salinidade")) else None
+    linha_tol = _tolerancia(cult)
+    tol = linha_tol if linha_tol and linha_tol["limiar"] is not None else None
     lix = _lixiviacao(ecw, tol, f29, textos) if ecw is not None and tol else None
     esperada = None if ecw is None else f29["ece_por_ecw"] * ecw
     usada = cees if cees is not None else esperada
@@ -1197,8 +1269,7 @@ def salinidade(e, cult, sistema_id, tab, rhmin):
     return {
         "agua": {"ecw": ecw, "ras": ras, "salinidade": classes["salinidade"], "infiltracao": classes["infiltracao"],
                  "sodio_raizes": classes["sodio_raizes"], "nota_sodio": textos["sodio_raizes"], "folhas": folhas},
-        "tolerancia": {"linha": tol["linha"], "limiar": tol["limiar"], "b": tol["b"], "classe": tol["tolerancia"]}
-        if tol else None,
+        "tolerancia": linha_tol,
         "ece": {"esperada": esperada, "usada": usada,
                 "origem": "medida" if cees is not None else ("esperada" if esperada is not None else None)},
         "rendimento": _limitar(100 - tol["b"] * (usada - tol["limiar"]), 0, 100) if tol and usada is not None else None,
@@ -1300,15 +1371,15 @@ def conferir_entrada(e, tabelas):
 
 
 def _evaporacao(dias, tex, tab):
-    c, t19 = tab["constantes"], tex["tabela19"]
-    if not _verdadeiro(t19):
-        return None, None, {"situacao": "sem_tabela19", "texto": tab["textos"]["alertas"]["sem_tabela19"],
-                            "linha": None}
-    tew, rew = _medio(t19["tew"]), _medio(t19["rew"])
-    ev = evaporacao_intervalo(dias, {"tew": tew, "rew": rew, "kcb": c["kcb_solo"], "kc_max": c["kc_max_solo"],
-                                     "few": c["few"], "convergencia": c["convergencia"]})
-    return ev, tew, dict({"situacao": "ok", "texto": None, "linha": t19["linha"], "tew": tew, "rew": rew,
-                          "kcb": c["kcb_solo"], "kc_max": c["kc_max_solo"], "few": c["few"], "ze_m": c["ze_m"]}, **ev)
+    """Evaporação do solo exposto: os dias pelos pontos médios de REW e TEW; os totais, pela faixa garantida."""
+    c, ret = tab["constantes"], tex["retencao"]
+    solo = {"kcb": c["kcb_solo"], "kc_max": c["kc_max_solo"], "few": c["few"]}
+    tew, rew = _medio(ret["tew"]), _medio(ret["rew"])
+    r = {"situacao": "ok", "linha": ret["linha"], "calculada": ret["calculada"], "tew": list(ret["tew"]),
+         "rew": list(ret["rew"]), "tew_medio": tew, "rew_medio": rew, "ze_m": c["ze_m"], **solo}
+    r.update(evaporacao_intervalo(dias, {"tew": tew, "rew": rew, "convergencia": c["convergencia"], **solo}))
+    r.update(evaporacao_faixa(dias, {"tew": ret["tew"], "rew": ret["rew"], **solo}))
+    return r
 
 
 def _cultura(r, e, param, base, dias, fase, lr, nota_lr, normais, tab):
@@ -1320,52 +1391,45 @@ def _cultura(r, e, param, base, dias, fase, lr, nota_lr, normais, tab):
     etcs = _validos([d["etc"] for d in etc_dias])
     r["etc"] = {"dias": etc_dias, "com_etc": len(etcs), "total": _somar(etcs), "media": _media(etcs)}
     r["zr"] = base["zr"]
-    if _verdadeiro(param.get("aproximacao")):
-        r["alertas"].append({"tema": "aproximacao", "texto": param["aproximacao"], "fonte": "FAO-56, linha " +
-                             param["linha"]})
     if _verdadeiro(param.get("p_saturacao")):
-        r["alertas"].append({"tema": "arroz", "texto": txt["arroz"], "fonte": "FAO-56, Tabela 22, linha " +
-                             param["linha"]})
+        r["alertas"].append({"tema": "arroz", "texto": txt["arroz"], "fonte": "FAO-56 (2025), Tabela " +
+                             param["tabela_p"] + ", linha “" + param["linha"] + "”"})
         return None, None
-    fator, ad = c["p_textura"][base["tex"]["grupo"]], base["ad"]
+    ad = base["ad"]
+    esgota = {"p_tab": param.get("p"), "p_fixo": _p_do_limiar(param, base["tex"]["retencao"]),
+              "fator": c["p_textura"][base["tex"]["grupo"]]}
 
     def zona(zr):
         return {"zr": zr, "taw": 100 * ad["ad"] * zr,
-                "taw_faixa": [100 * ad["faixa"][0] * zr, 100 * ad["faixa"][1] * zr], "p_tab": param["p"],
-                "fator": fator}
+                "taw_faixa": [100 * ad["faixa"][0] * zr, 100 * ad["faixa"][1] * zr], **esgota}
     zs, zi = zona(base["zr"]["zr_sequeiro"]), zona(base["zr"]["zr_irrigacao"])
-    op = {"kc": kc, "p_tab": param["p"], "fator": fator, "convergencia": c["convergencia"]}
-    seq = balanco_intervalo(dias, dict(op, taw=zs["taw"]))
+    op = {"kc": kc, **esgota}
+    seq = balanco_intervalo(dias, dict(op, taw=zs["taw"], convergencia=c["convergencia"]))
     r["sequeiro"] = dict(zs, **seq)
-    irr = balanco_intervalo(dias, dict(op, taw=zi["taw"]))
-    dec = decisao(irr, {"taw": zi["taw"], "kc": kc, "p_tab": param["p"], "fator": fator,
-                        "dias_referencia": c["dias_referencia"]})
+    op["taw"] = zi["taw"]
+    irr = balanco_intervalo(dias, dict(op, convergencia=c["convergencia"]))
+    dec = decisao(irr, dict(op, dias_referencia=c["dias_referencia"]))
     dec["texto"] = tab["textos"]["decisao"][dec["acao"]]
     r["irrigacao_zona"] = dict(zi, **irr, decisao=dec)
-    m = balanco_irrigado(dias, {"taw": zi["taw"], "kc": kc, "p_tab": param["p"], "fator": fator,
-                                "trecho_minimo": c["trecho_minimo"]})
+    m = balanco_irrigado(dias, dict(op, trecho_minimo=c["trecho_minimo"]))
     b = _brutos(m["total_liquido"], lr, e.get("sistema"), tab, None)
     r["manejo"] = dict(m, lr=lr, total_lr=b["total_lr"], nota_lr=nota_lr, sistemas=b["sistemas"])
-    r["plano"] = plano_mensal(normais, param, fase, {"taw": zi["taw"], "p_tab": param["p"], "fator": fator, "lr": lr,
-                                                     "nota_lr": nota_lr, "sistema": e.get("sistema"), "TAB": tab,
-                                                     "percentil": c["percentil_seco"],
-                                                     "m3_por_mm_ha": c["m3_por_mm_ha"]})
+    r["plano"] = plano_mensal(normais, param, fase,
+                              dict(op, lr=lr, nota_lr=nota_lr, sistema=e.get("sistema"), TAB=tab,
+                                   percentil=c["percentil_seco"], m3_por_mm_ha=c["m3_por_mm_ha"]))
     return seq, zs["taw"]
 
 
-def _concordancias(serie, seq, taw_seq, ev, tew, tr, tab):
+def _concordancias(serie, seq, taw_seq, ev, tr, tab):
     minimo = tab["constantes"]["pares_minimos"]
     if seq is not None:
         raiz = concordancia(serie["valores"]["GWETROOT"], [1 - (d["lo"] + d["hi"]) / 2 / taw_seq for d in seq["dias"]],
                             [d["convergiu"] for d in seq["dias"]], tr, minimo)
     else:
         raiz = {"calculada": False, "motivo": "sem balanço de depleção da cultura", "n": 0, "trecho": None}
-    if ev is not None:
-        sup = concordancia(serie["valores"]["GWETTOP"], [1 - (d["lo"] + d["hi"]) / 2 / tew for d in ev["dias"]],
-                           [d["convergiu"] for d in ev["dias"]], tr, minimo)
-    else:
-        sup = {"calculada": False, "motivo": "sem a evaporação do solo exposto (classe fora da Tabela 19)", "n": 0,
-               "trecho": None}
+    sup = concordancia(serie["valores"]["GWETTOP"],
+                       [1 - (d["lo"] + d["hi"]) / 2 / ev["tew_medio"] for d in ev["dias"]],
+                       [d["convergiu"] for d in ev["dias"]], tr, minimo)
     raiz["nota"] = sup["nota"] = tab["textos"]["rotulo_concordancia"]
     return {"raiz": raiz, "superficie": sup}
 
@@ -1378,7 +1442,9 @@ def avaliar(e, tabelas):
     sem_param = param is None and nome in tab["sem_parametro"]
     if param is None and not sem_param:
         raise ValueError("cultura sem tabela da água no solo: " + _texto_js(nome))
-    r = {"situacao": None, "motivo": None, "entrada": _eco(e), "textura": None, "ad": None, "zr": None, "kc": None,
+    r = {"situacao": None, "motivo": None, "entrada": _eco(e),
+         "referencia": {k: param.get(k) for k in ("linha", "condicao", "tabela_kc", "tabela_p")} if param else None,
+         "textura": None, "ad": None, "zr": None, "kc": None,
          "et0": None, "etc": None, "sequeiro": None, "irrigacao_zona": None, "manejo": None, "evaporacao": None,
          "reanalise": None, "concordancia": None, "plano": None, "clima": None, "salinidade": None, "alertas": [],
          "limitacoes": list(tab["textos"]["limitacoes"]), "auditoria": []}
@@ -1416,7 +1482,7 @@ def avaliar(e, tabelas):
     if not et["resumo"]["com_et0"]:
         return fim("indisponivel", "A série da POWER não tem nenhum dia com ET0: o balanço não pode ser calculado.")
     dias = [{"data": d["data"], "chuva": d["chuva"], "et0": d["et0"]} for d in et["dias"]]
-    ev, tew, r["evaporacao"] = _evaporacao(dias, base["tex"], tab)
+    r["evaporacao"] = _evaporacao(dias, base["tex"], tab)
     em = emenda(serie, tab["constantes"])
     tr = trechos(serie, em)
     lix, textos = sal["lixiviacao"], tab["textos"]["salinidade"]
@@ -1432,8 +1498,8 @@ def avaliar(e, tabelas):
         seq, taw_seq = _cultura(r, e, param, base, dias, fase, lr, nota_lr, po["normais"], tab)
     else:
         r["alertas"].append({"tema": "sem_parametro", "texto": txt["sem_parametro"],
-                             "fonte": "FAO-56, Tabelas 12 e 22"})
+                             "fonte": "FAO-56 (2025), Tabelas 6.1 a 6.4 e 8.1 a 8.4"})
     r["reanalise"] = {"emenda": em, "trechos": tr, "evland": _evland_trechos(serie, tr, seq),
                       "gwet": _gwet(serie, tab["constantes"]["dias_referencia"])}
-    r["concordancia"] = _concordancias(serie, seq, taw_seq, ev, tew, tr, tab)
+    r["concordancia"] = _concordancias(serie, seq, taw_seq, r["evaporacao"], tr, tab)
     return fim("sem_parametro", txt["sem_parametro"]) if sem_param else fim("ok", None)

@@ -342,7 +342,7 @@
   }
 
   // ------------------------------------------------------------ Parte C: solo --
-  /* C1: classe textural do USDA (AGUA_SOLO_FONTES, seção 7), com o nome da SBCS, o grupo e a linha da Tabela 19. */
+  /* C1: classe textural do USDA (AGUA_SOLO_FONTES, seção 7), com o nome da SBCS, o grupo e a linha da tabela de retenção de água. */
   function classeTextural(areia, silte, argila, TAB) {
     [[areia, "areia"], [silte, "silte"], [argila, "argila"]].forEach(function (x) {
       if (!finito(x[0]) || x[0] < 0 || x[0] > 100) erro(x[1] + ": informe um valor de 0 a 100%");
@@ -361,13 +361,10 @@
     else if (s >= 50) usda = "Silt loam";
     else if (c >= 7 && s >= 28 && a <= 52) usda = "Loam";
     else usda = "Sandy loam";
-    var cl = TAB.classes_texturais[usda], linha = cl.tabela19, t19 = null;
-    if (linha) {
-      var t = TAB.tabela19[linha];
-      t19 = { linha: linha, theta_cc: t.theta_cc.slice(), theta_pmp: t.theta_pmp.slice(), rew: t.rew.slice(), tew: t.tew.slice() };
-    }
+    var cl = TAB.classes_texturais[usda], t = TAB.retencao[cl.retencao];
     var sbcs = tem(cl, "argila_muito_argilosa") && c > cl.argila_muito_argilosa ? cl.sbcs_muito_argilosa : cl.sbcs;
-    return { usda: usda, sbcs: sbcs, grupo: cl.grupo, tabela19: t19 };
+    return { usda: usda, sbcs: sbcs, grupo: cl.grupo, retencao: { linha: cl.retencao, theta_cc: t.theta_cc.slice(), theta_pmp: t.theta_pmp.slice(),
+      rew: t.rew.slice(), tew: t.tew.slice(), calculada: tem(t, "calculada") } };
   }
 
   function adZarc(t) {
@@ -448,9 +445,16 @@
     return r;
   }
 
-  /* C3: Zr da Tabela 22 cruzada com os atributos das classes de solo e com as respostas de campo. */
+  /* C3: para irrigar vale a menor das profundidades consultadas, para a água não passar das raízes; no sequeiro, a do zoneamento, a da
+   * pesquisa ou, sem as duas, a maior da FAO. */
+  function zrDasFontes(z) {
+    var todas = validos([nulo(z.zarc), nulo(z.pesquisa), z.fao ? z.fao[0] : null]);
+    return [minimo(todas), !vazio(z.zarc) ? z.zarc : !vazio(z.pesquisa) ? z.pesquisa : z.fao[1]];
+  }
+
+  /* C3: Zr das fontes oficiais cruzada com os atributos das classes de solo e com as respostas de campo. */
   function profundidadeRaizes(param, classes, solos, zr, TAB, campo) {
-    var tabela = [param.zr[0], param.zr[1]], restricoes = [], teto = Infinity, C = TAB.constantes, z = zrInformada(zr, TAB);
+    var tabela = zrDasFontes(param.zr), restricoes = [], teto = Infinity, C = TAB.constantes, z = zrInformada(zr, TAB);
     var visto = respostasDeCampo(campo, TAB);
     lista(classes).forEach(function (k) {
       var at = atributos(solos, k);
@@ -463,7 +467,7 @@
     if (visto.drenagem_restritiva) restricoes.push({ codigo: null, fonte: "campo", motivo: "drenagem " + visto.drenagem });
     if (visto.profundidade === "ate_50") { restricoes.push({ codigo: null, fonte: "campo", motivo: "raso" }); teto = C.zr_raso_m; }
     var r = { zr_irrigacao: tabela[0], zr_sequeiro: restricoes.length ? tabela[0] : tabela[1], tabela: tabela, origem: "tabela",
-      restricoes: restricoes };
+      restricoes: restricoes, fontes: copia(param.zr) };
     if (visto.profundidade === "50_a_100" && r.zr_sequeiro > C.zr_pouco_profundo_m) {
       restricoes.push({ codigo: null, fonte: "campo", motivo: "pouco profundo" });
       teto = C.zr_pouco_profundo_m;
@@ -480,12 +484,20 @@
 
   /* C4: p = limite(p_tab × f + 0,04 × (5 − ETc), 0,1, 0,8). */
   function fracaoP(pTab, fator, etc) { return limitar(pTab * fator + 0.04 * (5 - etc), 0.1, 0.8); }
+  function pDoDia(op, etc) { return vazio(op.p_fixo) ? fracaoP(op.p_tab, op.fator, etc) : op.p_fixo; }
+
+  /* C4: no arroz de sequeiro o limite é uma fração da capacidade de campo (Tabela 8.2): p = (1 − fração) θcc/(θcc − θpmp). */
+  function pDoLimiar(param, ret) {
+    if (vazio(param.p_limiar_cc)) return null;
+    var cc = medio(ret.theta_cc);
+    return limitar((1 - param.p_limiar_cc) * cc / (cc - medio(ret.theta_pmp)), 0.1, 0.8);
+  }
 
   // ------------------------------------------------- Parte C: clima e cultura --
-  /* Eq. 63 do FAO-56: RHmin = 100 · e°(Tdew)/e°(Tmax), até 100%. */
+  /* Eq. 6.17 do FAO-56 (2025): RHmin = 100 · e°(Tdew)/e°(Tmax), até 100%. */
   function urMinima(tmax, tdew) { return Math.min(100, 100 * Agro.pressaoVapor(tdew) / Agro.pressaoVapor(tmax)); }
 
-  /* C5: Kc da fase pela Tabela 12 (ponto médio das faixas) e pelas Eq. 62 e 65. */
+  /* C5: Kc da fase pelas Tabelas 6.1 a 6.4 (ponto médio das faixas) e pelas Eq. 6.16 e 6.19. */
   function kcFase(param, fase, u2, rhmin) {
     if (FASES.indexOf(fase) < 0) erro("fase da cultura: use inicial, intermediaria ou final");
     var tab = medio(param.kc[CHAVE_KC[fase]]), h = medio(param.h);
@@ -575,13 +587,13 @@
     return { dias: saida, final: { lo: lo, hi: hi }, convergidos: convergidos, primeiro_convergido: primeiro };
   }
 
-  /* C7: balanço em faixa da zona de raízes (Eq. 84 a 86), com p do dia (C4) ou fixo. */
+  /* C7: balanço em faixa da zona de raízes (Eq. 8.6 e 8.7), com p do dia (C4) ou fixo. */
   function balancoIntervalo(dias, op) {
     var taw = op.taw, kc = op.kc;
     if (!finito(taw) || taw <= 0) erro("TAW: informe um número maior que zero");
     var emax = maiorEt0(dias, op), conv = vazio(op.convergencia) ? 0.05 : op.convergencia;
     function passo(et0) {
-      var c = kc * et0, p = vazio(op.p_fixo) ? fracaoP(op.p_tab, op.fator, c) : op.p_fixo, raw = p * taw;
+      var c = kc * et0, p = pDoDia(op, c), raw = p * taw;
       function ks(D) { return D <= raw ? 1 : (taw - D) / ((1 - p) * taw); }
       function f(D) { return Math.min(taw, D + c * ks(D)); }
       return { f: f, perda: function (D) { return f(D) - D; }, dobras: [raw, taw - c], extra: function (x, gap, l1, h1) {
@@ -605,7 +617,7 @@
       r.acao = "indeterminada";
       return r;
     }
-    var etc = op.kc * media(e0), p = vazio(op.p_fixo) ? fracaoP(op.p_tab, op.fator, etc) : op.p_fixo, raw = p * op.taw;
+    var etc = op.kc * media(e0), p = pDoDia(op, etc), raw = p * op.taw;
     r.etc_ref = etc;
     r.p_ref = p;
     r.raw_ref = raw;
@@ -641,7 +653,7 @@
     }
     var D = 0, eventos = [], indices = [], perc = 0, etcT = 0, etaT = 0, chuvaT = 0;
     for (var k = ini; k <= fim; k++) {
-      var d = dias[k], c = op.kc * d.et0, p = vazio(op.p_fixo) ? fracaoP(op.p_tab, op.fator, c) : op.p_fixo, raw = p * op.taw;
+      var d = dias[k], c = op.kc * d.et0, raw = pDoDia(op, c) * op.taw;
       var d1 = D - d.chuva;
       if (d1 >= raw) {
         eventos.push({ data: d.data, lamina: d1 });
@@ -664,7 +676,7 @@
       lamina_media: eventos.length ? total / eventos.length : null, intervalo_medio: intervalos.length ? media(intervalos) : null };
   }
 
-  /* C9: evaporação do solo exposto em faixa (Eq. 71 a 77 do FAO-56, com Kcb = 0,15 e few = 1). */
+  /* C9: evaporação do solo exposto em faixa (Eq. 7.3 a 7.10 do FAO-56 de 2025, com Kcb = 0,15 e few = 1). */
   function evaporacaoIntervalo(dias, op) {
     var tew = op.tew, rew = op.rew, kcb = op.kcb, kcmax = op.kc_max, few = op.few;
     if (!finito(tew) || !finito(rew) || !(tew > rew) || rew < 0) erro("TEW e REW: informe 0 ≤ REW < TEW");
@@ -685,6 +697,33 @@
     r.total = [soma(r.dias, 0), soma(r.dias, 1)];
     r.ultimos7 = [soma(ult, 0), soma(ult, 1)];
     return r;
+  }
+
+  /* C9: um caminho da água que ainda pode evaporar (w = TEW − De): `cap` é a TEW, `queda` é TEW − REW, e o dia sem chuva ou sem ET0
+   * segue o caso pedido (chuva que enche a camada ou nenhuma; a maior ET0 da série ou zero). */
+  function caminhoSuperficie(dias, w, cap, queda, op, emax, chuvaAlta, et0Alta) {
+    var total = 0, ke = op.kc_max - op.kcb, teto = op.few * op.kc_max;
+    dias.forEach(function (d) {
+      w = vazio(d.chuva) ? (chuvaAlta ? cap : w) : Math.min(cap, w + d.chuva);
+      var et0 = vazio(d.et0) ? (et0Alta ? emax : 0) : d.et0, kr = queda > 0 ? Math.min(1, w / queda) : 1;
+      var e = Math.min(w, Math.min(kr * ke, teto) * et0);
+      w -= e;
+      total += e;
+    });
+    return { w: w, total: total };
+  }
+
+  /* C9: evaporação total e dos últimos 7 dias, garantida para todo par REW e TEW das faixas da textura e toda umidade inicial: a
+   * evaporação cresce com a TEW, com a REW e com a água de partida (teoremas em provas/). */
+  function evaporacaoFaixa(dias, op) {
+    var T = op.tew, R = op.rew;
+    function faixa(x) { return Array.isArray(x) && finito(x[0]) && finito(x[1]) && x[0] <= x[1]; }
+    if (!faixa(T) || !faixa(R) || R[0] < 0 || !(T[0] > 0) || !(R[1] < T[1])) erro("TEW e REW: informe as faixas, com 0 ≤ REW < TEW");
+    var emax = maiorEt0(dias, op), corte = Math.max(0, dias.length - 7), antes = dias.slice(0, corte), ult = dias.slice(corte);
+    function seco(v) { return caminhoSuperficie(v, 0, T[0], T[1] - R[0], op, emax, false, false).total; }
+    var cheio = caminhoSuperficie(antes, T[1], T[1], T[1] - R[0], op, emax, true, false).w;
+    return { total: [seco(dias), caminhoSuperficie(dias, T[1], T[1], T[1] - R[1], op, emax, true, true).total],
+      ultimos7: [seco(ult), caminhoSuperficie(ult, cheio, T[1], T[0] - R[1], op, emax, true, true).total] };
   }
 
   // ------------------------------------------------------ Parte C: reanálise --
@@ -824,7 +863,7 @@
         r.etc_mm = r.etc_mm_dia * Agro.DIAS_MES[i];
         if (p80 !== null) r.necessidade = Math.max(0, r.etc_mm - p80);
         if (r.necessidade !== null && r.necessidade > 0) {
-          var raw = fracaoP(op.p_tab, op.fator, r.etc_mm_dia) * op.taw;
+          var raw = pDoDia(op, r.etc_mm_dia) * op.taw;
           r.lamina = raw;
           r.intervalo = raw / r.etc_mm_dia;
         }
@@ -887,13 +926,23 @@
     };
   }
 
+  /* Tolerância da cultura (Tabelas 8.8 a 8.11): faixa da fonte pelo ponto médio; sem limiar, fica só a classe. */
+  function toleranciaDe(cult) {
+    var s = cult ? cult.salinidade : null;
+    if (!s) return null;
+    var temLimiar = !vazio(s.limiar), emFaixa = Array.isArray(s.limiar) || Array.isArray(s.b);
+    return { linha: s.linha, limiar: temLimiar ? medio(s.limiar) : null, b: temLimiar ? medio(s.b) : null, classe: s.tolerancia,
+      faixa: emFaixa ? { limiar: copia(s.limiar), b: copia(s.b) } : null };
+  }
+
   /* C14: água (FAO-29), ECe e rendimento (FAO-56), lixiviação (FAO-29) e caracteres do solo (SiBCS). */
   function salinidade(e, cult, sistemaId, TAB, rhmin) {
     var F = TAB.fao29, S = TAB.textos.salinidade, B = TAB.sibcs, M = TAB.textos.medir, classes = classesAgua(e, TAB);
     var ecw = vazio(e.ecw) ? null : e.ecw, ras = vazio(e.ras) ? null : e.ras;
     var cees = medida(e.cees, "CE do extrato de saturação (dS/m)"), pst = medida(e.pst, "PST (%)");
     if (pst !== null && pst > 100) erro("PST (%): informe um valor de 0 a 100%");
-    var sis = vazio(sistemaId) ? null : sistema(sistemaId, TAB), tol = cult && cult.salinidade ? cult.salinidade : null, lix = null;
+    var sis = vazio(sistemaId) ? null : sistema(sistemaId, TAB), linhaTol = toleranciaDe(cult), lix = null;
+    var tol = linhaTol && linhaTol.limiar !== null ? linhaTol : null;
     if (ecw !== null && tol) {
       var alvo = ecw > F.ecw_limiar_100 ? tol.limiar : tol.limiar + 10 / tol.b, den = 5 * alvo - ecw, lr = den > 0 ? ecw / den : null;
       var viavel = lr !== null && lr < 1;
@@ -909,7 +958,7 @@
     return {
       agua: { ecw: ecw, ras: ras, salinidade: classes.salinidade, infiltracao: classes.infiltracao, sodio_raizes: classes.sodio_raizes,
         nota_sodio: S.sodio_raizes, folhas: aspersao ? (finito(rhmin) && rhmin < F.ur_folhas ? S.folhas_ur_baixa : S.folhas) : null },
-      tolerancia: tol ? { linha: tol.linha, limiar: tol.limiar, b: tol.b, classe: tol.tolerancia } : null,
+      tolerancia: linhaTol,
       ece: { esperada: esperada, usada: usada, origem: cees !== null ? "medida" : esperada !== null ? "esperada" : null },
       rendimento: tol && usada !== null ? limitar(100 - tol.b * (usada - tol.limiar), 0, 100) : null,
       lixiviacao: lix,
@@ -996,7 +1045,8 @@
     var param = typeof nome === "string" && tem(TAB.culturas, nome) ? TAB.culturas[nome] : null;
     var semParam = !param && TAB.sem_parametro.indexOf(nome) >= 0;
     if (!param && !semParam) erro("cultura sem tabela da água no solo: " + nulo(nome));
-    var r = { situacao: null, motivo: null, entrada: eco(e), textura: null, ad: null, zr: null, kc: null, et0: null, etc: null,
+    var r = { situacao: null, motivo: null, entrada: eco(e), referencia: param ? { linha: param.linha, condicao: nulo(param.condicao),
+      tabela_kc: param.tabela_kc, tabela_p: param.tabela_p } : null, textura: null, ad: null, zr: null, kc: null, et0: null, etc: null,
       sequeiro: null, irrigacao_zona: null, manejo: null, evaporacao: null, reanalise: null, concordancia: null, plano: null,
       clima: null, salinidade: null, alertas: [], limitacoes: TAB.textos.limitacoes.slice(), auditoria: [] };
     function fim(situacao, motivo) {
@@ -1027,17 +1077,12 @@
     r.alertas = cruzamentos({ cultura: nome, bioma: e.bioma, classes: e.classes, relevo: e.relevo, campo: e.campo }, T);
     if (!et.resumo.com_et0) return fim("indisponivel", "A série da POWER não tem nenhum dia com ET0: o balanço não pode ser calculado.");
     var dias = et.dias.map(function (d) { return { data: d.data, chuva: d.chuva, et0: d.et0 }; });
-    // evaporação do solo exposto (não depende da cultura)
-    var ev = null, tew = null;
-    if (base.tex.tabela19) {
-      tew = medio(base.tex.tabela19.tew);
-      var rew = medio(base.tex.tabela19.rew);
-      ev = evaporacaoIntervalo(dias, { tew: tew, rew: rew, kcb: C.kcb_solo, kc_max: C.kc_max_solo, few: C.few, convergencia: C.convergencia });
-      r.evaporacao = Object.assign({ situacao: "ok", texto: null, linha: base.tex.tabela19.linha, tew: tew, rew: rew, kcb: C.kcb_solo,
-        kc_max: C.kc_max_solo, few: C.few, ze_m: C.ze_m }, ev);
-    } else {
-      r.evaporacao = { situacao: "sem_tabela19", texto: A.sem_tabela19, linha: null };
-    }
+    /* Evaporação do solo exposto (não depende da cultura): os dias vêm dos pontos médios de REW e TEW, e os totais, da faixa garantida
+     * para toda a textura. */
+    var ret = base.tex.retencao, solo = { kcb: C.kcb_solo, kc_max: C.kc_max_solo, few: C.few }, tew = medio(ret.tew), rew = medio(ret.rew);
+    var ev = evaporacaoIntervalo(dias, Object.assign({ tew: tew, rew: rew, convergencia: C.convergencia }, solo));
+    r.evaporacao = Object.assign({ situacao: "ok", linha: ret.linha, calculada: ret.calculada, tew: ret.tew.slice(), rew: ret.rew.slice(),
+      tew_medio: tew, rew_medio: rew, ze_m: C.ze_m }, solo, ev, evaporacaoFaixa(dias, Object.assign({ tew: ret.tew, rew: ret.rew }, solo)));
     // cultura
     var em = emenda(serie, C), tr = trechos(serie, em), seq = null, tawSeq = null;
     var lix = r.salinidade.lixiviacao, lr = lix && lix.viavel ? lix.lr : 0;
@@ -1049,40 +1094,38 @@
       var etcs = validos(etcDias.map(function (d) { return d.etc; }));
       r.etc = { dias: etcDias, com_etc: etcs.length, total: somar(etcs), media: media(etcs) };
       r.zr = base.zr;
-      if (param.aproximacao) r.alertas.push({ tema: "aproximacao", texto: param.aproximacao, fonte: "FAO-56, linha " + param.linha });
       if (param.p_saturacao) {
-        r.alertas.push({ tema: "arroz", texto: A.arroz, fonte: "FAO-56, Tabela 22, linha " + param.linha });
+        r.alertas.push({ tema: "arroz", texto: A.arroz, fonte: "FAO-56 (2025), Tabela " + param.tabela_p + ", linha “" + param.linha + "”" });
       } else {
-        var fator = C.p_textura[base.tex.grupo], ad = base.ad;
+        var ad = base.ad, esgota = { p_tab: nulo(param.p), p_fixo: pDoLimiar(param, ret), fator: C.p_textura[base.tex.grupo] };
         var zona = function (zr) {
-          return { zr: zr, taw: 100 * ad.ad * zr, taw_faixa: [100 * ad.faixa[0] * zr, 100 * ad.faixa[1] * zr], p_tab: param.p, fator: fator };
+          return Object.assign({ zr: zr, taw: 100 * ad.ad * zr, taw_faixa: [100 * ad.faixa[0] * zr, 100 * ad.faixa[1] * zr] }, esgota);
         };
-        var zs = zona(base.zr.zr_sequeiro), zi = zona(base.zr.zr_irrigacao), op = { kc: r.kc.kc, p_tab: param.p, fator: fator,
-          convergencia: C.convergencia };
+        var opcoes = function (taw, extra) { return Object.assign({ taw: taw, kc: r.kc.kc }, esgota, extra); };
+        var zs = zona(base.zr.zr_sequeiro), zi = zona(base.zr.zr_irrigacao);
         tawSeq = zs.taw;
-        seq = balancoIntervalo(dias, Object.assign({ taw: zs.taw }, op));
+        seq = balancoIntervalo(dias, opcoes(zs.taw, { convergencia: C.convergencia }));
         r.sequeiro = Object.assign(zs, seq);
-        var irr = balancoIntervalo(dias, Object.assign({ taw: zi.taw }, op));
-        var dec = decisao(irr, { taw: zi.taw, kc: r.kc.kc, p_tab: param.p, fator: fator, dias_referencia: C.dias_referencia });
+        var irr = balancoIntervalo(dias, opcoes(zi.taw, { convergencia: C.convergencia }));
+        var dec = decisao(irr, opcoes(zi.taw, { dias_referencia: C.dias_referencia }));
         dec.texto = TAB.textos.decisao[dec.acao];
         r.irrigacao_zona = Object.assign(zi, irr, { decisao: dec });
-        var m = balancoIrrigado(dias, { taw: zi.taw, kc: r.kc.kc, p_tab: param.p, fator: fator, trecho_minimo: C.trecho_minimo });
+        var m = balancoIrrigado(dias, opcoes(zi.taw, { trecho_minimo: C.trecho_minimo }));
         var b = brutos(m.total_liquido, lr, e.sistema, TAB, null);
         r.manejo = Object.assign(m, { lr: lr, total_lr: b.total_lr, nota_lr: notaLr, sistemas: b.sistemas });
-        r.plano = planoMensal(p.normais, param, fase, { taw: zi.taw, p_tab: param.p, fator: fator, lr: lr, nota_lr: notaLr,
-          sistema: e.sistema, TAB: TAB, percentil: C.percentil_seco, m3_por_mm_ha: C.m3_por_mm_ha });
+        r.plano = planoMensal(p.normais, param, fase, opcoes(zi.taw, { lr: lr, nota_lr: notaLr,
+          sistema: e.sistema, TAB: TAB, percentil: C.percentil_seco, m3_por_mm_ha: C.m3_por_mm_ha }));
       }
     } else {
-      r.alertas.push({ tema: "sem_parametro", texto: A.sem_parametro, fonte: "FAO-56, Tabelas 12 e 22" });
+      r.alertas.push({ tema: "sem_parametro", texto: A.sem_parametro, fonte: "FAO-56 (2025), Tabelas 6.1 a 6.4 e 8.1 a 8.4" });
     }
     // reanálise e concordância
     r.reanalise = { emenda: em, trechos: tr, evland: evlandTrechos(serie, tr, seq), gwet: gwet(serie, C.dias_referencia) };
     var raiz = seq ? concordancia(serie.valores.GWETROOT, seq.dias.map(function (d) { return 1 - (d.lo + d.hi) / 2 / tawSeq; }),
       seq.dias.map(function (d) { return d.convergiu; }), tr, C.pares_minimos) :
       { calculada: false, motivo: "sem balanço de depleção da cultura", n: 0, trecho: null };
-    var sup = ev ? concordancia(serie.valores.GWETTOP, ev.dias.map(function (d) { return 1 - (d.lo + d.hi) / 2 / tew; }),
-      ev.dias.map(function (d) { return d.convergiu; }), tr, C.pares_minimos) :
-      { calculada: false, motivo: "sem a evaporação do solo exposto (classe fora da Tabela 19)", n: 0, trecho: null };
+    var sup = concordancia(serie.valores.GWETTOP, ev.dias.map(function (d) { return 1 - (d.lo + d.hi) / 2 / tew; }),
+      ev.dias.map(function (d) { return d.convergiu; }), tr, C.pares_minimos);
     raiz.nota = TAB.textos.rotulo_concordancia;
     sup.nota = TAB.textos.rotulo_concordancia;
     r.concordancia = { raiz: raiz, superficie: sup };
@@ -1096,6 +1139,7 @@
     classeTextural: classeTextural, aguaDisponivel: aguaDisponivel, profundidadeRaizes: profundidadeRaizes, fracaoP: fracaoP,
     urMinima: urMinima, kcFase: kcFase, et0Diaria: et0Diaria,
     balancoIntervalo: balancoIntervalo, decisao: decisao, balancoIrrigado: balancoIrrigado, evaporacaoIntervalo: evaporacaoIntervalo,
+    evaporacaoFaixa: evaporacaoFaixa,
     emenda: emenda, trechos: trechos, concordancia: concordancia,
     percentilSeco: percentilSeco, planoMensal: planoMensal, contextoClima: contextoClima, classesAgua: classesAgua,
     salinidade: salinidade, cruzamentos: cruzamentos, conferirEntrada: conferirEntrada, avaliar: avaliar

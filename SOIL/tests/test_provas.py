@@ -45,13 +45,14 @@ def test_certificado_acompanha_as_fontes(cert):
     assert cert["fontes"] == fer.sha_das_provas(), "provas mudaram: rode ferramentas/conferir_provas.py"
     assert cert["funcoes"] == fer.sha_das_funcoes(), "funções do app mudaram: rode ferramentas/conferir_provas.py"
     assert [t["nome"] for t in cert["teoremas"]] == [t["nome"] for t in fer.teoremas()]
-    assert len(cert["teoremas"]) >= 35
+    assert len(cert["teoremas"]) >= 55
     for teo in cert["teoremas"]:
         assert len(teo["enunciado"]) > 30, teo["nome"]
         assert set(teo["axiomas"]) <= PERMITIDOS, teo["nome"]
     principais = {t["nome"] for t in cert["teoremas"] if t["titulo"]}
     assert {"faixa_contem_o_real", "irrigar_vale_sempre", "aguardar_vale_sempre", "medir_so_quando_preciso",
-            "conta_da_agua_fecha", "irrigacao_ate_o_consumo", "classe_textural_correta"} <= principais
+            "conta_da_agua_fecha", "irrigacao_ate_o_consumo", "classe_textural_correta", "limiar_exato",
+            "evaporacao_garantida_no_periodo", "evaporacao_garantida_nos_ultimos_dias"} <= principais
 
 
 def test_paridade_exata_registrada(cert):
@@ -59,8 +60,8 @@ def test_paridade_exata_registrada(cert):
     par = cert["paridade"]
     assert par["casos"] >= 6000 and par["maior_diferenca"] < 1e-9
     contas = {c["conta"]: c for c in par["por_conta"]}
-    for conta in ("fracaoP", "balanco", "evaporacao", "manejo", "decisao", "textura", "baseAD", "lixiviacao",
-                  "comLixiviacao", "bruta", "rendimento", "necessidade", "calagem", "et0"):
+    for conta in ("fracaoP", "pDoLimiar", "balanco", "evaporacao", "evaporacaoFaixa", "manejo", "decisao", "textura",
+                  "baseAD", "lixiviacao", "comLixiviacao", "bruta", "rendimento", "necessidade", "calagem", "et0"):
         assert contas[conta]["casos"] > 0 and contas[conta]["divergencias"] == 0, conta
 
 
@@ -69,14 +70,24 @@ def test_hipoteses_dos_teoremas_valem_em_todas_as_tabelas():
     tab = json.loads((SOIL / "dados" / "agua.json").read_text(encoding="utf-8"))
     const = tab["constantes"]
     fator = max(const["p_textura"].values())
+
+    def valores(x):
+        return x if isinstance(x, list) else [] if x is None else [x]
     for nome, cult in tab["culturas"].items():
-        assert 0 < cult["p"] * fator <= 0.8, nome
-        kcs = [cult["kc"][k] for k in ("ini", "mid", "end")]
-        assert min(min(k) if isinstance(k, list) else k for k in kcs) >= 0, nome
-        if cult.get("salinidade"):
-            assert cult["salinidade"]["b"] > 0 and cult["salinidade"]["limiar"] > 0, nome
-    for linha, val in tab["tabela19"].items():
-        assert 0 <= sum(val["rew"]) / 2 < sum(val["tew"]) / 2, linha
+        if cult["p"] is None:   # os dois arrozes: solo com lâmina de água ou limite de umidade fixo
+            assert cult.get("p_saturacao") or 0 < cult["p_limiar_cc"] < 1, nome
+        else:
+            assert 0 < cult["p"] * fator <= 0.8, nome
+        assert min(min(valores(cult["kc"][k])) for k in ("ini", "mid", "end")) >= 0, nome
+        sais = cult.get("salinidade") or {}
+        assert all(v > 0 for k in ("limiar", "b") for v in valores(sais.get(k))), nome
+    limiar = tab["culturas"]["Arroz de sequeiro"]["p_limiar_cc"]
+    for linha, val in tab["retencao"].items():
+        (tmin, tmax), (rmin, rmax) = val["tew"], val["rew"]
+        assert 0 <= rmin <= rmax < tmax and 0 < tmin <= tmax and rmin + rmax < tmin + tmax, linha
+        campo, murcha = sum(val["theta_cc"]) / 2, sum(val["theta_pmp"]) / 2
+        # limiar_exato: a fração do arroz de sequeiro não encosta nos limites de 0,1 e 0,8 em nenhuma textura
+        assert 0.1 * (campo - murcha) <= (1 - limiar) * campo <= 0.8 * (campo - murcha), linha
     assert 0 <= const["kcb_solo"] <= const["kc_max_solo"] and const["few"] >= 0
     assert all(0 < s["eficiencia"] <= 1 for s in tab["sistemas"])
 

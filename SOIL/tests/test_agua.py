@@ -12,6 +12,7 @@ import datetime
 import json
 import math
 import pathlib
+import random
 import shutil
 
 import pytest
@@ -109,7 +110,7 @@ def _serie_fixture():
 
 COMPOSICAO = {"argila": {"min": 15, "max": 25, "est": 20}, "silte": {"min": 35, "max": 45, "est": 40},
               "areia": {"min": 30, "max": 50, "est": 40}}
-OP_MILHO = {"kc": OR["kc"], "p_tab": 0.55, "fator": 1, "convergencia": 0.05}
+OP_MILHO = {"kc": OR["kc"], "p_tab": 0.5, "fator": 1, "convergencia": 0.05}
 
 
 # ------------------------------------------------------------------ Parte B --
@@ -214,11 +215,11 @@ def test_classe_textural_nas_fronteiras_do_usda():
     for a, s, c in ((878, 66, 56), (883, 51, 66), (888, 36, 76), (893, 21, 86), (896, 12, 92), (898, 6, 96)):
         assert G.classe_textural(a / 10, s / 10, c / 10, TAB)["usda"] == "Loamy sand", (a, s, c)
     muito = G.classe_textural(15, 20, 65, TAB)
-    assert (muito["sbcs"], muito["tabela19"]["linha"]) == ("Muito argilosa", "Clay")
-    assert G.classe_textural(53, 27, 20, TAB)["tabela19"] is None
-    assert G.classe_textural(40, 40, 20, TAB)["tabela19"] == {"linha": "Loam", "theta_cc": [0.2, 0.3],
-                                                             "theta_pmp": [0.07, 0.17], "rew": [8, 10],
-                                                             "tew": [16, 22]}
+    assert (muito["sbcs"], muito["retencao"]["linha"]) == ("Muito argilosa", "Clay")
+    assert G.classe_textural(53, 27, 20, TAB)["retencao"]["calculada"] is True
+    assert G.classe_textural(40, 40, 20, TAB)["retencao"] == {
+        "linha": "Loam", "theta_cc": [0.2, 0.3], "theta_pmp": [0.07, 0.17], "rew": [8, 10], "tew": [16, 22],
+        "calculada": False}
     usadas = {G.classe_textural(100 - c - s, s, c, TAB)["usda"] for c in range(101) for s in range(101 - c)}
     assert usadas == set(TAB["classes_texturais"]), "as 12 classes do triângulo aparecem na grade"
     with pytest.raises(ValueError, match="somar 100%"):
@@ -256,10 +257,13 @@ def test_agua_disponivel_do_laboratorio_e_da_estimativa():
 
 
 def test_profundidade_das_raizes_pelas_classes_do_solo():
-    def zr(classes, informada=None, cultura=MILHO):
+    cana = TAB["culturas"]["Cana-de-açúcar"]
+
+    def zr(classes, informada=None, cultura=cana):
         return G.profundidade_raizes(cultura, classes, CLASSES, informada, TAB)
-    assert zr([{"codigo": "PV", "fonte": "imagem"}]) == {"zr_irrigacao": 1.0, "zr_sequeiro": 1.7, "tabela": [1.0, 1.7],
-                                                         "origem": "tabela", "restricoes": []}
+    assert zr([{"codigo": "PV", "fonte": "imagem"}]) == {
+        "zr_irrigacao": 1.0, "zr_sequeiro": 1.5, "tabela": [1.0, 1.5], "origem": "tabela", "restricoes": [],
+        "fontes": cana["zr"]}
     la = zr([{"codigo": "PV", "fonte": "imagem"}, {"codigo": "LA", "fonte": "mapa do IBGE"}])
     assert la["zr_sequeiro"] == 1.0
     assert la["restricoes"] == [{"codigo": "LA", "fonte": "mapa do IBGE", "motivo": "horizontes_coesos"}]
@@ -272,8 +276,11 @@ def test_profundidade_das_raizes_pelas_classes_do_solo():
     assert (inf["zr_irrigacao"], inf["zr_sequeiro"], inf["origem"]) == (0.8, 0.8, "informada")
     with pytest.raises(ValueError, match="Zr informada: use de 0,1 a 3 m"):
         zr([], 5)
-    fe = zr([{"codigo": "LVA", "fonte": "imagem"}], cultura=TAB["culturas"]["Feijão"])
-    assert (fe["zr_irrigacao"], fe["zr_sequeiro"]) == (0.6, 0.9)
+    # a menor das fontes para irrigar; no sequeiro, o zoneamento, a pesquisa ou a maior da FAO
+    for cultura, esperado in {"Feijão": (0.5, 0.6), "Milho": (0.6, 0.6), "Caju": (0.6, 1.0), "Coco": (0.6, 0.6),
+                              "Pastagens": (0.5, 1.5), "Palma forrageira": (0.3, 0.4)}.items():
+        r = zr([{"codigo": "LVA", "fonte": "imagem"}], cultura=TAB["culturas"][cultura])
+        assert (r["zr_irrigacao"], r["zr_sequeiro"]) == esperado, cultura
 
 
 def test_fracao_p_ajustada_a_etc_e_a_textura():
@@ -304,7 +311,7 @@ def test_kc_da_fase_exemplos_do_fao56_limites_e_fases():
     assert fim["ajustado"] is True
     assert G.kc_fase(feijao, "final", 4.6, 44)["kc"] == 0.35
     assert G.kc_fase(milho, "intermediaria", None, None)["kc"] == 1.2
-    _perto(G.kc_fase(TAB["culturas"]["Algodão"], "intermediaria", 2, 45)["kc_tab"], 1.175, 1e-12)
+    _perto(G.kc_fase(TAB["culturas"]["Feijão-caupi"], "final", 2, 45)["kc_tab"], 0.475, 1e-12)
     with pytest.raises(ValueError, match="fase"):
         G.kc_fase(milho, "colheita", 2, 45)
     _perto(G.ur_minima(30, 15), 100 * math.exp(17.27 * 15 / 252.3) / math.exp(17.27 * 30 / 267.3), 1e-12)
@@ -339,7 +346,7 @@ def test_balanco_do_exemplo_do_tomate_do_fao56():
 
 def test_balanco_em_faixa_da_fixture_igual_ao_oraculo_de_forca_bruta():
     e, ds = _serie_fixture()
-    for zona, taw in (("sequeiro", OR["caso"]["taw_seq"]), ("irrigacao", OR["caso"]["taw_irr"])):
+    for zona, taw in (("funda", OR["caso"]["taw_funda"]), ("irrigacao", OR["caso"]["taw_irr"])):
         b = G.balanco_intervalo(ds, {"taw": taw, **OP_MILHO})
         for i, d in enumerate(b["dias"]):
             _perto(d["lo"], OR[zona]["dias"][i][0], 0.02, f"{zona} lo {d['data']}")
@@ -351,16 +358,16 @@ def test_balanco_em_faixa_da_fixture_igual_ao_oraculo_de_forca_bruta():
             for i, d in enumerate(b["dias"]):
                 _perto(d["eta"][0], OR["irrigacao"]["eta"][i][0], 0.02, f"ETa mín. {d['data']}")
                 _perto(d["eta"][1], OR["irrigacao"]["eta"][i][1], 0.02, f"ETa máx. {d['data']}")
-    taw = OR["caso"]["taw_seq"]
+    taw = OR["caso"]["taw_funda"]
     seq = G.balanco_intervalo(ds, {"taw": taw, **OP_MILHO})
-    assert seq["primeiro_convergido"] == OR["sequeiro"]["primeiro_convergido"]
+    assert seq["primeiro_convergido"] == OR["funda"]["primeiro_convergido"]
     emax = e["resumo"]["et0_max"]
     for f in (0, 0.25, 0.5, 0.75, 1):          # a faixa contém o balanço pontual de qualquer estado inicial
         for g in (0, 0.5, 1):                   # e de qualquer ET0 nos dias sem ET0
             d0 = f * taw
             for i, d in enumerate(ds):
                 c = OR["kc"] * (g * emax if d["et0"] is None else d["et0"])
-                p = G.fracao_p(0.55, 1, c)
+                p = G.fracao_p(0.5, 1, c)
                 d1 = max(d0 - d["chuva"], 0)
                 d0 = min(taw, d1 + c * (1 if d1 <= p * taw else (taw - d1) / ((1 - p) * taw)))
                 assert seq["dias"][i]["lo"] - 1e-9 <= d0 <= seq["dias"][i]["hi"] + 1e-9, (f, g, d["data"])
@@ -391,7 +398,7 @@ def test_decisao_nas_quatro_situacoes():
 
 def test_manejo_irrigado_na_fixture_igual_ao_oraculo():
     _, ds = _serie_fixture()
-    m = G.balanco_irrigado(ds, {"taw": OR["caso"]["taw_irr"], "kc": OR["kc"], "p_tab": 0.55, "fator": 1,
+    m = G.balanco_irrigado(ds, {"taw": OR["caso"]["taw_irr"], "kc": OR["kc"], "p_tab": 0.5, "fator": 1,
                                 "trecho_minimo": 7})
     o = OR["manejo"]
     assert (m["situacao"], m["inicio"], m["fim"], m["dias"], m["n"]) == ("ok", o["inicio"], o["fim"], o["dias"], o["n"])
@@ -407,7 +414,7 @@ def test_manejo_irrigado_na_fixture_igual_ao_oraculo():
     assert G.balanco_irrigado(_dias(6, 0, 6), op)["situacao"] == "sem_trecho"
 
 
-def test_evaporacao_do_solo_exposto_exemplo_35_e_fixture():
+def test_evaporacao_do_solo_exposto_exemplo_7_3_e_fixture():
     ev = G.evaporacao_intervalo(_dias(10, 0, 4.5), {"tew": 20, "rew": 9, "kcb": 0.15, "kc_max": 1.2, "few": 1,
                                                      "de0": [0, 0]})
     de = [4.73, 9.45, 13.98, 16.57, 18.04, 18.88, 19.36, 19.64, 19.79, 19.88]
@@ -423,8 +430,34 @@ def test_evaporacao_do_solo_exposto_exemplo_35_e_fixture():
         _perto(f["total"][q], OR["evaporacao"]["total"][q], 0.05)
         _perto(f["ultimos7"][q], OR["evaporacao"]["ultimos7"][q], 0.01)
     r = G.avaliar(_entrada(granulometria={"areia": 530, "silte": 270, "argila": 200}), TABELAS)
-    assert (r["textura"]["usda"], r["evaporacao"]["situacao"]) == ("Sandy clay loam", "sem_tabela19")
-    assert r["evaporacao"]["texto"] == TAB["textos"]["alertas"]["sem_tabela19"]
+    v = r["evaporacao"]
+    assert (r["textura"]["usda"], v["situacao"], v["calculada"]) == ("Sandy clay loam", "ok", True)
+    assert (v["tew"], v["rew"], v["tew_medio"], v["rew_medio"]) == ([13, 22], [5, 9], 17.5, 7)
+
+
+def _evaporado(ds, tew, rew, de, sem_chuva, sem_et0):
+    """Evaporação total de um só par REW e TEW, uma umidade inicial e um valor para os dias sem dado."""
+    total = 0.0
+    for d in ds:
+        de = max(0.0, de - (sem_chuva if d["chuva"] is None else d["chuva"]))
+        kr = 1.0 if de <= rew else (tew - de) / (tew - rew)
+        e = min(tew - de, kr * 1.05 * (sem_et0 if d["et0"] is None else d["et0"]))
+        de += e
+        total += e
+    return total
+
+
+def test_faixa_da_evaporacao_contem_o_sorteio_de_solos_e_de_umidades():
+    e, ds = _serie_fixture()
+    emax, sorteio = e["resumo"]["et0_max"], random.Random(20261224)
+    for linha, x in TAB["retencao"].items():
+        r = G.evaporacao_faixa(ds, {"tew": x["tew"], "rew": x["rew"], "kcb": 0.15, "kc_max": 1.2, "few": 1})
+        for _ in range(150):
+            tew = sorteio.uniform(*x["tew"])
+            rew = sorteio.uniform(x["rew"][0], min(x["rew"][1], tew - 1e-6))
+            v = _evaporado(ds, tew, rew, sorteio.uniform(0, tew), sorteio.uniform(0, 60), sorteio.uniform(0, emax))
+            assert r["total"][0] - 1e-9 <= v <= r["total"][1] + 1e-9, (linha, tew, rew)
+        assert 0 <= r["ultimos7"][0] <= r["ultimos7"][1] <= r["total"][1]
 
 
 # ---------------------------------------------------------- Parte C: reanálise --
@@ -587,27 +620,28 @@ def test_alertas_de_cruzamento_com_o_solo_o_bioma_e_o_relevo():
 
 
 def test_culturas_sem_parametro_arroz_e_limitacoes():
-    caju = G.avaliar(_entrada(cultura="Caju"), TABELAS)
-    assert (caju["situacao"], caju["motivo"]) == ("sem_parametro", TAB["textos"]["alertas"]["sem_parametro"])
-    assert all(caju[k] is None for k in ("kc", "zr", "sequeiro", "irrigacao_zona", "manejo", "plano"))
-    assert caju["et0"]["com_et0"] > 0 and caju["evaporacao"]["total"][1] > 0 and len(caju["reanalise"]["evland"]) == 2
+    euc = G.avaliar(_entrada(cultura="Eucalipto"), TABELAS)
+    assert (euc["situacao"], euc["motivo"]) == ("sem_parametro", TAB["textos"]["alertas"]["sem_parametro"])
+    assert all(euc[k] is None for k in ("kc", "zr", "sequeiro", "irrigacao_zona", "manejo", "plano", "referencia"))
+    assert euc["et0"]["com_et0"] > 0 and euc["evaporacao"]["total"][1] > 0 and len(euc["reanalise"]["evland"]) == 2
     arroz = G.avaliar(_entrada(cultura="Arroz irrigado"), TABELAS)
     assert arroz["situacao"] == "ok" and arroz["sequeiro"] is None and arroz["manejo"] is None
     assert arroz["kc"]["kc"] > 1 and arroz["etc"]["total"] > 0
     assert any(x["texto"] == TAB["textos"]["alertas"]["arroz"] for x in arroz["alertas"])
-    coco = G.avaliar(_entrada(cultura="Coco"), TABELAS)
-    assert any(x["texto"] == TAB["culturas"]["Coco"]["aproximacao"] for x in coco["alertas"])
+    seq = G.avaliar(_entrada(cultura="Arroz de sequeiro"), TABELAS)["irrigacao_zona"]
+    assert seq["p_tab"] is None
+    _perto(seq["p_fixo"], 0.1 * 0.25 / 0.13, 1e-12)
     with pytest.raises(ValueError, match="cultura sem tabela da água no solo: Uva"):
         G.avaliar(_entrada(cultura="Uva"), TABELAS)
-    for r in (caju, arroz, G.avaliar(_entrada(produto=None), TABELAS), G.avaliar(_entrada(), TABELAS)):
+    for r in (euc, arroz, G.avaliar(_entrada(produto=None), TABELAS), G.avaliar(_entrada(), TABELAS)):
         assert r["limitacoes"] == TAB["textos"]["limitacoes"], r["situacao"]
-    assert len(TAB["textos"]["limitacoes"]) == 10
+    assert len(TAB["textos"]["limitacoes"]) == 11
 
 
 def test_avaliar_de_ponta_a_ponta_na_fixture():
     r = G.avaliar(_entrada(municipio_ibge=CRATEUS, agua={"ecw": 1.2, "ras": 4}, sistema="gotejamento"), TABELAS)
     assert (r["situacao"], r["motivo"], r["textura"]["sbcs"], r["ad"]["ad"]) == ("ok", None, "Franca", OR["caso"]["ad"])
-    assert (r["zr"]["zr_irrigacao"], r["zr"]["zr_sequeiro"]) == (1.0, 1.7)
+    assert (r["zr"]["zr_irrigacao"], r["zr"]["zr_sequeiro"]) == (0.6, 0.6)
     _relativo(r["kc"]["kc"], OR["kc"], 1e-12)
     _relativo(r["irrigacao_zona"]["taw"], OR["caso"]["taw_irr"], 1e-12)
     _relativo(r["sequeiro"]["taw"], OR["caso"]["taw_seq"], 1e-12)
@@ -792,7 +826,7 @@ def _casos_clima():
 
 def _casos_balanco():
     _, ds = _serie_fixture()
-    taws = (OR["caso"]["taw_seq"], OR["caso"]["taw_irr"])
+    taws = (OR["caso"]["taw_funda"], OR["caso"]["taw_irr"])
     chuvoso = _dias(15, lambda i: [0, 12, None, 0, 50][i % 5], lambda i: None if i % 4 == 3 else 4 + i % 3)
     intervalo = [
         [_dias(10, 0, 6), {"taw": 160, "kc": 1, "p_fixo": 0.4, "dr0": [55, 55]}],
@@ -824,7 +858,7 @@ def _casos_balanco():
                 [_dias(6, 0, 6), op_irr], [_dias(7, 0, 6), op_irr], [quebrado, op_irr],
                 [quebrado, {**op_irr, "trecho_minimo": 13}], [quebrado, {**op_irr, "trecho_minimo": None}],
                 [_dias(25, 3, lambda i: 2 + i % 4), {"taw": 70, "kc": 1.1, "p_fixo": 0.45, "trecho_minimo": 7}],
-                [ds, {"taw": taws[1], "kc": OR["kc"], "p_tab": 0.55, "fator": 1, "trecho_minimo": 7}]]
+                [ds, {"taw": taws[1], "kc": OR["kc"], "p_tab": 0.5, "fator": 1, "trecho_minimo": 7}]]
     ex35 = {"tew": 20, "rew": 9, "kcb": 0.15, "kc_max": 1.2, "few": 1}
     evaporacao = [[_dias(10, 0, 4.5), {**ex35, "de0": [0, 0]}], [_dias(10, 0, 4.5), ex35],
                   [_dias(10, 0, 4.5), {**ex35, "few": 0.5}], [chuvoso, {**ex35, "et0_max": 8}], [chuvoso, ex35],
@@ -833,8 +867,16 @@ def _casos_balanco():
                   [_dias(5, 0, 4), {**ex35, "rew": "9"}],
                   [ds, {"tew": OR["caso"]["tew"], "rew": OR["caso"]["rew"], "kcb": 0.15, "kc_max": 1.2, "few": 1,
                         "convergencia": 0.05}]]
+    solo = {"kcb": 0.15, "kc_max": 1.2, "few": 1}
+    linhas = [{"tew": x["tew"], "rew": x["rew"], **solo} for x in TAB["retencao"].values()]
+    areia = linhas[0]
+    faixa = [[v, op_] for op_ in linhas for v in (ds, chuvoso, _dias(5, 3, 4))]
+    faixa += [[chuvoso, {**areia, "few": 0.5}], [chuvoso, {**areia, "et0_max": 9}], [[], {**areia, "et0_max": 9}],
+              [[], areia], [_dias(4, 0, None), areia], [ds, {**areia, "tew": 12}], [ds, {**areia, "rew": None}],
+              [ds, {**areia, "tew": [12, 6]}], [ds, {**areia, "rew": [2, 12]}], [ds, {**areia, "rew": [-1, 2]}],
+              [ds, {**areia, "tew": [0, 12]}], [ds, {**areia, "tew": ["6", 12]}], [ds, {**areia, "tew": [6]}]]
     return {"balanco_intervalo": intervalo, "decisao": decisao, "balanco_irrigado": irrigado,
-            "evaporacao_intervalo": evaporacao}
+            "evaporacao_intervalo": evaporacao, "evaporacao_faixa": faixa}
 
 
 def _casos_reanalise():
@@ -866,13 +908,14 @@ def _casos_reanalise():
 
 def _casos_plano():
     n = G.ler_normais(MENSAL_RESP)
-    op = {"taw": 133, "p_tab": 0.55, "fator": 1, "lr": OR["salinidade_milho"]["lr"], "nota_lr": None, "sistema": None,
+    op = {"taw": 133, "p_tab": 0.5, "fator": 1, "lr": OR["salinidade_milho"]["lr"], "nota_lr": None, "sistema": None,
           "percentil": 0.2, "m3_por_mm_ha": 10}
-    com_p = {k: v for k, v in TAB["culturas"].items() if "p" in v}
+    com_p = {k: v for k, v in TAB["culturas"].items() if v["p"] is not None}
     plano = [[n, param, "intermediaria", {**op, "p_tab": param["p"]}] for param in com_p.values()]
     plano += [[n, MILHO, fase, op] for fase in ("inicial", "final")]
     plano += [[n, MILHO, "intermediaria", {**op, "sistema": "gotejamento", "lr": 0, "m3_por_mm_ha": None,
                                            "nota_lr": "texto"}],
+              [n, TAB["culturas"]["Arroz de sequeiro"], "intermediaria", {**op, "p_tab": None, "p_fixo": 0.19}],
               [n, MILHO, "intermediaria", {**op, "percentil": 0.5}],
               [_alterado(n, (("chuva_anos",), {})), MILHO, "intermediaria", op],
               [_alterado(n, (("chuva_anos", "2001"), "x"), (("chuva_anos", "abcd"), [10.0] * 12)), MILHO,
@@ -894,7 +937,7 @@ def _casos_salinidade():
                 {"ecw": 5}, {}, {"cees": 3.99}, {"cees": 4}, {"cees": 7}, {"pst": 5.99}, {"pst": 15}, {"pst": 100},
                 {"pst": 0}, {"ecw": 1.2, "ras": 4}, {"ras": 10}, {"ecw": 2.5, "ras": 15, "cees": 8, "pst": 20},
                 {"pst": 101}, {"cees": -1}, {"pst": "x"}, {"ecw": -1}, {"ras": -1}]
-    culturas = [MILHO, TAB["culturas"]["Feijão"], TAB["culturas"]["Banana"], None]
+    culturas = [MILHO, TAB["culturas"]["Feijão"], TAB["culturas"]["Banana"], TAB["culturas"]["Citros"], None]
     salinidade = [[{"ecw": None, "ras": None, "cees": None, "pst": None, **a}, cult, sis, rh]
                   for a in amostras for cult in culturas for sis in (None, "gotejamento", "pivo_central")
                   for rh in (None, 25)]
@@ -986,7 +1029,8 @@ _FUNCOES = {
         param, classes, CLASSES, zr, TAB, campo),
     "fracao_p": G.fracao_p, "ur_minima": G.ur_minima, "kc_fase": G.kc_fase, "et0_diaria": G.et0_diaria,
     "balanco_intervalo": G.balanco_intervalo, "decisao": G.decisao, "balanco_irrigado": G.balanco_irrigado,
-    "evaporacao_intervalo": G.evaporacao_intervalo, "emenda": G.emenda, "trechos": G.trechos,
+    "evaporacao_intervalo": G.evaporacao_intervalo, "evaporacao_faixa": G.evaporacao_faixa, "emenda": G.emenda,
+    "trechos": G.trechos,
     "concordancia": G.concordancia, "percentil_seco": G.percentil_seco,
     "plano_mensal": lambda normais, param, fase, op: G.plano_mensal(normais, param, fase, {**op, "TAB": TAB}),
     "contexto_clima": lambda normais, cod: G.contexto_clima(normais, cod, BASES_AGRO, TAB),

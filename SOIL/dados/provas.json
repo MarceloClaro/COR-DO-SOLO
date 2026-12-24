@@ -210,6 +210,39 @@
    ]
   },
   {
+   "nome": "regra_da_tabela",
+   "arquivo": "Balanco.lean",
+   "titulo": null,
+   "enunciado": "A fração das tabelas da FAO, ajustada à textura e à demanda do dia, cumpre as exigências sempre que p_tab × f ≤ 0,8, o que é verdade para todas as culturas do aplicativo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "limiar_exato",
+   "arquivo": "Balanco.lean",
+   "titulo": "O limite do arroz de sequeiro é exatamente o da FAO",
+   "enunciado": "O limite do arroz de sequeiro é exatamente o da FAO: quando a cultura gasta a fração p calculada, a umidade do solo é a vezes a da capacidade de campo. Vale quando a fração cai entre 0,1 e 0,8, como em todas as texturas.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "regra_do_limiar",
+   "arquivo": "Balanco.lean",
+   "titulo": null,
+   "enunciado": "A fração fixa do arroz de sequeiro também cumpre as exigências, em qualquer solo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
    "nome": "balanco_demanda",
    "arquivo": "Balanco.lean",
    "titulo": null,
@@ -224,7 +257,7 @@
    "nome": "balanco_valido",
    "arquivo": "Balanco.lean",
    "titulo": null,
-   "enunciado": "O balanço do aplicativo cumpre todas as exigências dos teoremas da faixa, para qualquer solo (TAW > 0), cultura (Kc ≥ 0) e clima, desde que p_tab × f ≤ 0,8 (verdade para todas as culturas da tabela).",
+   "enunciado": "O balanço do aplicativo cumpre todas as exigências dos teoremas da faixa, para qualquer solo (TAW > 0), cultura (Kc ≥ 0) e clima, com a fração p da tabela ou com a fixa.",
    "axiomas": [
     "Classical.choice",
     "Quot.sound",
@@ -258,6 +291,61 @@
    "arquivo": "Evaporacao.lean",
    "titulo": null,
    "enunciado": "O solo exposto nunca evapora mais que a energia disponível permite (few × Kc,max × ET0).",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "total_cresce",
+   "arquivo": "Superficie.lean",
+   "titulo": null,
+   "enunciado": "Mais água, mais chuva, mais demanda e uma camada que freia menos: evapora mais.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "resto_do_caminho",
+   "arquivo": "Superficie.lean",
+   "titulo": null,
+   "enunciado": "Mais água, mais chuva, menos demanda e uma camada maior que freia mais: sobra mais água.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "total_cresce_na_textura",
+   "arquivo": "Superficie.lean",
+   "titulo": null,
+   "enunciado": "Com a mesma série, a camada de TEW e REW maiores evapora mais no total. T - w é a água que falta.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "evaporacao_garantida_no_periodo",
+   "arquivo": "Superficie.lean",
+   "titulo": "A evaporação do período está garantida para toda a textura",
+   "enunciado": "A evaporação do período está garantida para toda a textura: qualquer que seja a TEW e a REW do solo dentro das faixas da FAO, a umidade no começo da série e o tempo dos dias sem registro, o que a camada evaporou está entre os dois limites do laudo.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "evaporacao_garantida_nos_ultimos_dias",
+   "arquivo": "Superficie.lean",
+   "titulo": "A evaporação dos últimos dias está garantida do mesmo modo",
+   "enunciado": "A evaporação dos últimos dias está garantida do mesmo modo, qualquer que fosse a umidade no começo da série.",
    "axiomas": [
     "Classical.choice",
     "Quot.sound",
@@ -562,18 +650,18 @@
    ]
   }
  ],
- "lemas": 14,
+ "lemas": 29,
  "paridade": {
-  "casos": 511451,
-  "valores": 550165,
-  "maior_diferenca": 6.426304147467678e-13,
+  "casos": 515254,
+  "valores": 572844,
+  "maior_diferenca": 4.813198450914769e-13,
   "por_conta": [
    {
     "conta": "balanco",
-    "casos": 94,
-    "valores": 25508,
+    "casos": 122,
+    "valores": 38948,
     "divergencias": 0,
-    "maior_diferenca": 1.3139545920874132e-13
+    "maior_diferenca": 1.141354809537923e-13
    },
    {
     "conta": "baseAD",
@@ -584,24 +672,24 @@
    },
    {
     "conta": "bruta",
-    "casos": 612,
-    "valores": 612,
+    "casos": 2232,
+    "valores": 2232,
     "divergencias": 0,
-    "maior_diferenca": 4.3594750883835845e-13
+    "maior_diferenca": 4.5172576967416124e-13
    },
    {
     "conta": "calagem",
     "casos": 300,
     "valores": 300,
     "divergencias": 0,
-    "maior_diferenca": 4.937383835112997e-15
+    "maior_diferenca": 5.595175738848162e-15
    },
    {
     "conta": "comLixiviacao",
-    "casos": 51,
-    "valores": 51,
+    "casos": 186,
+    "valores": 186,
     "divergencias": 0,
-    "maior_diferenca": 3.242327998775987e-13
+    "maior_diferenca": 3.1755262456630017e-13
    },
    {
     "conta": "decisao",
@@ -615,14 +703,21 @@
     "casos": 400,
     "valores": 400,
     "divergencias": 0,
-    "maior_diferenca": 3.12092706126279e-15
+    "maior_diferenca": 2.608154685887434e-15
    },
    {
     "conta": "evaporacao",
-    "casos": 36,
-    "valores": 12960,
+    "casos": 48,
+    "valores": 17280,
     "divergencias": 0,
-    "maior_diferenca": 5.122202771272577e-15
+    "maior_diferenca": 8.043270221184753e-15
+   },
+   {
+    "conta": "evaporacaoFaixa",
+    "casos": 348,
+    "valores": 1392,
+    "divergencias": 0,
+    "maior_diferenca": 1.5877475595222256e-13
    },
    {
     "conta": "fracaoP",
@@ -636,28 +731,35 @@
     "casos": 500,
     "valores": 500,
     "divergencias": 0,
-    "maior_diferenca": 2.1236688129348434e-16
+    "maior_diferenca": 2.0871136764951006e-16
    },
    {
     "conta": "manejo",
-    "casos": 94,
-    "valores": 470,
+    "casos": 122,
+    "valores": 610,
     "divergencias": 0,
-    "maior_diferenca": 6.426304147467678e-13
+    "maior_diferenca": 4.813198450914769e-13
    },
    {
     "conta": "necessidade",
-    "casos": 612,
-    "valores": 612,
+    "casos": 2232,
+    "valores": 2232,
     "divergencias": 0,
     "maior_diferenca": 1.9539925233402755e-14
+   },
+   {
+    "conta": "pDoLimiar",
+    "casos": 12,
+    "valores": 12,
+    "divergencias": 0,
+    "maior_diferenca": 2.0354088784794356e-17
    },
    {
     "conta": "rendimento",
     "casos": 500,
     "valores": 500,
     "divergencias": 0,
-    "maior_diferenca": 1.3034906487519036e-14
+    "maior_diferenca": 1.595878984517185e-14
    },
    {
     "conta": "textura",
@@ -670,16 +772,17 @@
  },
  "fontes": {
   "Basico.lean": "e1254d67d68d99de38ed229b6b09a20b790c91721d2db6a69dbb3149f89571f8",
-  "Reservatorio.lean": "848a809a90b803a38a9f6753454694564565318feb7029b57d2284e4a6291fc9",
+  "Reservatorio.lean": "9680a838796e11ceb44eaca43f5f7fcbf21778ee2c79d1dfa1a8000f5c17f2e2",
   "Faixa.lean": "b06b76486bcedad8b3013df1cfb36d3b0aa690fcd0d94326f6d5f11b61f2aecb",
-  "Balanco.lean": "240bec53ed04259cfb688e3e68487c604e4abcdde1148eacb5f89c451880ae3f",
-  "Evaporacao.lean": "3a25fc6c18cc8459f5b6f46c3e199ee99e311fee8f0bb739f53d0c123eea73f3",
-  "Manejo.lean": "7b627f015a0b8e2f339bb2c50001cd9de0ad6906dd3ccef52b96d45debd8aaca",
-  "Laminas.lean": "064603892f2d8915811cefe651f434dfd7f5a1b8f3a526bd67479cece54ce22c",
+  "Balanco.lean": "53982c25bcc7a51e7d444e52f1555b48844ac75dc9d76ab69381bbef1cbaec6d",
+  "Evaporacao.lean": "87266688fbc045028257fd281d0297929f7a36976a5d650ab1d6735dad2848c8",
+  "Superficie.lean": "5d31eff68b95dc4f9ac5d744ef8294a18b53994ec35696b091dcca7fd20fd3b8",
+  "Manejo.lean": "fed9998ea14eb5b46d8464df1faed02dec42e21e32ca4031bbf1220bc8c8bd3c",
+  "Laminas.lean": "5f9214a5860f0f9acec754442ecf46fe034ea4b2ddada9bc7a12a3575954c1bb",
   "Textura.lean": "2b721486ece6ecde99092b418e5630d8e45c8d00bbae8fd2a29eba1784003d21",
   "Estatistica.lean": "71e10f7ec7519e2b6b14de41f725c7755b7d57fe4c67d2c11b8368c94bd8cfb0",
-  "GeoMakerProvas.lean": "ca555a1bfe15a2e37536850b965504fd03a029daf5a7987d2fa0d850ee1c28ff",
-  "Paridade.lean": "ec17a7c569e40b5c9e1a41df0e4449f2b23b7853c793b94ed9254119869830c8",
+  "GeoMakerProvas.lean": "e761def273a7861998c0486a2cf479ae7cf61dfd9a60523bea9ae3f7b745a207",
+  "Paridade.lean": "942481a3addc1674a2d746f5b996aa51bba26e678b0300aa68b8b7a85642e12e",
   "lakefile.toml": "980090fad4699cde157195656aadf559b30cedc5dfc8f0634056646b8d55270d",
   "lake-manifest.json": "6b599c49cdd711219225cf3498036ee71b8d73549ed691b736885d0065ffb233",
   "lean-toolchain": "8fb7c58358b1b6d48fcc33c9b1346e0b3e1e0fca517e1e3c0f8d36860b75c205"
@@ -688,17 +791,22 @@
   "agua.js": {
    "limitar": "a88d2699f4521df7038f3221dde914cc757437623ebdd9f8173a8ea845719333",
    "extremos": "5e95cc27264ac830c87fe1255f52cd3fe950cb69894845c8eb88f0b53555a48a",
+   "maiorEt0": "50072dc14ad07c7ee5e3048e5382e995209c98a222c1b5c16c650c01bd183cca",
    "propagarFaixa": "6dd377ef26912a4aabc57eb8379614c8884fa9f165b72a11c191d47879cf1727",
    "fracaoP": "5251471a784fc5d9bf595968b4aa39278750f76c498a0da858f304eaf1667569",
-   "balancoIntervalo": "ac71a6b68955750e6cc91167ac62f8aaf82c399e8f45ff5a683418a58542132a",
-   "decisao": "2a47b0b9e93c8990f58a462ee67566c76dc7d8d15570b06fe9c546ab980cf2c0",
-   "balancoIrrigado": "d47cec0b43ac5470d58b8d69be719cf49ed4cb0597e4c32f1e92cb1221cef800",
+   "pDoDia": "fd2003a9bd91216ab19350063520a58f64462eb58c9fe4c40f67f50e5fe94ca3",
+   "pDoLimiar": "e15690a9099dc7eb4bcabcf3496751c724381e7a834b822fd1a9a06a4bec9998",
+   "balancoIntervalo": "6d81f924970590ab35ca48449804173845ae8d609bc1a45d028a43a3f61bd01f",
+   "decisao": "f6c77ac2719d51e61f07dae22cdbacbda7a4928ea14da2d648f4074963b554a0",
+   "balancoIrrigado": "dd26330be43294551d8921c34e10c10f841ea4b686b463a7d2d70ad0b0ce4eb5",
    "evaporacaoIntervalo": "2537978f73beab2545e6c48edaa51a29a0be19b70843ec3d1ac1be9f0c978569",
-   "classeTextural": "3c3bf882248854ca42383fde0ceaad7b74fbecb390545c96e662dd2f90137837",
+   "caminhoSuperficie": "8c9ddc936ad1b43de2d7e553dfe26c6fd9ec4eb1f99cab46e570deb03974b4e4",
+   "evaporacaoFaixa": "82a9f2a0716fa400db512dae6e59a1df5210d1f0bed08b10380608fae67b3661",
+   "classeTextural": "53484f7b3242931478f0be99437035d6521c0797eaf131e43dd53adb14b8da9b",
    "brutos": "a69746a28c6a63865e7ffdb3c11d6674c3cf59748e8146517de51c6975e2da04",
    "percentilSeco": "234c9615b965e2e000cb61efde8a75046c5646a80b87d636db116d25d131463e",
-   "planoMensal": "88a1793def33ec322aa7ad66f1a4ab2d8989f086cdc97b4896db1e3590ce69ec",
-   "salinidade": "5b3a5465556c4f74cb0018db0af3d3073f44410619374c8e7ee68bc0a3565b11"
+   "planoMensal": "10ec13a65be342228f08a97c2305667eb818e2e6f6dd8984c34451c1d74de463",
+   "salinidade": "0b14a0dd51f7aa08e404f6ecef3aa6c26799ccfbe87a284a6755b5075f36c56c"
   },
   "agro.js": {
    "zarcAD": "9e94063a59d8bb09cdc450592bc103bf8457ca351088188bd14845a3afb318c6",

@@ -22,6 +22,7 @@
   var ROT_CAMPO = { ate_50: "rocha a até 50 cm", "50_a_100": "rocha entre 50 e 100 cm", mais_de_100: "mais de 100 cm até a rocha", boa: "drenagem boa",
     moderada: "drenagem moderada", imperfeita: "drenagem imperfeita", ma: "drenagem má" };
   var ROT_ACAO = { irrigar: "irrigar", aguardar: "aguardar", medir: "medir a umidade do solo antes de irrigar", indeterminada: "indeterminada" };
+  var ROT_TOLERANCIA = { S: "sensível", MS: "moderadamente sensível", MT: "moderadamente tolerante", T: "tolerante" };
   var GWET = [["GWETTOP", "Superfície (0–5 cm)"], ["GWETROOT", "Zona das raízes (0–100 cm)"], ["GWETPROF", "Perfil até a rocha"]];
   var L_S_HA = 10 / 86.4;   // 1 mm/dia em 1 ha = 10 m³/dia = 0,1157 L/s
   // cores das figuras (paleta validada para daltonismo) e tons neutros
@@ -44,6 +45,11 @@
       return x === y ? x : x + " a " + y;
     }
     function listar(v) { return v.length < 2 ? v.join("") : v.slice(0, -1).join(", ") + " e " + v[v.length - 1]; }
+    function decimais(x) { return Math.abs(10 * x - Math.round(10 * x)) < 1e-9 ? 1 : 2; }
+    /* Profundidade com as casas que a fonte dá: 0,6 e 0,45. */
+    function metros(x) { return fmt(x, decimais(x)); }
+    /* As duas zonas só se separam quando o sequeiro alcança mais fundo que a irrigação. */
+    function zonasIguais(r) { return !!r.irrigacao_zona && r.irrigacao_zona.zr === r.sequeiro.zr; }
     function minuscula(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
     function mes(n) { return u.MESES[n - 1]; }
     function nomeCultura(r) { return minuscula(r.entrada.cultura); }   // nome comum no meio da frase
@@ -90,11 +96,11 @@
       var e = r.entrada, t = r.ad.textura, c = r.clima, k = r.kc, z = r.irrigacao_zona, L = [], ag = r.salinidade.agua, classes = textoClasses(r);
       var bio = alertaDe(r, "bioma"), rel = alertaDe(r, "relevo"), f = r.et0.frac_rad_media, sis = sistemaDe(r);
       var visto = e.campo ? [e.campo.profundidade, e.campo.drenagem].filter(Boolean).map(function (x) { return ROT_CAMPO[x]; }) : [];
-      L.push(["Solo", "Textura " + r.textura.sbcs + ": " + fmt(10 * t.areia, 0) + " g/kg de areia, " + fmt(10 * t.silte, 0) + " de silte e " +
+      L.push(["Solo", "Textura " + minuscula(r.textura.sbcs) + ": " + fmt(10 * t.areia, 0) + " g/kg de areia, " + fmt(10 * t.silte, 0) + " de silte e " +
         fmt(10 * t.argila, 0) + " de argila (" + ROT_ORIGEM[r.ad.origem] + ")" +
         (classes.length ? "; classes consideradas: " + listar(classes) : ""),
-      "Fixa a água disponível (AD de " + fmt(r.ad.ad, 2) + " mm/cm)" + (z ? ", a fração de esgotamento (fator " + fmt(z.fator, 2) + " da textura)" : "") +
-        (r.evaporacao && r.evaporacao.situacao === "ok" ? " e a evaporação do solo exposto (TEW de " + fmt(r.evaporacao.tew, 0) + " mm)" : "")]);
+      "Fixa a água disponível (AD de " + fmt(r.ad.ad, 2) + " mm/cm)" + (!z ? "" : z.p_fixo === null ? ", a fração de esgotamento (fator " + fmt(z.fator, 2) + " da textura)" :
+        ", a fração de esgotamento (p de " + fmt(z.p_fixo, 2) + ")") + " e a evaporação do solo exposto (TEW de " + entre(r.evaporacao.tew[0], r.evaporacao.tew[1], 0) + " mm)"]);
       if (visto.length) L.push(["Visto no campo", listar(visto), "Vale no lugar do que é típico da classe para a profundidade das raízes e para os alertas"]);
       L.push(["Bioma", e.bioma || "não identificado", !e.bioma ? "Sem bioma, a aptidão climática da cultura não entra nos cruzamentos" :
         bio ? bio.texto : "A aptidão climática de " + nomeCultura(r) + " no bioma não é baixa nem inapta: sem alerta"]);
@@ -103,8 +109,8 @@
       "Dá a ET0 de cada dia, o déficit de cada mês e a parte da lixiviação que a chuva faz"]);
       L.push(["Radiação solar", "Rs/Rso média de " + fmt(r.et0.rs_rso_media, 2) + "; o termo de radiação responde por " + pct(f) + " da ET0",
         "É a energia que evapora a água: o resto da ET0 (" + pct(f === null ? null : 1 - f) + ") vem do vento e do ar seco"]);
-      L.push(["Cultura", e.cultura + (k ? ", fase " + ROT_FASE[k.fase] + ": Kc de " + fmt(k.kc, 2) + " (" + fmt(k.kc_tab, 2) + " na Tabela 12" +
-        (k.ajustado ? ", ajustado ao vento e à umidade do ar" : "") + ")" : ", sem linha nas tabelas da FAO"),
+      L.push(["Cultura", e.cultura + (k ? ", fase " + ROT_FASE[k.fase] + ": Kc de " + fmt(k.kc, 2) + " (" + fmt(k.kc_tab, 2) + " na Tabela " + r.referencia.tabela_kc +
+        (k.ajustado ? ", ajustado ao vento e à umidade do ar" : "") + ")" + (r.referencia.condicao ? "; condição da tabela: " + r.referencia.condicao : "") : ", sem linha nas tabelas da FAO"),
       k ? "O Kc converte a ET0 na água que a cultura usa; a Zr e o p dizem quanto do solo ela explora antes de sofrer" :
         "Sem Kc, Zr e p, não há balanço, manejo nem plano desta cultura"]);
       L.push(["Água de irrigação", ag.ecw === null && ag.ras === null ? "não informada" :
@@ -139,11 +145,11 @@
       var e = r.et0, s = e.serie, f = e.frac_rad_media, c = r.clima, semi = c.hipotese_fao29, tipica = "";
       d.subsecao("Condições meteorológicas e ET0 da série");
       d.paragrafo("A evapotranspiração de referência (ET0) é a água que um gramado baixo e bem suprido perderia para o ar em cada dia. Ela mede a " +
-        "demanda do clima e não depende do solo nem da cultura. Foi calculada pela equação de Penman-Monteith (Eq. 6 do Boletim 56), com a temperatura, " +
+        "demanda do clima e não depende do solo nem da cultura. Foi calculada pela equação de Penman-Monteith da FAO (Eq. 6 da edição de 1998 do Boletim 56), com a temperatura, " +
         "o ponto de orvalho, o vento a 2 m e a radiação solar de cada dia " + cit.c("fao56") + ", na célula da NASA POWER que contém o ponto " +
         cit.c("nasa_power") + ". O dia sem alguma dessas entradas fica sem ET0: nenhuma lacuna foi preenchida.");
       if (semi !== null) {
-        tipica = " Como referência, " + cit.n("fao56") + " dão, para os trópicos " + (semi ? "áridos e semiáridos, de 4 a 6 mm/dia com média de 20 °C e de 6 a 8 mm/dia" :
+        tipica = " Como referência, " + cit.n("pereira2025") + " dão, para os trópicos " + (semi ? "áridos e semiáridos, de 4 a 6 mm/dia com média de 20 °C e de 6 a 8 mm/dia" :
           "úmidos e subúmidos, de 3 a 5 mm/dia com média de 20 °C e de 5 a 7 mm/dia") + " acima de 30 °C" +
           (e.et0_media > (semi ? 8 : 7) ? "; a média da série passa dessa faixa, o que combina com a superestimativa descrita na nota do quadro." : ".");
       }
@@ -159,7 +165,7 @@
         ["ET0 média e máxima", fmt(e.et0_media, 2) + " mm/dia; " + fmt(e.et0_max, 2) + " mm/dia"],
         ["Chuva acumulada", fmt(e.chuva_total, 1) + " mm em " + plural(e.chuva_dias, "dia", "dias") + " com dado"],
         ["Vento médio a 2 m", fmt(e.u2_media, 1) + " m/s"],
-        ["Umidade relativa mínima média", fmt(e.rhmin_media, 0) + "% (Eq. 63, pelo ponto de orvalho e pela temperatura máxima)"],
+        ["Umidade relativa mínima média", fmt(e.rhmin_media, 0) + "% (Eq. 6.17, pelo ponto de orvalho e pela temperatura máxima)"],
         ["Radiação relativa (Rs/Rso)", fmt(e.rs_rso_media, 2)],
         r.etc ? ["ETc de " + nomeCultura(r) + " (Kc × ET0)", milhar(r.etc.total) + " mm; média de " + fmt(r.etc.media, 1) + " mm/dia"] : null
       ], { titulo: "Demanda do clima na série diária usada no balanço", fonte: "calculado pelo aplicativo com a série da NASA POWER " + cit.c("claro", "nasa_power") + ".",
@@ -170,47 +176,70 @@
     var ROT_RESTRICAO = { horizontes_coesos: "horizontes coesos", pedregosidade: "pedregosidade", encharcamento: "encharcamento", plintita: "plintita",
       sodicidade: "sodicidade", argila_expansiva: "argila expansiva", raso: "solo raso", "pouco profundo": "rocha entre 50 e 100 cm",
       "drenagem ma": "drenagem má" };
-    function textoZr(r) {
-      var z = r.zr, res = z.restricoes || [];
-      if (z.origem === "informada") return "A profundidade efetiva das raízes (Zr) foi a informada no aplicativo, de " + fmt(z.zr_irrigacao, 1) + " m, nas duas zonas.";
-      var t = "A profundidade efetiva das raízes (Zr) vem da Tabela 22 do Boletim 56, de " + fmt(z.tabela[0], 1) + " a " + fmt(z.tabela[1], 1) + " m para " +
-        nomeCultura(r) + ". Como manda a nota da tabela, o menor valor serve ao manejo da irrigação (" + fmt(z.zr_irrigacao, 1) + " m) e o maior, à " +
-        "lavoura de sequeiro em solo sem impedimento.";
-      if (!res.length) return t + " Nenhuma classe considerada tem impedimento registrado: a zona de sequeiro ficou em " + fmt(z.zr_sequeiro, 1) + " m.";
-      return t + " Neste ponto, a zona de sequeiro ficou em " + fmt(z.zr_sequeiro, 1) + " m por causa de " + listar(res.map(function (x) {
+    /* C3: a profundidade de cada fonte, a regra que escolhe a de cada zona e o que o solo deste ponto limita. */
+    function textoZr(r, cit) {
+      var z = r.zr, f = z.fontes, res = z.restricoes || [], fontes = [], oficial = typeof f.zarc === "number", pesquisa = typeof f.pesquisa === "number";
+      if (z.origem === "informada") return "A profundidade efetiva das raízes (Zr) foi a informada no aplicativo, de " + metros(z.zr_irrigacao) + " m, nas duas zonas.";
+      if (oficial) fontes.push(metros(f.zarc) + " m no Zoneamento Agrícola de Risco Climático do Ministério da Agricultura (Portaria nº " + f.portaria + ") " + cit.c("zarc"));
+      if (pesquisa) fontes.push(metros(f.pesquisa) + " m em pesquisa de campo " + cit.c(f.fonte));
+      if (f.fao) {
+        fontes.push((f.fao[0] === f.fao[1] ? metros(f.fao[0]) : "de " + metros(f.fao[0]) + " a " + metros(f.fao[1])) + " m na Tabela " + (f.fao_edicao ? "22 da edição de " + f.fao_edicao + " do Boletim 56 " +
+          cit.c("fao56") : r.referencia.tabela_kc + " do Boletim 56 " + cit.c("pereira2025")));
+      }
+      var t = "A profundidade efetiva das raízes (Zr) é a camada de onde a planta tira quase toda a água. Para " + nomeCultura(r) + ", " + (fontes.length > 1 ? "as fontes dão " : "a fonte dá ") + listar(fontes) + ". ";
+      if (!r.irrigacao_zona) return t;
+      var regra = oficial ? "a do zoneamento" : pesquisa ? "a da pesquisa" : "a maior", iguais = z.tabela[0] === z.tabela[1];
+      t += (fontes.length > 1 ? "Para irrigar vale a menor delas, " : "Para irrigar vale a menor, ") + metros(z.tabela[0]) + " m, porque a água que passa das raízes mais ativas se perde; ";
+      t += iguais ? (oficial ? "a do zoneamento é a mesma e vale para a lavoura sem irrigação." : "sem portaria do zoneamento, também na lavoura sem irrigação.") :
+        "na lavoura sem irrigação, " + regra + ", " + metros(z.tabela[1]) + " m.";
+      if (!res.length) return t;
+      var motivos = listar(res.map(function (x) {
         return (ROT_RESTRICAO[x.motivo] || x.motivo) + " (" + (x.codigo ? x.codigo + ", " : "") + (ROT_FONTE[x.fonte] || x.fonte) + ")";
-      })) + ".";
+      }));
+      if (z.zr_irrigacao === z.tabela[0] && z.zr_sequeiro === z.tabela[1]) return t + " Neste ponto há " + motivos + ", o que não muda essa profundidade.";
+      return t + " Neste ponto, a zona " + (z.zr_irrigacao === z.tabela[0] ? "de sequeiro" : "das raízes") + " ficou em " + metros(z.zr_sequeiro) + " m por causa de " + motivos + ".";
+    }
+    /* C4: de onde vem o p e o que o consumo recente fez com ele. */
+    function textoP(r, cit) {
+      var z = r.irrigacao_zona, dec = z.decisao, tabela = "Tabela " + r.referencia.tabela_p;
+      if (z.p_fixo !== null) {
+        return "No arroz em solo aerado, o Boletim 56 põe o limite em 90% da água da capacidade de campo (" + tabela + "); com a água que esta textura retém (Tabela 7.5), o p fica em " + fmt(z.p_fixo, 2) + " " +
+          cit.c("pereira2025") + ".";
+      }
+      return "O p de " + nomeCultura(r) + " é de " + fmt(z.p_tab, 2) + " na " + tabela + " e diminui quando o ar pede mais água: " + (dec.p_ref !== null ? "com a ETc recente de " + fmt(dec.etc_ref, 1) +
+        " mm/dia, ficou em " + fmt(dec.p_ref, 2) + " " : "o ajuste segue a ETc de cada dia ") + cit.c("pereira2025") + ".";
     }
 
     function blocoAguaDisponivel(d, r, cit) {
       var a = r.ad, zi = r.irrigacao_zona, zs = r.sequeiro, dec = zi ? zi.decisao : null;
       d.subsecao("Água disponível no solo");
-      d.paragrafo("Entre a capacidade de campo e o ponto de murcha está a água que a planta consegue tirar do solo. A textura deste solo é " + r.textura.sbcs +
+      d.paragrafo("Entre a capacidade de campo e o ponto de murcha está a água que a planta consegue tirar do solo. A textura deste solo é " + minuscula(r.textura.sbcs) +
         " na nomenclatura brasileira " + cit.c("santos2015") + ", “" + r.textura.usda + "” no triângulo do USDA " + cit.c("usda2017") +
         ". Pela equação da Instrução Normativa SPA/MAPA nº 1/2022, a mesma do Zoneamento Agrícola de Risco Climático, a água disponível (AD) é de " +
         fmt(a.ad, 2) + " mm/cm de solo " + cit.c("mapa2022") + (a.origem === "laboratorio" ? ", calculada com a granulometria do laboratório." :
         "; " + (a.origem === "argila_medida" ? "só a argila foi medida" : "a granulometria foi estimada pela imagem") + ", e a faixa provável vai de " + entre(a.faixa[0], a.faixa[1], 2) +
         " mm/cm. A análise granulométrica " + (a.origem === "argila_medida" ? "completa " : "") + "do laboratório estreita essa faixa."));
       if (a.aviso) d.paragrafo(a.aviso);
-      if (r.zr) d.paragrafo(textoZr(r));
+      if (r.zr) d.paragrafo(textoZr(r, cit));
       if (!zi) {
         d.paragrafo(r.zr ? "No arroz irrigado por inundação, o esgotamento é contado a partir do solo saturado, e não da capacidade de campo: as zonas de água disponível " +
-          "não se aplicam." : "Sem a linha da cultura na Tabela 22, não há profundidade de raízes: a água disponível fica por centímetro de solo.");
+          "não se aplicam." : "Sem a linha da cultura nas tabelas da FAO, não há profundidade de raízes: a água disponível fica por centímetro de solo.");
         return;
       }
-      d.paragrafo("Multiplicando a AD pela Zr, a zona para a irrigação guarda " + fmt(zi.taw, 0) + " mm de água disponível total (TAW) e a de sequeiro, " + fmt(zs.taw, 0) +
-        " mm. Só uma parte dela, a água facilmente disponível (RAW = p × TAW), sai sem que a planta reduza a transpiração. O p de " + nomeCultura(r) + " é de " +
-        fmt(zi.p_tab, 2) + " na Tabela 22 e diminui quando o ar pede mais água: " + (dec && dec.p_ref !== null ? "com a ETc recente de " + fmt(dec.etc_ref, 1) +
-          " mm/dia, caiu para " + fmt(dec.p_ref, 2) + " " : "o ajuste segue a ETc de cada dia ") + cit.c("fao56") + ".");
+      var iguais = zonasIguais(r);
+      d.paragrafo("Multiplicando a AD pela Zr, a zona " + (iguais ? "das raízes guarda " + fmt(zi.taw, 0) + " mm de água disponível total (TAW), com ou sem irrigação." :
+        "para a irrigação guarda " + fmt(zi.taw, 0) + " mm de água disponível total (TAW) e a de sequeiro, " + fmt(zs.taw, 0) + " mm.") +
+        " Só uma parte dela, a água facilmente disponível (RAW = p × TAW), sai sem que a planta reduza a transpiração. " + textoP(r, cit));
       var colunas = [{ t: "Zona de raízes", w: 0.26 }, { t: "Zr (m)", w: 0.11, a: "d" }, { t: "TAW (mm)", w: 0.13, a: "d" }, { t: "Faixa da TAW (mm)", w: 0.2, a: "d" },
         { t: "p", w: 0.1, a: "d" }, { t: "RAW (mm)", w: 0.2, a: "d" }];
       function linha(nome, z) {
-        return [{ t: nome, negrito: true }, fmt(z.zr, 1), fmt(z.taw, 0), entre(z.taw_faixa[0], z.taw_faixa[1], 0), dec && dec.p_ref !== null ? fmt(dec.p_ref, 2) : ND,
+        return [{ t: nome, negrito: true }, metros(z.zr), fmt(z.taw, 0), entre(z.taw_faixa[0], z.taw_faixa[1], 0), dec && dec.p_ref !== null ? fmt(dec.p_ref, 2) : ND,
           dec && dec.p_ref !== null ? fmt(dec.p_ref * z.taw, 1) : ND];
       }
-      d.tabela(colunas, [linha("Para a irrigação", zi), linha("De sequeiro", zs)], { titulo: "Água disponível nas zonas de raízes de " + nomeCultura(r),
-        fonte: "calculado pelo aplicativo " + cit.c("claro") + " com a AD da IN SPA/MAPA nº 1/2022 e a Tabela 22 do Boletim 56.",
-        notas: ["p e RAW na ETc média dos últimos 7 dias da série com dado; TAW = 100 × AD × Zr, com a AD em mm/cm e a Zr em m."] });
+      d.tabela(colunas, iguais ? [linha("Irrigada e de sequeiro", zi)] : [linha("Para a irrigação", zi), linha("De sequeiro", zs)], { titulo: "Água disponível nas zonas de raízes de " + nomeCultura(r),
+        fonte: "calculado pelo aplicativo " + cit.c("claro") + " com a AD da IN SPA/MAPA nº 1/2022, a Zr das fontes citadas e a Tabela " + r.referencia.tabela_p + " do Boletim 56.",
+        notas: ["p e RAW na ETc média dos últimos 7 dias da série com dado; TAW = 100 × AD × Zr, com a AD em mm/cm e a Zr em m." + (zi.p_fixo !== null ? "" :
+          " O p da tabela supõe irrigações espaçadas, como as de superfície: em sistema de rega frequente, ele pode ser menor.")] });
     }
 
     // ------------------------------------------------------------------- 3: balanço --
@@ -235,7 +264,7 @@
       var hAlto = 5, hChuva = 44, vao = 12, hDr = 168, hEixo = 14, hLegenda = 26, MARGEM = 40;
       var chuvaMax = Math.max.apply(null, dias.map(function (x) { return x.chuva || 0; }));
       var tetoChuva = [5, 10, 20, 40, 60, 80, 100, 150, 200, 300, 500].filter(function (t) { return t >= chuvaMax; })[0] || Math.ceil(chuvaMax / 100) * 100;
-      d.figura("Balanço hídrico na zona de manejo da irrigação (Zr de " + fmt(z.zr, 1) + " m): faixa provável da depleção (Dr), RAW e chuva diária, de " +
+      d.figura("Balanço hídrico na zona de manejo da irrigação (Zr de " + metros(z.zr) + " m): faixa provável da depleção (Dr), RAW e chuva diária, de " +
         dia(dias[0].data) + " a " + dia(dias[n - 1].data), hAlto + hChuva + vao + hDr + hEixo + hLegenda, function (x, topo, w) {
         var y = topo + hAlto, px = x + MARGEM, pw = w - MARGEM - 4, passo = pw / n, y2 = y + hChuva + vao;
         function X(i) { return px + (i + 0.5) * passo; }
@@ -326,12 +355,13 @@
           "Sem Kc, Zr e p da cultura, o balanço de água nas raízes não foi calculado. A ET0 da subseção anterior e a evaporação do solo exposto, adiante, não dependem dela.");
         return;
       }
-      d.paragrafo("O balanço soma, dia a dia, a chuva que entra e a água que a cultura retira da zona de raízes (Eq. 85 do Boletim 56). O resultado é a depleção (Dr): quanto falta " +
-        "para o solo voltar à capacidade de campo. Ela fica sempre entre 0 e a TAW (Eq. 86). Quando a Dr passa da RAW, o coeficiente Ks (Eq. 84) reduz a transpiração, e a " +
-        "produção começa a cair. A chuva entra no começo do dia, sem escoamento e sem ascensão capilar " + cit.c("fao56") + ".");
-      d.paragrafo(textoFaixa(z, r.et0.dias) + " Quem medir a umidade pode trocar a faixa por um valor, pela Eq. 87.");
+      d.paragrafo("O balanço soma, dia a dia, a chuva que entra e a água que a cultura retira da zona de raízes (Eq. 8.7 do Boletim 56). O resultado é a depleção (Dr): quanto falta " +
+        "para o solo voltar à capacidade de campo. Ela fica sempre entre 0 e a TAW. Quando a Dr passa da RAW, o coeficiente Ks (Eq. 8.6) reduz a transpiração, e a " +
+        "produção começa a cair. A chuva entra no começo do dia, sem escoamento e sem ascensão capilar " + cit.c("pereira2025") + ".");
+      d.paragrafo(textoFaixa(z, r.et0.dias) + " Quem medir a umidade pode trocar a faixa por um valor, pela Eq. 8.8.");
       figuraBalanco(d, doc, r, cit);
-      var dec = z.decisao, corAcao = dec.acao === "irrigar" ? u.VERMELHO : dec.acao === "aguardar" ? u.VERDE : u.AMBAR;
+      var dec = z.decisao, corAcao = dec.acao === "irrigar" ? u.VERMELHO : dec.acao === "aguardar" ? u.VERDE : u.AMBAR, iguais = zonasIguais(r);
+      var acao = { t: dec.acao === "medir" ? "medir" : ROT_ACAO[dec.acao], negrito: true, cor: corAcao };
       function linha(nome, zona, acao) {
         var f = zona.final;
         return [{ t: nome, negrito: true }, entre(f.lo, f.hi, 1), dec.p_ref !== null ? fmt(dec.p_ref * zona.taw, 1) : ND, fmt(zona.taw, 1),
@@ -339,13 +369,14 @@
       }
       d.tabela([{ t: "Zona de raízes", w: 0.21 }, { t: "Dr (mm)", w: 0.19, a: "d" }, { t: "RAW (mm)", w: 0.13, a: "d" }, { t: "TAW (mm)", w: 0.13, a: "d" },
         { t: "Dr/TAW", w: 0.15, a: "d" }, { t: "Decisão", w: 0.19, a: "c" }],
-      [linha("Para a irrigação", z, { t: dec.acao === "medir" ? "medir" : ROT_ACAO[dec.acao], negrito: true, cor: corAcao }), linha("De sequeiro", s, NA)],
+      iguais ? [linha("Irrigada e de sequeiro", z, acao)] : [linha("Para a irrigação", z, acao), linha("De sequeiro", s, NA)],
       { titulo: "Estado da água no solo no dia anterior à coleta (" + dia(fim) + ") e decisão",
         fonte: "calculado pelo aplicativo " + cit.c("claro") + ".",
-        notas: ["sinal convencional utilizado: .. não se aplica (a decisão de irrigar usa só a zona para a irrigação)."] });
+        notas: [iguais ? "estado calculado só com a chuva, sem nenhuma irrigação no período." :
+          "estado calculado só com a chuva, sem nenhuma irrigação no período. Sinal convencional: .. não se aplica (a decisão de irrigar usa só a zona para a irrigação)."] });
       d.paragrafo(textoDecisao(r));
       if (s.final.lo / s.taw >= 0.9) {
-        d.paragrafo("Na zona de sequeiro, a depleção chegou a " + entre(100 * s.final.lo / s.taw, 100 * s.final.hi / s.taw, 0) + "% da água disponível: sem irrigação, uma lavoura na fase " +
+        d.paragrafo((iguais ? "A" : "Na zona de sequeiro, a") + " depleção chegou a " + entre(100 * s.final.lo / s.taw, 100 * s.final.hi / s.taw, 0) + "% da água disponível: sem irrigação, uma lavoura na fase " +
           ROT_FASE[r.kc.fase] + " estaria praticamente no ponto de murcha.");
       }
     }
@@ -418,14 +449,13 @@
     function blocoEvaporacao(d, r, cit) {
       var v = r.evaporacao, a = r.reanalise, em = a.emenda, c = r.concordancia;
       d.subsecao("Evaporação e reanálise");
-      d.paragrafo("A evaporação do solo exposto mede o que a terra nua perde pelos primeiros " + (v.situacao === "ok" ? fmt(100 * v.ze_m, 0) + " cm" : "centímetros") +
-        ", sem planta nenhuma. " + (v.situacao === "ok" ? "Para esta textura (“" + v.linha + "” na Tabela 19 do Boletim 56), a camada perde até " + fmt(v.rew, 0) +
-          " mm na velocidade que o ar pede (REW) e, depois disso, cada vez mais devagar, até o máximo de " + fmt(v.tew, 0) + " mm (TEW) " + cit.c("fao56") +
-          ". No período, a perda ficou entre " + entre(v.total[0], v.total[1], 1) + " mm e, nos últimos sete dias, entre " + entre(v.ultimos7[0], v.ultimos7[1], 2) + " mm." +
-          (v.final.lo / v.tew >= 0.9 ? " A superfície já secou e quase não evapora; a perda volta a subir depois da próxima chuva ou irrigação." : "") : v.texto));
-      if (v.situacao === "ok") {
-        d.nota("Cálculo pelas Eq. 71 a 77 do Boletim 56, com Kcb de " + fmt(v.kcb, 2) + ", Kc máximo de " + fmt(v.kc_max, 1) + " e fração exposta e molhada de " + fmt(v.few, 0) + ".");
-      }
+      d.paragrafo("A evaporação do solo exposto mede o que a terra nua perde pelos primeiros " + fmt(100 * v.ze_m, 0) + " cm, sem planta nenhuma. Nesta textura" +
+        (v.calculada ? "" : " (“" + v.linha + "” na Tabela 7.5 do Boletim 56)") + ", a camada perde de " + entre(v.rew[0], v.rew[1], 0) + " mm na velocidade que o ar pede (REW) e, depois disso, cada vez mais devagar, até o " +
+        "máximo de " + entre(v.tew[0], v.tew[1], 0) + " mm (TEW) " + cit.c("pereira2025") + ". No período, a perda foi de " + entre(v.total[0], v.total[1], 0) + " mm e, nos últimos sete dias, de " +
+        entre(v.ultimos7[0], v.ultimos7[1], 1) + " mm. Os dois limites valem para toda a faixa da textura e para qualquer umidade no início da série." +
+        (v.final.lo / v.tew_medio >= 0.9 ? " A superfície já secou e quase não evapora; a perda volta a subir depois da próxima chuva ou irrigação." : ""));
+      if (v.calculada) d.paragrafo(textoTexturaCalculada(r, cit));
+      d.nota("Cálculo pelas Eq. 7.3 a 7.10 do Boletim 56, com Kcb de " + fmt(v.kcb, 2) + ", Kc máximo de " + fmt(v.kc_max, 1) + " e fração exposta e molhada de " + fmt(v.few, 0) + ".");
       var tr = a.trechos;
       d.paragrafo("A umidade do solo da NASA POWER vem de reanálise: um modelo da atmosfera e da superfície corrigido por observações, e não uma medição no talhão. " +
         (em.tipo === "emenda" ? "A série emenda duas reanálises, a MERRA-2 até " + dia(tr[0].fim) + " e a GEOS-IT a partir de " + dia(em.data) + ", com um salto de " + fmt(em.delta, 2) +
@@ -460,6 +490,13 @@
         textoConcordancia("na zona das raízes", c.raiz) + "; " + textoConcordancia("na superfície", c.superficie) +
         ". O número diz se as duas séries sobem e descem juntas; é " + (c.raiz.nota || c.superficie.nota) + ", porque nenhuma delas foi medida no talhão.");
     }
+    /* Franco-argiloarenosa, franco-argilosa e argiloarenosa: a FAO não tabela a retenção, e a conta usa horizontes brasileiros. */
+    function textoTexturaCalculada(r, cit) {
+      var k = u.dados().agua.retencao[r.textura.retencao.linha].calculada;
+      return "Esta textura (“" + r.textura.usda + "” no triângulo do USDA) não está na Tabela 7.5. A REW e a TEW foram calculadas pela Eq. 7.5 de duas formas: com a água retida no ponto de murcha em " + k.n +
+        " horizontes brasileiros dessa textura, de " + k.levantamentos + " levantamentos " + cit.c("bdsolos") + ", e com os valores típicos do manual do AquaCrop " + cit.c("raes2026") +
+        ". A faixa vai do menor ao maior resultado.";
+    }
     function textoConcordancia(onde, x) {
       if (!x.calculada) return onde + ", não calculada (" + x.motivo + ")";
       return onde + ", ρ\u00a0=\u00a0" + fmt(x.rho, 2) + ", com " + x.n + " dias do trecho " + x.trecho.rotulo;
@@ -488,7 +525,7 @@
       var anos = p.anos, crit = p.mes_critico ? p.meses[p.mes_critico - 1] : null;
       d.paragrafo("O plano usa as normais de " + anos[0] + " a " + anos[1] + " e trabalha com ano seco: a P80 é a chuva que é igualada ou superada em 80% dos anos, ou seja, em quatro de cada cinco. A " +
         "necessidade do mês é a ETc menos a P80, e a lâmina de cada irrigação é a RAW do mês. O Kc é o da fase " + ROT_FASE[r.kc.fase] + " em todos os meses: o plano dimensiona a água para o caso mais " +
-        "exigente, e não um ciclo completo " + cit.c("fao56") + ".");
+        "exigente, e não um ciclo completo " + cit.c("pereira2025") + ".");
       var T = { et0: 0, etc: 0, ch: 0, p80: 0, ok: true };
       var linhas = p.meses.map(function (m) {
         if (m.et0_mm === null || m.p80 === null || m.chuva_normal === null) T.ok = false;
@@ -525,6 +562,12 @@
 
     // -------------------------------------------------------------- 7: salinidade --
     function corRisco(c) { return c === "nenhuma" || c === "não salino" || c === "não sódico" ? u.VERDE : c === "leve a moderada" || c === "salino" || c === "solódico" ? u.AMBAR : u.VERMELHO; }
+    /* "1,7 dS/m; acima disso, perde 12,0% da produção a cada dS/m"; com faixa na fonte, os dois extremos. */
+    function textoLimiar(tol) {
+      var f = tol.faixa, emFaixa = function (x, casas) { return Array.isArray(x) ? entre(x[0], x[1], casas) : fmt(x, casas); };
+      if (!f) return fmt(tol.limiar, 1) + " dS/m; acima disso, perde " + fmt(tol.b, 1) + "% da produção a cada dS/m";
+      return emFaixa(f.limiar, 1) + " dS/m; acima disso, perde de " + emFaixa(f.b, 1) + "% da produção a cada dS/m (a conta usa o ponto médio de cada faixa)";
+    }
     function blocoSalinidade(d, r, cit) {
       var s = r.salinidade, a = s.agua, tol = s.tolerancia, so = s.solo, L = [];
       d.subsecao("Salinidade e sodicidade");
@@ -545,12 +588,15 @@
         { tipo: "Quadro", titulo: "Riscos de sais e de sódio na água e no solo", tam: 9, fonte: "classificação pelo aplicativo com os limites de " + cit.n("fao29") + " e de " + cit.n("santos2025") + "." });
       d.paragrafo(a.nota_sodio + (a.folhas ? " " + a.folhas : ""));
       if (s.localizada) d.paragrafo(s.localizada);
-      if (tol && s.ece.usada !== null) {
-        d.paragrafo("Pela Tabela 23 do Boletim 56, o cultivo de " + nomeCultura(r) + " (linha “" + tol.linha + "”) tolera uma CE do extrato de saturação de até " + fmt(tol.limiar, 1) + " dS/m; acima disso, perde " +
-          fmt(tol.b, 1) + "% da produção a cada dS/m " + cit.c("fao56") + ". " + (s.ece.origem === "medida" ? "Com a CE do extrato medida, de " + fmt(s.ece.usada, 1) + " dS/m," :
-          "Com a água informada, a CE esperada no extrato é de " + fmt(s.ece.usada, 1) + " dS/m (1,5 vez a da água, Eq. 93, com lixiviação de 15 a 20%), e") + " o rendimento potencial é de " +
-          fmt(s.rendimento, 1) + "% (Eq. 89)" + (s.rendimento >= 100 ? ": os sais não limitam a cultura." : s.rendimento >= 90 ? ": perda pequena, desde que a lixiviação seja feita." :
+      if (tol && tol.limiar !== null && s.ece.usada !== null) {
+        d.paragrafo("Pelas Tabelas 8.8 a 8.11 do Boletim 56, o cultivo de " + nomeCultura(r) + " (linha “" + tol.linha + "”) tolera uma CE do extrato de saturação de até " + textoLimiar(tol) +
+          " " + cit.c("pereira2025") + ". " + (s.ece.origem === "medida" ? "Com a CE do extrato medida, de " + fmt(s.ece.usada, 1) + " dS/m," :
+          "Com a água informada, a CE esperada no extrato é de " + fmt(s.ece.usada, 1) + " dS/m (1,5 vez a da água, Eq. 8.26, com lixiviação de 15 a 20%), e") + " o rendimento potencial é de " +
+          fmt(s.rendimento, 1) + "% (Eq. 8.19)" + (s.rendimento >= 100 ? ": os sais não limitam a cultura." : s.rendimento >= 90 ? ": perda pequena, desde que a lixiviação seja feita." :
             ": a perda justifica trocar a água, a cultura ou o manejo."));
+      } else if (tol && tol.limiar === null) {
+        d.paragrafo("Nas Tabelas 8.8 a 8.11 do Boletim 56, o cultivo de " + nomeCultura(r) + " (linha “" + tol.linha + "”) é " + ROT_TOLERANCIA[tol.classe] + " aos sais, mas as tabelas não trazem o limiar de CE " +
+          cit.c("pereira2025") + ": o rendimento potencial e a fração de lixiviação não foram calculados.");
       } else d.paragrafo(tol ? "Sem a CE da água nem a do extrato do solo, o rendimento potencial sob salinidade não foi calculado." : s.nota_tolerancia);
       if (s.lixiviacao) {
         d.paragrafo(s.lixiviacao.viavel ? "Para manter o solo no limite da cultura, " + pct(s.lixiviacao.lr, 1) + " da lâmina precisa percolar (Eq. 9 do Boletim 29). Essa sobra não é desperdício: sem ela, a economia de " +
@@ -565,7 +611,7 @@
     // --------------------------------------------------- 8: cruzamentos e 9: limites --
     var ROT_TEMA = { arroz: "Arroz inundado", sem_parametro: "Cultura sem parâmetro", encharcamento: "Encharcamento", drenagem: "Drenagem", bioma: "Bioma", relevo: "Relevo", lixiviacao: "Lixiviação",
       argila_expansiva: "Argila expansiva", sodicidade: "Sodicidade", subsidencia: "Subsidência", horizontes_coesos: "Horizontes coesos", plintita: "Plintita", pedregosidade: "Pedregosidade",
-      raso: "Solo raso", aproximacao: "Aproximação da cultura" };
+      raso: "Solo raso" };
     function blocoCruzamentos(d, r, cit) {
       d.subsecao("Cruzamentos");
       if (!r.alertas.length) {
@@ -575,7 +621,7 @@
       }
       d.paragrafo("O Quadro " + (d.contagem.Quadro + 1) + " junta o que o bioma, as classes de solo e o relevo mudam na leitura dos números anteriores.");
       d.tabela([{ t: "Tema", w: 0.2 }, { t: "O que muda na irrigação", w: 0.55 }, { t: "De onde vem", w: 0.25 }],
-        r.alertas.map(function (a) { return [{ t: ROT_TEMA[a.tema] || a.tema, negrito: true }, a.texto, a.fonte.replace(/\(imagem\)/, "(imagem)")]; }),
+        r.alertas.map(function (a) { return [{ t: ROT_TEMA[a.tema] || a.tema, negrito: true }, a.texto, a.fonte]; }),
         { tipo: "Quadro", titulo: "Alertas do cruzamento entre solo, bioma, relevo e cultura", tam: 9, fonte: "regras do aplicativo " + cit.c("claro") + ", com os atributos das classes de solo." });
     }
 
@@ -602,8 +648,9 @@
       }
       var ag = ctx.agua, r = ag.resultado;
       d.paragrafo("Esta seção junta o solo da amostra, o clima do ponto e a cultura para responder a três perguntas: quanta água o solo guarda, quanta falta agora e com que lâmina irrigar sem " +
-        "desperdiçar água nem salinizar o solo. Os cálculos seguem o Boletim 56 da FAO, para a evapotranspiração e o balanço de água " + cit.c("fao56") + ", e o Boletim 29, para a qualidade da " +
-        "água " + cit.c("fao29") + ", com a série diária da NASA POWER" + (ag.revisao ? " congelada na revisão " + ag.revisao.numero : "") + " " + cit.c("nasa_power") + ".");
+        "desperdiçar água nem salinizar o solo. Os cálculos seguem o Boletim 56 da FAO, para a evapotranspiração e o balanço de água " + cit.c("pereira2025") + ", e o Boletim 29, para a qualidade da " +
+        "água " + cit.c("fao29") + ", com a série diária da NASA POWER" + (ag.revisao ? " congelada na revisão " + ag.revisao.numero : "") + " " + cit.c("nasa_power") + ". As tabelas e as equações citadas do Boletim 56 são " +
+        "as da segunda edição, revisada em 2025, salvo indicação.");
       if (r.situacao === "sem_parametro") d.paragrafo(r.motivo);
       d.paragrafo("Os números foram recalculados para este ponto: o Quadro " + (d.contagem.Quadro + 1) + " mostra o que cada fator do local muda no resultado.");
       d.tabela([{ t: "Fator", w: 0.21 }, { t: "Neste ponto", w: 0.38 }, { t: "O que muda no cálculo", w: 0.41 }], linhasFatores(r),
@@ -661,7 +708,7 @@
 
     // o cartão do app usa as mesmas frases, os mesmos nomes e os mesmos formatos
     return { secao: secao, fraseFinal: fraseFinal, fraseResumo: fraseResumo, linhaTexto: linhaTexto, semCalculo: semCalculo, textoDecisao: textoDecisao, textoRiscoAgua: textoRiscoAgua,
-      milhar: milhar, entre: entre, dia: dia, mes: mes, contar: plural, ROTULOS: { tema: ROT_TEMA, fase: ROT_FASE, origem: ROT_ORIGEM } };
+      milhar: milhar, entre: entre, dia: dia, mes: mes, contar: plural, metros: metros, zonasIguais: zonasIguais, ROTULOS: { tema: ROT_TEMA, fase: ROT_FASE, origem: ROT_ORIGEM } };
   }
 
   return { criar: criar, calculada: calculada };

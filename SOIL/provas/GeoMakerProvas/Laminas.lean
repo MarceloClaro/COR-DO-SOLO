@@ -53,7 +53,7 @@ theorem mais_eficiente_gasta_menos {liquida ef ef' : K} (hl : 0 ≤ liquida) (h0
     bruta liquida ef' ≤ bruta liquida ef :=
   div_le_div_of_nonneg_left hl h0 h
 
-/-- Rendimento relativo com sais (Eq. 89 do FAO-56), em %: 100 − b (ECe − limiar), entre 0 e 100. -/
+/-- Rendimento relativo com sais (Eq. 8.19 do FAO-56 de 2025), em %: 100 − b (ECe − limiar), entre 0 e 100. -/
 def rendimento (b limiar ece : K) : K := limitar (100 - b * (ece - limiar)) 0 100
 
 /-- O rendimento estimado fica entre 0 e 100%. -/
@@ -112,7 +112,7 @@ theorem calagem_zero {t v1 v2 prnt camada : K} (ht : 0 < t) (hp : 0 < prnt) (hc 
   have h1 : (v2 - v1) * t ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (by linarith) ht.le
   exact mul_nonpos_of_nonpos_of_nonneg (div_nonpos_of_nonpos_of_nonneg h1 hp.le) (by positivity)
 
-/-- Penman-Monteith do FAO-56 (Eq. 6): parte da radiação mais parte do vento e do ar seco. -/
+/-- Penman-Monteith do FAO-56 de 1998 (Eq. 6): parte da radiação mais parte do vento e do ar seco. -/
 def et0Radiacao (delta gama rn g u2 : K) : K := 408 / 1000 * delta * (rn - g) / (delta + gama * (1 + 34 / 100 * u2))
 def et0Ar (delta gama t u2 es ea : K) : K :=
   gama * 900 / (t + 273) * u2 * (es - ea) / (delta + gama * (1 + 34 / 100 * u2))

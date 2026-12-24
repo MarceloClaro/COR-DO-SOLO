@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { iniciar, WEB } = require("./js/_iniciar");
+const { TABELAS, entrada } = require("./js/_agua");
 
 const { D, motor } = iniciar();
 const G = require(path.join(WEB, "agua.js"));
@@ -14,6 +15,10 @@ const USDA = { Sand: "a", "Loamy sand": "b", "Sandy loam": "c", Loam: "d", "Silt
 
 const dias = (v) => v.map((d, i) => ({ data: "dia " + i, chuva: d[0], et0: d[1] }));
 const faixa = (r) => r.dias.map((d) => [d.lo, d.hi, ...(d.eta || d.e)]);  // água que falta e água que saiu no dia
+// fração p: a da tabela com o fator da textura ou, sem a da tabela, a fixa do arroz de sequeiro
+const regra = (c) => (c.p_tab === null ? { p_tab: null, p_fixo: c.fator, fator: 1 } : { p_tab: c.p_tab, fator: c.fator });
+const zona = (c, extra) => ({ taw: c.taw, kc: c.kc, ...regra(c), ...extra });
+const superficie = (c) => ({ tew: c.tew, rew: c.rew, kcb: c.kcb, kc_max: c.kc_max, few: c.few, et0_max: c.emax });
 
 const CONTAS = {
   serie: () => {  // série diária de Crateús (fixture da NASA POWER), com a ET0 calculada pelo app
@@ -21,16 +26,26 @@ const CONTAS = {
     return G.et0Diaria(G.lerPowerDiario(bruto)).dias.map((d) => [d.chuva, d.et0]);
   },
   fracaoP: (c) => G.fracaoP(c.p_tab, c.fator, c.etc),
-  balanco: (c) => faixa(G.balancoIntervalo(dias(c.dias), { taw: c.taw, kc: c.kc, p_tab: c.p_tab, fator: c.fator, et0_max: c.emax })),
-  evaporacao: (c) => faixa(G.evaporacaoIntervalo(dias(c.dias), { tew: c.tew, rew: c.rew, kcb: c.kcb, kc_max: c.kc_max, few: c.few, et0_max: c.emax })),
+  limiar: (c) => {  // arroz de sequeiro na textura pedida: as umidades da tabela e a fração p do laudo
+    const [areia, silte, argila] = c.composicao;
+    const r = G.avaliar(entrada({ cultura: "Arroz de sequeiro", granulometria: { areia, silte, argila } }), TABELAS);
+    const medio = (v) => (v[0] + v[1]) / 2, ret = r.textura.retencao;
+    return [TAB.culturas["Arroz de sequeiro"].p_limiar_cc, medio(ret.theta_cc), medio(ret.theta_pmp), r.sequeiro.p_fixo];
+  },
+  balanco: (c) => faixa(G.balancoIntervalo(dias(c.dias), zona(c, { et0_max: c.emax }))),
+  evaporacao: (c) => faixa(G.evaporacaoIntervalo(dias(c.dias), superficie(c))),
+  evaporacao_faixa: (c) => {
+    const r = G.evaporacaoFaixa(dias(c.dias), superficie(c));
+    return [...r.total, ...r.ultimos7];
+  },
   decisao: (c) => {
     // a RAW de referência é a do resultado; o Lean compara com ela a mesma faixa
     const bal = { dias: dias(c.ultimos), final: { lo: c.lo, hi: c.hi } };
-    const d = G.decisao(bal, { taw: c.taw, kc: c.kc, p_tab: c.p_tab, fator: c.fator });
+    const d = G.decisao(bal, zona(c));
     return [d.raw_ref, d.acao];
   },
   manejo: (c) => {
-    const m = G.balancoIrrigado(dias(c.dias), { taw: c.taw, kc: c.kc, p_tab: c.p_tab, fator: c.fator, trecho_minimo: 1 });
+    const m = G.balancoIrrigado(dias(c.dias), zona(c, { trecho_minimo: 1 }));
     return [m.falta_final, m.total_liquido, m.percolacao, m.total_eta, m.total_chuva];
   },
   // toda composição em g/kg inteiros (501.501), como chega do laboratório; uma letra por classe, na ordem do Lean
@@ -51,7 +66,7 @@ const CONTAS = {
   plano: (c) => {  // lâminas do laudo com as normais da fixture: total com lixiviação, bruta por sistema e necessidade do mês
     const bruto = JSON.parse(fs.readFileSync(path.join(__dirname, "agua", "power_mensal_2001_2025.json"), "utf8"));
     const p = G.planoMensal(G.lerNormais(bruto), TAB.culturas[c.cultura], "intermediaria",
-      { taw: c.taw, p_tab: c.p_tab, fator: c.fator, lr: c.lr, sistema: null, TAB, percentil: 0.2, m3_por_mm_ha: 10 });
+      { taw: c.taw, ...regra(c), lr: c.lr, sistema: null, TAB, percentil: 0.2, m3_por_mm_ha: 10 });
     return { total: p.total_liquido, total_lr: p.total_lr, sistemas: p.brutos.map((s) => [s.eficiencia, s.total_bruto]),
       meses: p.meses.map((m) => [m.etc_mm, m.p80, m.necessidade]) };
   },

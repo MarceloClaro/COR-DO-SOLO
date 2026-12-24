@@ -3,6 +3,7 @@ import GeoMakerProvas.Reservatorio
 import GeoMakerProvas.Faixa
 import GeoMakerProvas.Balanco
 import GeoMakerProvas.Evaporacao
+import GeoMakerProvas.Superficie
 import GeoMakerProvas.Manejo
 import GeoMakerProvas.Laminas
 import GeoMakerProvas.Textura

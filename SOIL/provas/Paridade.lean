@@ -22,6 +22,9 @@ def dia (s : String) : Dia ℚ :=
   | [p, e] => ⟨lerOpcao p, lerOpcao e⟩
   | _ => ⟨none, none⟩
 
+/-- A fração p do dia: a da tabela com o fator da textura ou, sem a da tabela (`-`), a fixa. -/
+def regra (tabela valor : String) : ℚ → ℚ := if tabela == "-" then fun _ => ler valor else fracaoP (ler tabela) (ler valor)
+
 def par (s : String) : ℚ × ℚ :=
   match s.splitOn ":" with
   | [p, e] => (ler p, ler e)
@@ -50,18 +53,25 @@ def grade (n : ℕ) : String := Id.run do
 def rodar (c : List String) : String :=
   match c with
   | ["fracaoP", a, f, e] => escrever (fracaoP (ler a) (ler f) (ler e))
+  | ["pDoLimiar", a, cc, pmp] => escrever (pDoLimiar (ler a) (ler cc) (ler pmp))
   | ["balanco", taw, kc, a, f, emax, dias] =>
     let L := ler taw
-    cadaDia L (ler emax) (balanco L (ler kc) (ler a) (ler f)) (dobrasBalanco L (ler kc) (ler a) (ler f))
-      ((lista dias).map dia)
+    cadaDia L (ler emax) (balanco L (ler kc) (regra a f)) (dobrasBalanco L (ler kc) (regra a f)) ((lista dias).map dia)
   | ["evaporacao", tew, rew, kcb, kcmax, few, emax, dias] =>
     let L := ler tew
     cadaDia L (ler emax) (evaporacao L (ler rew) (ler kcb) (ler kcmax) (ler few))
       (dobrasEvaporacao L (ler rew) (ler kcb) (ler kcmax) (ler few)) ((lista dias).map dia)
+  | ["evaporacaoFaixa", tmin, tmax, rmin, rmax, kcb, kcmax, few, emax, dias] =>
+    let v := (lista dias).map dia
+    let corte := v.length - 7
+    let faixa (f : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ × ℚ) : String := escreverPar
+      (f (ler tmin) (ler tmax) (ler rmin) (ler rmax) (ler kcmax - ler kcb) (ler few * ler kcmax) (ler emax))
+    faixa (fun a b c d k t e => faixaTotal a b c d k t e v) ++ ":" ++
+      faixa (fun a b c d k t e => faixaFim a b c d k t e (v.take corte) (v.drop corte))
   | ["decisao", raw, lo, hi] =>
     match decisao (ler raw) (ler lo) (ler hi) with | .irrigar => "irrigar" | .aguardar => "aguardar" | .medir => "medir"
   | ["manejo", taw, kc, a, f, dias] =>
-    let s := manejo (ler taw) (ler kc) (ler a) (ler f) ((lista dias).map par)
+    let s := manejo (ler taw) (ler kc) (regra a f) ((lista dias).map par)
     ",".intercalate ([s.falta, s.irrigacao, s.drenagem, s.consumo, s.chuva].map escrever)
   | ["grade", n] => grade n.toNat!
   | ["baseAD", a, s, c] => escrever (baseAD (ler a) (ler s) (ler c))
