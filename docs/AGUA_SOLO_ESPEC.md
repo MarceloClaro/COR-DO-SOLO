@@ -520,6 +520,10 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | L4 | **Quadro dos mapas.** "Mapas do território" (M4) na caracterização do local. | A7 |
 | L5 | **Referências novas** (lista abaixo). Entram só quando a seção é calculada; `nasa_power` continua para a chuva estimada. | A41 |
 | L6 | **Laudo em texto.** Uma linha com a decisão, a faixa de Dr e a salinidade. | A42 |
+| L7 | **Módulo próprio.** A seção mora em `web/laudo_agua.js` (`GeoLaudoAgua.criar(utilitários)`), que só apresenta o resultado e não refaz cálculo. O `relatorio.js` passa os formatos e as cores e continua dono da diagramação. | A39 |
+| L8 | **Explicação de cada número.** Cada subseção diz o que o número é, a equação ou a tabela de onde saiu, como se lê e a fonte (NBR 10520). O quadro "Fatores do local que ajustam o cálculo da água no solo" abre a seção e mostra o que solo, bioma, clima, radiação, cultura, água, relevo e sistema mudam no resultado. | A39 |
+
+**Entrada da seção:** o laudo recebe `ctx.agua = { resultado: GeoAgua.avaliar(...) ou null, revisao: { numero, resumo } ou null }` e `ctx.mapas = Territorio.situacaoMapas(...)`. Sem `ctx.mapas`, o quadro dos mapas sai do levantamento que veio em `ctx.territorio`.
 
 **Subseções da seção nova (L1):**
 1. Condições meteorológicas e ET0 da série: quadro-resumo de C6.
@@ -545,8 +549,9 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | `mapa2022` | IN SPA/MAPA 1/2022 |
 | `sudene2021` | Resolução CONDEL/SUDENE 150/2021 |
 | `ibge_semiarido` | IBGE 2025 |
-| `nasa_power_ag` | POWER diária e mensal, comunidade AG |
-| `gmao2015` | Especificação de arquivos do MERRA-2 |
+| `nasa_power` | POWER horária, diária e mensal, comunidade AG (a mesma referência da chuva estimada) |
+| `bosilovich2016` | Especificação de arquivos do MERRA-2 (GMAO Office Note 9) |
+| `spearman1904` | Correlação de postos |
 
 ## 7. Banco e auditoria
 

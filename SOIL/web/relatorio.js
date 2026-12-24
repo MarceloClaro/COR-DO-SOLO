@@ -19,9 +19,9 @@
 (function (raiz, fabrica) {
   if (typeof module === "object" && module.exports) {
     module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"), require("./territorio.js"),
-      require("./meteorologia.js"));
-  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo);
-})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo) {
+      require("./meteorologia.js"), require("./laudo_agua.js"));
+  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua);
+})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua) {
   "use strict";
 
   var MARCA = [0.604, 0.247, 0.078], TINTA = [0.13, 0.11, 0.1], CINZA = [0.42, 0.4, 0.38], CLARO = [0.96, 0.94, 0.91];
@@ -153,7 +153,7 @@
       "at 2 arc min resolution version 3 (EMAG2v3). ", "Geochemistry, Geophysics, Geosystems", ", Washington, v. 18, n. 12, 2017. DOI: 10.1002/2017GC007280."],
     munsell: ["Munsell Color, 2009", "MUNSELL COLOR. ", "Munsell soil color charts", ". Grand Rapids: Munsell Color, 2009."],
     newhall: ["Newhall; Nickerson; Judd, 1943", "NEWHALL, S. M.; NICKERSON, D.; JUDD, D. B. Final report of the O.S.A. subcommittee on the spacing of the Munsell colors. ", "Journal of the Optical Society of America", ", v. 33, n. 7, p. 385-418, 1943."],
-    nasa_power: ["NASA, {ano}", "NASA. ", "POWER: Prediction Of Worldwide Energy Resources, Hourly API, precipitação corrigida (PRECTOTCORR), GEOS-IT/MERRA-2", ". Hampton: NASA Langley Research Center, {ano}. Disponível em: https://power.larc.nasa.gov. Acesso em: {acesso}."],
+    nasa_power: ["NASA, {ano}", "NASA. ", "POWER: Prediction Of Worldwide Energy Resources", ": dados horários, diários e mensais por ponto (comunidade AG), das reanálises MERRA-2 e GEOS-IT, com a precipitação corrigida (PRECTOTCORR). Hampton: NASA Langley Research Center, {ano}. Disponível em: https://power.larc.nasa.gov. Acesso em: {acesso}."],
     noaa: ["NOAA, {ano}", "NOAA. ", "GOES-R Series ABI L2+ Cloud and Moisture Imagery (CMIP), GOES-19, banda 13", ". Silver Spring: NOAA Open Data Dissemination, {ano}. Disponível em: https://registry.opendata.aws/noaa-goes. Acesso em: {acesso}."],
     onr: ["ONR, {ano}", "ONR. ", "Mapa do registro de imóveis do Brasil", ". Operador Nacional do Sistema de Registro Eletrônico de Imóveis, {ano}. Disponível em: https://mapa.onr.org.br. Acesso em: {acesso}."],
     ornl: ["ORNL DAAC, 2018", "ORNL DAAC. ", "MODIS and VIIRS land products global subsetting and visualization tool",
@@ -176,14 +176,25 @@
     terrain: ["Terrain [...], {ano}", "", "TERRAIN tiles", ". Mapzen; Amazon Web Services, {ano}. Modelo digital de elevação a partir do SRTM e de outras fontes. Disponível em: https://registry.opendata.aws/terrain-tiles. Acesso em: {acesso}."],
     torrent: ["Torrent et al., 1983", "TORRENT, J. et al. Quantitative relationships between soil color and hematite content. ", "Soil Science", ", Baltimore, v. 136, n. 6, p. 354-358, 1983."],
     weiss: ["Weiss, 2001", "WEISS, A. Topographic position and landforms analysis. In: ESRI USER CONFERENCE, 21., 2001, San Diego. ", "Pôster", " [...]. San Diego: ESRI, 2001."],
-    wilson: ["Wilson, 1927", "WILSON, E. B. Probable inference, the law of succession, and statistical inference. ", "Journal of the American Statistical Association", ", v. 22, n. 158, p. 209-212, 1927."]
+    wilson: ["Wilson, 1927", "WILSON, E. B. Probable inference, the law of succession, and statistical inference. ", "Journal of the American Statistical Association", ", v. 22, n. 158, p. 209-212, 1927."],
+    // água no solo, irrigação e salinidade (1.8.0; docs/AGUA_SOLO_FONTES.md)
+    ana_atlas: ["Agência Nacional de Águas e Saneamento Básico, 2021", "AGÊNCIA NACIONAL DE ÁGUAS E SANEAMENTO BÁSICO. ", "Atlas irrigação", ": uso da água na agricultura irrigada. 2. ed. Brasília, DF: ANA, 2021."],
+    bosilovich2016: ["Bosilovich; Lucchesi; Suarez, 2016", "BOSILOVICH, M. G.; LUCCHESI, R.; SUAREZ, M. ", "MERRA-2", ": file specification. Greenbelt: NASA Goddard Space Flight Center, 2016. (GMAO Office Note, n. 9, version 1.1). Disponível em: https://gmao.gsfc.nasa.gov/pubs/docs/Bosilovich785.pdf. Acesso em: {acesso}."],
+    fao29: ["Ayers; Westcot, 1985", "AYERS, R. S.; WESTCOT, D. W. ", "Water quality for agriculture", ". Rome: FAO, 1985. (FAO Irrigation and Drainage Paper, 29 Rev. 1). Disponível em: https://www.fao.org/4/t0234e/t0234e00.htm. Acesso em: {acesso}."],
+    fao56: ["Allen et al., 1998", "ALLEN, R. G. et al. ", "Crop evapotranspiration", ": guidelines for computing crop water requirements. Rome: FAO, 1998. (FAO Irrigation and Drainage Paper, 56). Disponível em: https://www.fao.org/4/x0490e/x0490e00.htm. Acesso em: {acesso}."],
+    ibge_semiarido: ["IBGE, 2025", "IBGE. ", "Semiárido brasileiro", ": delimitação da SUDENE no Quadro Geográfico de Referência 2025 (camada CGMAT:qg_2025_080_semiarido, 1.477 municípios). Rio de Janeiro: IBGE, 2025. Disponível em: https://geoservicos.ibge.gov.br/geoserver/ows. Acesso em: {acesso}."],
+    mapa2022: ["Brasil, 2022", "BRASIL. Ministério da Agricultura, Pecuária e Abastecimento. Secretaria de Política Agrícola. ", "Instrução Normativa SPA/MAPA nº 1, de 21 de junho de 2022", ". [Água disponível (AD) dos solos no Zoneamento Agrícola de Risco Climático]. Com a redação da Instrução Normativa SPA/MAPA nº 2, de 5 de agosto de 2022. Brasília, DF: MAPA, 2022. Versão consolidada. Disponível em: https://www.gov.br/agricultura/pt-br/assuntos/riscos-seguro/programa-nacional-de-zoneamento-agricola-de-risco-climatico/documentos/InstruoNormativa_n_1_de_21_de_junho_de2022_V2.pdf. Acesso em: {acesso}."],
+    spearman1904: ["Spearman, 1904", "SPEARMAN, C. The proof and measurement of association between two things. ", "The American Journal of Psychology", ", v. 15, n. 1, p. 72-101, 1904."],
+    sudene2021: ["SUDENE, 2021", "SUDENE. Conselho Deliberativo. ", "Resolução CONDEL/SUDENE nº 150, de 13 de dezembro de 2021", ". Aprova a Proposição n. 151/2021, que trata do Relatório Técnico que apresenta os resultados da revisão da delimitação do Semiárido 2021, inclusive os critérios técnicos e científicos, a relação de municípios habilitados, e da regra de transição para municípios excluídos. Diário Oficial da União: seção 1, Brasília, DF, n. 246, p. 52, 30 dez. 2021. Disponível em: https://www.in.gov.br/en/web/dou/-/resolucao-condel/sudene-n-150-de-13-de-dezembro-de-2021-370970623. Acesso em: {acesso}."],
+    usda2017: ["Soil Science Division Staff, 2017", "SOIL SCIENCE DIVISION STAFF. ", "Soil survey manual", ". Washington, DC: USDA, 2017. (Agriculture Handbook, 18). Cap. 3. Disponível em: https://www.nrcs.usda.gov/sites/default/files/2022-09/SSM-ch3.pdf. Acesso em: {acesso}."]
   };
   /* O que o laudo pode citar: sempre, e só com o levantamento automático do ponto. */
   var REFS_LAUDO = ["abnt10520", "abnt10719", "abnt6023", "abnt6024", "abnt6027", "abnt6028", "angelopoulos", "brasil1961", "brasil1979", "brasil1993",
     "brasil2012", "claro", "ibge1993", "ibge2004", "ibge2015", "ker", "melo", "munsell", "newhall", "onr", "raij", "santos2015", "santos2018", "sharma",
     "sousa", "teixeira", "torrent", "wilson"];
   var REFS_TERRITORIO = ["anm", "didan", "horn", "ibama", "ibgebdia", "ipcc", "poggio", "running", "sfb", "terrain", "weiss"];
-  var REFS_METEO = ["ana", "inmet", "inpe", "noaa"];   // + nasa_power quando a revisão traz a chuva estimada
+  var REFS_METEO = ["ana", "inmet", "inpe", "noaa"];   // + nasa_power quando a revisão traz a chuva estimada ou a água no solo
+  var REFS_AGUA = ["ana_atlas", "bosilovich2016", "fao29", "fao56", "ibge_semiarido", "mapa2022", "nasa_power", "spearman1904", "sudene2021", "usda2017"];
   var REFS_GEO = ["ana_bho", "clevers", "emag2v3", "huete1988", "huete2002", "igrf14", "key", "meyer2017", "ornl", "qi", "rouse", "strahler"];
   var MESES_ABNT = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
@@ -238,8 +249,9 @@
   function referencias(o) {
     o = o || {};
     var mt = o.meteo && o.meteo.revisao && o.meteo.revisao.produtos;
-    return Citador(o.app, o.data).lista(REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [],
-      o.meteo ? REFS_METEO : [], mt && mt.chuva_modelo ? ["nasa_power"] : []));
+    var ids = REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [],
+      o.meteo ? REFS_METEO : [], mt && (mt.chuva_modelo || mt.agua_solo) ? ["nasa_power"] : [], o.agua && LaudoAgua.calculada(o.agua.resultado) ? REFS_AGUA : []);
+    return Citador(o.app, o.data).lista(ids.filter(function (id, i) { return ids.indexOf(id) === i; }));
   }
 
   // ------------------------------------------------------- diagramação --
@@ -345,12 +357,15 @@
     soltar();
   }
 
+  /* Nome comum (de cultura, por exemplo) no meio da frase: "Milho" -> "milho". */
+  function nomeComum(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+
   /* Texto de alínea (NBR 6024): começa em minúscula e termina em ponto e vírgula; a última, em ponto. */
   var NOMES_PROPRIOS = /^(Latossolo|Argissolo|Nitossolo|Neossolo|Cambissolo|Luvissolo|Plintossolo|Gleissolo|Planossolo|Vertissolo|Chernossolo|Espodossolo|Organossolo|Caatinga|Cerrado|Amazônia|Mata|Pampa|Pantanal|Embrapa|Munsell|Brasil|Monte)/;
   function alinea(t, ultima) {
     t = String(t).trim().replace(/[.;]+$/, "");
-    var p = t.split(/\s/)[0];
-    if (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+[,:]?$/.test(p) && !NOMES_PROPRIOS.test(p)) t = t.charAt(0).toLowerCase() + t.slice(1);
+    var p = t.split(/\s/)[0], artigo = /^[AOÉ] (?!(moderado|chernozêmico|húmico|proeminente|fraco|antrópico|hístico) )/.test(t);   // "A chuva…", mas não "N em cobertura" nem "A moderado"
+    if (artigo || (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+[,:]?$/.test(p) && !NOMES_PROPRIOS.test(p))) t = nomeComum(t);
     return t + (ultima ? "." : ";");
   }
   /* Vários itens numa só frase: "Primeiro; segundo; terceiro." */
@@ -757,8 +772,10 @@
       " das repetições (intervalo de confiança de 95%: " + ic(ix.ic95_estabilidade, 1) + ").");
     s.push("A composição provável é de " + gKg(cp.argila.est) + " de argila, " + gKg(cp.silte.est) + " de silte e " + gKg(cp.areia.est) +
       " de areia, no grupamento textural " + cp.grupo_textural + ".");
-    if (apt) s.push("Para a cultura de referência (" + cultura + "), a aptidão agrícola é " + apt.final.toLowerCase() +
+    if (apt) s.push("Para a cultura de referência (" + nomeComum(cultura) + "), a aptidão agrícola é " + apt.final.toLowerCase() +
       (textoCalagem(rec.calagem) ? " e a calagem estimada é de " + textoCalagem(rec.calagem) + "." : " e não há necessidade estimada de calagem."));
+    var agua = SecaoAgua.fraseResumo(ctx, temCoordenadas(e));
+    if (agua) s.push(agua);
     if (tl) {
       var ok = tl.lev.resultados.filter(function (r) { return r.situacao === "ok"; }).length, al = tl.lev.resultados.filter(function (r) { return r.alerta; }).length;
       s.push("O levantamento automático obteve resposta de " + ok + " das " + tl.lev.resultados.length + " camadas públicas consultadas no ponto" +
@@ -830,8 +847,8 @@
       if (geom) d.paragrafo("Geomorfologia: " + geom.itens[0] + ".");
     }
 
-    if (tl.terreno || ims.topografia) {
-      d.subsecao("Relevo: mapa topográfico e mapa de declive", ims.topografia && ims.declive ? ALTURA_MAPA + 60 : 0);
+    if (tl.terreno || ims.topografia || ims.declive) {
+      d.subsecao("Relevo: mapa topográfico e mapa de declive", ims.topografia && ims.declive ? ALTURA_MAPA + 60 : ims.topografia || ims.declive ? ALTURA_MAPA : 0);
       var t = tl.terreno, larg = (W - 12) / 2;
       if (ims.topografia && ims.declive) {
         d.figura("Relevo no entorno do ponto: mapa topográfico (A) e mapa de declive (B)", larg + 44, function (x, y) {
@@ -856,6 +873,9 @@
         }, { fonte: ims.topografia.fonte + " " + cit.c("terrain") + "; declive pelo método de " + cit.n("horn") + ".",
           notas: ["janela de " + fmt(terreno_m / 1000, 0) + " km × " + fmt(terreno_m / 1000, 0) + " km centrada no ponto da amostra (marcado nos mapas). " +
             "O pixel do modelo digital de elevação é de dezenas de metros: microrrelevo, voçorocas e terraços não aparecem."] });
+      } else if (ims.topografia || ims.declive) {
+        var so = ims.topografia || ims.declive;   // um dos dois não chegou: o que chegou entra sozinho
+        figuraMapa(d, doc, so, so.titulo + " no entorno do ponto", so.fonte + " " + cit.c("terrain") + (ims.topografia ? "." : "; declive pelo método de " + cit.n("horn") + "."), terreno_m);
       }
       if (t) {
         d.paragrafo(t.texto + " A posição na paisagem segue o índice de posição topográfica " + cit.c("weiss") + ". Confira o relevo na vistoria.");
@@ -943,7 +963,8 @@
   var ROT_ESTADO = { ok: "obtido", indisponivel: "indisponível", nao_conferida: "imagem não conferida", nao_cobre: "fora da cobertura",
     historico_nao_verificavel: "histórico não verificável", fora_da_area: "fora da área monitorada" };
   var ROT_VERIFICACAO = { localizacao: "Localização", cronologia: "Cronologia", unidade: "Unidade", cobertura: "Cobertura", procedencia: "Procedência" };
-  var ROT_PRODUTO = { consulta: "Consulta", satelite: "Satélite", chuva: "Chuva", chuva_modelo: "Chuva estimada", avisos: "Avisos", seca: "Seca regional" };
+  var ROT_PRODUTO = { consulta: "Consulta", satelite: "Satélite", chuva: "Chuva", chuva_modelo: "Chuva estimada", avisos: "Avisos", seca: "Seca regional",
+    agua_solo: "Água no solo" };
   var COR_AUDITORIA = { ok: VERDE, alerta: AMBAR, bloqueio: VERMELHO };
   function semToken(x) { return String(x === null || x === undefined ? "" : x).replace(/\{token\}/g, "[token pessoal omitido]"); }
   function coletaDe(ctx) { return (ctx.meteo && ctx.meteo.coleta) || ctx.coleta || null; }
@@ -967,8 +988,8 @@
       return;
     }
     var rv = mt.revisao, p = rv.produtos, s = p.satelite || {}, ch = p.chuva || {}, av = p.avisos || {}, se = p.seca || {}, desl = col.deslocamento_min;
-    var cm = p.chuva_modelo || null;
-    var fontes = cm ? cit.c("ana", "inmet", "inpe", "nasa_power", "noaa") : cit.c("ana", "inmet", "inpe", "noaa"), nQ = d.contagem.Quadro;
+    var cm = p.chuva_modelo || null, ag = p.agua_solo || null;
+    var fontes = cm || ag ? cit.c("ana", "inmet", "inpe", "nasa_power", "noaa") : cit.c("ana", "inmet", "inpe", "noaa"), nQ = d.contagem.Quadro;
     d.paragrafo("As condições meteorológicas foram consultadas no ponto da amostra e para o instante da coleta, " + textoHoraColeta(col) +
       ", em fontes oficiais " + fontes + ". A consulta gerou a revisão " + rv.numero + ", conferida pela auditoria automática e aprovada pelo " +
       "engenheiro responsável antes da emissão. O Quadro " + (nQ + 1) + " identifica a revisão e o Quadro " + (nQ + 2) +
@@ -1029,6 +1050,13 @@
     } else if (cm) {
       linhas.push([{ t: "Chuva estimada (modelo)", negrito: true }, ROT_ESTADO[cm.estado] || ND, Meteo.textoChuvaModelo(cm), (cm.fontes || []).join(" ")]);
     }
+    if (ag) {
+      var dia = ag.diario || {}, nor = ag.normais || {};
+      linhas.push([{ t: "Água no solo (série POWER)", negrito: true }, ag.estado === "ok" ? "série obtida" : ROT_ESTADO[ag.estado] || ND,
+        ag.estado === "ok" ? "Série diária da NASA POWER de " + dataDia(dia.inicio) + " a " + dataDia(dia.fim) + " (" + (dia.datas || []).length +
+          " dias) e normais mensais de " + nor.ano_inicio + " a " + nor.ano_fim + " na célula que contém o ponto. O balanço está na seção da água no solo." :
+          (ag.motivo || "Consulta indisponível."), semToken((ag.fontes || []).join(" "))]);
+    }
     linhas.push([{ t: "Avisos do INMET", negrito: true }, ROT_ESTADO[av.estado] || ND,
       av.estado === "ok" && !(av.aplicaveis || []).length ? "Nenhum aviso válido no horário da coleta cobria o ponto (histórico do feed desde " +
         (av.cobertura && av.cobertura.inicio_mais_antigo ? Meteo.horaUTC(av.cobertura.inicio_mais_antigo) : ND) + ")." :
@@ -1042,7 +1070,7 @@
         Meteo.horaUTC(se.edicao.publicada_em).slice(0, 10) + "." : Meteo.textoSeca(se), semToken((se.fontes || []).join(" "))]);
     d.tabela([{ t: "Produto", w: 0.17 }, { t: "Situação", w: 0.13, a: "c" }, { t: "Resultado no ponto e período", w: 0.4 }, { t: "Fonte e identificadores", w: 0.3 }],
       linhas, { tipo: "Quadro", titulo: "Condições meteorológicas no ponto e no instante da coleta (revisão " + rv.numero + ")",
-        fonte: (cm ? "NOAA, CPTEC/INPE, INMET, NASA POWER e ANA " : "NOAA, CPTEC/INPE, INMET e ANA ") + fontes + ", consultados pelo aplicativo " + cit.c("claro") + ".",
+        fonte: (cm || ag ? "NOAA, CPTEC/INPE, INMET, NASA POWER e ANA " : "NOAA, CPTEC/INPE, INMET e ANA ") + fontes + ", consultados pelo aplicativo " + cit.c("claro") + ".",
         notas: ["horários em UTC; a hora local da coleta está no quadro anterior. A previsão do tempo não entra no laudo." +
           (cm ? " A chuva estimada é de modelo, em célula de cerca de 55 km × 70 km; só a chuva medida na estação sustenta afirmação sobre o talhão." : "")] });
 
@@ -1076,13 +1104,46 @@
     else d.paragrafo("Nenhuma fonte ficou indisponível nesta revisão.");
   }
 
+  // ------------------------------------------------- seções em módulos próprios --
+  var UTIL = { fmt: fmt, pct: pct, dataDia: dataDia, NA: NA, ND: ND, MESES: MESES, MESES_ABNT: MESES_ABNT,
+    VERDE: VERDE, AMBAR: AMBAR, VERMELHO: VERMELHO, CINZA: CINZA };
+  var SecaoAgua = LaudoAgua.criar(UTIL);
+
+  /* Quadro dos oito mapas do território: no laudo ou ausente, com o motivo (docs/AGUA_SOLO_ESPEC.md, M4 e L4).
+   * ctx.mapas é a situação calculada pelo app (Territorio.situacaoMapas); sem ela, vale o levantamento que veio no ctx. */
+  var TEXTO_MAPAS = {
+    ok: "Os oito mapas do território estão neste laudo.",
+    parcial: "Parte dos mapas do território está neste laudo; os demais não chegaram.",
+    tempo_esgotado: "O laudo esperou o levantamento por até dois minutos e saiu com os mapas que chegaram até ali.",
+    sem_internet: "Os mapas do território dependem de internet, que faltou no levantamento deste ponto.",
+    falhou: "Os serviços públicos de mapas não responderam no levantamento deste ponto.",
+    sem_coordenadas: "Sem coordenadas não há mapa do território: registre a posição na próxima coleta.",
+    nao_levantado: "O levantamento automático das camadas e dos mapas do território não foi feito para este ponto. Com internet, o aplicativo consulta os serviços públicos pela posição da " +
+      "amostra e inclui o resultado no laudo."
+  };
+  function quadroMapas(d, ctx, cit, temPonto) {
+    var m = ctx.mapas || Territorio.situacaoMapas(ctx.territorio ? Object.assign({ situacao: "pronto" }, ctx.territorio) : null,
+      { coordenadas: temPonto, online: true, automatico: true });
+    var faltam = {};
+    m.faltam.forEach(function (f) { faltam[f.chave] = f.motivo; });
+    d.subsecao("Mapas do território");
+    d.paragrafo(TEXTO_MAPAS[m.estado] + (m.origem === "salvo" && m.salvo_em ? " Eles foram restaurados do banco do aparelho, salvos em " + dataLocal(m.salvo_em) + "." : "") +
+      (m.faltam.length && m.presentes.length ? " Para completar, abra a análise com internet e emita o laudo de novo." : ""));
+    d.tabela([{ t: "Mapa", w: 0.5 }, { t: "Situação", w: 0.14, a: "c" }, { t: "Motivo da ausência", w: 0.36 }],
+      Territorio.ORDEM_MAPAS.map(function (k) {
+        var fora = Object.prototype.hasOwnProperty.call(faltam, k);
+        return [{ t: Territorio.TITULOS_MAPAS[k] || k, negrito: !fora }, fora ? { t: "ausente", cor: AMBAR, negrito: true } : { t: "no laudo", cor: VERDE, negrito: true }, fora ? faltam[k] : "–"];
+      }), { tipo: "Quadro", titulo: "Mapas do território no laudo e motivo de cada ausência", tam: 9, fonte: "registro do levantamento no aplicativo " + cit.c("claro") + "." });
+  }
+
   // ----------------------------------------------------------- laudo PDF --
   /*
    * Laudo de triagem no formato de relatório técnico da ABNT NBR 10719: folha de rosto, resumo, sumário, introdução,
    * desenvolvimento, considerações finais, referências (NBR 6023) e formulário de identificação. Tabelas, quadros e
    * figuras seguem as normas de apresentação tabular do IBGE; classes e unidades, o SiBCS e os métodos da Embrapa.
    * ctx: {res, cultura, analise, prnt, amostra, observacao, data (ISO), sha256, precisao_gps_m,
-   *       sensibilidade (GeoPesquisa.sensibilidade), foto: {jpeg, largura, altura}, app (autor.json), territorio}
+   *       sensibilidade (GeoPesquisa.sensibilidade), foto: {jpeg, largura, altura}, app (autor.json), territorio,
+   *       mapas (Territorio.situacaoMapas), agua: { resultado (GeoAgua.avaliar), revisao: {numero, resumo} } }
    */
   function laudoPDF(ctx) {
     var res = ctx.res, e = res.entrada, app = ctx.app || {}, ix = P.indices(res), inc = res.incerteza;
@@ -1246,11 +1307,8 @@
         }), { tipo: "Quadro", titulo: "Camadas do mapa do registro de imóveis a conferir no ponto da amostra", fonte: "elaborado a partir de " + cit.n("onr") + " e da legislação citada.",
           notas: ["o ONR não responde pelas camadas de terceiros: confirme na fonte (INCRA, SICAR, IBAMA, IPHAN, ANM, FUNAI, ICMBio). A consulta não substitui a certidão de matrícula."] });
     } else d.paragrafo("Sem coordenadas não há como conferir o ponto no mapa do registro de imóveis " + cit.c("onr") + ". Registre a posição na próxima coleta.");
+    quadroMapas(d, ctx, cit, temPonto);
     if (tl) secoesTerritorio(d, doc, tl, top, cit);
-    else if (temPonto) {
-      d.paragrafo("Levantamento automático das camadas e mapas de solos, geologia, relevo, declive e vegetação: não feito (sem internet ou desligado no " +
-        "aplicativo). Com internet, o aplicativo consulta os serviços públicos pelo ponto e os inclui neste laudo.");
-    }
     if (temPonto || meteoDe(ctx)) secaoMeteo(d, doc, ctx, cit);
 
     // ---- 4 resultados ----
@@ -1273,7 +1331,7 @@
       ["Índice de avermelhamento", fmt(res.indice_avermelhamento.valor, 1) + ": " + alinea(res.indice_avermelhamento.interpretacao, true)],
       ["Matéria orgânica pela cor", res.materia_organica_cor],
       ["Mosqueados", res.mosqueado ? "sim: cores variegadas (favorece Plintossolos e Gleissolos)" : "não detectados"],
-      ["ΔE2000 entre a cor medida e a ficha", fmt(ix.delta_e2000_ficha, 2) + " (diferença perceptual até a ficha Munsell mais próxima; abaixo de 3 é muito boa)"]
+      ["Diferença entre a cor medida e a ficha", fmt(ix.delta_e2000_ficha, 2) + " (ΔE2000 até a ficha Munsell mais próxima; abaixo de 3 é muito boa)"]
     ], { titulo: "Índices derivados da cor", fonte: doApp() });
 
     d.subsecao("Classificação provável (SiBCS)");
@@ -1364,9 +1422,9 @@
       }), { tipo: "Quadro", titulo: "Aptidão agrícola de " + res.culturas.length + " culturas para o solo e o clima do local", fonte: doApp(),
         notas: b.nome ? undefined : ["sinal convencional utilizado: ... dado não disponível (sem coordenadas, não há clima do bioma)."] });
 
-    d.subsecao("Correção do solo para " + cultura);
+    d.subsecao("Correção do solo para " + nomeComum(cultura));
     var cal = rec.calagem;
-    d.paragrafo("O " + proximo("Quadro") + " traz a correção e a adubação estimadas para " + cultura + ". As doses servem para planejamento: a recomendação final " +
+    d.paragrafo("O " + proximo("Quadro") + " traz a correção e a adubação estimadas para " + nomeComum(cultura) + ". As doses servem para planejamento: a recomendação final " +
       "segue a análise química do solo e o boletim de recomendação do estado.");
     d.pares([
       ["Calagem", cal.dose_t_ha > 0 ? fmt(cal.dose_t_ha, 1) + " t/ha de calcário" + (cal.faixa_t_ha ? " (faixa provável de " + fmt(cal.faixa_t_ha[0], 1) + " a " + fmt(cal.faixa_t_ha[1], 1) + " t/ha)" : "") : "não necessária"],
@@ -1381,7 +1439,7 @@
       ["K₂O (kg/ha)", String(rec.npk.K2O)],
       ["Micronutrientes", rec.micronutrientes.join(", ")],
       ["Observação", rec.observacao]
-    ], { titulo: "Correção do solo e adubação estimadas para " + cultura, fonte: doApp("com base em " + cit.n("raij") + " e em " + cit.n("sousa")) });
+    ], { titulo: "Correção do solo e adubação estimadas para " + nomeComum(cultura), fonte: doApp("com base em " + cit.n("raij") + " e em " + cit.n("sousa")) });
     if (rec.manejo.length) {
       d.paragrafo("Manejo recomendado:", { depois: 3 });
       d.alineas(rec.manejo);
@@ -1400,11 +1458,15 @@
         notas: ["sinal convencional utilizado: .. não se aplica dado numérico (gessagem não indicada)."] });
     } else d.paragrafo("Nenhuma cultura tem aptidão alta ou média para esta classe de solo e este bioma.");
 
-    // ---- 6 considerações finais ----
+    // ---- 6 água no solo, evaporação e irrigação ----
+    SecaoAgua.secao(d, doc, ctx, cit, temPonto);
+
+    // ---- 7 considerações finais ----
     d.secao("Considerações finais");
     d.paragrafo("A triagem indica " + nomeSiBCS(top) + " como a classe mais provável do solo da amostra " + amostra + ", com probabilidade de " + pct(top.prob) +
       " e confiança " + conf + (inc ? "; a classe se manteve em " + pct(inc.estabilidade, 1) + " das simulações de Monte Carlo" : "") + ". " +
-      "Para " + cultura + ", " + (cal.dose_t_ha > 0 ? "a calagem estimada é de " + fmt(cal.dose_t_ha, 1) + " t/ha de calcário." : "não há necessidade estimada de calagem."));
+      "Para " + nomeComum(cultura) + ", " + (cal.dose_t_ha > 0 ? "a calagem estimada é de " + fmt(cal.dose_t_ha, 1) + " t/ha de calcário." : "não há necessidade estimada de calagem."));
+    d.paragrafo(SecaoAgua.fraseFinal(ctx, temPonto));
     if (res.alertas.length) {
       d.paragrafo("Alertas desta análise:", { depois: 3 });
       d.alineas(res.alertas);
@@ -1520,8 +1582,10 @@
       if (pm.avisos) L.push("Avisos: " + Meteo.textoAvisos(pm.avisos, col.deslocamento_min));
       if (pm.seca) L.push(Meteo.textoSeca(pm.seca));
       Meteo.limitacoes(pm).forEach(function (l) { L.push("- " + semToken(l)); });
-      L.push("Fontes: NOAA (GOES-19), CPTEC/INPE, INMET" + (pm.chuva_modelo ? ", NASA POWER" : "") + " e ANA (Monitor de Secas).");
+      L.push("Fontes: NOAA (GOES-19), CPTEC/INPE, INMET" + (pm.chuva_modelo || pm.agua_solo ? ", NASA POWER" : "") + " e ANA (Monitor de Secas).");
     }
+    var linhaAgua = SecaoAgua.linhaTexto(ctx, temPonto);
+    if (linhaAgua) L.push("", linhaAgua);
     if (temPonto) {
       L.push("", "*Registro de imóveis (ONR)*");
       L.push("Confira o ponto em mapa.onr.org.br (busca por latitude e longitude: " + coordenadasONR(e.lat, e.lon).decimal +

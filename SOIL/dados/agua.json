@@ -152,7 +152,7 @@
       "sem_tabela19": "A Tabela 19 do FAO-56 não traz esta classe textural: a evaporação do solo exposto não foi estimada; a EVLAND da reanálise fica como referência."
     },
     "salinidade": {
-      "localizada": "Pela FAO-29, as diretrizes da Tabela 1 são restritivas demais para a irrigação localizada por gotejamento (\"too restrictive\"), que mantém o solo úmido com irrigações quase diárias.",
+      "localizada": "Pela FAO-29, as diretrizes da Tabela 1 são restritivas demais para a irrigação localizada por gotejamento (“too restrictive”), que mantém o solo úmido com irrigações quase diárias.",
       "sodio_raizes": "Pela nota 4 da Tabela 1 da FAO-29, a maioria das culturas arbóreas e lenhosas é sensível ao sódio; a maioria das anuais não é, e para elas vale a tolerância à salinidade.",
       "folhas_ur_baixa": "Na aspersão, com a UR mínima média da série abaixo de 30%, o Na⁺ e o Cl⁻ da água podem ser absorvidos pelas folhas de culturas sensíveis (FAO-29, nota 4 da Tabela 1). Não avaliado: meça o Na⁺ e o Cl⁻ da água (limite de 3 mmol_c/L).",
       "folhas": "Na aspersão, o Na⁺ e o Cl⁻ da água podem ser absorvidos pelas folhas de culturas sensíveis quando a umidade do ar fica abaixo de 30% (FAO-29, nota 4 da Tabela 1). Não avaliado: meça o Na⁺ e o Cl⁻ da água (limite de 3 mmol_c/L).",

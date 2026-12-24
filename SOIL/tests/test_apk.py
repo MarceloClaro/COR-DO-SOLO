@@ -380,7 +380,8 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
         assert trecho in txt, trecho
     assert "Página 1 de" not in txt, "a paginação é a da ABNT: número no alto, à direita"
     assert "Mineralogia provável" in txt and "difratometria" in txt, "mineralogia sai mesmo sem internet"
-    assert "Levantamento automático das camadas e mapas" in txt and "não feito" in txt
+    assert "das camadas e dos mapas do território não foi feito" in txt, "sem internet, o laudo diz que não levantou"
+    assert "Mapas do território no laudo e motivo de cada ausência" in txt and txt.count("levantamento não feito") == 8
     assert laudo["bytes"] < 1_500_000
 
     # página a página (pdftotext): pré-textuais contadas e não numeradas; a numeração começa na introdução
@@ -1165,11 +1166,11 @@ def test_apk_publicado_declara_as_permissoes_do_manifesto():
 def test_paginas_do_app_carregam_os_modulos_novos():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     ordem = [m.group(1) for m in re.finditer(r'<script src="([^"]+)"', html)]
-    # estatistica.js, agro.js e agua.js antes de meteorologia.js, que usa GeoAgua (AGUA_SOLO_ESPEC, parte B)
+    # estatistica.js, agro.js e agua.js antes de meteorologia.js, que usa GeoAgua; laudo_agua.js antes de relatorio.js
     assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js", "territorio.js",
                      "estatistica.js", "agro.js", "agua.js", "meteorologia.js", "geociencias.js", "preditores.js",
-                     "variaveis.js", "pdf.js", "relatorio.js", "dossie.js", "minuta.js", "creditos.js", "coleta.js",
-                     "aba_estatistica.js", "aba_credito.js", "app.js"]
+                     "variaveis.js", "pdf.js", "laudo_agua.js", "relatorio.js", "dossie.js", "minuta.js", "creditos.js",
+                     "coleta.js", "aba_estatistica.js", "aba_credito.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro

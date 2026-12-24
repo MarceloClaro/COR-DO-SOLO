@@ -829,10 +829,10 @@ test("laudo: chuva medida (arquivo histórico) e chuva estimada (NASA POWER) em 
   assert.ok(!/undefined|NaN|null|\?\?/.test(junto), "nada por preencher");
   const tx = R.laudoTexto(contextoLaudo(meteo));
   assert.match(tx, /Chuva estimada/);
-  // revisão aprovada na 1.4.0 (sem a estimativa): o laudo segue válido e a referência da NASA não entra
+  // revisão aprovada na 1.4.0 (sem a estimativa nem a série de água no solo): o laudo segue válido e a referência da NASA não entra
   const antiga = JSON.parse(JSON.stringify(await meteoAprovada({ token_inmet: "" })));   // a revisão aprovada é congelada: copia
-  delete antiga.revisao.produtos.chuva_modelo;
-  antiga.revisao.auditoria = antiga.revisao.auditoria.filter((a) => a.produto !== "chuva_modelo");
+  ["chuva_modelo", "agua_solo"].forEach((k) => { delete antiga.revisao.produtos[k]; });
+  antiga.revisao.auditoria = antiga.revisao.auditoria.filter((a) => a.produto !== "chuva_modelo" && a.produto !== "agua_solo");
   const semModelo = [].concat(...textosPDF(R.laudoPDF(contextoLaudo(antiga)))), juntoAntiga = semModelo.join("");
   assert.ok(!semModelo.some((x) => x.startsWith("NASA. ")));
   assert.ok(!/Chuva estimada|undefined|NaN/.test(juntoAntiga));
