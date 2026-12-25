@@ -12,19 +12,24 @@ const [base, pasta] = process.argv.slice(2), erros = [], abrir = criar({ base, p
   const ler = (funcao) => page.evaluate(funcao);
   // textContent traz também o texto dos quadros fechados
   const cartao = () => ler(() => document.getElementById("horta-resultado").textContent.replace(/\s+/g, " ").trim());
+  const contas = () => ler(() => ({ pilula: document.querySelector("#contas-laudo .pill").textContent, texto: document.getElementById("contas-laudo").textContent.replace(/\s+/g, " ").trim() }));
   const contem = (frase) => page.waitForFunction((f) => (document.getElementById("horta-resultado") || { textContent: "" }).textContent.includes(f), frase);
   const botoes = () => ler(() => [...document.querySelectorAll("#horta-resultado [data-ir]")].map((b) => b.getAttribute("data-ir")));
 
   await s.entrar();
   await s.analisar("campo.jpg", { "id-amostra": "CRA-HORTA" });
   await contem("Em dezembro, ");
-  out.antes = { texto: await cartao(), botoes: await botoes() };
+  out.antes = { texto: await cartao(), botoes: await botoes(), contas: await contas() };
 
   await s.mapasProntos();
   await s.aprovar();
   await contem("L/m² por dia");
   out.depois = { texto: await cartao(), botoes: await botoes(), regiao_oculta: await ler(() => document.querySelector('[data-horta="regiao"]').closest("label").hidden) };
   await s.capturar("horta_claro", "#cartao-horta");
+  out.depois.contas = await contas();
+  await ler(() => { document.querySelector("#contas-laudo details").open = true; });
+  out.contas_estouro = await ler(() => [...document.querySelectorAll("#sec-laudo *")].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline").map((el) => el.tagName));
+  await s.capturar("contas_claro", "#sec-laudo");
 
   // com todos os quadros abertos, nada passa da largura da tela
   await ler(() => document.querySelectorAll("#horta-resultado details").forEach((d) => { d.open = true; }));

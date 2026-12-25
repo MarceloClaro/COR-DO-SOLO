@@ -137,8 +137,8 @@ theorem balanco_valido {taw kc : K} {p : K → K} (ht : 0 < taw) (hk : 0 ≤ kc)
     exact passo_aproxima (raw_menor_que_taw ht hp _) (mul_nonneg hk he) h
   demanda e e' h0 h D _ hD := balanco_demanda ht hk hp h0 h hD
 
-/-- **A decisão do laudo vale para toda umidade inicial**: com a função e as dobras do aplicativo, "irrigar"
-garante que a água fácil acabou e "aguardar", que ainda há, qualquer que fosse a umidade no começo da série. -/
+/-- **A decisão do laudo vale para toda umidade inicial**: "irrigar" garante que a água fácil acabou e "aguardar",
+que ainda há, qualquer que fosse a umidade no começo da série. -/
 theorem decisao_do_laudo {taw kc emax raw D0 Df : K} {p : K → K} (ht : 0 < taw) (hk : 0 ≤ kc) (hp : RegraP p)
     {dias : List (Dia K)} (h : Historia emax (balanco taw kc p) dias D0 Df) (h1 : 0 ≤ D0) (h2 : D0 ≤ taw) :
     let x := propagar taw emax (balanco taw kc p) (dobrasBalanco taw kc p) dias (0, taw)

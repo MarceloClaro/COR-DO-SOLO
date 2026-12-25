@@ -402,7 +402,7 @@ def _termos(texto, mapa):
 
 
 def do_ecocrop(r, codigo_hortalica):
-    """Temperatura, textura, drenagem e profundidade da espécie; os solos que a Embrapa prefere entram na faixa ótima."""
+    """Temperatura, textura, drenagem e profundidade da espécie; a faixa ótima inclui os solos que a Embrapa prefere."""
     otima, aceita = _termos(r["TEXT"], TEXTURA_FAO), _termos(r["TEXTR"], TEXTURA_FAO)
     preferidos = SOLO_EMBRAPA.get(codigo_hortalica, [])
     otima = [t for t in ("arenosa", "media", "argilosa") if t in otima or t in preferidos]

@@ -43,6 +43,7 @@ def main():
         "cruzamentos": ler("cruzamentos.json"),
         "hortalicas": ler("hortalicas.json"),
         "provas": ler("provas.json"),
+        "programas": ler("programas.json"),
     }
     txt = json.dumps(pacote, ensure_ascii=False, separators=(",", ":"))
     (WEB / "dados.js").write_text("/* Gerado por ferramentas/sincronizar_web.py – não editar */\n"

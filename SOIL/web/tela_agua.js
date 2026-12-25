@@ -258,7 +258,8 @@
     }
     function doLaudo() {
       var c = atual(), rv = c ? aprovada(c) : null;
-      return c ? { resultado: calcular(c, dep.TABELAS).r, revisao: rv ? { numero: rv.numero, resumo: rv.resumo } : null } : null;
+      // a série que entrou na conta vai junto: o memorial do laudo refaz a ET0 a partir dela
+      return c ? { resultado: calcular(c, dep.TABELAS).r, revisao: rv ? { numero: rv.numero, resumo: rv.resumo } : null, produto: rv && rv.produtos ? rv.produtos.agua_solo || null : null } : null;
     }
 
     $("resultado").addEventListener("change", function (ev) {

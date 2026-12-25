@@ -49,7 +49,7 @@ theorem regras_sem_sobreposicao {a s c : K} (hs : 0 ≤ s) (hc : 0 ≤ c) (h : a
     {t t' : Classe} (h1 : Regra a s c t) (h2 : Regra a s c t') : t = t' := by
   cases t <;> cases t' <;> simp only [Regra] at h1 h2 <;> first | rfl | (exfalso; grind)
 
-/-- **Toda composição tem uma classe, e só uma, e é a que o aplicativo mostra.** -/
+/-- **Toda composição de areia, silte e argila tem uma classe textural, e só uma, e é a que o aplicativo mostra.** -/
 theorem classe_textural_correta {a s c : K} (hs : 0 ≤ s) (hc : 0 ≤ c) (h : a + s + c = 100)
     (t : Classe) : classe a s c = t ↔ Regra a s c t :=
   ⟨fun e => e ▸ classe_cumpre_a_regra h, fun r => regras_sem_sobreposicao hs hc h (classe_cumpre_a_regra h) r⟩

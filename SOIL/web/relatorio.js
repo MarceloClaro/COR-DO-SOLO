@@ -19,9 +19,11 @@
 (function (raiz, fabrica) {
   if (typeof module === "object" && module.exports) {
     module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"), require("./territorio.js"),
-      require("./meteorologia.js"), require("./laudo_agua.js"), require("./laudo_solo.js"), require("./laudo_imovel.js"), require("./laudo_cruzamentos.js"), require("./laudo_hortalicas.js"));
-  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua, raiz.GeoLaudoSolo, raiz.GeoLaudoImovel, raiz.GeoLaudoCruzamentos, raiz.GeoLaudoHortalicas);
-})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo, LaudoImovel, LaudoCruzamentos, LaudoHortalicas) {
+      require("./meteorologia.js"), require("./laudo_agua.js"), require("./laudo_solo.js"), require("./laudo_imovel.js"), require("./laudo_cruzamentos.js"), require("./laudo_hortalicas.js"),
+      require("./laudo_memorial.js"));
+  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua, raiz.GeoLaudoSolo, raiz.GeoLaudoImovel, raiz.GeoLaudoCruzamentos, raiz.GeoLaudoHortalicas,
+    raiz.GeoLaudoMemorial);
+})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo, LaudoImovel, LaudoCruzamentos, LaudoHortalicas, LaudoMemorial) {
   "use strict";
 
   var MARCA = [0.604, 0.247, 0.078], TINTA = [0.13, 0.11, 0.1], CINZA = [0.42, 0.4, 0.38], CLARO = [0.96, 0.94, 0.91];
@@ -255,6 +257,13 @@
     ramirez2013: ["Ramirez-Villegas; Jarvis; Läderach, 2013", "RAMIREZ-VILLEGAS, J.; JARVIS, A.; LÄDERACH, P. Empirical approaches for assessing impacts of climate change on agriculture: the EcoCrop model and a case study with grain sorghum. ", "Agricultural and Forest Meteorology", ", v. 170, p. 67-78, 2013. DOI: 10.1016/j.agrformet.2011.09.005."],
     reyes2019: ["Reyes et al., 2019", "REYES, C. P.; VIEIRA, D. de F. A.; SANTOS, F. H. C. dos; HABER, L. L.; GORGA, M. de J. T.; JORGE, M. H. A. ", "Hortas pedagógicas", ": manual prático para instalação. Brasília, DF: Embrapa Hortaliças, 2019. 110 p. Disponível em: https://www.mds.gov.br/webarquivos/arquivo/seguranca_alimentar/hortas_pedagogicas/Arquivos%20finais%20PHP/manual-pratico-instalacao.pdf. Acesso em: {acesso}."]
   });
+  // memorial de cálculo (docs/PROVAS_ESPEC.md)
+  Object.assign(REFS, {
+    mathlib2020: ["The Mathlib Community, 2020", "THE MATHLIB COMMUNITY. The Lean mathematical library. In: INTERNATIONAL CONFERENCE ON CERTIFIED PROGRAMS AND PROOFS, 9., 2020, New Orleans. ", "Proceedings", " [...]. New York: ACM, 2020. p. 367-381. DOI: 10.1145/3372885.3373824."],
+    morton2026: ["Morton, 2026", "MORTON, C. ", "RefET", ": ASCE standardized reference evapotranspiration functions. Versão 0.5.0. [S. l.], 2026. Programa de computador. Disponível em: https://github.com/WSWUP/RefET. Acesso em: {acesso}."],
+    moura2021: ["Moura; Ullrich, 2021", "MOURA, L. de; ULLRICH, S. The Lean 4 theorem prover and programming language. In: INTERNATIONAL CONFERENCE ON AUTOMATED DEDUCTION, 28., 2021. ", "Automated deduction", ": CADE 28. Cham: Springer, 2021. p. 625-635. DOI: 10.1007/978-3-030-79876-5_37."],
+    thorp2022: ["Thorp, 2022", "THORP, K. R. pyfao56: FAO-56 evapotranspiration in Python. ", "SoftwareX", ", v. 19, 101208, 2022. DOI: 10.1016/j.softx.2022.101208."]
+  });
   /* O que o laudo pode citar: sempre, e só com o levantamento automático do ponto. */
   var REFS_LAUDO = ["abnt10520", "abnt10719", "abnt6023", "abnt6024", "abnt6027", "abnt6028", "angelopoulos", "bdsolos", "brasil1961", "brasil1979", "brasil1993",
     "brasil2012", "bvdm", "cie2018", "claro", "fan2017", "friedman2001", "genest1986", "gomez2013", "ibge1993", "ibge2004", "ibge2015", "iec1999", "ker", "li2025", "melo", "munsell",
@@ -319,7 +328,7 @@
   function referencias(o) {
     o = o || {};
     var mt = o.meteo && o.meteo.revisao && o.meteo.revisao.produtos;
-    var ids = REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [], o.territorio && LaudoImovel.dividida(o.territorio.imovel) ? REFS_IMOVEL : [],
+    var ids = REFS_LAUDO.concat(LaudoMemorial.REFERENCIAS, o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [], o.territorio && LaudoImovel.dividida(o.territorio.imovel) ? REFS_IMOVEL : [],
       o.meteo ? REFS_METEO : [], mt && (mt.chuva_modelo || mt.agua_solo) ? ["nasa_power"] : [], o.agua && LaudoAgua.calculada(o.agua.resultado) ? REFS_AGUA : [],
       o.agua && LaudoAgua.calculada(o.agua.resultado) && LaudoAgua.corrigida(o.agua.resultado) ? REFS_ET0 : [], o.res ? SecaoCruza.referencias(o).concat(SecaoHorta.referencias(o)) : []);
     return Citador(o.app, o.data).lista(ids.filter(function (id, i) { return ids.indexOf(id) === i; }));
@@ -1191,8 +1200,9 @@
     VERDE: VERDE, AMBAR: AMBAR, VERMELHO: VERMELHO, CINZA: CINZA, ic: ic, munsell: munsell, nomeSiBCS: nomeSiBCS, emFrase: emFrase,
     dados: function () { return Motor.dados(); }, desempenho: Motor.desempenhoMedido };
   var SecaoAgua = LaudoAgua.criar(UTIL), SecaoSolo = LaudoSolo.criar(UTIL), SecaoCruza = LaudoCruzamentos.criar(UTIL), SecaoHorta = LaudoHortalicas.criar(UTIL);
-  var SecaoImovel = LaudoImovel.criar(Object.assign({ agua: SecaoAgua, rgb255: rgb255, nomeComum: nomeComum, norteEEscala: norteEEscala,
-    correcao: function (ctx) { return Motor.recomendar(ctx.res, ctx.cultura || ctx.res.culturas[0].nome, ctx.analise || {}, P.numero(ctx.prnt) || 80, 20); } }, UTIL));
+  function correcaoDe(ctx) { return Motor.recomendar(ctx.res, ctx.cultura || ctx.res.culturas[0].nome, ctx.analise || {}, P.numero(ctx.prnt) || 80, 20); }
+  var SecaoImovel = LaudoImovel.criar(Object.assign({ agua: SecaoAgua, rgb255: rgb255, nomeComum: nomeComum, norteEEscala: norteEEscala, correcao: correcaoDe }, UTIL));
+  var SecaoMemorial = LaudoMemorial.criar(Object.assign({ cruzamentos: SecaoCruza, hortalicas: SecaoHorta, correcao: correcaoDe }, UTIL));
 
   /* Quadro dos oito mapas do território: no laudo ou ausente, com o motivo (docs/AGUA_SOLO_ESPEC.md, M4 e L4).
    * ctx.mapas é a situação calculada pelo app (Territorio.situacaoMapas); sem ela, vale o levantamento que veio no ctx. */
@@ -1228,7 +1238,7 @@
    * figuras seguem as normas de apresentação tabular do IBGE; classes e unidades, o SiBCS e os métodos da Embrapa.
    * ctx: {res, cultura, analise, prnt, amostra, observacao, data (ISO), sha256, precisao_gps_m,
    *       sensibilidade (GeoPesquisa.sensibilidade), foto: {jpeg, largura, altura}, app (autor.json), territorio,
-   *       mapas (Territorio.situacaoMapas), agua: { resultado (GeoAgua.avaliar), revisao: {numero, resumo} } }
+   *       mapas (Territorio.situacaoMapas), agua: { resultado (GeoAgua.avaliar), revisao: {numero, resumo}, produto (série que entrou) } }
    */
   function laudoPDF(ctx) {
     var res = ctx.res, e = res.entrada, app = ctx.app || {}, ix = P.indices(res), inc = res.incerteza;
@@ -1492,6 +1502,7 @@
     SecaoHorta.secao(d, doc, ctx, cit);
 
     // ---- 10 considerações finais ----
+    var memorial = SecaoMemorial.preparar(ctx, cit);   // antes das referências: o apêndice vem depois delas
     d.secao("Considerações finais");
     d.paragrafo("A triagem indica " + nomeSiBCS(top) + " como a classe mais provável do solo da amostra " + amostra + ", com probabilidade de " + pct(top.prob) +
       " e confiança " + conf + (inc ? "; a classe se manteve em " + pct(inc.estabilidade, 1) + " das simulações de Monte Carlo" : "") + ". " +
@@ -1500,6 +1511,7 @@
     d.paragrafo(SecaoImovel.fraseFinal(ctx, temPonto));
     d.paragrafo(SecaoCruza.fraseFinal(ctx));
     d.paragrafo(SecaoHorta.fraseFinal(ctx));
+    d.paragrafo([{ t: SecaoMemorial.fraseFinal(memorial.r), negrito: memorial.r.falhas.length > 0 }]);
     if (res.alertas.length) {
       d.paragrafo("Alertas desta análise:", { depois: 3 });
       d.alineas(res.alertas);
@@ -1514,6 +1526,9 @@
     // ---- referências (NBR 6023) ----
     d.tituloCentral("REFERÊNCIAS", { sumario: true });
     d.referencias(cit.lista());
+
+    // ---- apêndice A: memorial de cálculo e verificação ----
+    SecaoMemorial.desenhar(d, memorial, doApp());
 
     // ---- formulário de identificação (NBR 10719) ----
     d.tituloCentral("FORMULÁRIO DE IDENTIFICAÇÃO", { sumario: true });
@@ -1626,6 +1641,7 @@
     if (linhasCruza.length) L.push.apply(L, [""].concat(linhasCruza));
     var linhasHorta = SecaoHorta.linhasTexto(ctx);
     if (linhasHorta.length) L.push.apply(L, [""].concat(linhasHorta));
+    L.push("", SecaoMemorial.linhaTexto(ctx));
     if (temPonto) {
       L.push("", "*Registro de imóveis (ONR)*");
       L.push("Confira o ponto em mapa.onr.org.br (busca por latitude e longitude: " + coordenadasONR(e.lat, e.lon).decimal +
@@ -1860,5 +1876,6 @@
     nomeArquivo: nomeArquivo, nivelKappa: nivelKappa, fmt: fmt, pct: pct, CAMADAS_ONR: CAMADAS_ONR, URL_ONR: URL_ONR,
     coordenadasONR: coordenadasONR, coordenadas: coordenadas, resumo: resumo, nomeSiBCS: nomeSiBCS, gKg: gKg,
     codigoLaudo: codigoLaudo, referencias: referencias, ABNT: ABNT, Diagramacao: Diagramacao, Citador: Citador, dataABNT: dataABNT,
-    dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES: MESES, MESES_ABNT: MESES_ABNT, agua: SecaoAgua, imovel: SecaoImovel, cruzamentos: SecaoCruza, hortalicas: SecaoHorta };
+    dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES: MESES, MESES_ABNT: MESES_ABNT, agua: SecaoAgua, imovel: SecaoImovel, cruzamentos: SecaoCruza, hortalicas: SecaoHorta,
+    memorial: SecaoMemorial };
 });

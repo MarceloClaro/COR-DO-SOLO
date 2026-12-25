@@ -17,8 +17,8 @@ PROVAS = SOIL / "provas"
 PERMITIDOS = {"propext", "Classical.choice", "Quot.sound"}
 
 
-def _ferramenta():
-    spec = importlib.util.spec_from_file_location("conferir_provas", SOIL / "ferramentas" / "conferir_provas.py")
+def _ferramenta(nome="conferir_provas"):
+    spec = importlib.util.spec_from_file_location(nome, SOIL / "ferramentas" / f"{nome}.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -65,6 +65,18 @@ def test_paridade_exata_registrada(cert):
                   "baseAD", "lixiviacao", "comLixiviacao", "bruta", "rendimento", "necessidade", "calagem", "et0",
                   "et0Corrigida", "mediaEstacoes"):
         assert contas[conta]["casos"] > 0 and contas[conta]["divergencias"] == 0, conta
+
+
+def test_et0_igual_a_de_programas_independentes():
+    """RefET e pyfao56 chegam à ET0 do app; se a conta do app mudar sem nova comparação, o teste falha."""
+    lista, reais = _ferramenta("conferir_programas").casos()
+    app = _ferramenta("conferir_programas").do_app(lista)
+    grava = json.loads((SOIL / "dados" / "programas.json").read_text(encoding="utf-8"))["et0"]
+    assert [p["programa"] for p in grava] == ["RefET", "pyfao56"]
+    for prog in grava:
+        assert prog["dias_reais"] == reais >= 100 and prog["climas_sorteados"] == len(lista) - reais >= 400
+        assert prog["maior_diferenca_mm"] < 0.005 and prog["maior_diferenca_pct"] < 0.1
+        assert prog["media_et0_app"] == round(sum(app) / len(app), 4), "rode ferramentas/conferir_programas.py"
 
 
 def test_hipoteses_dos_teoremas_valem_em_todas_as_tabelas():

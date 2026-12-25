@@ -1557,7 +1557,7 @@
       '<div class="acoes">' +
       '<button class="botao primario" id="laudo-pdf-2" data-acao="laudo">Laudo completo (PDF)</button>' +
       '<button class="botao" id="compartilhar" data-acao="compartilhar">Compartilhar resumo</button>' +
-      '<button class="botao" id="nova" data-acao="nova">Nova análise</button></div>' +
+      '<button class="botao" id="nova" data-acao="nova">Nova análise</button></div>' + telaMemorial.bloco() +
       '<p class="dica">Método e aplicativo: <b>' + esc(A.autor) + "</b> · ORCID " + esc(A.orcid) + ". Triagem por imagem: não substitui a descrição " +
       "do perfil no campo nem a análise de laboratório. Projeto independente, sem vínculo com a Embrapa.</p></section>";
 
@@ -1589,6 +1589,7 @@
     h += '<p class="sub">' + esc(rec.observacao) + "</p><ul class=\"motivos\">" + rec.manejo.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>";
     h += '<p class="dica">' + esc(rec.aviso) + "</p></div>";
     $("correcao").innerHTML = h;
+    telaMemorial.atualizar();
   }
 
   var ATALHOS = [["sec-classificacao", "Classificação"], ["sec-calibracao", "Cor do celular"], ["sec-indices", "Estatística"], ["sec-sensibilidade", "Sensibilidade"],
@@ -2220,8 +2221,9 @@
     abrirImagem: abrirImagem, grupoRadio: grupoRadio, marcarRadio: marcarRadio, versao: A.versao, luz: function () { return estado.luz; }, aoMudar: atualizarAcerto });
   var telaIntegrada = GeoTelaCruzamentos.iniciar({ $: $, contexto: contextoIntegrada, citar: citar });
   var telaHorta = GeoTelaHortalicas.iniciar({ $: $, contexto: contextoHorta, citar: citar, aoEscolher: function (escolha) { estado.horta = escolha; guardarResultado(); } });
+  var telaMemorial = GeoTelaMemorial.iniciar({ $: $, contexto: function () { return estado.resultado ? contextoLaudo() : null; } });
   var telaAgua = GeoTelaAgua.iniciar({ $: $, banco: banco, marcarRadio: marcarRadio, contexto: contextoAgua,
-    aoCalcular: function (agua) { telaIntegrada.atualizar(agua); telaHorta.atualizar(agua); },
+    aoCalcular: function (agua) { telaIntegrada.atualizar(agua); telaHorta.atualizar(agua); telaMemorial.atualizar(); },
     TABELAS: { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro, ajuste: D.ajuste_et0 } });
   var telaImovel = GeoTelaImovel.iniciar({ $: $, contexto: contextoImovel, baixar: baixarArquivo, levantar: function () { levantarTerritorio(true); } });
   desenharPerguntas();

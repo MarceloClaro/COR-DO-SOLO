@@ -317,7 +317,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     assert laudo["classe"] == "Neossolo Litólico" and laudo["classe_sibcs"] == "NEOSSOLO LITÓLICO (RL)"
     assert re.fullmatch(r"GMS-LT-20261211-[0-9A-F]{8}", laudo["codigo"])
     leitor, txt, txt2 = _texto_pdf(tmp_path / "laudo_0.pdf")
-    assert 18 <= len(leitor.pages) <= 37
+    assert 18 <= len(leitor.pages) <= 40
     info = leitor.metadata
     assert "Laudo" in info.title and info.author == "Prof. Marcelo Claro" and "SiBCS" in info["/Keywords"]
     for trecho in (
@@ -436,7 +436,8 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     assert len(entradas) >= 20 and entradas[0] == ("1", "INTRODUÇÃO", "4")
     for numero, titulo, pagina in entradas:
         assert _corrido(numero + " " + titulo) in corridas[int(pagina) - 1], f"{numero} {titulo}: página {pagina}"
-    assert [e[1] for e in entradas][-2:] == ["REFERÊNCIAS", "FORMULÁRIO DE IDENTIFICAÇÃO"]
+    assert [e[1] for e in entradas][-3:] == ["REFERÊNCIAS", "APÊNDICE A – MEMORIAL DE CÁLCULO E VERIFICAÇÃO",
+                                             "FORMULÁRIO DE IDENTIFICAÇÃO"]
     assert f"Número de páginas {len(leitor.pages)}" in corridas[-1]
     # a foto da amostra é a Figura 1
     assert len(leitor.pages[0].images) == 1, "a foto da amostra vai no laudo"
@@ -445,9 +446,12 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
 
     def confere_citacoes(texto):
         """NBR 10520 e 6023: toda citação tem a sua referência, e a lista só traz o que foi citado."""
-        corpo = texto[:texto.rindex(" REFERÊNCIAS ")]
+        # o apêndice vem depois da lista e também cita
+        antes, _, depois = texto.rpartition(" REFERÊNCIAS ")
+        lista, _, apendice = depois.partition(" APÊNDICE A – ")
+        corpo = antes + " " + apendice.split("FORMULÁRIO DE IDENTIFICAÇÃO")[0]
         # sem espaços nem hífens: um endereço longo quebra a linha no meio, e o pdftotext junta a palavra hifenizada
-        lista = re.sub(r"[\s-]", "", texto[texto.rindex(" REFERÊNCIAS "):].split("FORMULÁRIO DE IDENTIFICAÇÃO")[0])
+        lista = re.sub(r"[\s-]", "", lista)
         conhecidas = {r["chave"]: re.sub(r"[\s-]", "", r["texto"]) for r in resumo["referencias"]}
         citadas = _citacoes(corpo, conhecidas)
         assert citadas <= set(conhecidas), f"citação sem referência: {citadas - set(conhecidas)}"
@@ -475,7 +479,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
 
     # o mesmo laudo com o levantamento automático do ponto e os mapas do meio físico
     leitor, txt, txt2 = _texto_pdf(tmp_path / "laudo_0_territorio.pdf")
-    assert 24 <= len(leitor.pages) <= 46
+    assert 24 <= len(leitor.pages) <= 49
     for trecho in (
         "Levantamento automático das camadas no ponto",
         "Crateús – CE (IBGE 2304103)",
@@ -1321,6 +1325,15 @@ def test_app_no_navegador_hortalicas(tmp_path):
         assert trecho in laudo, trecho
     assert out["reaberto"] == marco and out["mes_reaberto"] == "3"
 
+    # contas refeitas: poucas só com a foto, todas com a água e o mapa, e a mesma lista no laudo (docs/PROVAS_ESPEC.md)
+    poucas, todas = antes["contas"], depois["contas"]
+    n = [int(re.fullmatch(r"(\d+) de \1", c["pilula"]).group(1)) for c in (poucas, todas)]
+    assert 7 <= n[0] < 12 and n[1] >= 19 and "Água que falta" not in poucas["texto"], n
+    assert "ET0 de 13/12/2026" in todas["texto"]
+    assert "A decisão da irrigação" in todas["texto"] and out["contas_estouro"] == []
+    for trecho in ("APÊNDICE A – MEMORIAL DE CÁLCULO E VERIFICAÇÃO", "contas, todas conferem", "ET0 de 13/12/2026"):
+        assert trecho in laudo, trecho
+
 
 def _confere_estatistica(out, aud, tab):
     """Aba Estatística (1.6.0): levantamentos completados, laboratório importado e cálculos gravados no banco."""
@@ -1633,10 +1646,10 @@ def test_paginas_do_app_carregam_os_modulos_novos():
                      "mapa.js", "territorio.js", "estatistica.js", "agro.js", "agua.js", "meteorologia.js",
                      "geociencias.js", "imovel.js", "cruzamentos.js", "hortalicas.js", "preditores.js", "variaveis.js",
                      "pdf.js", "laudo_agua.js", "laudo_solo.js", "laudo_imovel.js", "laudo_cruzamentos.js",
-                     "laudo_hortalicas.js", "relatorio.js",
+                     "laudo_hortalicas.js", "verificacao.js", "laudo_memorial.js", "relatorio.js",
                      "dossie.js", "minuta.js", "creditos.js", "coleta.js", "aba_estatistica.js", "aba_credito.js",
                      "tela_calibracao.js", "tela_agua.js", "tela_imovel.js", "tela_cruzamentos.js",
-                     "tela_hortalicas.js", "guardados.js",
+                     "tela_hortalicas.js", "tela_memorial.js", "guardados.js",
                      "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq

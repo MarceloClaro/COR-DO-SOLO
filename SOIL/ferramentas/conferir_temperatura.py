@@ -2,8 +2,8 @@
 
     python ferramentas/conferir_temperatura.py PASTA
 
-PASTA é a de ferramentas/baixar_estacoes.py: as normais de 1991 a 2020 das estações convencionais do INMET (normais/) e a
-série mensal da POWER nos mesmos pontos (power_normais/). O app leva a temperatura da altitude da célula da POWER à do
+PASTA é a de ferramentas/baixar_estacoes.py: as normais de 1991 a 2020 das estações convencionais do INMET (normais/) e
+a série mensal da POWER nos mesmos pontos (power_normais/). O app leva a temperatura da altitude da célula da POWER à do
 terreno com 6,5 °C por km, o gradiente da atmosfera padrão; aqui a altitude do terreno é a da estação. O INMET só
 confere: nenhum valor das estações entra no app. Os números impressos são os de TEMPERATURA em gerar_hortalicas.py.
 """
