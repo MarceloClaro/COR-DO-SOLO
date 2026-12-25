@@ -208,7 +208,9 @@ São funções puras, em ES5 e UMD. As tabelas vêm de `dados/agua.json` como pa
 
 **O que fica no código e o que fica na tabela.**
 - No módulo ficam as constantes das regras P1 a P5: os 120 dias da série, os 25 anos das normais, a tolerância de 0,01° do ponto, os parâmetros e as unidades da POWER e o texto `AVISO_GEOSIT`. São regras de conferência: mudá-las numa tabela de dados afrouxaria a auditoria sem mudar o código.
-- Em `dados/agua.json` ficam as tabelas do FAO-56, do FAO-29 e do USDA, os sistemas de irrigação, os textos dos alertas, `chuva_semiarido_mm` (800 mm, critério da SUDENE) e `restricoes_alerta`: as restrições do SiBCS que geram alerta e a chave do texto de cada uma.
+- Em `dados/agua.json` ficam as tabelas do FAO-56, do FAO-29 e do USDA, as raízes do zoneamento agrícola e da pesquisa, a retenção das 12 texturas, os sistemas de irrigação, os textos dos alertas, `chuva_semiarido_mm` (800 mm, critério da SUDENE) e `restricoes_alerta`: as restrições do SiBCS que geram alerta e a chave do texto de cada uma.
+
+**Edição do Boletim 56.** Nesta especificação, equação ou tabela da FAO sem outra indicação é da segunda edição, revisada em 2025. A correspondência com os números de 1998 está em FONTES, seção 3.
 
 O gêmeo em Python (`geomaker_solo/agua.py`) repete cada função pública. Os testes de paridade da seção 8 comparam as duas, inclusive nas mensagens de erro.
 
@@ -216,10 +218,10 @@ O gêmeo em Python (`geomaker_solo/agua.py`) repete cada função pública. Os t
 
 | Regra | Descrição | Testes |
 |---|---|---|
-| C1 | **Classe textural.** `classeTextural(areia, silte, argila)` (%) aplica as regras do USDA (FONTES, seção 7). Devolve o nome USDA, o nome SBCS, o grupo ("fina": Clay, Silty clay e Sandy clay; "grossa": Sand e Loamy sand; "media": as demais) e a linha da Tabela 19 do FAO-56, ou `null` para as três classes que a tabela não traz. | A16 |
+| C1 | **Classe textural.** `classeTextural(areia, silte, argila)` (%) aplica as regras do USDA (FONTES, seção 7). Devolve o nome USDA, o nome SBCS, o grupo ("fina": Clay, Silty clay e Sandy clay; "grossa": Sand e Loamy sand; "media": as demais) e a retenção da classe: θ na capacidade de campo e no ponto de murcha, REW e TEW. Nove classes vêm da Tabela 7.5; as outras três são calculadas (FONTES, seção 3.4) e levam a marca `calculada`. | A16, A53 |
 | C2 | **Água disponível.** A AD vem de `GeoAgro.zarcAD` (abaixo). TAW = 100 × AD × Zr. | A17 |
-| C3 | **Profundidade das raízes.** `profundidadeRaizes` cruza a Tabela 22 com os atributos das classes de solo consideradas (abaixo). | A18 |
-| C4 | **Fração p.** p = limite(p_tab × f + 0,04 × (5 − ETc), 0,1, 0,8). O fator f é 0,95 para solo fino, 1,05 para solo grosso e 1 para os demais: o menor ajuste de textura que o FAO-56 admite (5%). | A19 |
+| C3 | **Profundidade das raízes.** `profundidadeRaizes` cruza as fontes oficiais da cultura (zoneamento, pesquisa e FAO) com os atributos das classes de solo consideradas (abaixo). | A18 |
+| C4 | **Fração p.** p = limite(p_tab × f + 0,04 × (5 − ETc), 0,1, 0,8). O fator f é 0,95 para solo fino, 1,05 para solo grosso e 1 para os demais: o menor ajuste de textura que o FAO-56 admite (5%). No arroz de sequeiro, que tem limite de umidade no lugar do p, vale a fração fixa p = 0,1 θcc/(θcc − θpmp), com os pontos médios da textura e os mesmos limites de 0,1 e 0,8. | A19, A55 |
 
 **Origem da AD (C2):**
 1. Granulometria do laboratório, se o cartão (I1) traz areia, silte e argila em g/kg somando 1000. O app não renormaliza: soma diferente é erro de entrada.
@@ -238,13 +240,14 @@ Cada fração informada é conferida (0 a 1000 g/kg), mesmo quando faltam as out
 
 A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma AD abaixo de 40 cm e diz isso nas limitações.
 
-**Exemplo (C2):** 40/40/20 dá AD 1,33 mm/cm, e com Zr = 1,0 m a TAW é 133 mm.
+**Exemplo (C2):** 40/40/20 dá AD 1,33 mm/cm, e com Zr = 0,60 m (milho) a TAW é 79,8 mm.
 
 **Regras da profundidade das raízes (C3):**
 - **Classes consideradas:** a mais provável pela imagem (`res.classes[0].codigo`, fonte "imagem") e o componente principal do mapa de solos do IBGE (`lev.pedologia.codigo`, fonte "mapa do IBGE"), quando existe e é diferente. Os atributos vêm de `solos_sibcs.json` (drenagem, profundidade e restrições).
 - **Restrição à profundidade:** restrição horizontes_coesos, plintita, pedregosidade ou encharcamento; ou drenagem imperfeita ou má; ou profundidade rasa.
-- **Zr para irrigação** = Zr mínima da Tabela 22. A nota 1 da Tabela 22 diz: "smaller values for Zr may be used for irrigation scheduling".
-- **Zr de sequeiro** = Zr máxima, "for modeling soil water stress or for rainfed conditions". Passa a Zr mínima quando alguma classe considerada tem restrição; cada restrição leva a sua fonte.
+- **Zr para irrigação** = a menor entre a do zoneamento agrícola, a da pesquisa e a mínima da FAO. A nota 1 da Tabela 22 de 1998 diz: "smaller values for Zr may be used for irrigation scheduling". Regar mais fundo do que a raiz perde água e adubo.
+- **Zr de sequeiro** = a do zoneamento, que é a do balanço hídrico oficial para o sequeiro; sem ela, a da pesquisa; sem as duas, a maior da FAO. Passa à Zr para irrigação quando alguma classe considerada tem restrição; cada restrição leva a sua fonte.
+- **Fontes no resultado:** `zr.fontes` repete as profundidades consultadas, com o número da portaria, a referência da pesquisa e a edição da FAO. O laudo cita cada uma e diz qual valeu.
 - **Profundidade rasa** (o Neossolo Litólico, com contato lítico até 50 cm pelo SiBCS): as duas Zr ficam limitadas a 0,5 m.
 - **Resposta de campo** (`campo.profundidade` e `campo.drenagem`, os códigos das perguntas do app): o que foi visto vale sobre o típico da classe.
   - Rocha até 50 cm: as duas Zr ficam limitadas a 0,5 m, em qualquer classe.
@@ -257,34 +260,36 @@ A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma
 **Saída de C3:**
 
 ```
-{ zr_irrigacao, zr_sequeiro, tabela: [mín., máx.], origem: "tabela" | "informada",
-  restricoes: [{ codigo, fonte, motivo }] }
+{ zr_irrigacao, zr_sequeiro, tabela: [irrigação, sequeiro], origem: "tabela" | "informada",
+  restricoes: [{ codigo, fonte, motivo }],
+  fontes: { zarc, portaria, pesquisa, fonte, fao: [mín., máx.], fao_edicao } }
 ```
 
 **Exemplos de p (C4):**
 
 | Caso | Cálculo | p |
 |---|---|---|
-| Milho, solo franco, ETc 8 | 0,55 − 0,12 | 0,43 |
-| Milho, argila, ETc 5 | 0,55 × 0,95 | 0,5225 |
-| Algodão, areia, ETc 1 | 0,65 × 1,05 + 0,16 = 0,8425 | 0,8 (limite) |
+| Milho, solo franco, ETc 8 | 0,50 − 0,12 | 0,38 |
+| Milho, argila, ETc 5 | 0,50 × 0,95 | 0,475 |
+| Palma forrageira, areia, ETc 1 | 0,70 × 1,05 + 0,16 = 0,895 | 0,8 (limite) |
 | Hortaliças, argila, ETc 10 | 0,30 × 0,95 − 0,20 = 0,085 | 0,1 (limite) |
+| Arroz de sequeiro, solo franco | 0,1 × 0,25 / (0,25 − 0,12) | 0,19 |
 
 ### 5.2 Clima, radiação e cultura
 
 | Regra | Descrição | Testes |
 |---|---|---|
-| C5 | **Kc da fase.** As faixas da Tabela 12 valem pelo ponto médio (Kc e h). A fase vem do cartão; a padrão é a intermediária (regras abaixo). | A20 |
+| C5 | **Kc da fase.** As faixas das Tabelas 6.1 a 6.4 valem pelo ponto médio (Kc e h). A fase vem do cartão; a padrão é a intermediária (regras abaixo). | A20 |
 | C6 | **ET0 diária.** `et0Diaria(serie, lat, alt)` chama `GeoAgro.et0Fao56` em cada dia (abaixo). | A21 |
 
 **Fases do Kc (C5):**
 - **Inicial:** Kc ini da tabela, sem ajuste.
-- **Intermediária (padrão):** Eq. 62, Kc = Kc mid + [0,04 (u2 − 2) − 0,004 (RHmin − 45)] (h/3)^0,3.
+- **Intermediária (padrão):** Eq. 6.16, Kc = Kc mid + [0,04 (u2 − 2) − 0,004 (RHmin − 45)] (h/3)^0,3.
   - u2 fica limitado a [1, 6] m/s e RHmin a [20, 80]%.
   - Só se aplica com h > 0,1 m.
-  - RHmin = 100 · e°(Tdew)/e°(Tmax) (Eq. 63).
+  - RHmin = 100 · e°(Tdew)/e°(Tmax) (Eq. 6.17).
   - Na série diária, u2 e RHmin são as médias dos dias com dado. No plano mensal, são os da normal de cada mês.
-- **Final:** Kc end pela mesma forma (Eq. 65), só quando Kc end > 0,45. Senão, o valor da tabela.
+- **Final:** Kc end pela mesma forma (Eq. 6.19), só quando Kc end > 0,45. Senão, o valor da tabela.
 
 **Oráculos do Kc (C5):**
 
@@ -312,13 +317,13 @@ A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma
 |---|---|---|
 | C7 | **Balanço em faixa.** O teor de água inicial não foi medido, por isso `balancoIntervalo` acompanha a faixa [Dr mín., Dr máx.] de todos os estados possíveis (abaixo). | A22, A23, A24 |
 | C8 | **Manejo irrigado.** `balancoIrrigado` simula o manejo por balanço no trecho recente (abaixo). | A25 |
-| C9 | **Evaporação do solo exposto.** `evaporacaoIntervalo` usa a mesma ideia da faixa na camada superficial (abaixo). | A26 |
+| C9 | **Evaporação do solo exposto.** `evaporacaoIntervalo` usa a mesma ideia da faixa na camada superficial, e `evaporacaoFaixa` dá os totais garantidos para toda a textura (abaixo). | A26, A56 |
 
 **Regras do balanço em faixa (C7):**
 - **Início:** o primeiro dia da série começa na faixa [0, TAW].
 - **Chuva:** entra no começo do dia; essa hipótese é do app. Dia sem chuva medida: a faixa mínima vai a 0, porque a chuva desconhecida pode ter enchido o solo; a máxima usa chuva 0. A percolação é o excesso. O escoamento superficial e a ascensão capilar ficam em zero (limitações).
-- **ETc do dia:** Kc × ET0. Ks vem da depleção depois da chuva (Eq. 84), com p do dia (C4) e RAW = p × TAW.
-- **Propagação:** a função do dia f(D) = D + ETc × Ks(D) é linear por partes, com dobra em RAW. Por isso a faixa nova é o mínimo e o máximo de f nas pontas e na dobra, quando ela fica dentro, limitados a [0, TAW] (Eq. 86).
+- **ETc do dia:** Kc × ET0. Ks vem da depleção depois da chuva (Eq. 8.6), com p do dia ou fixo (C4) e RAW = p × TAW.
+- **Propagação:** a função do dia f(D) = D + ETc × Ks(D) é linear por partes, com dobra em RAW. Por isso a faixa nova é o mínimo e o máximo de f nas pontas e na dobra, quando ela fica dentro, limitados a [0, TAW] (Eq. 8.7).
 - **Dia sem ET0:** a faixa mínima usa ETa = 0; a máxima usa a maior ET0 da série. Como f cresce com a ET0, essa faixa contém todos os casos.
 - **Convergência:** o dia "convergiu" quando a largura da faixa é ≤ 5% da TAW.
 - **Duas zonas:** o balanço roda com a Zr de sequeiro (estado e estresse da cultura sem irrigação) e com a Zr para irrigação (zona que o manejo controla).
@@ -334,7 +339,7 @@ A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma
 
 **Regras do manejo irrigado (C8):**
 - **Trecho:** o mais recente com 7 dias ou mais seguidos com ET0 e chuva. Começa na capacidade de campo (Dr = 0).
-- **Gatilho:** em cada dia, se Dr anterior − chuva ≥ RAW do dia, irriga I = Dr anterior − chuva no começo do dia. A chuva do dia é aproveitada e a irrigação não gera percolação, como no Exemplo 38 do FAO-56.
+- **Gatilho:** em cada dia, se Dr anterior − chuva ≥ RAW do dia, irriga I = Dr anterior − chuva no começo do dia. A chuva do dia é aproveitada e a irrigação não gera percolação, como no Exemplo 38 do FAO-56 de 1998.
 - **Saídas:**
   - eventos (data e lâmina líquida), número de irrigações e intervalo médio;
   - totais líquido, de ETc e de chuva, e percolação da chuva;
@@ -343,11 +348,17 @@ A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma
 - **Sem LR:** sem a CE da água, a lixiviação fica em 0 e o laudo diz isso.
 
 **Regras da evaporação do solo exposto (C9):**
-- **Parâmetros:** TEW e REW são os pontos médios da Tabela 19 (Ze = 0,10 m) para a classe textural. Kcb = 0,15, Kc máx. = 1,20 (Eq. 72 com h = 0) e few = 1.
+- **Parâmetros:** a retenção da classe textural (C1, Ze = 0,10 m) dá TEW e REW em faixas. Kcb = 0,15, Kc máx. = 1,20 (Eq. 7.4 com h = 0) e few = 1.
 - **Cálculo:** E = Kr × (Kc máx. − Kcb) × ET0. Kr = 1 até REW e depois (TEW − De)/(TEW − REW). A dobra é em REW. A faixa começa em [0, TEW], e as lacunas seguem as regras de C7.
-- **Saída:** faixa de De no último dia, faixa da evaporação total da série e faixa dos últimos 7 dias.
-- **Classe fora da Tabela 19:** não calcula e mostra só a EVLAND.
-- **Oráculo (Exemplo 35):** faixa inicial [0, 0], TEW 20, REW 9 e ET0 4,5. De: 4,73; 9,45; 13,98; 16,57; 18,04; 18,88; 19,36; 19,64; 19,79; 19,88.
+- **Estado de cada dia (`evaporacaoIntervalo`):** com os pontos médios de TEW e REW. Dá a faixa de De, o dia em que a dúvida inicial some e a série usada na concordância (C11).
+- **Totais garantidos (`evaporacaoFaixa`):** a evaporação do período e a dos últimos 7 dias, em faixas que valem para toda TEW e REW da textura, qualquer umidade no começo da série e qualquer tempo nos dias sem registro. O solo de cada lugar tem um só par (TEW, REW), que ninguém mediu; o ponto médio esconderia essa dúvida.
+  - A água que a camada ainda pode perder (W = TEW − De) perde no dia min(W, min(min(1, W/(TEW − REW)) × (Kc máx. − Kcb), few × Kc máx.) × ET0).
+  - **Menor total:** começa seca (W = 0), com a menor TEW e a maior diferença possível entre TEW e REW (TEW máx. − REW mín.); nos dias sem registro, chuva e ET0 zero.
+  - **Maior total do período:** começa cheia, com TEW e REW máximas; sem registro, chuva que enche a camada e a maior ET0 da série.
+  - **Maior total dos últimos 7 dias:** antes deles, o caminho que deixa mais água (TEW máxima, a maior diferença, ET0 zero nos dias sem registro); neles, TEW máxima e a menor diferença (TEW mín. − REW máx.; se não for positiva, nada freia a perda).
+  - A prova de que esses três caminhos limitam todos os outros está em `SOIL/provas/GeoMakerProvas/Superficie.lean` (docs/PROVAS_ESPEC.md).
+- **Todas as 12 texturas têm cálculo.** As três que a FAO não traz usam a retenção calculada, e o laudo explica de onde ela veio.
+- **Oráculo (Exemplo 7.3):** faixa inicial [0, 0], TEW 20, REW 9 e ET0 4,5. De: 4,73; 9,45; 13,98; 16,57; 18,04; 18,88; 19,36; 19,64; 19,79; 19,88.
 
 ### 5.4 Reanálise e concordância
 
@@ -411,12 +422,14 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 - **Salinidade:** ECw < 0,7 sem restrição; de 0,7 a 3,0 leve a moderada; > 3,0 severa.
 - **Infiltração:** linha da RAS escolhida por RAS < limite superior (3, 6, 12, 20 e 40), cruzada com a ECw da linha. RAS > 40 fica "fora da tabela".
 - **Toxicidade de sódio pelas raízes:** RAS < 3 nenhuma, de 3 a 9 leve a moderada, > 9 severa. É a linha "surface irrigation" da tabela, que vale para a água aplicada no solo em qualquer sistema. Pela nota 4 da tabela, a maioria das culturas perenes e lenhosas é sensível ao sódio e a maioria das anuais não é; para as anuais vale a tolerância à salinidade (ECe e rendimento, abaixo).
-- **Absorção pelas folhas na aspersão:** com a UR mínima média da série abaixo de 30%, o Na⁺ e o Cl⁻ da água podem ser absorvidos pelas folhas de culturas sensíveis (nota 4). A tabela pede Na⁺ < 3 mmol_c/L. O cartão não pede o Na⁺, então o app diz "não avaliado: meça o Na⁺ e o Cl⁻ da água".
+- **Absorção pelas folhas na aspersão:** com a UR mínima média da série abaixo de 30%, o Na⁺ e o Cl⁻ da água podem ser absorvidos pelas folhas de culturas sensíveis (nota 4). A tabela pede Na⁺ < 3 mmolc/L. O cartão não pede o Na⁺, então o app diz "não avaliado: meça o Na⁺ e o Cl⁻ da água".
 
 *ECe e rendimento:*
-- **ECe esperada no solo** = 1,5 × ECw (Eq. 93 do FAO-56).
+- **ECe esperada no solo** = 1,5 × ECw (Eq. 8.26 do FAO-56, com lixiviação de 15 a 20%).
 - **ECe usada:** a CEes medida, quando informada; senão, a esperada.
-- **Rendimento potencial (Eq. 89):** Y = 100 − b (ECe − limiar), entre 0 e 100.
+- **Rendimento potencial (Eq. 8.19):** Y = 100 − b (ECe − limiar), entre 0 e 100.
+- **Tolerância em faixa** (citros e hortaliças): a conta usa o ponto médio do limiar e da perda, e o laudo mostra a faixa.
+- **Só a classe de tolerância** (mandioca, banana e coco): o laudo mostra a classe, sem rendimento nem fração de lixiviação.
 
 *Lixiviação:*
 - **Fração de lixiviação (Eq. 9 da FAO-29):** LR = ECw/(5 ECe alvo − ECw).
@@ -431,7 +444,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 *Avisos e lacunas:*
 - **Localizada:** as diretrizes da FAO-29 são "too restrictive" para o gotejamento.
 - **Dado ausente:** "não avaliado", com o que medir. Na água, CE a 25 °C e RAS. No solo, CE do extrato de saturação e PST.
-- **Cultura sem linha na Tabela 23:** sem rendimento nem LR.
+- **Cultura sem linha nas Tabelas 8.8 a 8.11:** sem rendimento nem LR.
 
 ### 5.6 Cruzamentos, lacunas e resultado
 
@@ -453,7 +466,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | Argila expansiva (VX) | "fendas no seco aumentam a perda de água em profundidade: evite secar demais" |
 | Sodicidade (SX) | "meça a PST antes de irrigar: a sodicidade reduz a infiltração" |
 | Subsidência (O) | "drenagem e secagem do solo orgânico causam subsidência" |
-| Horizontes coesos, plintita e encharcamento | "… limita(m) o aprofundamento das raízes: sem Zr informada, a Zr de sequeiro passa à mínima da Tabela 22" (C3) |
+| Horizontes coesos, plintita e encharcamento | "… limita(m) o aprofundamento das raízes: sem Zr informada, a Zr de sequeiro não passa da menor das fontes, a mesma da irrigação" (C3) |
 | Pedregosidade | "pedregosidade reduz o volume de terra fina: a água disponível pela granulometria pode estar superestimada" |
 | Solo raso | "solo raso (rocha a até 50 cm, como no Neossolo Litólico): sem Zr informada, a Zr fica limitada a 0,5 m" |
 
@@ -463,9 +476,9 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 - O texto dos alertas de raiz diz "sem Zr informada" porque a Zr do cartão vale sobre a da tabela (C3). O alerta continua, para explicar por que a Zr da tabela seria menor.
 
 **Culturas sem parâmetro (C16):**
-- **Sem linha no FAO-56** (arroz de sequeiro, caju, açaí, eucalipto e palma forrageira): o app não calcula Kc, Zr, p, balanço da cultura, manejo nem plano. Calcula o que não depende da cultura: ET0, chuva, reanálise, evaporação do solo exposto e classes da água.
-- **Arroz irrigado:** o p é fração da saturação, então não há balanço de depleção. O app mostra a ETc.
-- **Coco:** usa a linha genérica "Palm trees", com a nota de aproximação.
+- **Sem linha no FAO-56** (só o eucalipto): o app não calcula Kc, Zr, p, balanço da cultura, manejo nem plano. Calcula o que não depende da cultura: ET0, chuva, reanálise, evaporação do solo exposto e classes da água.
+- **Arroz irrigado:** o solo fica com lâmina de água e o limite é fração da saturação, então não há balanço de depleção. O app mostra a ETc.
+- **Condição da linha:** cada cultura leva a condição a que o Kc se refere (por exemplo, "cajueiro-anão adulto com 150 a 330 plantas/ha"), e o laudo a escreve.
 
 **Limitações (C17):**
 - célula de 0,5° × 0,625°;
@@ -491,7 +504,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 - "sem_produto": a revisão aprovada não traz o produto `agua_solo` (P6).
 - "indisponivel": o produto foi gravado como "indisponível"; o motivo é o da consulta.
 - "bloqueado": unidade ou instante fora da regra, as mesmas conferências da auditoria; o motivo é a primeira mensagem de bloqueio.
-- "sem_parametro": a cultura não tem linha no FAO-56; os blocos que não dependem da cultura são calculados.
+- "sem_parametro": a cultura não tem linha no FAO-56 (eucalipto); os blocos que não dependem da cultura são calculados.
 - "entrada_invalida": um campo do cartão é inválido (fase, sistema, granulometria ou composição, Zr, CE e RAS da água, CEes e PST do solo, município). O motivo é a mensagem de erro do cálculo, a mesma que o cartão mostra junto do campo. Nenhum bloco é calculado com entrada inválida: o app não corrige o valor digitado.
 - Uma cultura que não existe em `culturas.json` é erro de programa, não de entrada: `avaliar` lança erro ("cultura sem tabela da água no solo: …").
 
@@ -546,7 +559,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 
 **Subseções da seção nova (L1):**
 1. Condições meteorológicas e ET0 da série: quadro-resumo de C6.
-2. Água disponível no solo: textura, AD (origem e faixa), Zr para irrigação e de sequeiro com o motivo, TAW, RAW e p.
+2. Água disponível no solo: textura, AD (origem e faixa), Zr para irrigação e de sequeiro com cada fonte e o motivo, TAW, RAW e p. Quando as duas profundidades são iguais, o quadro tem uma linha só ("Irrigada e de sequeiro").
 3. Balanço hídrico:
    - figura com a faixa de Dr da zona para irrigação, a linha da RAW e as barras de chuva, desenhada com `retangulo`, `linha`, `caminho` e `texto` do `pdf.js`;
    - tabela com o estado no dia anterior à coleta e a decisão.
@@ -561,7 +574,12 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 
 | Chave | Referência |
 |---|---|
-| `fao56` | FAO-56 |
+| `pereira2025` | FAO-56, segunda edição, revisada em 2025 |
+| `fao56` | FAO-56 de 1998: ET0 e raízes de árvores, palmeiras e pasto |
+| `zarc` | Portarias do zoneamento agrícola (MAPA) |
+| `miranda2003`, `miranda2013`, `embrapa_acai`, `inglese2017` | Raízes de coco, caju, açaí e palma forrageira; cada uma só quando a cultura é a dela |
+| `raes2026` | Manual do AquaCrop 7.3, só nas três texturas calculadas |
+| `bdsolos` | BDSolos (Embrapa), também nas texturas calculadas |
 | `fao29` | FAO-29 |
 | `ana_atlas` | ANA 2021 |
 | `usda2017` | USDA 2017 |
@@ -613,23 +631,23 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | A15 | Revisão antiga sem o produto: a mensagem de P6 |
 | A16 | `classeTextural` nos casos de fronteira da seção 7 de FONTES |
 | A17 | AD do laboratório, da estimativa, com a faixa dos cantos, e da argila medida sozinha; soma diferente de 1000 g/kg é erro |
-| A18 | Zr com e sem restrição, com profundidade rasa e com Zr informada, para a imagem e para o mapa |
-| A19 | p nos quatro exemplos de C4 |
+| A18 | Zr das fontes oficiais nas 21 culturas (irrigação e sequeiro), com e sem restrição, com profundidade rasa e com Zr informada, para a imagem e para o mapa |
+| A19 | p nos exemplos de C4; TAW e RAW do Exemplo 8.1 (cebola, tomate e milho em três solos) |
 | A20 | Kc de Mocha, Taipei e Kimberly; limites de u2 e RHmin; fases inicial e final |
 | A21 | ET0 da fixture: dias com valor, lacunas de 05/11, 14/12 e 15/12, totais do oráculo independente |
 | A22 | Balanço do tomate do FAO-56 (Dr e Ks dia a dia) |
 | A23 | Balanço em faixa da fixture: começo [0, TAW], convergência, faixa no dia anterior à coleta igual à do oráculo independente (cerca de 99% da TAW consumida); a faixa contém os balanços pontuais de qualquer estado inicial |
 | A24 | A decisão nas quatro situações de C7 |
 | A25 | Manejo irrigado na fixture (trecho de 06/11 a 13/12) igual ao oráculo; irrigação sem percolação |
-| A26 | Evaporação do Exemplo 35; classe fora da Tabela 19 sem cálculo |
+| A26 | Evaporação do Exemplo 7.3; as 12 texturas com cálculo |
 | A27 | A emenda da fixture em 01/12/2026; série só MERRA2 sem emenda; com as duas fontes e sem salto, trechos indeterminados |
 | A28 | Concordância dentro do MERRA-2 na fixture (ρ e n iguais ao oráculo); menos de 10 pares não calcula |
 | A29 | Plano mensal com as normais da fixture: P80 pela posição m/(N + 1), mês crítico, lixiviação natural |
 | A30 | Semiárido oficial por código IBGE e indicadores sem município |
 | A31 | Classes da FAO-29 nas fronteiras (0,7; 3,0; RAS 3, 6, 12, 20, 40 e 9) |
-| A32 | LR e AW do exemplo do milho da FAO-29; caracteres do SiBCS nas fronteiras (4, 7, 6 e 15) |
+| A32 | LR e AW do exemplo do milho da FAO-29; tolerância em número, em faixa e só em classe; caracteres do SiBCS nas fronteiras (4, 7, 6 e 15) |
 | A33 | Alertas de cruzamento para LA, RL, GX, VX, SX e relevo forte ondulado |
-| A34 | Culturas sem parâmetro e arroz irrigado |
+| A34 | Cultura sem parâmetro (eucalipto) e arroz irrigado |
 | A35 | Limitações sempre presentes |
 | A36 | `avaliar` de ponta a ponta na fixture, com paridade entre JavaScript e Python |
 | A37 | e2e: cartão, cálculo ao vivo, gravação na loja `agua` e atalho |
@@ -648,13 +666,18 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | A50 | O código Android registra o aviso de rede do sistema, lê o estado na abertura, repete o estado em cada página nova e cancela o aviso ao fechar |
 | A51 | `conferirEntrada` dá, sem o produto, a mesma mensagem que `avaliar` dá para cada dado inválido |
 | A52 | O registro da loja `agua` traz os campos digitados, a revisão usada e o resumo do resultado, sem a série diária |
+| A53 | A retenção das três texturas calculadas sai de novo das suas partes (AD da IN 1/2022, ponto de murcha do BDSolos e AquaCrop) |
+| A54 | Toda cultura do app tem linha na tabela da água ou está na lista das sem parâmetro |
+| A55 | Arroz de sequeiro: a fração fixa corresponde a 90% da capacidade de campo, sem ajuste de textura nem de demanda |
+| A56 | A faixa da evaporação contém todo par de TEW e REW da textura, toda umidade inicial e todo tempo nos dias sem registro (sorteio) e é alcançada nos extremos |
+| A57 | O laudo cita a fonte de cada profundidade de raiz, mostra as duas zonas só quando são diferentes e explica a textura calculada, o limite do arroz e a tolerância em faixa ou em classe |
 
 **Paridade Python.** `geomaker_solo/agua.py` repete as funções de `GeoAgua`. Cada caso roda nos dois lados, e as saídas e as mensagens de erro têm de coincidir:
 - `tests/agua_paridade.js` roda os casos no JavaScript, com as tabelas de `dados/` injetadas como no app;
 - `tests/test_agua.py` monta os casos, roda-os no Python e compara. Os números são comparados com tolerância relativa e absoluta de 10⁻⁹; `null` do JavaScript equivale a valor não finito do Python; as chaves de cada objeto têm de ser as mesmas.
 
 Cobertura exigida pelo teste de paridade (cerca de 7 100 casos):
-- todas as 29 funções públicas, cada uma com ao menos um caso válido;
+- todas as 30 funções públicas, cada uma com ao menos um caso válido;
 - ao menos 6 500 casos válidos e 150 inválidos. Os inválidos cobrem cada mensagem de erro da leitura, da janela, da granulometria, da Zr, da salinidade e do município;
 - a grade completa de areia, silte e argila de 1 em 1% para `classeTextural`, com as 12 classes do USDA;
 - as seis situações de `avaliar`: ok, sem_produto, indisponivel, bloqueado, sem_parametro e entrada_invalida.

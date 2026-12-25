@@ -1,6 +1,6 @@
 # Água no solo, evaporação, irrigação e salinidade: fontes verificadas
 
-As fontes abaixo foram conferidas em 18/12/2026, antes de qualquer linha de código da versão 1.8.0. Cada valor usado pelo app (tabelas em `SOIL/dados/agua.json`) vem de uma destas páginas oficiais. Se um valor não está na fonte, o app não o inventa: a cultura ou o solo fica **sem parâmetro** e o laudo diz isso.
+As fontes abaixo foram conferidas em 18/12/2026, antes de qualquer linha de código da versão 1.8.0; as da edição de 2025 do Boletim 56, do zoneamento agrícola e do AquaCrop, em 23 e 24/12/2026. Cada valor usado pelo app (tabelas em `SOIL/dados/agua.json`) vem de uma delas. Se um valor não está na fonte, o app não o inventa: ou calcula por um método descrito aqui, com a contraprova, ou deixa a cultura **sem parâmetro**, e o laudo diz isso.
 
 O ponto de teste é Crateús (CE), −5,178° e −40,678°. A visita de teste é uma coleta em **16/12/2026**.
 
@@ -8,12 +8,17 @@ O ponto de teste é Crateús (CE), −5,178° e −40,678°. A visita de teste �
 |---|---|---|
 | NASA POWER, API diária por ponto (v2.10.6) | Chuva, temperaturas, orvalho, umidade, vento, radiação, pressão, umidade do solo (GWETTOP, GWETROOT, GWETPROF) e evaporação da superfície (EVLAND) | Produto `agua_solo` da consulta "Na coleta" |
 | NASA POWER, API mensal por ponto (v2.10.1) | Normais de 25 anos (temperaturas médias, orvalho, vento, radiação, pressão e chuva) | Planejamento mensal da irrigação |
-| FAO-56 (Allen et al., 1998) | ET0, Kc, ajuste do Kc ao clima, água disponível, depleção, balanço diário, evaporação do solo exposto, salinidade da água × solo | Todos os cálculos de água |
+| FAO-56, segunda edição, revisada em 2025 (Santos Pereira et al.) | Kc, altura, Zr, fração p, retenção, REW e TEW, tolerância aos sais; equações do balanço, da evaporação do solo e do rendimento | Todos os cálculos de água |
+| FAO-56, primeira edição (Allen et al., 1998) | ET0 (Eq. 6) e Zr de árvores, palmeiras e pasto (Tabela 22) | ET0 e raízes que a edição nova não traz |
+| MAPA, portarias do Zoneamento Agrícola de Risco Climático (2019 a 2026) | Profundidade efetiva das raízes de 17 culturas | Zr (regra C3) |
+| Embrapa, FAO e ICARDA (2003, 2013, 2017 e 2025) | Raízes efetivas de caju, coco, açaí e palma forrageira | Zr para irrigar |
+| FAO, manual do AquaCrop 7.3 (2026) | Retenção por textura (Tabela 2.14c) e REW (Eq. 3.9b) | Evaporação nas três texturas que o FAO-56 não traz |
+| Embrapa, BDSolos no Redape (CC BY-NC 4.0) | Ponto de murcha medido em 1.073 horizontes brasileiros | As mesmas três texturas e a contraprova |
 | FAO-29 (Ayers e Westcot, 1985) | Classes da água de irrigação, fração de lixiviação, lâmina com lixiviação | Salinidade e sodicidade |
-| SiBCS (Embrapa, 2018; a edição de 2025 mantém os critérios) | Caráter salino, sálico, sódico e solódico | Salinidade do solo |
+| SiBCS, 6ª edição (Embrapa, 2025) | Caráter salino, sálico, sódico e solódico | Salinidade do solo |
 | ANA, Atlas Irrigação (2017 e 2021) | Eficiência de referência de cada sistema de irrigação | Lâmina bruta |
 | MAPA, IN SPA 1/2022 (já usada na 1.7.0) | Água disponível (AD, mm/cm) a partir da granulometria | Capacidade de água do solo |
-| USDA, Soil Survey Manual (2017), cap. 3 | Classes texturais (as mesmas faixas de areia, silte e argila da SBCS) | Escolha da linha da Tabela 19 do FAO-56 |
+| USDA, Soil Survey Manual (2017), cap. 3 | Classes texturais (as mesmas faixas de areia, silte e argila da SBCS) | Escolha da linha de retenção de água (seção 3.4) |
 
 ## 1. NASA POWER, série diária
 
@@ -93,155 +98,264 @@ O app usa os 25 anos completos anteriores ao ano da coleta. Nenhum mês posterio
 
 ## 3. FAO-56: evapotranspiração e manejo da água no solo
 
-Fonte: Allen, R. G.; Pereira, L. S.; Raes, D.; Smith, M. *Crop evapotranspiration: guidelines for computing crop water requirements*. Roma: FAO, 1998 (Irrigation and Drainage Paper 56). Disponível em https://www.fao.org/4/x0490e/x0490e00.htm. Acesso em: 18 dez. 2026.
+O app usa duas edições do Boletim 56, cada uma no que só ela traz ou no que ela atualizou:
+
+| Edição | Referência | O que o app usa |
+|---|---|---|
+| Segunda edição, revisada em 2025 | Santos Pereira, L.; Allen, R. G.; Paredes, P.; López-Urrea, R.; Raes, D.; Smith, M.; Kilic, A.; Salman, M. *Crop evapotranspiration: guidelines for computing crop water requirements*. 2. ed. rev. Roma: FAO, 2025 (Irrigation and Drainage Paper 56 Rev. 1). https://doi.org/10.4060/cd6621en. Acesso em: 23 dez. 2026. | Kc, altura, Zr e p de cada cultura; retenção, REW e TEW por textura; equações do balanço, da evaporação do solo e dos sais |
+| Primeira edição, 1998 | Allen, R. G.; Pereira, L. S.; Raes, D.; Smith, M. *Crop evapotranspiration*. Roma: FAO, 1998 (Irrigation and Drainage Paper 56). https://www.fao.org/4/x0490e/x0490e00.htm. Acesso em: 18 dez. 2026. | ET0 (Eq. 6) e as profundidades de raiz que a edição nova não traz: árvores, palmeiras e pasto (Tabela 22) |
+
+A versão 1.8.0 começou com as tabelas de 1998 e passou às de 2025 antes de ser publicada. As equações são as mesmas; mudaram os números delas e muitos valores das tabelas. A edição nova também traz culturas que faltavam (caju, açaí, palma forrageira e arroz de sequeiro). O eucalipto não está em nenhuma das duas.
+
+| Assunto | Equação ou tabela de 1998 | De 2025 |
+|---|---|---|
+| Ajuste do Kc ao clima | Eq. 62, 63 e 65 | Eq. 6.16, 6.17 e 6.19 |
+| Evaporação do solo (Ke, Kc máx., TEW, Kr, few) | Eq. 71 a 77 | Eq. 7.3 a 7.10 |
+| TAW, RAW, ajuste do p, Ks e balanço | Eq. 82 a 87 | Eq. 8.3 a 8.8 |
+| Rendimento com sais e ECe esperada | Eq. 89 e 93 | Eq. 8.19 e 8.26 |
+| Kc e altura | Tabela 12 | Tabelas 6.1 a 6.4 |
+| Zr e p | Tabela 22 | Zr em 6.1 e 6.2; p em 8.1 a 8.4 |
+| Água no solo, REW e TEW | Tabela 19 | Tabela 7.5 (mesmos números) |
+| Tolerância aos sais | Tabela 23 | Tabelas 8.8 a 8.11 |
 
 ### 3.1 Coeficiente de cultivo (cap. 6)
 
-**Ajuste do Kc da fase intermediária ao clima (Eq. 62):**
+**Ajuste do Kc da fase intermediária ao clima (Eq. 6.16):**
 
 > Kc mid = Kc mid (Tab) + [0,04 (u2 − 2) − 0,004 (RHmin − 45)] (h/3)^0,3
 
 **Limites de validade:**
-- 1 ≤ u2 ≤ 6 m/s e 20 ≤ RHmin ≤ 80%. Os limites "should be observed".
-- 0,1 m < h < 10 m. Abaixo de 0,1 m, a Eq. 62 "should not be applied".
+- 1 ≤ u2 ≤ 6 m/s e 20 ≤ RHmin ≤ 80%;
+- 0,1 m < h < 10 m.
 
-**Umidade relativa mínima (Eq. 63):** RHmin = 100 · e°(Tdew) / e°(Tmax). A Eq. 64 troca Tdew por Tmin quando falta o orvalho; a POWER traz o orvalho, então o app usa a Eq. 63.
+**Umidade relativa mínima (Eq. 6.17):** RHmin = 100 · e°(Tdew) / e°(Tmax). A Eq. 6.18 troca Tdew por Tmin quando falta o orvalho; a POWER traz o orvalho, então o app usa a Eq. 6.17.
 
-**Exemplos oficiais usados como oráculo nos testes:**
+**O que os Kc das tabelas significam.** O texto da FAO diz que os valores tabelados "are the maximal values to be adopted when computing ETc for irrigation scheduling" e que o Kc mid pode ser reduzido de 10 a 30% em lavoura rala ou para poupar água. O laudo usa o valor cheio e diz isso.
+
+**Exemplos oficiais usados como oráculo nos testes** (edição de 1998; a equação é a mesma):
 
 | Exemplo | Entradas | Kc mid resultante |
 |---|---|---|
 | Milho em Mocha (Iêmen) | Kc 1,20, h 2 m, u2 4,6 m/s, RHmin 44% | 1,30 |
 | Milho em Taipei (Taiwan) | Kc 1,20, h 2 m, u2 1,3 m/s, RHmin 75% | 1,07 |
-| Feijão seco em Kimberly (EUA), Quadro 15 | Kc 1,15, h 0,4 m, u2 2,2 m/s, RHmin 30% | 1,19 |
+| Feijão seco em Kimberly (EUA) | Kc 1,15, h 0,4 m, u2 2,2 m/s, RHmin 30% | 1,19 |
 
-**Tabela 12 (culturas do app).** Os valores são Kc ini / Kc mid / Kc end e a altura máxima h, em m. Quando a linha não traz o Kc ini, vale o valor do grupo.
+**Tabelas 6.1 a 6.4 (culturas do app).** Faixa entra pelo ponto médio. A altura do pasto é a da Tabela 12 de 1998.
 
-| Cultura do app | Linha do FAO-56 | Kc ini | Kc mid | Kc end | h (m) |
-|---|---|---|---|---|---|
-| Soja | Soybeans | 0,40 (grupo das leguminosas) | 1,15 | 0,50 | 0,5–1,0 |
-| Milho | Maize, field (grain) | 0,30 (grupo dos cereais) | 1,20 | 0,60–0,35 | 2 |
-| Feijão | Beans, dry and pulses | 0,4 | 1,15 | 0,35 | 0,4 |
-| Feijão-caupi | Green gram and cowpeas | 0,40 (grupo) | 1,05 | 0,60–0,35 | 0,4 |
-| Arroz irrigado | Rice | 1,05 | 1,20 | 0,90–0,60 | 1 |
-| Trigo | Spring wheat | 0,30 (grupo) | 1,15 | 0,25–0,4 | 1 |
-| Café | Coffee, bare ground cover | 0,90 | 0,95 | 0,95 | 2–3 |
-| Cana-de-açúcar | Sugar cane | 0,40 | 1,25 | 0,75 | 3 |
-| Algodão | Cotton | 0,35 (grupo das fibras) | 1,15–1,20 | 0,70–0,50 | 1,2–1,5 |
-| Mandioca | Cassava, year 1 | 0,3 | 0,80 | 0,30 | 1,0 |
-| Sorgo | Sorghum, grain | 0,30 (grupo) | 1,00–1,10 | 0,55 | 1–2 |
-| Citros | Citrus, no ground cover, 70% canopy | 0,70 | 0,65 | 0,70 | 4 |
-| Banana | Banana, 1st year | 0,50 | 1,10 | 1,00 | 3 |
-| Coco | Palm trees | 0,95 | 1,00 | 1,00 | 8 |
-| Cacau | Cacao | 1,00 | 1,05 | 1,05 | 3 |
-| Pastagens | Grazing pasture, rotated grazing | 0,40 | 0,85–1,05 | 0,85 | 0,15–0,30 |
-| Hortaliças | Small vegetables (grupo); h de Lettuce | 0,7 | 1,05 | 0,95 | 0,3 |
+| Cultura do app | Linha da FAO | Tabela | Kc ini | Kc mid | Kc end | h (m) |
+|---|---|---|---|---|---|---|
+| Soja | Soybean | 6.2 | 0,4 | 1,1 | 0,5 | 0,8 |
+| Milho | Maize, grain | 6.2 | 0,3 | 1,2 | 0,3–0,65 | 2,5–3,5 |
+| Feijão | Common bean, dry | 6.2 | 0,4 | 1,05 | 0,4 | 0,5–0,7 |
+| Feijão-caupi | Cowpea, green and dry | 6.2 | 0,4 | 1,05 | 0,35–0,6 | 0,6–0,8 |
+| Arroz de sequeiro | Rice, rainfed | 6.2 | 0,8 | 1,0 | 0,8 | 0,7 |
+| Arroz irrigado | Rice, flooded | 6.2 | 1,05 | 1,2 | 1,05 | 1,0 |
+| Trigo | Wheat, common, spring | 6.2 | 0,3 | 1,15 | 0,25–0,45 | 0,7–1,1 |
+| Café | Coffee, low to medium, < 5 500 pl ha⁻¹ | 6.3 | 0,65 | 0,8 | 0,8 | 1,5–3,0 |
+| Cana-de-açúcar | Sugar cane | 6.2 | 0,4 | 1,2 | 0,8 | 3,0–4,0 |
+| Algodão | Cotton | 6.2 | 0,4 | 1,1 | 0,5 | 1,2 |
+| Mandioca | Cassava, year 1 | 6.1 | 0,3 | 1,0 | 0,6 | 1,0 |
+| Sorgo | Sorghum, grain | 6.2 | 0,3 | 1,05 | 0,45 | 1,5–2,0 |
+| Citros | Orange, medium, 400–600 pl ha⁻¹ | 6.3 | 0,7 | 0,7 | 0,7 | 3,0–4,0 |
+| Banana | Banana, 1st cycle | 6.1 | 0,5 | 1,05 | 1,0 | 2,0–3,3 |
+| Caju | Cashew, dwarf, 150–330 pl ha⁻¹ | 6.3 | 0,65 | 0,65 | 0,65 | 3,0–5,0 |
+| Coco | Coconut and Açaí palm, high, > 200 pl ha⁻¹ | 6.3 | 0,95 | 1,0 | 1,0 | 5,0 |
+| Açaí | Coconut and Açaí palm, high, > 200 pl ha⁻¹ | 6.3 | 0,95 | 1,0 | 1,0 | 5,0 |
+| Cacau | Cocoa, medium shading, < 1 100 pl ha⁻¹ | 6.3 | 0,9 | 0,95 | 0,95 | 2,0–2,5 |
+| Pastagens | Irrigated, for grazing | 6.4 | 0,55 | 1,05 | 0,55 | 0,15–0,3 |
+| Hortaliças | Lettuce | 6.1 | 0,7 | 1,05 | 1,05 | 0,35 |
+| Palma forrageira | Cactus pear, high, > 800 pl ha⁻¹ | 6.3 | 0,35 | 0,5 | 0,4 | 2,0 |
 
-**Culturas do app sem linha no FAO-56:** arroz de sequeiro, caju, açaí, eucalipto e palma forrageira. A linha "Rice" é de arroz inundado. Coco usa a linha genérica "Palm Trees", o que o laudo informa como aproximação.
+**Conferência com medidas brasileiras:**
+
+| Cultura | Kc mid da FAO | Medido no Brasil |
+|---|---|---|
+| Caju | 0,65 | 0,65 no cajueiro-anão adulto (Miranda et al., 2013) |
+| Coco | 1,00 | 1,02 no Ceará (Miranda et al., Revista Ciência Agronômica, v. 38, n. 2, p. 129-135, 2007) |
+| Açaí | 1,00 | 1,1 (Embrapa, 2025); 0,96 a 1,14 na portaria do zoneamento |
+| Palma forrageira | 0,50 | 0,70 a 0,72 em variedades irrigadas (Irriga, https://revistas.fca.unesp.br/index.php/irriga/article/view/4244/4152) |
+
+**Cultura sem parâmetro:** eucalipto.
 
 ### 3.2 Água disponível e depleção (cap. 8)
 
 | Equação | Fórmula |
 |---|---|
-| 82 | TAW = 1000 (θFC − θWP) Zr |
-| 83 | RAW = p · TAW |
-| 84 | Ks = (TAW − Dr) / ((1 − p) TAW), quando Dr > RAW; senão Ks = 1 |
-| 85 | Dr,i = Dr,i−1 − (P − RO)i − Ii − CRi + ETc,i + DPi |
-| 86 | 0 ≤ Dr,i ≤ TAW |
-| 87 | Dr,0 a partir de θ medido (sem medição, o app roda os dois extremos) |
+| 8.3 | TAW = 1000 (θFC − θWP) Zr |
+| 8.4 | RAW = p · TAW |
+| 8.5 | p = p tab + 0,04 (5 − ETc), entre 0,1 e 0,8 |
+| 8.6 | Ks = (TAW − Dr) / ((1 − p) TAW), quando Dr > RAW; senão Ks = 1 |
+| 8.7 | Dr,i = Dr,i−1 − (P − RO)i − Ii − CRi + ETc,i + DPi, com 0 ≤ Dr,i ≤ TAW |
+| 8.8 | Dr,0 a partir de θ medido (sem medição, o app roda os dois extremos) |
 
 **Outras regras do capítulo:**
-- O p da Tabela 22 vale para ETc ≈ 5 mm/dia. Para outro ETc: p = p tab + 0,04 (5 − ETc), entre 0,1 e 0,8.
-- Ajuste do p pela textura: "for fine textured soils (clay) the p values listed in Table 22 can be reduced by 5-10%, while for more coarse textured soils (sand), they can be increased by 5-10%". O app usa o menor ajuste, 5%.
+- Ajuste do p pela textura: "for fine textured soils (clay) the p values listed in Table 8.1 can be reduced by 5-10 percent, while for more coarse textured soils (sand), they can be increased by 5-10 percent". O app usa o menor ajuste, 5%.
+- Os p tabelados "are for large time intervals between irrigation events, thus for surface irrigation". Para a irrigação localizada, a FAO deixa reduzir o p. O app não reduz e diz isso.
 - Ascensão capilar: "CR can normally be assumed to be zero when the water table is more than about 1 m below the bottom of the root zone". Em solo de drenagem imperfeita ou má, o laudo avisa que essa hipótese pode falhar.
 - Logo depois de chuva forte ou irrigação, o solo está na capacidade de campo (Dr = 0).
-- A irrigação que repõe só a depleção não gera percolação: o Exemplo 38 aplica 27 mm e DP = 0.
+- A irrigação que repõe só a depleção não gera percolação: o Exemplo 38 de 1998 aplica 27 mm e DP = 0.
 
-**Nota 1 da Tabela 22 (qual Zr usar):** "The larger values for Zr are for soils having no significant layering or other characteristics that can restrict rooting depth. The smaller values for Zr may be used for irrigation scheduling and the larger values for modeling soil water stress or for rainfed conditions." É a base da regra C3: Zr mínima para o manejo da irrigação, Zr máxima para o sequeiro, salvo restrição do solo.
+**Arroz (Tabela 8.2).** Os dois arrozes não têm p:
+- inundado: "Threshold = 0.80 of θsat". O solo fica com lâmina de água, então o app não roda o balanço de depleção;
+- de sequeiro ou irrigado sem inundação: "Threshold = 0.90 of θFC". O app converte o limite na fração da água disponível que se pode gastar: p = 0,1 θFC / (θFC − θWP), com os pontos médios da textura.
 
-**Oráculo do balanço** (exemplo do tomate do capítulo 8):
-- TAW = 160 mm, RAW = 64 mm (p = 0,4), Dr inicial = 55 mm, ETc = 6 mm/dia, sem chuva;
-- Dr no fim de cada dia: 61,0; 67,0; 72,8; 78,3; 83,4; 88,2; 92,6; 96,9; 100,8; 104,5;
-- Ks: 1,00; 1,00; 0,97; 0,91; 0,85; 0,80; 0,75; 0,70; 0,66; 0,62.
+**Fração p (Tabelas 8.1 a 8.4):**
 
-**Tabela 22 (culturas do app).** Zr é a profundidade efetiva das raízes, em m. p é a fração da TAW consumida sem estresse.
+| Cultura do app | Tabela | p |
+|---|---|---|
+| Soja, milho, trigo, feijão-caupi | 8.2 | 0,50 |
+| Feijão | 8.2 | 0,45 |
+| Cana-de-açúcar, algodão | 8.2 | 0,60 |
+| Sorgo | 8.2 | 0,55 |
+| Mandioca | 8.1 | 0,50 |
+| Banana | 8.1 | 0,35 |
+| Hortaliças | 8.1 | 0,30 |
+| Café | 8.3 | 0,40 |
+| Citros | 8.3 | 0,45 |
+| Caju | 8.3 | 0,60 |
+| Coco, açaí | 8.3 | 0,65 |
+| Cacau | 8.3 | 0,30 |
+| Palma forrageira | 8.3 | 0,70 |
+| Pastagens | 8.4 | 0,60 |
 
-| Cultura do app | Linha do FAO-56 | Zr (m) | p |
-|---|---|---|---|
-| Soja | Soybeans | 0,6–1,3 | 0,50 |
-| Milho | Maize, field | 1,0–1,7 | 0,55 |
-| Feijão | Beans, dry | 0,6–0,9 | 0,45 |
-| Feijão-caupi | Green gram and cowpeas | 0,6–1,0 | 0,45 |
-| Arroz irrigado | Rice | 0,5–1,0 | 0,20 (da saturação) |
-| Trigo | Spring wheat | 1,0–1,5 | 0,55 |
-| Café | Coffee | 0,9–1,5 | 0,40 |
-| Cana-de-açúcar | Sugar cane | 1,2–2,0 | 0,65 |
-| Algodão | Cotton | 1,0–1,7 | 0,65 |
-| Mandioca | Cassava, year 1 | 0,5–0,8 | 0,35 |
-| Sorgo | Sorghum, grain | 1,0–2,0 | 0,55 |
-| Citros | Citrus, 70% canopy | 1,2–1,5 | 0,50 |
-| Banana | Banana | 0,5–0,9 | 0,35 |
-| Coco | Palm trees | 0,7–1,1 | 0,65 |
-| Cacau | Cacao | 0,7–1,0 | 0,30 |
-| Pastagens | Grazing pasture | 0,5–1,5 | 0,60 |
-| Hortaliças | Lettuce | 0,3–0,5 | 0,30 |
+**Oráculos:**
+- **Balanço** (exemplo do tomate do capítulo 8 de 1998): TAW = 160 mm, RAW = 64 mm (p = 0,4), Dr inicial = 55 mm, ETc = 6 mm/dia, sem chuva.
+  - Dr no fim de cada dia: 61,0; 67,0; 72,8; 78,3; 83,4; 88,2; 92,6; 96,9; 100,8; 104,5.
+  - Ks: 1,00; 1,00; 0,97; 0,91; 0,85; 0,80; 0,75; 0,70; 0,66; 0,62.
+- **TAW e RAW** (Exemplo 8.1 de 2025), em areia franca (90 mm/m), silte (170) e argila siltosa (120):
 
-O p do arroz é fração da saturação, não da TAW. Por isso o app não roda o balanço de depleção para arroz irrigado por inundação.
+  | Cultura | Zr | p | TAW/RAW (mm) |
+  |---|---|---|---|
+  | Cebola | 0,4 | 0,30 | 36/11, 68/20, 48/14 |
+  | Tomate | 0,8 | 0,40 | 72/29, 136/54, 96/38 |
+  | Milho | 1,0 | 0,50 | 90/45, 170/85, 120/60 |
 
-### 3.3 Evaporação do solo exposto (cap. 7)
+### 3.3 Profundidade das raízes
+
+A tabela da FAO reúne experimentos do mundo todo, em geral em solos profundos e férteis. No Brasil há uma fonte oficial por cultura: o **Zoneamento Agrícola de Risco Climático (Zarc)**, do Ministério da Agricultura. Cada portaria informa a profundidade efetiva do sistema radicular (Ze) usada no balanço hídrico oficial e calcula a água do solo como CAD = AD × Ze, com as mesmas seis classes de AD da IN SPA/MAPA nº 1/2022 que o app já usa. A IN SPA/MAPA nº 2/2025 confirma que a Ze é a da portaria de cada cultura.
+
+Portal das portarias: https://www.gov.br/agricultura/pt-br/assuntos/riscos-seguro/programa-nacional-de-zoneamento-agricola-de-risco-climatico/portarias. Acesso em: 23 dez. 2026.
+
+**Portarias antigas.** As que trazem só a CAD dos solos tipos 1, 2 e 3 dão a Ze pela divisão: CAD ÷ 0,7, 1,1 e 1,5 mm/cm, os valores escritos nas Portarias nº 207/2025 e nº 410/2025. Vale para arroz de sequeiro, algodão, mandioca e palma forrageira.
+
+**Pesquisa brasileira.** Em quatro culturas perenes irrigadas, a raiz que de fato absorve água é mais rasa que a do zoneamento, feito para o sequeiro:
+
+| Cultura | Achado | Fonte |
+|---|---|---|
+| Caju | 80% das raízes do cajueiro-anão irrigado até 60 cm | Miranda, F. R. de; Gondim, R. S.; Oliveira, V. H. de. *Irrigação em cajueiro-anão-precoce*. 2. ed. Fortaleza: Embrapa, 2013 (Documentos, 16) |
+| Coco | "a profundidade efetiva do sistema radicular do coqueiro-anão deve ser de 0,6 m" | Miranda, F. R. de et al. Fortaleza: Embrapa, 2003 (Circular técnica, 16) |
+| Açaí | 30 cm de profundidade efetiva no açaizeiro irrigado (p. 150 e 171) | Brasil, E. C. et al. (ed.). *Cultivo do açaizeiro em terra firme*. Brasília, DF: Embrapa, 2025. http://www.infoteca.cnptia.embrapa.br/infoteca/handle/doc/1180695 |
+| Palma forrageira | raízes absorventes "at a maximum depth of 30 cm" | Inglese, P. et al. (ed.). *Crop ecology, cultivation and uses of cactus pear*. Roma: FAO; ICARDA, 2017 |
+
+**Qual profundidade usar em cada conta.** A nota 1 da Tabela 22 de 1998 diz: "The smaller values for Zr may be used for irrigation scheduling and the larger values for modeling soil water stress or for rainfed conditions". Por isso a regra C3 usa a menor das fontes para irrigar (a água não passa das raízes) e a do zoneamento para o sequeiro. A tabela mostra as fontes e o resultado, em metros:
+
+| Cultura do app | Zarc (portaria) | Pesquisa | FAO | Irrigação | Sequeiro |
+|---|---|---|---|---|---|
+| Soja | 0,60 (211/2026) | – | 0,6–1,4 | 0,60 | 0,60 |
+| Milho | 0,60 (218/2026) | – | 0,6–1,5 | 0,60 | 0,60 |
+| Feijão | 0,60 (27/2026) | – | 0,5–0,9 | 0,50 | 0,60 |
+| Feijão-caupi | 0,45 (121/2026) | – | 0,6–1,3 | 0,45 | 0,45 |
+| Arroz de sequeiro | 0,45 (63/2026) | – | 0,8–1,2 | 0,45 | 0,45 |
+| Arroz irrigado | – | – | 0,5 | 0,50 | 0,50 |
+| Trigo | 0,60 (409/2026) | – | 1,0–1,5 | 0,60 | 0,60 |
+| Café | 0,80 (582/2021) | – | 0,9–1,5 (1998) | 0,80 | 0,80 |
+| Cana-de-açúcar | 1,50 (4/2026) | – | 1,0–1,5 | 1,00 | 1,50 |
+| Algodão | 0,45 (169/2026) | – | 1,0–1,7 | 0,45 | 0,45 |
+| Mandioca | 0,60 (11/2020) | – | 0,5–0,8 | 0,50 | 0,60 |
+| Sorgo | 0,50 (270/2026) | – | 1,0–1,5 | 0,50 | 0,50 |
+| Citros | 1,00 (46/2021) | – | 1,2–1,5 (1998) | 1,00 | 1,00 |
+| Banana | 0,60 (278/2019) | – | 0,5–1,2 | 0,50 | 0,60 |
+| Caju | 1,00 (405/2020) | 0,60 | – | 0,60 | 1,00 |
+| Coco | – | 0,60 | 0,7–1,1 (1998) | 0,60 | 0,60 |
+| Açaí | 0,60 (5/2024) | 0,30 | 0,7–1,1 (1998) | 0,30 | 0,60 |
+| Cacau | 1,00 (323/2019) | – | 0,7–1,0 (1998) | 0,70 | 1,00 |
+| Pastagens | – | – | 0,5–1,5 (1998) | 0,50 | 1,50 |
+| Hortaliças | – | – | 0,3–0,5 | 0,30 | 0,50 |
+| Palma forrageira | 0,40 (284/2019) | 0,30 | – | 0,30 | 0,40 |
+
+**Sem Ze no zoneamento:** arroz irrigado, coco (portaria revogada), eucalipto, pastagens e hortaliças como grupo.
+
+**Efeito no resultado.** Com as raízes do milho da FAO de 1998 (1,0 m para irrigar), o manejo de Crateús entre 06/11 e 13/12/2026 dava 9 irrigações de cerca de 43 mm. Com os 0,60 m do zoneamento, dá 19 de cerca de 22 mm, com o mesmo consumo. Lâmina calculada para raiz mais funda do que a real molha solo que a planta não alcança: é água e adubo perdidos.
+
+### 3.4 Evaporação do solo exposto (cap. 7)
 
 **Equações (coeficiente dual):**
-- TEW = 1000 (θFC − 0,5 θWP) Ze (Eq. 73), com Ze de 0,10 a 0,15 m.
-- Kr = 1 enquanto De ≤ REW. Depois: Kr = (TEW − De) / (TEW − REW).
-- Ke = Kr (Kc max − Kcb) ≤ few · Kc max.
+- TEW = 1000 (θFC − 0,5 θWP) Ze (Eq. 7.5), com Ze de 0,10 a 0,15 m.
+- Kr = 1 enquanto De ≤ REW. Depois: Kr = (TEW − De) / (TEW − REW) (Eq. 7.6).
+- Ke = min[Kr (Kc max − Kcb), few · Kc max] (Eq. 7.3).
 - De começa em 0 logo após chuva forte e em TEW após longo período seco.
 
-**Oráculo** (solo franco exposto, Exemplo 35 do capítulo 7):
+**Oráculo** (solo franco exposto, Exemplo 7.3):
 - TEW = 20 mm, REW = 9 mm, ET0 = 4,5 mm/dia, Kc max = 1,20, Kcb = 0,15, few = 1, De inicial = 0;
 - De no fim de cada dia: 4,73; 9,45; 13,98; 16,57; 18,04; 18,88; 19,36; 19,64; 19,79; 19,88.
 
-**Tabela 19, características de água do solo** (θ em m³/m³; REW e TEW em mm, com Ze = 0,10 m):
+**Características de água do solo** (θ em m³/m³; REW e TEW em mm, com Ze = 0,10 m):
 
-| Classe | θFC | θWP | θFC − θWP | REW | TEW |
+| Classe | θFC | θWP | REW | TEW | Origem |
 |---|---|---|---|---|---|
-| Sand | 0,07–0,17 | 0,02–0,07 | 0,05–0,11 | 2–7 | 6–12 |
-| Loamy sand | 0,11–0,19 | 0,03–0,10 | 0,06–0,12 | 4–8 | 9–14 |
-| Sandy loam | 0,18–0,28 | 0,06–0,16 | 0,11–0,15 | 6–10 | 15–20 |
-| Loam | 0,20–0,30 | 0,07–0,17 | 0,13–0,18 | 8–10 | 16–22 |
-| Silt loam | 0,22–0,36 | 0,09–0,21 | 0,13–0,19 | 8–11 | 18–25 |
-| Silt | 0,28–0,36 | 0,12–0,22 | 0,16–0,20 | 8–11 | 22–26 |
-| Silt clay loam | 0,30–0,37 | 0,17–0,24 | 0,13–0,18 | 8–11 | 22–27 |
-| Silty clay | 0,30–0,42 | 0,17–0,29 | 0,13–0,19 | 8–12 | 22–28 |
-| Clay | 0,32–0,40 | 0,20–0,24 | 0,12–0,20 | 8–12 | 22–29 |
+| Sand | 0,07–0,17 | 0,02–0,07 | 2–7 | 6–12 | Tabela 7.5 |
+| Loamy sand | 0,11–0,19 | 0,03–0,10 | 4–8 | 9–14 | Tabela 7.5 |
+| Sandy loam | 0,18–0,28 | 0,06–0,16 | 6–10 | 15–20 | Tabela 7.5 |
+| Loam | 0,20–0,30 | 0,07–0,17 | 8–10 | 16–22 | Tabela 7.5 |
+| Silt loam | 0,22–0,36 | 0,09–0,21 | 8–11 | 18–25 | Tabela 7.5 |
+| Silt | 0,28–0,36 | 0,12–0,22 | 8–11 | 22–26 | Tabela 7.5 |
+| Sandy clay loam | 0,18–0,32 | 0,10–0,20 | 5–9 | 13–22 | calculada |
+| Clay loam | 0,28–0,39 | 0,17–0,25 | 8–11 | 20–28 | calculada |
+| Silty clay loam | 0,30–0,37 | 0,17–0,24 | 8–11 | 22–27 | Tabela 7.5 |
+| Sandy clay | 0,24–0,39 | 0,14–0,27 | 7–10 | 17–26 | calculada |
+| Silty clay | 0,30–0,42 | 0,17–0,29 | 8–12 | 22–28 | Tabela 7.5 |
+| Clay | 0,32–0,40 | 0,20–0,24 | 8–12 | 22–29 | Tabela 7.5 |
 
-A Tabela 19 não traz franco-argiloarenosa (sandy clay loam), franco-argilosa (clay loam) nem argiloarenosa (sandy clay). Para essas classes, o app não estima a evaporação do solo exposto e mostra só a EVLAND.
+**As três classes que a FAO não traz.** A Tabela 7.5 não tem franco-argiloarenosa, franco-argilosa nem argiloarenosa, comuns no Brasil. O app calcula a faixa delas com duas fontes independentes e fica com o intervalo que contém as duas:
 
-### 3.4 Salinidade (cap. 8)
+1. **Dados brasileiros:** a água disponível da IN SPA/MAPA nº 1/2022 (a do balanço das raízes) e o ponto de murcha medido a 1500 kPa nos horizontes do BDSolos (Embrapa), entre os quartis de 25 e 75%. Com Ze = 0,10 m, TEW = 10 AD + 50 θWP.
+2. **AquaCrop, da FAO:** a retenção por textura da Tabela 2.14c do manual da versão 7.3.
 
-**Rendimento relativo (Eq. 89):** Y = 100 − b (ECe − ECe limiar), em %.
+A REW segue a Eq. 3.9b do mesmo manual: 1000 (θFC − 0,5 θWP) × 0,040 m, ou seja, 40% da TEW para Ze = 0,10 m. O manual diz que essa conta concorda com a evaporação medida na primeira fase, o valor U de Ritchie (1972).
+
+| Classe | Horizontes (levantamentos) | AD da IN (mm/cm) | θWP medido | TEW | REW |
+|---|---|---|---|---|---|
+| Sandy clay loam | 185 (20) | 0,85–0,98 | 0,099–0,166 | 13–22 | 5–9 |
+| Clay loam | 43 (14) | 1,11–1,26 | 0,174–0,254 | 20–28 | 8–11 |
+| Sandy clay | 79 (13) | 1,02–1,07 | 0,141–0,193 | 17–26 | 7–10 |
+
+**Contraprova do método.** Aplicado às nove classes que a FAO traz, ele erra o ponto médio da tabela em 3,2 mm na TEW e em 1,7 mm na REW, em média. O cálculo está em `SOIL/ferramentas/conferir_tew.py`, que lê o conjunto público do BDSolos (https://doi.org/10.48432/DDBVFO, 1.073 horizontes de 23 levantamentos com água a 1500 kPa e densidade).
+
+Fontes do AquaCrop: Raes, D.; Steduto, P.; Hsiao, T. C.; Fereres, E. *AquaCrop version 7.3: reference manual*. Roma: FAO, 2026.
+- Capítulo 2: https://www.fao.org/docs/devbuildingforwardbetterlibraries/default-document-library/chapter2aquacropv73_compresso.pdf
+- Capítulo 3: https://www.fao.org/docs/devbuildingforwardbetterlibraries/default-document-library/chapter3aquacropv73.pdf
+
+### 3.5 Salinidade (cap. 8)
+
+**Rendimento relativo (Eq. 8.19):** Y = 100 − b (ECe − ECe limiar), em %.
 - ECe é a condutividade elétrica do extrato de saturação, em dS/m.
 - b é a perda de rendimento por dS/m acima do limiar.
+- Os valores são da estação inteira e valem para ECe menor que limiar + 50/b.
 
-**Salinidade esperada no solo (Eq. 93):** ECe ≈ 1,5 ECw, para fração de lixiviação de 15 a 20%.
+**Salinidade esperada no solo (Eq. 8.26):** ECe = 1,5 ECw, com fração de lixiviação de 15 a 20%.
 
-**Tabela 23 (culturas do app).** A coluna "Tolerância" é a classe da tabela: S sensível, MS moderadamente sensível, MT moderadamente tolerante, T tolerante.
+**Tabelas 8.8 a 8.11 (culturas do app).** S sensível, MS moderadamente sensível, MT moderadamente tolerante, T tolerante.
 
 | Cultura do app | Linha | ECe limiar (dS/m) | b (%/(dS/m)) | Tolerância |
 |---|---|---|---|---|
-| Feijão | Beans | 1,0 | 19 | S |
-| Feijão-caupi | Cowpea | 4,9 | 12 | MT |
-| Soja | Soybeans | 5,0 | 20 | MT |
+| Soja | Soybean | 5,0 | 20 | MT |
 | Milho | Maize | 1,7 | 12 | MS |
-| Sorgo | Sorghum | 6,8 | 16 | MT |
-| Arroz irrigado | Rice (paddy) | 3,0 | 12 | S |
-| Trigo | Wheat | 6,0 | 7,1 | MT |
-| Algodão | Cotton | 7,7 | 5,2 | T |
+| Feijão | Bean (*Phaseolus vulgaris*) | 1,0 | 19 | S |
+| Feijão-caupi | Cowpea | 4,9 | 12 | MT |
+| Arroz de sequeiro e irrigado | Rice | 3,0 | 12 | S |
+| Trigo | Wheat, common | 6,0 | 7,1 | MT |
 | Cana-de-açúcar | Sugar cane | 1,7 | 5,9 | MS |
-| Citros | Orange | 1,7 | 16 | S |
+| Algodão | Cotton | 7,7 | 5,2 | T |
+| Sorgo | Sorghum | 6,8 | 16 | MT |
+| Citros | Orange | 1,3–1,7 | 13,1–16 | S |
+| Hortaliças | Lettuce | 1,3–1,7 | 12–13 | MS |
+| Mandioca | Cassava | – | – | MS |
+| Banana | Banana | – | – | MS |
+| Coco | Coconut | – | – | MT |
 
-**Sem limiar na Tabela 23:**
-- banana, café e palmeiras: a tabela traz "-";
-- mandioca, cacau, caju, açaí, eucalipto, palma forrageira, pastagens (espécie não informada) e hortaliças (grupo).
+Quando a FAO dá faixa, a conta usa o ponto médio e o laudo mostra a faixa. Mandioca, banana e coco têm só a classe de tolerância, então o laudo mostra a classe e não calcula rendimento.
+
+**Sem linha:** café, caju, açaí, cacau, pastagens (espécie não informada) e palma forrageira.
 
 ## 4. FAO-29: qualidade da água para irrigação
 
@@ -264,7 +378,7 @@ Fonte: Ayers, R. S.; Westcot, D. W. *Water quality for agriculture*. Roma: FAO, 
 
 **Tabela 1, toxicidade de sódio:**
 - irrigação por superfície (RAS): < 3 nenhuma; 3 a 9 leve a moderada; > 9 severa;
-- aspersão (Na⁺, mmol_c/L): < 3 nenhuma; > 3 leve a moderada.
+- aspersão (Na⁺, mmolc/L): < 3 nenhuma; > 3 leve a moderada.
 
 **Nota 4 da Tabela 1** (texto da fonte): "For surface irrigation, most tree crops and woody plants are sensitive to sodium and chloride; use the values shown. Most annual crops are not sensitive; use the salinity tolerance tables (Tables 4 and 5). [...] With overhead sprinkler irrigation and low humidity (< 30 percent), sodium and chloride may be absorbed through the leaves of sensitive crops."
 
@@ -279,14 +393,14 @@ A seção 1.2.3 da fonte explica as duas vias: os íons tóxicos são absorvidos
 - **Eq. 9:** LR = ECw / (5 ECe − ECw).
   - Em geral, use a ECe que garante 90% do rendimento ou mais.
   - Com ECw acima de 1,5 dS/m, prefira a ECe de 100%.
-  - A ECe para Y% vem da Eq. 89 invertida: limiar + (100 − Y)/b. Para o milho a 90%: 1,7 + 10/12 ≈ 2,5 dS/m.
+  - A ECe para Y% vem da Eq. 8.19 do FAO-56 de 2025 invertida: limiar + (100 − Y)/b. Para o milho a 90%: 1,7 + 10/12 ≈ 2,5 dS/m.
 - **Eq. 7:** AW = ET / (1 − LR), a lâmina aplicada para atender à ET e à lixiviação.
   - Exemplo do texto: milho com ECw 1,2 dS/m e ET 800 mm pede cerca de 890 mm.
 - A chuva que excede a ET lixivia sais.
 
 ## 5. SiBCS: atributos de salinidade e sodicidade
 
-Fonte: Santos, H. G. et al. *Sistema Brasileiro de Classificação de Solos*. 5. ed. Brasília, DF: Embrapa, 2018. A edição de 2025 mantém estes critérios.
+Fonte: Santos, H. G. et al. *Sistema Brasileiro de Classificação de Solos*. 6. ed. rev. e ampl. Brasília, DF: Embrapa, 2025. Os critérios são os mesmos da 5ª edição (2018).
 
 | Caráter | Critério |
 |---|---|
@@ -362,4 +476,4 @@ As frações (areia 2–0,05 mm, silte 0,05–0,002 mm, argila < 0,002 mm) são 
 | 45/15/40 | Argila |
 | 46/14/40 | Argiloarenosa |
 
-A classe "muito argilosa" da SBCS (argila > 60%) fica dentro de "Clay" no triângulo do USDA. O app mostra o nome da SBCS e usa a linha "Clay" da Tabela 19.
+A classe "muito argilosa" da SBCS (argila > 60%) fica dentro de "Clay" no triângulo do USDA. O app mostra o nome da SBCS e usa a linha "Clay" da retenção (seção 3.4).

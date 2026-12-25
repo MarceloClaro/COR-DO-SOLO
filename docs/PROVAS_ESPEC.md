@@ -27,11 +27,15 @@ dado continua escrita no laudo.
 |---|---|
 | `Basico`, `Reservatorio` | corte entre limites; o passo diário do solo não inverte a ordem dos estados e não afasta dois estados |
 | `Faixa` | a faixa de água no solo contém o estado real, é a menor possível e não se alarga; "irrigar" e "aguardar" valem para toda umidade inicial; "medir" só aparece quando há dois estados possíveis com respostas opostas; a evaporação total e o consumo reais estão entre os dois valores do laudo |
-| `Balanco`, `Evaporacao` | o balanço da cultura (Eq. 84 a 86) e o da superfície (Eq. 71 e 74) do FAO-56 cumprem o que os teoremas da faixa pedem; o solo nunca evapora mais que a energia disponível |
+| `Balanco` | o balanço da cultura (Eq. 8.5 a 8.7 do FAO-56 de 2025) cumpre o que os teoremas da faixa pedem, para qualquer regra da fração p que fique entre 0 e 1 e não cresça com a demanda: a das tabelas da FAO e a fixa do arroz de sequeiro, que corresponde exatamente a 90% da capacidade de campo |
+| `Evaporacao` | o balanço da superfície (Eq. 7.3 a 7.10) também cumpre; o solo nunca evapora mais que a energia disponível |
+| `Superficie` | a evaporação do período e a dos últimos 7 dias estão entre os dois totais do laudo para **toda** TEW e REW da textura, qualquer umidade no começo da série e qualquer tempo nos dias sem registro |
 | `Manejo` | a conta da água fecha (chuva + irrigação + falta = consumo + drenagem); a irrigação não passa do consumo; a drenagem vem só da chuva |
 | `Laminas` | lixiviação, lâmina bruta, rendimento com sal, ano seco, calagem e as duas parcelas da ET0 |
 | `Textura` | cada composição tem uma classe textural, e só uma; a equação da água disponível vale para todo solo |
 | `Estatistica` | probabilidades somam 1; média ponderada, correlação e índice de concentração da chuva têm os limites usados no laudo |
+
+**Por que um arquivo só para a evaporação.** A FAO dá a TEW e a REW de cada textura em faixas, e o laudo não sabe qual é o par do solo da foto. Testar uma grade de pares mostraria que a faixa funciona nos pares testados; o teorema vale para todos. A ideia: chame de W a água que a camada ainda pode perder e de S a que já evaporou. Quem tem S maior e S + W maior num dia continua à frente no dia seguinte, com a mesma chuva ou mais, a mesma demanda ou mais e uma camada que freia menos. Os caminhos do laudo são os extremos dessa ordem.
 
 ## B. Conferência exata
 
@@ -40,8 +44,12 @@ contas no app e no Lean e grava `dados/provas.json`: teoremas, axiomas, número 
 arquivo de prova e de cada função do app. Se uma função conferida mudar, o teste falha até a conferência ser refeita.
 
 - Textura: todas as 501.501 composições possíveis em g/kg inteiros.
-- Balanço, evaporação, manejo e ET0: a série real de Crateús e séries sorteadas com semente fixa, com dias sem dado.
+- Balanço e manejo: cada cultura do app, na menor e na maior profundidade de raízes das suas fontes, sobre a série real de Crateús; mais solos e séries sorteados com semente fixa, com dias sem dado.
+- Evaporação: as 12 texturas, no ponto médio e na faixa inteira, e 300 faixas sorteadas.
+- ET0: 400 climas sorteados.
 - Diferença aceita: 10⁻⁹ (só o arredondamento do computador).
+
+Resultado gravado em 25/12/2026: 59 teoremas e 29 lemas; 515.254 casos e 572.844 valores, nenhuma divergência e maior diferença de 4,8 × 10⁻¹³.
 
 **Defeito achado por esta conferência**: em 6 das 501.501 composições (por exemplo, 878/66/56 g/kg) a soma binária dava
 14,999999999999998 e o app respondia "areia" em vez de "areia franca". Corrigido com teste antes, em JavaScript e Python.
