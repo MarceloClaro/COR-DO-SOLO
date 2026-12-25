@@ -44,6 +44,7 @@ def main():
         "hortalicas": ler("hortalicas.json"),
         "provas": ler("provas.json"),
         "programas": ler("programas.json"),
+        "criterios_sibcs": ler("criterios_sibcs.json"),
     }
     txt = json.dumps(pacote, ensure_ascii=False, separators=(",", ":"))
     (WEB / "dados.js").write_text("/* Gerado por ferramentas/sincronizar_web.py – não editar */\n"
