@@ -152,7 +152,10 @@
       var q = p2(p.lon, p.lat), cor = typeof p.cor === "string" ? hexParaRGB(p.cor) : (p.cor || [0.7, 0.1, 0.1]);
       doc.circulo(q[0], q[1], raio + 1.2, { preencher: [1, 1, 1] });
       doc.circulo(q[0], q[1], raio, { preencher: cor });
-      if (p.rotulo && opcoes.rotulos !== false) doc.texto(q[0] + raio + 3, q[1] + 2.5, p.rotulo, { tam: 7, negrito: true, cor: [0.1, 0.1, 0.1] });
+      if (!p.rotulo || opcoes.rotulos === false) return;
+      // o nome vai à direita do ponto; se passar da moldura, à esquerda
+      var cabe = q[0] + raio + 3 + doc.largura(p.rotulo, 7, true) <= ox + lw;
+      doc.texto(cabe ? q[0] + raio + 3 : q[0] - raio - 3, q[1] + 2.5, p.rotulo, { tam: 7, negrito: true, cor: [0.1, 0.1, 0.1], alinhar: cabe ? "esquerda" : "direita" });
     });
     return { x: ox, y: oy, largura: lw, altura: lh, ptPorGrau: esc_ };  // pontos por grau de latitude
   }

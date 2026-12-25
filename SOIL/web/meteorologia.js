@@ -689,7 +689,8 @@
           base.fontes.push(x.item.url);
         });
         if (falhas.length) {
-          return Object.assign(base, { estado: "indisponivel", motivo: falhas.length + " aviso(s) do período não puderam ser conferidos" });
+          return Object.assign(base, { estado: "indisponivel",
+            motivo: falhas.length === 1 ? "1 aviso do período não pôde ser conferido" : falhas.length + " avisos do período não puderam ser conferidos" });
         }
         if (!base.cobertura.verificavel) {
           return Object.assign(base, { estado: "historico_nao_verificavel", motivo: "o feed de avisos começa em " + (base.cobertura.inicio_mais_antigo ? dataBR(ms(base.cobertura.inicio_mais_antigo)) : "—") + ", menos de 7 dias antes" });

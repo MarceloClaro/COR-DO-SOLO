@@ -70,7 +70,9 @@
     casas = casas === undefined ? 1 : casas;
     return Number(x).toFixed(casas).replace(".", ",").replace(/^-(0(,0+)?)$/, "$1");
   }
+  function milhar(x) { return fmt(x, 0).replace(/\B(?=(\d{3})+$)/g, "."); }
   function pct(x, casas) { return x === null || x === undefined ? "—" : fmt(100 * x, casas || 0) + "%"; }
+  function paginasDeMatiz(m) { return fmt(m.erro_matiz_paginas_medio, 2) + (m.erro_matiz_paginas_medio >= 2 ? " páginas" : " página") + " de 2,5"; }
   function ic(par, casas) { return par && par[0] !== null ? pct(par[0], casas) + "–" + pct(par[1], casas) : "—"; }
   function munsell(n) { return n ? Motor.formatarMunsell(n) : "—"; }
   function dataLocal(iso) {
@@ -771,7 +773,7 @@
     if (!metrosPorPonto) return;
     var alvo = metrosPorPonto * w * 0.32, p = Math.pow(10, Math.floor(Math.log(alvo) / Math.LN10)), m = alvo / p;
     var metros = (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p, wb = metros / metrosPorPonto, bx = x + 8, by = y + h - 12;
-    var rotulo = metros >= 1000 ? fmt(metros / 1000, metros % 1000 ? 1 : 0) + " km" : fmt(metros, 0) + " m";
+    var rotulo = metros >= 1000 ? (metros % 1000 ? fmt(metros / 1000, 1) : milhar(metros / 1000)) + " km" : fmt(metros, 0) + " m";
     doc.retangulo(bx - 5, by - 11, wb + 10 + doc.largura(rotulo, 7) / 2 + 4, 20, { preencher: [1, 1, 1], contorno: [0.6, 0.6, 0.6], espessura: 0.3 });
     doc.retangulo(bx, by, wb / 2, 3.5, { preencher: [0.1, 0.1, 0.1], contorno: [0.1, 0.1, 0.1], espessura: 0.4 });
     doc.retangulo(bx + wb / 2, by, wb / 2, 3.5, { preencher: [1, 1, 1], contorno: [0.1, 0.1, 0.1], espessura: 0.4 });
@@ -1020,7 +1022,7 @@
         d.paragrafo(t.texto + (t.celulas_trocadas ? " Vale a regra do acabamento do SRTM: sai o ponto a mais de 100 m das oito vizinhas, e com ele o que a falha contaminou " +
           cit.c("slater2006") + "." : "") + " A posição na paisagem segue o índice de posição topográfica " + cit.c("weiss") + ". Confira o relevo na vistoria.");
         d.pares([
-          ["Altitude no ponto", fmt(t.altitude_m, 0) + " m (mínima de " + fmt(t.min_m, 0) + " m e máxima de " + fmt(t.max_m, 0) + " m na janela)"],
+          ["Altitude no ponto", milhar(t.altitude_m) + " m (mínima de " + milhar(t.min_m) + " m e máxima de " + milhar(t.max_m) + " m na janela)"],
           ["Declive", fmt(t.declive_ponto_pct, 1) + "% no ponto; " + fmt(t.declive_medio_pct, 1) + "% de média num raio de " + fmt(cfg.terreno.raio_media_m, 0) + " m"],
           ["Classe de relevo (SiBCS)", t.classe_relevo],
           ["Orientação da vertente", t.orientacao],
@@ -1364,7 +1366,7 @@
       res.perfil ? ["Argila nos horizontes A e B", gKg(res.perfil.argila_a) + " e " + gKg(res.perfil.argila_b) + (e.transicao_abrupta ? "; transição em até 7,5 cm" : "")] :
         e.argila_a !== null || e.argila_b !== null ? ["Argila no horizonte " + (e.argila_a !== null ? "A" : "B"), gKg(e.argila_a !== null ? e.argila_a : e.argila_b)] : null,
       ["Correção de cor", SecaoSolo.correcaoDeCor(res)],
-      ["Área analisada", pct(e.area) + " central da fotografia; " + res.pixels.validos + " de " + res.pixels.total + " pixels válidos (" + pct(ix.pixels_validos) + ")"],
+      ["Área analisada", pct(e.area) + " central da fotografia; " + milhar(res.pixels.validos) + " de " + milhar(res.pixels.total) + " pixels válidos (" + pct(ix.pixels_validos) + ")"],
       ["Método da classificação", "frequências medidas em perfis e modelo de árvores de decisão treinado neles" + (e.modelo_treinado ? ", com um modelo de fotos (TensorFlow) como mais uma informação" : "")],
       ["SHA-256 da fotografia", ctx.sha256 || ND],
       ["Versão", nomeApp + " " + versao + "; motor " + res.versao_motor]
@@ -1807,7 +1809,7 @@
         d.pares([
           ["Amostras com referência", String(m.n)],
           ["Acerto da página de matiz", pct(m.acerto_pagina_matiz, 1)],
-          ["Erro médio", "matiz " + fmt(m.erro_matiz_paginas_medio, 2) + " página(s) de 2,5; valor " + fmt(m.erro_valor_medio, 2) + "; croma " + fmt(m.erro_croma_medio, 2)],
+          ["Erro médio", "matiz " + paginasDeMatiz(m) + "; valor " + fmt(m.erro_valor_medio, 2) + "; croma " + fmt(m.erro_croma_medio, 2)],
           ["Diferença CIEDE2000 (cor medida e ficha)", "média " + fmt(m.delta_e2000_medio, 2) + "; mediana " + fmt(m.delta_e2000_mediano, 2)]
         ], { titulo: "Cor Munsell (" + nome + ") do aplicativo comparada à leitura da carta", fonte: doApp("comparado à leitura da carta de cores " + cit.c("munsell")) });
       });
@@ -1915,7 +1917,7 @@
       var m = met.cor[estado];
       L.push("## Cor Munsell (" + (estado === "umida" ? "úmida" : "seca") + ") × carta", "", "- Amostras: " + m.n,
         "- Acerto da página de matiz: **" + pct(m.acerto_pagina_matiz, 1) + "**",
-        "- Erro médio: matiz " + fmt(m.erro_matiz_paginas_medio, 2) + " página(s) de 2,5; valor " + fmt(m.erro_valor_medio, 2) + "; croma " + fmt(m.erro_croma_medio, 2),
+        "- Erro médio: matiz " + paginasDeMatiz(m) + "; valor " + fmt(m.erro_valor_medio, 2) + "; croma " + fmt(m.erro_croma_medio, 2),
         "- ΔE2000 (cor medida × ficha de referência): média " + fmt(m.delta_e2000_medio, 2) + ", mediana " + fmt(m.delta_e2000_mediano, 2), "");
     });
     if (met.referencias_invalidas) {

@@ -67,7 +67,7 @@ def test_fmt_arredonda_meio_para_longe_do_zero_e_usa_virgula():
     assert T.fmt(0.04, 1) == "0"
     assert T.fmt(-0.04, 1) == "0"
     assert T.fmt(1.5, 2) == "1,5"
-    assert T.fmt(1234.5678, 2) == "1234,57"
+    assert T.fmt(1234.5678, 2) == "1.234,57"
     assert T.texto_valor(None) == "—"
     assert T.texto_valor(True) == "—"
     assert T.texto_valor(2304103) == "2304103"
@@ -246,7 +246,7 @@ def test_sigef_vem_do_wfs_do_incra():
     # resposta real no ponto de controle (-5,414161, -40,919710), gravada em 18/12/2026
     parcela = json.loads((FIX / "sigef_controle.json").read_text(encoding="utf-8"))
     r = T.interpretar("sigef", parcela)
-    assert r["itens"] == ["parcela 7a94373b-c0a9-4e7f-bde9-c28b00744541 · REGISTRADA · Particular · 1358 ha · "
+    assert r["itens"] == ["parcela 7a94373b-c0a9-4e7f-bde9-c28b00744541 · REGISTRADA · Particular · 1.358 ha · "
                           "matrícula 5973"]
 
 
@@ -278,7 +278,8 @@ def test_levantar_consulta_o_car_com_a_uf_do_municipio_e_nunca_falha():
     assert lev["falhas"] == len(T.FONTES) and lev["alertas"] == 0
     car = next(r for r in lev["resultados"] if r["id"] == "car")
     assert "UF do ponto desconhecida" in car["texto"]
-    assert T.resumo(lev).endswith(f"{len(T.FONTES)} serviço(s) sem resposta: confira no mapa do ONR.")
+    assert T.resumo(lev).endswith(f"{len(T.FONTES)} serviços sem resposta: confira no mapa do ONR.")
+    assert T.resumo({"resultados": [], "falhas": 1}).endswith(" 1 serviço sem resposta: confira no mapa do ONR.")
 
 
 # --------------------------------------------------------- cruzamento e inferência --
@@ -336,6 +337,7 @@ def test_declive_de_um_plano_inclinado():
     t = T.terreno(_plano(geo), geo)
     assert t["declive_ponto_pct"] == 0 and t["classe_relevo"] == "plano" and t["posicao"] == "área plana"
     assert t["orientacao"].startswith("sem orientação")
+    assert T.terreno(_plano(geo, base=1172.4), geo)["texto"].startswith("Altitude de 1.172 m. Declive")
 
 
 def test_topo_e_baixada_pela_posicao_topografica():

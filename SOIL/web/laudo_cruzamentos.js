@@ -203,7 +203,7 @@
       var e = c.e, q = e.quimica, m = q.medidos, ap = c.r.itens.filter(function (i) { return i.id === "aptidao"; })[0].valores;
       function campo(x) { return x ? "vista no campo" : "típica da classe"; }
       return { f: "V de " + fmt(q.v, 0) + "%, soma de bases de " + fmt(ap.soma_bases, 1) + " cmolc/dm³ e m de " + fmt(q.m, 0) + "%, " + (m.length === 3 ? "do laboratório" : m.length ? "em parte do laboratório" : "estimados pela classe"),
-        h: c.r.balanco.sem_agua.length + " meses sem água e " + fmt(e.clima.chuva.reduce(function (s, x) { return s + x; }, 0), 0) + " mm de chuva por ano", o: "drenagem " + ROT_DRENAGEM[e.drenagem || e.classe.drenagem] + ", " + campo(e.drenagem),
+        h: c.r.balanco.sem_agua.length + " meses sem água e " + milhar(e.clima.chuva.reduce(function (s, x) { return s + x; }, 0)) + " mm de chuva por ano", o: "drenagem " + ROT_DRENAGEM[e.drenagem || e.classe.drenagem] + ", " + campo(e.drenagem),
         e: "declive de " + fmt(e.terreno.declive, 1) + "%" + (e.terreno.origem === "campo" ? ", pelo relevo visto no campo" : ", do mapa") + (e.transicao_abrupta ? ", com mudança textural abrupta" : ""), m: "declive, drenagem, profundidade e textura" };
     }
     /* As cinco limitações com o nome do grau nos níveis A, B e C, se é ela que impede uma classe melhor e de onde veio o dado. */
@@ -246,7 +246,7 @@
           for (var v = 0; v <= teto + 1e-9; v += p) {
             var yv = y + h - h * v / teto;
             doc.linha(px, yv, px + pw, yv, { cor: v ? GRADE : EIXO, espessura: 0.5 });
-            doc.texto(px - 4, yv + 2.5, fmt(v, 0), { tam: 7, alinhar: "direita", cor: EIXO });
+            doc.texto(px - 4, yv + 2.5, milhar(v), { tam: 7, alinhar: "direita", cor: EIXO });
           }
           doc.texto(px, y - 5, titulo, { tam: 8, negrito: true });
           return teto;
@@ -315,7 +315,7 @@
       if (!c) return "A análise integrada não foi calculada nesta emissão.";
       var T = textos(c), al = comNivel(T, "alerta"), at = comNivel(T, "atencao").filter(function (t) { return t !== "aptidão agrícola das terras"; });
       return "Na análise integrada, " + (c.r.aptidao ? "a classe de aptidão agrícola é " + c.r.aptidao.simbolo + ", " + nomeDaTerra(c.r.aptidao) + ". " : "faltou dado para a classe de aptidão agrícola. ") +
-        (al.length ? "Pede" + (al.length > 1 ? "m" : "") + " ação: " + listar(al) + "." : "Nenhum cruzamento pede ação imediata.") + (at.length ? " Pede" + (at.length > 1 ? "m" : "") + " atenção: " + listar(at) + "." : "");
+        (al.length ? "Pede" + (al.length > 1 ? "m" : "") + " ação: " + al.join("; ") + "." : "Nenhum cruzamento pede ação imediata.") + (at.length ? " Pede" + (at.length > 1 ? "m" : "") + " atenção: " + at.join("; ") + "." : "");
     }
     function fraseResumo(ctx) {
       var c = calcular(ctx);

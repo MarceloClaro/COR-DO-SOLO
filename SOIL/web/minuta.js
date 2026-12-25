@@ -127,6 +127,7 @@
   function pct(x, casas) { return finito(x) ? numero(100 * x, casas === undefined ? 1 : casas) + "%" : ND; }
   function pctCurto(x) { return finito(x) ? curto(100 * x, 2) + "%" : ND; }
   function variacao(x) { return (x > 0 ? "+" : "") + curto(100 * x, 2) + "%"; }
+  function periodos(x, casas) { return numero(x, casas) + (Math.abs(x) >= 2 ? " períodos" : " período"); }
 
   function partesData(s) {
     var m = typeof s === "string" ? /^(\d{4})-(\d{2})-(\d{2})/.exec(s) : null;
@@ -811,8 +812,8 @@
       d.paragrafo("O fluxo do projeto em cada período é a receita menos o custo e o investimento; o do mutuário soma a liberação do crédito " +
         "e desconta o serviço da dívida. À taxa de " + pctCurto(v.taxa) + " por período, o valor presente líquido (VPL) do projeto é " +
         numero(v.vpl, 2) + " e a taxa interna de retorno (TIR) é " + tirTexto + ". O payback simples é de " +
-        (finito(v.payback) ? numero(v.payback, 2) + " período(s)" : "mais que o horizonte do projeto") + ", e o descontado, de " +
-        (finito(v.payback_descontado) ? numero(v.payback_descontado, 2) + " período(s)" : "mais que o horizonte do projeto") + ". " +
+        (finito(v.payback) ? periodos(v.payback, 2) : "mais que o horizonte do projeto") + ", e o descontado, de " +
+        (finito(v.payback_descontado) ? periodos(v.payback_descontado, 2) : "mais que o horizonte do projeto") + ". " +
         (finito(v.dscr_min) ? "O menor índice de cobertura do serviço da dívida (DSCR) é " + numero(v.dscr_min, 2) +
           (v.dscr_abaixo_de_1.length ? ", abaixo de 1 nos períodos " + emLista(v.dscr_abaixo_de_1.map(String)) : "") + ". " :
           "Não há serviço da dívida informado, e o DSCR não se aplica. ") +
@@ -835,7 +836,7 @@
           if (c.preco) vs.push("preço " + variacao(c.preco));
           if (c.producao) vs.push("produção " + variacao(c.producao));
           if (c.custo) vs.push("custo " + variacao(c.custo));
-          if (c.atraso) vs.push("receita com " + c.atraso + " período(s) de atraso");
+          if (c.atraso) vs.push("receita com " + periodos(c.atraso, 0) + " de atraso");
           return [c.nome, vs.join("; ") || "nenhuma", numero(c.vpl, 2), finito(c.tir) ? pct(c.tir, 2) : NA, finito(c.dscr_min) ? numero(c.dscr_min, 2) : NA];
         }), { titulo: "Cenários de sensibilidade do projeto", fonte: "cálculo do aplicativo com os dados do dossiê." });
       } else if (vb.erroCenarios) d.paragrafo("Os cenários guardados não passam na validação: " + texto(vb.erroCenarios, 300) + ".");
@@ -942,13 +943,14 @@
     return r ? texto(r.motivo, 200) || "sem motivo registrado" : "resposta não registrada";
   }
 
+  function contados(lista, um, varios) { var n = Array.isArray(lista) ? lista.length : 0; return n + " " + (n === 1 ? um : varios); }
   function situacaoConsulta(id, f) {
     if (!ok(f)) return "falha: " + motivoFalha(f);
     var r = f.resultado;
     if (id === "lista_mma") return r.consta === true ? "consta da lista" : r.consta === false ? "não consta" : "ok";
     if (id === "power") return finito(r.inicio) && finito(r.fim) ? "ok, " + (r.fim - r.inicio + 1) + " anos (" + r.inicio + " a " + r.fim + ")" : "ok";
-    if (id === "pam") return "ok, " + (Array.isArray(r.produtos) ? r.produtos.length : 0) + " produto(s)";
-    if (id.indexOf("sgs_") === 0) return "ok, " + (Array.isArray(r.valores) ? r.valores.length : 0) + " valor(es)";
+    if (id === "pam") return "ok, " + contados(r.produtos, "produto", "produtos");
+    if (id.indexOf("sgs_") === 0) return "ok, " + contados(r.valores, "valor", "valores");
     return "ok";
   }
 

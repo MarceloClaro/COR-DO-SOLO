@@ -2002,7 +2002,7 @@
       h += '<section class="cartao"><h2>Cor Munsell (' + (st === "umida" ? "úmida" : "seca") + ") × carta</h2>" + linhasTabela([
         ["Amostras com referência", String(m.n)],
         ["Acerto da página de matiz", pct(m.acerto_pagina_matiz)],
-        ["Erro médio de matiz", n1(m.erro_matiz_paginas_medio, 2) + " página(s) de 2,5"],
+        ["Erro médio de matiz", n1(m.erro_matiz_paginas_medio, 2) + (m.erro_matiz_paginas_medio >= 2 ? " páginas" : " página") + " de 2,5"],
         ["Erro médio de valor / croma", n1(m.erro_valor_medio, 2) + " / " + n1(m.erro_croma_medio, 2)],
         ["ΔE2000 médio / mediano", m.delta_e2000_medio === null ? "— (umidade da foto diferente da referência)" : n1(m.delta_e2000_medio, 2) + " / " + n1(m.delta_e2000_mediano, 2)]
       ]) + "</section>";

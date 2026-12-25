@@ -84,6 +84,18 @@ test("desenha o mapa dos biomas no PDF com o ponto da amostra", () => {
   assert.ok(s.length < 400000, "mapa simplificado para o PDF ficar leve");
 });
 
+test("o nome do ponto fica dentro da moldura do mapa: à esquerda do ponto quando não cabe à direita", () => {
+  const nomes = [[-7.1, -34.9, "Ponto na Paraíba"], [-5.04, -42.8, "DEMO-TERESINA-01"], [-9.9, -67.8, "Ponto no Acre"]];
+  nomes.forEach(([lat, lon, rotulo]) => {
+    const d = GeoPDF.documento(), escritos = [], texto = d.texto;
+    d.pagina();
+    d.texto = function (x, y, s, o) { if (s === rotulo) escritos.push({ x: o.alinhar === "direita" ? x - d.largura(s, o.tam, true) : x, w: d.largura(s, o.tam, true) }); return texto.apply(d, arguments); };
+    const caixa = mapa.desenharPDF(d, 40, 40, 450, 290, [{ lat, lon, cor: "#b3261e", rotulo }]);
+    assert.equal(escritos.length, 1, rotulo);
+    assert.ok(escritos[0].x >= caixa.x && escritos[0].x + escritos[0].w <= caixa.x + caixa.largura, `${rotulo}: de ${escritos[0].x} a ${escritos[0].x + escritos[0].w}`);
+  });
+});
+
 test("escreve itálico, texto justificado e palavras-chave nos metadados", () => {
   const d = GeoPDF.documento({ titulo: "Teste", palavras: "solos; SiBCS" });
   d.pagina();

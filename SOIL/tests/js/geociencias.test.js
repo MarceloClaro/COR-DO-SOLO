@@ -234,6 +234,7 @@ test("IGRF-14: fora de 2000 a 2030 não há valor; o texto orienta a bússola e 
   assert.equal(c.modelo, "IGRF-14");
   assert.equal(c.baixa_latitude, true);
   assert.match(c.texto, /declinação de -21° \(21° W\)/);
+  assert.match(c.texto, /intensidade de 2\d\.\d{3} nT/, "ponto de milhar");
   assert.match(c.texto, /azimute verdadeiro = rumo magnético - 21°/);
   assert.match(c.texto, /baixa latitude magnética/);
   const norte = G.igrf(60, 10, 500, "2005-01-01");

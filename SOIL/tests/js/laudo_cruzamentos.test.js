@@ -55,6 +55,17 @@ test("L1 e L2: a seção traz o quadro-resumo com cada cruzamento, a aptidão, o
   l.tem("O método avalia a terra sem irrigação");
 });
 
+test("números de quatro algarismos ou mais saem com ponto de milhar no laudo inteiro, no texto, nos quadros e nas figuras", async () => {
+  const ctx = await contexto(null, { ctx: {} }), l = gerar(ctx), soltos = l.brutos.join(" | ");
+  const RE = /(?<![\w.,/:;°\-])\d{4,7}(?:,\d+)? ?(?:mm|ha|m|km|km²|kg|g|t|MJ|nT|pixels|perfis|células)(?![\wà-ú²³])/g;
+  assert.deepEqual(soltos.match(RE), null);
+  assert.match(soltos, /\d\.\d{3} de \d\.\d{3} pixels válidos/, "a área analisada");
+  assert.ok(soltos.includes("1.000 km"), "a escala do mapa do Brasil");
+  const inicio = l.brutos.indexOf("Erosividade da chuva (MJ mm/(ha h))");
+  assert.ok(inicio > 0);
+  assert.ok(l.brutos.slice(inicio - 12, inicio).includes("1.000"), l.brutos.slice(inicio - 12, inicio).join(" "));
+});
+
 test("L3: cada citação da seção está nas referências, e as referências do módulo só entram quando ele cita", async () => {
   const ctx = await contexto(), l = gerar(ctx), ids = S.referencias(ctx);
   ["RAMALHO FILHO, A.; BEEK, K. J.", "THORNTHWAITE, C. W.; MATHER, J. R.", "LOMBARDI NETO, F.; MOLDENHAUER, W. C.", "OLIVER, J. E.", "BROUWER, C.", "RHOADES, J. D.", "FONTANA, A.", "SOUSA, D. M. G. de; LOBATO, E.; REIN, T. A."].forEach((x) =>
@@ -95,6 +106,12 @@ test("L6: resumo, considerações finais e laudo em texto dizem a classe, o que 
   assert.ok(R.resumo(ctx).texto.includes(S.fraseResumo(ctx)));
   assert.ok(l.final.includes(S.fraseFinal(ctx).replace(/\s+/g, "")));
   assert.match(S.fraseFinal(ctx), /classe de aptidão agrícola é 4\(p\), terra para pastagem plantada, com aptidão restrita\. Pede.* ação: /);
+  // os títulos têm vírgula ("chuva, declive e erosão"): o que separa um do outro é o ponto e vírgula
+  ["alerta", "atencao"].forEach((nivel) => {
+    const t = T.filter((x) => x.nivel === nivel && x.id !== "aptidao").map((x) => x.titulo.charAt(0).toLowerCase() + x.titulo.slice(1));
+    if (t.length) assert.ok(S.fraseFinal(ctx).includes((nivel === "alerta" ? " ação: " : " atenção: ") + t.join("; ") + "."), S.fraseFinal(ctx));
+  });
+  assert.ok(T.filter((x) => x.nivel === "atencao").length > 1);
   assert.ok(txt.includes("*Análise integrada do solo*"));
   T.forEach((t) => assert.equal(txt.includes("- " + t.titulo + ": " + t.achado), t.id === "aptidao" || t.nivel === "alerta" || t.nivel === "atencao", t.id));
 });

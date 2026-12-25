@@ -504,7 +504,8 @@ def relatorio_markdown(metricas, titulo="Validação do GeoMaker Solo"):
         L += [f"## Cor Munsell ({'úmida' if estado == 'umida' else 'seca'}) × carta", "",
               f"- Amostras: {m['n']}",
               f"- Acerto da página de matiz: **{_pct(m['acerto_pagina_matiz'])}**",
-              f"- Erro médio: matiz {_num(m['erro_matiz_paginas_medio'])} página(s) de 2,5; "
+              f"- Erro médio: matiz {_num(m['erro_matiz_paginas_medio'])} "
+              f"página{'s' if (m['erro_matiz_paginas_medio'] or 0) >= 2 else ''} de 2,5; "
               f"valor {_num(m['erro_valor_medio'])}; croma {_num(m['erro_croma_medio'])}",
               f"- ΔE2000 (cor medida × ficha de referência): média {_num(m['delta_e2000_medio'])}, "
               f"mediana {_num(m['delta_e2000_mediano'])}", ""]

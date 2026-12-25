@@ -53,11 +53,11 @@ def arred(x):
 
 
 def fmt(x, casas=1):
-    """Número com vírgula, arredondado meio para longe do zero; zeros finais saem (82,0 vira "82")."""
+    """Número com vírgula e ponto de milhar, arredondado meio para longe do zero; zeros finais saem (82,0 vira "82")."""
     escala = 10 ** casas
     k = math.floor(abs(x) * escala + 0.5)
     inteiro, frac = divmod(k, escala)
-    s = ("-" if x < 0 and k else "") + str(inteiro)
+    s = ("-" if x < 0 and k else "") + f"{inteiro:,}".replace(",", ".")
     if casas and frac:
         s += "," + str(frac).rjust(casas, "0").rstrip("0")
     return s
@@ -578,7 +578,7 @@ def resumo(lev):
     partes = [f"{r['camada']} ({r['n']})" for r in atencao]
     t = ("Atenção: " + "; ".join(partes) + "." if partes else "Nenhuma restrição encontrada nas camadas consultadas.")
     if lev["falhas"]:
-        t += f" {lev['falhas']} serviço(s) sem resposta: confira no mapa do ONR."
+        t += f" {lev['falhas']} serviço{'' if lev['falhas'] == 1 else 's'} sem resposta: confira no mapa do ONR."
     return t
 
 

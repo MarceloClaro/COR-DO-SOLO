@@ -97,7 +97,7 @@ test("SIGEF vem do WFS do INCRA, sem responsável técnico nem nome da área", (
   assert.ok(!campos.includes("rt") && !campos.includes("nome_area"));
   const controle = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "sigef_controle.json"), "utf8"));
   assert.deepEqual(T.interpretar("sigef", controle).itens,
-    ["parcela 7a94373b-c0a9-4e7f-bde9-c28b00744541 · REGISTRADA · Particular · 1358 ha · matrícula 5973"]);
+    ["parcela 7a94373b-c0a9-4e7f-bde9-c28b00744541 · REGISTRADA · Particular · 1.358 ha · matrícula 5973"]);
 });
 
 /* Imagem RGBA sintética com uma cor só. */
@@ -209,6 +209,24 @@ test("mapas: o relevo corrigido vale para o texto, as figuras e a divisão do im
   assert.match(m.terreno.texto, /1 célula do modelo de relevo tinha altitude impossível, falha do radar, e foi refeita pelas vizinhas\.$/);
   assert.ok(!/falha do radar/.test(T.terreno(m.grade.alturas, geo).texto));
   assert.match(T.terreno(m.grade.alturas, geo, 12).texto, /12 células do modelo de relevo tinham altitude impossível, falha do radar, e foram refeitas pelas vizinhas\.$/);
+});
+
+test("altitude acima de mil metros sai com ponto de milhar", () => {
+  const lado = 41, geo = { lado, mpp: 30, c: 20 };
+  assert.match(T.terreno(new Array(lado * lado).fill(2723.6), geo).texto, /^Altitude de 2\.724 m\. Declive de 0%/);
+  assert.match(T.terreno(new Array(lado * lado).fill(999.4), geo).texto, /^Altitude de 999 m\./);
+});
+
+test("textos do app: o plural sai pela quantidade, sem “(s)”", () => {
+  const ruins = [];
+  fs.readdirSync(path.join(RAIZ, "web")).filter((f) => f.endsWith(".js") && f !== "dados.js" && f !== "modelo.js").forEach((f) => {
+    fs.readFileSync(path.join(RAIZ, "web", f), "utf8").split("\n").forEach((l, i) => {
+      if (/[a-zçãéíóú]\((?:s|es|ões)\)(?:["'”]| [a-zà-ú]|, [a-zà-ú]+ [a-zà-ú])/.test(l)) ruins.push(`${f}:${i + 1}: ${l.trim().slice(0, 120)}`);
+    });
+  });
+  assert.deepEqual(ruins, []);
+  assert.match(T.resumo({ resultados: [], falhas: 1 }), / 1 serviço sem resposta: confira no mapa do ONR\.$/);
+  assert.match(T.resumo({ resultados: [], falhas: 2 }), / 2 serviços sem resposta: confira no mapa do ONR\.$/);
 });
 
 /* ---------------------------------------------------- variáveis para a estatística (1.6.0) -- */

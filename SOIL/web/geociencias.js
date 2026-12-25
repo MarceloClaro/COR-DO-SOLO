@@ -29,7 +29,7 @@
     casas = casas === undefined ? 1 : casas;
     var escala = Math.pow(10, casas), k = Math.floor(Math.abs(x) * escala + 0.5);
     var inteiro = Math.floor(k / escala), frac = k - inteiro * escala;
-    var s = (x < 0 && k ? "-" : "") + String(inteiro);
+    var s = (x < 0 && k ? "-" : "") + String(inteiro).replace(/\B(?=(\d{3})+$)/g, ".");
     if (casas && frac) s += "," + (String(frac).padStart(casas, "0")).replace(/0+$/, "");
     return s;
   }
