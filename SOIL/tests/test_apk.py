@@ -1118,6 +1118,10 @@ def test_app_mapas_no_laudo_guardados_e_analise_reaberta(tmp_path):
     assert (no_laudo, ausentes) == (8, 0) and "Os oito mapas do território estão neste laudo" in texto
     assert sha["campo"] in texto.replace(" ", "") and campo["barra_estourada"] == 0
     assert "ficaram guardados neste aparelho" in campo["cartao"]
+    # a composição que a NASA não consegue ler não derruba o NDVI nem os índices: o cartão e o laudo dizem qual é
+    sem_ela = "Ficou de fora, por falha do serviço: composição de 25/11/2026."
+    assert "NDVI médio" in campo["cartao"] and "Índices espectrais do MODIS" in campo["cartao"]
+    assert campo["cartao"].count(sem_ela) >= 2 and texto.count(sem_ela) >= 2
     assert campo["auditoria"] and all("_" not in x.split(":")[0] for x in campo["auditoria"]), campo["auditoria"]
     assert any(x.startswith("ok · Localização · Consulta: ") for x in campo["auditoria"])
     assert campo["sobra_camadas"] and max(campo["sobra_camadas"]) == 0

@@ -68,6 +68,16 @@ O IGRF descreve só o campo principal, gerado no núcleo. O campo medido no loca
 
 **Prazo.** O Aqua também tem fim previsto: setembro de 2027, na projeção da NASA (2025). O sucessor é o VIIRS do NOAA-21 e do NOAA-20 (VJ213A1 e VJ113A1, pixel de 500 m; NASA, 2026a). Antes disso o app precisa de nova troca. Sem ela, os índices saem como falha do serviço, porque a consulta tem data. O mapa do GIBS é pedido sem data: ele continuaria mostrando a última composição do Aqua.
 
+**Composição com defeito.** Quando o serviço do ORNL não consegue ler uma composição, ele recusa inteiro todo pedido cuja janela a inclui (HTTP 400, com a data no corpo da resposta). Em 25/12/2026 era o caso da composição de 25/11/2026: sem tratamento, toda visita recente ficaria sem NDVI e sem índices. O app pede então a série de novo sem ela, em duas partes, antes e depois da data (`GeoTerritorio.buscarSerie`, com o gêmeo `territorio.buscar_serie`):
+
+- vale para até três datas seguidas, e só se refaz o pedido dentro do primeiro tempo-limite: a série inteira cabe em 120 s, o que o laudo espera pelos mapas;
+- a parte de depois só é pedida quando cabe outra composição nela, 13 dias ou mais depois da data com defeito (o menor intervalo, na virada do ano);
+- a parte que não responder fica de fora, e a outra vale; sem nenhuma composição lida, a série é falha, com o motivo;
+- o texto diz o que faltou: “Ficou de fora, por falha do serviço: composição de 25/11/2026; período de 26/11/2026 a 25/12/2026.”;
+- nos índices, só entra nessa frase a data ou o período que nenhuma das bandas trouxe.
+
+O período sem composição nenhuma também volta como HTTP 400 (“No data available”): é resposta, com a situação `sem_dados`, não falha.
+
 Seis consultas ao ORNL DAAC (`MYD13Q1/subset`), uma por banda, na janela de 150 dias que termina na data da coleta (até 10 composições de 16 dias): NDVI, EVI, refletância do vermelho (banda 1), do infravermelho próximo (banda 2), do infravermelho médio de 2,1 µm (banda 7) e a confiabilidade do pixel. Nomes, faixas válidas e escala (0,0001) conferidos na listagem oficial das bandas.
 
 Para cada composição (data), com os valores dentro da faixa válida:
@@ -119,8 +129,9 @@ O app desenha os trechos da BHO sobre o mapa topográfico do relevo (`GeoTerrito
 - Verificado com oráculo independente: IGRF-14 (ppigrf 2.2.0, que lê o arquivo do IGRF-14 do próprio pacote).
 - Testes de mutação do módulo: 81 alterações deliberadas do código; os testes pegam 75. As 6 que passam são equivalentes na prática (primeira resposta quando o serviço repete a camada ou a feição, primeiro valor do pixel quando só vem um pixel, checagem de erro já coberta pela checagem de formato) ou já descrita acima (`mag_anomalia_nT` fora da situação `ok` já é nula).
 - Verificado ao vivo em 25/12/2026, pelo próprio app: as seis bandas do MOD13Q1 (Terra) num ponto de Teresina.
-- Verificado em 25/12/2026: o ORNL oferece o MYD13Q1 e o MYD17A3HGF (lista oficial de produtos, cópia de 14/11/2026), e o mapa do Aqua no GIBS responde com a composição de 25/11/2026 e a mesma escala de cores do Terra.
-- Não verificado ao vivo: uma resposta do ORNL para o MYD13Q1 e o MYD17A3HGF. Em 25/12/2026, das 22h55 às 23h05 (UTC), o serviço devolveu HTTP 502 a todos os pedidos, do Aqua e do Terra. O endereço e o formato da resposta são os mesmos para todos os produtos do serviço.
+- Verificado em 25/12/2026: o ORNL oferece o MYD13Q1 e o MYD17A3HGF (lista oficial de produtos, cópia de 14/11/2026), e o mapa do Aqua no GIBS responde com a composição de 25/11/2026 e a mesma escala de cores do Terra. As seis bandas do [MYD13Q1](https://lpdaac.usgs.gov/products/myd13q1v061/) e a `Npp_500m` do [MYD17A3HGF](https://lpdaac.usgs.gov/products/myd17a3hgfv061/) têm os nomes, as faixas válidas e a escala que o app usa.
+- Verificado ao vivo em 25/12/2026, das 23h08 às 23h20 (UTC), no serviço do ORNL: as seis bandas na listagem do MYD13Q1; a série do NDVI do Aqua no ponto de Teresina, com oito composições de 20/07 a 09/11/2026 e média de 0,63, a mesma do Terra no período; a produção primária do MYD17A3HGF, que nesse ponto vem com o código 32762 (área urbana ou construída) de 2022 a 2025; a recusa de todo pedido que inclui a composição de 25/11/2026, em Teresina e em Campinas; a recusa do período sem composição; e a liberação de CORS também nas recusas, sem a qual o app não leria o motivo.
+- O serviço oscilou nesse dia: fora do ar das 22h55 às 23h08 (HTTP 502), depois lento, com 35 a 55 s por pedido, e de novo sem resposta em 60 s às 23h30. O próprio servidor desiste aos 60 s: esperar mais no app não adiantaria.
 
 ## 8. Referências
 

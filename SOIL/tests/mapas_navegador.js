@@ -16,6 +16,7 @@ async function campoEReabertura(browser) {
   const s = await abrir(browser), { page, servicos } = s, campo = {}, reaberta = {};
   await s.entrar();
   const mapas = espera(), meteo = espera();
+  servicos.controle.com_defeito = ["2026-11-25"];   // como o serviço da NASA estava em dezembro de 2026
   servicos.controle.antes = (u) => (wms(u) || relevo(u) ? mapas.promessa.then(() => null) : u.hostname === "power.larc.nasa.gov" ? meteo.promessa.then(() => null) : null);
   await s.analisar("campo.jpg", { "id-amostra": "CRA-01", obs: "Barranco de estrada", "lab-ph": "5,4", prnt: "90" });
   await page.click('[data-cultura="Milho"]');

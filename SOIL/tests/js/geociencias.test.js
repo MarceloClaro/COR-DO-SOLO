@@ -1,11 +1,12 @@
 /* Fontes geocientíficas (docs/GEOCIENCIAS_FONTES.md): bacia hidrográfica (ANA), anomalia magnética (EMAG2v3),
- * campo principal (IGRF-14) e índices espectrais (MOD13Q1). Respostas reais gravadas em tests/geociencias/respostas.json
+ * campo principal (IGRF-14) e índices espectrais (MYD13Q1). Respostas reais gravadas em tests/geociencias/respostas.json
  * (o bloco modis é sintético e declarado); valores do IGRF conferidos com o ppigrf (tests/geociencias/igrf.json). */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { RAIZ, dados, iniciar } = require("./_iniciar.js");
+const ORNL = require("./_ornl.js");
 
 const G = require(path.join(RAIZ, "web", "geociencias.js"));
 const R = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "geociencias", "respostas.json"), "utf8"));
@@ -381,6 +382,32 @@ test("levantar junta tudo, nunca rejeita e conta as falhas", async () => {
   const lev4 = await G.levantar(LAT, LON, { buscar: servidor(trocas), data: DATA });
   assert.deepEqual(lev4.resultados.map((r) => r.situacao), ["fora", "ok", "ok", "sem_dados"]);
   assert.equal(lev4.falhas, 0);              // fora das bases e sem dado são respostas, não falhas
+});
+
+test("índices: composição que o serviço não consegue ler fica de fora das seis bandas, e o texto diz qual", async () => {
+  const porBanda = {}, fixo = servidor();
+  Object.keys(D.geociencias.espectral.bandas).forEach((k) => { porBanda[D.geociencias.espectral.bandas[k]] = k; });
+  const com = (ruins, fora) => G.levantar(LAT, LON, { data: DATA, buscar: (url) => {
+    const k = porBanda[parametros(url).get("band")];
+    return k ? ORNL.buscador(R.modis[k], ruins(k), fora && fora(k)).buscar(url) : fixo(url);
+  } }).then((lev) => lev.espectral);
+  const e = await com(() => ["2026-10-16"]);
+  assert.deepEqual([e.situacao, e.n, e.composicoes.length, e.ate, e.puladas], ["ok", 3, 6, "2026-09-30", ["2026-10-16"]]);
+  assert.match(e.texto, /destoou do oficial\. Ficou de fora, por falha do serviço: composição de 16\/10\/2026\.$/);
+  // o que alguma banda trouxe continua na série: só o índice que depende da outra fica sem o valor
+  const soNir = await com((k) => (k === "nir" ? ["2026-10-16"] : []));
+  assert.deepEqual([soNir.n, soNir.puladas, soNir.composicoes[5].savi], [4, undefined, null]);
+  assert.ok(!/por falha/.test(soNir.texto));
+  // período mudo em todas as bandas entra na frase; se uma delas respondeu sobre ele, não
+  const depois = () => (ini) => (ini > "2026-10-16" ? 502 : 0);
+  assert.match((await com(() => ["2026-10-16"], depois)).texto, /composição de 16\/10\/2026; período de 17\/10\/2026 a 13\/12\/2026\.$/);
+  assert.equal((await com(() => ["2026-10-16"], (k) => (k === "evi" ? null : depois()))).sem_resposta, undefined);
+  // a janela inteira sem composição é resposta, não falha
+  const vazio = await G.levantar(LAT, LON, { data: "2029-12-13", buscar: (url) => {
+    const k = porBanda[parametros(url).get("band")];
+    return k ? ORNL.buscador(R.modis[k], []).buscar(url) : Promise.resolve({});
+  } });
+  assert.equal(vazio.espectral.situacao, "sem_dados");
 });
 
 test("variáveis para a estatística: uma linha com todas as colunas, nulo onde falta", async () => {

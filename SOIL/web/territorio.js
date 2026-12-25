@@ -25,6 +25,8 @@
   var TITULOS_MAPAS = { topografia: "Mapa topográfico", declive: "Mapa de declive", drenagem: "Mapa de drenagem",
     magnetismo: "Anomalia magnética a 4 km de altitude (EMAG2v3)" };
   var MAX_MAPAS = 30;
+  // o menor intervalo entre composições do MODIS, na virada do ano (dias)
+  var DIA = 864e5, ENTRE_COMPOSICOES = 13;
 
   function iniciar(dados, motor) {
     T = dados.territorio;
@@ -98,6 +100,9 @@
     return "A" + ano + String(dia).padStart(3, "0");
   }
 
+  function diaDoModis(s) { return Date.UTC(Number(s.slice(1, 5)), 0, Number(s.slice(5))); }
+  function isoDia(ms) { return new Date(ms).toISOString().slice(0, 10); }
+
   function urlFonte(fonte, lat, lon, uf, hoje) {
     var x = coord(lon), y = coord(lat), pares;
     if (fonte.tipo === "arcgis") {
@@ -167,8 +172,15 @@
     return r;
   }
 
-  /* O serviço respondeu, mas o pixel não tem valor (água, área urbana, solo exposto): não é falha, e o texto traz o motivo que a
-   * fonte informa. Sem leitura nenhuma do pixel na resposta, devolve nulo. */
+  /* O que o serviço não entregou de uma série do MODIS (buscarSerie), em frase para o fim do texto; vazia quando veio tudo. */
+  function lacunas(resposta, anual) {
+    var itens = (resposta.puladas || []).map(function (d) { return anual ? "ano de " + d.slice(0, 4) : "composição de " + dataBR(d); })
+      .concat((resposta.sem_resposta || []).map(function (p) { return "período de " + dataBR(p[0]) + " a " + dataBR(p[1]); }));
+    return itens.length ? " Ficou de fora, por falha do serviço: " + itens.join("; ") + "." : "";
+  }
+
+  /* O serviço respondeu, mas o pixel não tem valor (água, área urbana, solo exposto) ou o período não tem composição do satélite:
+   * não é falha, e o texto traz o motivo que a fonte informa. Sem leitura nenhuma do pixel na resposta, devolve nulo. */
   function semValor(f, resposta) {
     var camadas = (resposta.properties || {}).layers, lidas = 0, classe = null;
     if (f.tipo === "soilgrids") lidas = Array.isArray(camadas) ? camadas.length : 0;
@@ -178,11 +190,11 @@
       lidas++;
       classe = (f.classes_sem_valor || {})[v] || classe;
     });
-    if (!lidas) return null;
+    if (!lidas && !resposta.sem_composicao) return null;
     var r = base(f);
     r.situacao = "sem_dados"; r.n = 0; r.itens = []; r.alerta = false;
-    r.texto = "O serviço respondeu, mas não há valor neste pixel: " +
-      (classe ? "a NASA o classifica como " + classe + " e não calcula a produção primária ali" : f.sem_valor) + ".";
+    r.texto = "O serviço respondeu, mas não há " + (!lidas ? "composição do satélite no período consultado" : "valor neste pixel: " +
+      (classe ? "a NASA o classifica como " + classe + " e não calcula a produção primária ali" : f.sem_valor)) + "." + lacunas(resposta, f.anos);
     return r;
   }
 
@@ -333,7 +345,8 @@
     if (f.tipo === "soilgrids" || f.tipo === "modis") {
       var s = f.tipo === "soilgrids" ? resumoSoilgrids(resposta) : resumoModis(f, resposta);
       if (!s) return semValor(f, resposta) || falha(id, "sem dados no pixel");
-      r.situacao = "ok"; r.n = 1; r.itens = []; r.alerta = false; r.texto = s.texto; r.dados = s;
+      ["puladas", "sem_resposta"].forEach(function (k) { if ((resposta[k] || []).length) s[k] = resposta[k]; });
+      r.situacao = "ok"; r.n = 1; r.itens = []; r.alerta = false; r.texto = s.texto + lacunas(resposta, f.anos); r.dados = s;
       return r;
     }
     var feicoes = resposta.features;
@@ -737,7 +750,7 @@
       var url = urlFonte(fonte, lat, lon, uf, hoje);
       if (url === null) return Promise.resolve(falha(fonte.id, "UF do ponto desconhecida"));
       var limite = op.tempo_limite || fonte.tempo_limite_s || T.tempo_limite_s;
-      return Promise.resolve().then(function () { return buscar(url, limite); })
+      return Promise.resolve().then(function () { return fonte.tipo === "modis" ? buscarSerie(buscar, url, limite) : buscar(url, limite); })
         .then(function (resp) { return interpretar(fonte.id, resp); })
         .catch(function (e) { return falha(fonte.id, motivoDoErro(e)); });
     }
@@ -754,13 +767,48 @@
     });
   }
 
+  /* Série do MODIS no serviço do ORNL (docs/GEOCIENCIAS_FONTES.md, seção 4). Uma composição com defeito derruba todo pedido cuja
+   * janela a inclui: o pedido é refeito sem ela, antes e depois da data, em até três datas seguidas e só dentro do primeiro
+   * tempo-limite. O que ficou de fora vai em `puladas` (datas) e `sem_resposta` (períodos). Período sem composição nenhuma é
+   * resposta, não falha (`sem_composicao`). buscar(url, limite) → Promise do JSON; o erro HTTP traz em `corpo` o que o serviço escreveu. */
+  function buscarSerie(buscar, url, limite) {
+    var comeco = Date.now(), puladas = [], mudos = [];
+    function pedir(a, b, vez) {
+      var u = url.replace(/startDate=A\d{7}/, "startDate=" + dataModis(a)).replace(/endDate=A\d{7}/, "endDate=" + dataModis(b));
+      return Promise.resolve().then(function () { return buscar(u, limite); }).catch(function (e) {
+        var corpo = String((e && e.corpo) || ""), m = /modis_date=(A\d{7})/.exec(corpo), ruim = m ? diaDoModis(m[1]) : NaN, partes = [];
+        if (corpo.indexOf("No data available") >= 0) return { subset: [], sem_composicao: true };
+        if (!(ruim >= a && ruim <= b) || vez === 3 || Date.now() - comeco > limite * 1000) throw e;
+        puladas.push(isoDia(ruim));
+        if (ruim > a) partes.push([a, ruim - DIA]);
+        if (b - ruim >= ENTRE_COMPOSICOES * DIA) partes.push([ruim + DIA, b]);
+        return Promise.all(partes.map(function (p) {
+          return pedir(p[0], p[1], vez + 1).then(function (r) { return r.subset.slice(); })
+            .catch(function (erro) { mudos.push({ de: isoDia(p[0]), ate: isoDia(p[1]), erro: erro }); return []; });
+        })).then(function (series) { return { subset: [].concat.apply([], series) }; });
+      });
+    }
+    var datas = ["startDate", "endDate"].map(function (k) { return diaDoModis(new RegExp(k + "=(A\\d{7})").exec(url)[1]); });
+    return pedir(datas[0], datas[1], 0).then(function (r) {
+      if (!puladas.length) return r;
+      mudos.sort(function (x, y) { return x.de < y.de ? -1 : 1; });
+      if (!r.subset.length && mudos.length) throw mudos[0].erro;
+      return { subset: r.subset, sem_composicao: !r.subset.length, puladas: puladas.sort(),
+        sem_resposta: mudos.map(function (x) { return [x.de, x.ate]; }) };
+    });
+  }
+
+  /* Pedido com tempo-limite. O erro HTTP leva em `corpo` o começo do que o serviço escreveu. */
   function comTempo(url, tempoLimiteS, tipo) {
     var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, tempoLimiteS * 1000) : null;
     return fetch(url, { signal: ctl ? ctl.signal : undefined, credentials: "omit", referrerPolicy: "no-referrer" })
       .then(function (r) {
-        if (!r.ok) { var e = new Error("HTTP " + r.status); e.name = "HTTP" + r.status; throw e; }
-        return tipo === "json" ? r.json() : r.blob();
+        if (r.ok) return tipo === "json" ? r.json() : r.blob();
+        var e = new Error("HTTP " + r.status);
+        e.name = "HTTP" + r.status;
+        return r.text().then(function (t) { e.corpo = t.slice(0, 1000); }, function () { /* sem o corpo, vale o código */ })
+          .then(function () { throw e; });
       })
       .finally(function () { if (timer) clearTimeout(timer); });
   }
@@ -1019,6 +1067,7 @@
 
   return {
     iniciar: iniciar, fmt: fmt, textoValor: textoValor, urlFonte: urlFonte, consultas: consultas, dataModis: dataModis,
+    buscarSerie: buscarSerie, buscarHTTP: buscarHTTP, comTempo: comTempo, lacunas: lacunas,
     interpretar: interpretar, falha: falha, motivoDoErro: motivoDoErro, unidadePedologica: unidadePedologica, resumoSoilgrids: resumoSoilgrids,
     resumoModis: resumoModis, cruzarPedologia: cruzarPedologia, mineralogia: mineralogia, biomassa: biomassa,
     montar: montar, resumo: resumo, janela: janela, urlMapa: urlMapa, urlLegenda: urlLegenda,

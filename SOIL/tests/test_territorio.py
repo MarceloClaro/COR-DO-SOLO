@@ -8,9 +8,11 @@ Os testes não usam a internet.
     cd SOIL && python -m pytest -q tests/test_territorio.py
 """
 import datetime
+import io
 import json
 import math
 import pathlib
+import random
 import re
 import shutil
 import subprocess
@@ -309,6 +311,90 @@ def test_motivo_da_falha_em_palavras():
         assert T.motivo_do_erro(erro) == texto, erro
 
 
+# ------------------------------------------------------------------ série do MODIS --
+def _ornl(gravada, ruins, muda_desde=None):
+    """O serviço de séries do ORNL como ele é (o mesmo de tests/js/_ornl.js): composição com defeito derruba o pedido
+    que a inclui, e janela sem composição também volta como HTTP 400. A partir de muda_desde, HTTP 502."""
+    pedidos = []
+
+    def buscar(url, _limite):
+        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+        ini, fim = (datetime.datetime.strptime(q[k], "A%Y%j").date().isoformat() for k in ("startDate", "endDate"))
+        pedidos.append(f"{ini} a {fim}")
+        ruim = next((d for d in sorted(ruins) if ini <= d <= fim), None)
+        subset = [s for s in gravada["subset"] if ini <= s["calendar_date"] <= fim]
+        if muda_desde and ini >= muda_desde:
+            codigo, corpo = 502, "<title>Proxy Error</title>"
+        elif ruim:
+            codigo, corpo = 400, f"failed '…?modis_date={T.data_modis(datetime.date.fromisoformat(ruim))}&lat=-5.04'."
+        elif not subset:
+            codigo, corpo = 400, "No data available for time period"
+        else:
+            return {"subset": subset}
+        raise urllib.error.HTTPError(url, codigo, "x", None, io.BytesIO(json.dumps(corpo).encode("utf-8")))
+    return buscar, pedidos
+
+
+def _casos_de_serie(n):
+    """Janelas de 150 dias em 2026 e 2027, com até quatro composições com defeito e, às vezes, sem resposta no fim."""
+    sorteio, casos = random.Random(20261225), []
+    datas = [datetime.date(ano, 1, 1) + datetime.timedelta(days=d)
+             for ano in (2025, 2026, 2027) for d in range(8, 365, 16)]
+    gravada = {"subset": [{"calendar_date": d.isoformat(), "data": [sorteio.randint(2000, 9000)]} for d in datas]}
+    for _ in range(n):
+        hoje = datetime.date(2026, 6, 1) + datetime.timedelta(days=sorteio.randint(0, 560))
+        dentro = [d.isoformat() for d in datas if hoje - datetime.timedelta(days=150) <= d <= hoje]
+        ruins = sorted(sorteio.sample(dentro, sorteio.randint(0, 4)))
+        muda = sorteio.choice(dentro) if sorteio.random() < 0.3 else None
+        casos.append({"url": T.url_fonte(T.POR_ID["ndvi"], LAT, LON, None, hoje), "gravada": gravada, "ruins": ruins,
+                      "muda_desde": muda, "dentro": dentro})
+    return casos
+
+
+def _serie(caso):
+    buscar, pedidos = _ornl(caso["gravada"], caso["ruins"], caso["muda_desde"])
+    try:
+        r = T.interpretar("ndvi", T.buscar_serie(buscar, caso["url"], 60))
+    except urllib.error.HTTPError as e:
+        r = T.falha("ndvi", T.motivo_do_erro(e))
+    return {"r": r, "pedidos": sorted(pedidos)}
+
+
+def test_serie_do_modis_fica_sem_a_composicao_com_defeito_e_com_todas_as_outras():
+    """Nenhuma composição boa se perde: ou está na série, ou num período que o texto declara sem resposta."""
+    situacoes = set()
+    for caso in _casos_de_serie(300):
+        saida = _serie(caso)
+        r, dados = saida["r"], saida["r"].get("dados") or {}
+        assert len(saida["pedidos"]) == len(set(saida["pedidos"])) <= 15
+        puladas, mudos = dados.get("puladas", []), dados.get("sem_resposta", [])
+        situacoes.add((r["situacao"], bool(puladas), bool(mudos)))
+        if r["situacao"] == "ok":
+            assert set(puladas) <= set(caso["ruins"])
+            boas = [d for d in caso["dentro"] if d not in puladas and not any(a <= d <= b for a, b in mudos)]
+            assert dados["n"] == len(boas) and [dados["de"], dados["ate"]] == [boas[0], boas[-1]]
+            assert r["texto"].count("composição de ") == len(puladas) and r["texto"].count("período de ") == len(mudos)
+    assert {("ok", False, False), ("ok", True, False), ("ok", True, True), ("falhou", False, False)} <= situacoes
+
+
+def test_levantar_refaz_a_serie_e_o_periodo_vazio_nao_e_falha():
+    fixo, _ = _buscar_fixo()
+    gravada = {"subset": RESP["ndvi"]["subset"]}
+    com_defeito, pedidos = _ornl(gravada, ["2026-09-14"])
+    lev = T.levantar(LAT, LON, hoje=HOJE, buscar=lambda u, t: com_defeito(u, t) if "MYD13Q1" in u else fixo(u, t))
+    ndvi = next(r for r in lev["resultados"] if r["id"] == "ndvi")
+    assert lev["falhas"] == 0 and ndvi["dados"]["n"] == 6 and len(pedidos) == 3
+    assert ndvi["texto"].endswith(" Ficou de fora, por falha do serviço: composição de 14/09/2026.")
+    # nenhuma composição lida e uma parte sem resposta: é falha, não "sem composição no período"
+    mudo, _ = _ornl(gravada, ["2026-07-28"], "2026-07-29")
+    with pytest.raises(urllib.error.HTTPError, match="502"):
+        T.buscar_serie(mudo, T.url_fonte(T.POR_ID["ndvi"], LAT, LON, None, HOJE), 60)
+    vazio, _ = _ornl({"subset": []}, [])
+    r = T.interpretar("ndvi", T.buscar_serie(vazio, T.url_fonte(T.POR_ID["ndvi"], LAT, LON, None, HOJE), 60))
+    assert (r["situacao"], r["texto"]) == \
+        ("sem_dados", "O serviço respondeu, mas não há composição do satélite no período consultado.")
+
+
 # --------------------------------------------------------- cruzamento e inferência --
 def test_cruzamento_com_o_mapa_de_solos():
     ped = T.interpretar("pedologia", RESP["pedologia"])["dados"]
@@ -541,9 +627,11 @@ def test_paridade_python_javascript(tmp_path):
         g = {"lado": lado, "mpp": 31.7, "c": lado // 2}
         grades.append({"geo": g, "grade": [f(i, j) for i in range(lado) for j in range(lado)]})
     relevos = json.loads((FIX / "relevo_blocos.json").read_text(encoding="utf-8"))["blocos"]
+    series = _casos_de_serie(80)
     im = Image.open(FIX / "legenda_pedologia.png").convert("RGBA")
     entrada = {"hoje": "2026-12-11", "pontos": pontos, "numeros": numeros, "valores": valores, "respostas": RESP,
                "extremos": extremos, "cruzar": cruzar, "mineralogia": mineral, "grades": grades, "relevos": relevos,
+               "series": series,
                "legenda": {"px": list(im.tobytes()), "larg": im.size[0], "alt": im.size[1]}}
     arq = tmp_path / "entrada.json"
     arq.write_text(json.dumps(entrada, ensure_ascii=False), encoding="utf-8")
@@ -562,6 +650,7 @@ def test_paridade_python_javascript(tmp_path):
     py_int = [T.interpretar(i, RESP[i]) for i in RESP]
     assert _aprox(js["interpretar"], py_int)
     assert _aprox(js["extremos"], [T.interpretar(i, x) for i, x in extremos])
+    assert _aprox(js["series"], [_serie(c) for c in series])
     assert js["cruzar"] == [T.cruzar_pedologia(u, c) for u, c in cruzar]
     assert js["mineralogia"] == [T.mineralogia(*m) for m in mineral]
     for gj, g in zip(js["terreno"], grades):

@@ -3,7 +3,7 @@
  *
  * Bacia hidrográfica (ANA: divisões hidrográficas e Base Hidrográfica Ottocodificada), anomalia magnética
  * (NOAA NCEI, EMAG2v3), campo magnético principal (IGRF-14, calculado no aparelho) e índices espectrais do
- * MODIS (MOD13Q1, via ORNL DAAC). Também monta o mapa magnético e desenha a rede de drenagem sobre o relevo.
+ * MODIS (MYD13Q1, via ORNL DAAC). Também monta o mapa magnético e desenha a rede de drenagem sobre o relevo.
  *
  * Só as coordenadas e a data saem do aparelho. Nenhuma função rejeita por falha de serviço: o que não responde
  * vira um item "falhou", com o motivo. Ausência é nulo, nunca zero.
@@ -472,7 +472,7 @@
   }
 
   function textoEspectral(r) {
-    if (r.situacao === "sem_dados") return "MODIS sem composição válida no pixel do ponto na janela de " + C.espectral.janela_dias + " dias.";
+    if (r.situacao === "sem_dados") return "MODIS sem composição válida no pixel do ponto na janela de " + C.espectral.janela_dias + " dias." + Territorio.lacunas(r);
     var d = r.descartadas, fora = [], nomes = { ndvi: "NDVI", evi: "EVI", savi: "SAVI", msavi: "MSAVI", nbr: "NBR" };
     var vals = INDICES.filter(function (k) { return r.medias[k] !== null; }).map(function (k) { return nomes[k] + " " + fmt(r.medias[k], 2); });
     var s = "Índices espectrais do MODIS (pixel de 250 m) em " + r.n + (r.n === 1 ? " composição" : " composições") + " de 16 dias, de " +
@@ -483,6 +483,7 @@
     if (d.desencontradas) fora.push(d.desencontradas + " em que o NDVI calculado das bandas destoou do oficial");
     if (d.invalidas) fora.push(d.invalidas + " sem valor válido");
     if (fora.length) s += " Ficaram de fora: " + fora.join("; ") + ".";
+    s += Territorio.lacunas(r);
     if (r.sem_controle_qualidade) s += " Atenção: resultado sem controle de qualidade (a banda de confiabilidade do pixel não respondeu).";
     return s;
   }
@@ -522,24 +523,20 @@
     });
     r.situacao = r.n ? "ok" : "sem_dados";
     if (r.n) { r.de = aceitas[0].data; r.ate = aceitas[r.n - 1].data; }
+    // o que o serviço não entregou em nenhuma das bandas; o que alguma delas trouxe continua na série
+    var lidas = BANDAS.filter(function (k) { return s[k] && k !== "confiabilidade"; }).map(function (k) { return respostas[k]; });
+    var puladas = [].concat.apply([], lidas.map(function (x) { return x.puladas || []; }))
+      .filter(function (d, i, todas) { return !datas[d] && todas.indexOf(d) === i; }).sort();
+    var mudos = (lidas[0].sem_resposta || []).filter(function (p) {
+      return lidas.every(function (x) { return (x.sem_resposta || []).some(function (q) { return q[0] === p[0] && q[1] === p[1]; }); });
+    });
+    if (puladas.length) r.puladas = puladas;
+    if (mudos.length) r.sem_resposta = mudos;
     r.texto = textoEspectral(r);
     return r;
   }
 
   // ---------------------------------------------------------------- consulta --
-  function comTempo(url, tempoLimiteS, tipo) {
-    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function () { ctl.abort(); }, tempoLimiteS * 1000) : null;
-    return fetch(url, { signal: ctl ? ctl.signal : undefined, credentials: "omit", referrerPolicy: "no-referrer" })
-      .then(function (r) {
-        if (!r.ok) { var e = new Error("HTTP " + r.status); e.name = "HTTP" + r.status; throw e; }
-        return tipo === "json" ? r.json() : r.blob();
-      })
-      .finally(function () { if (timer) clearTimeout(timer); });
-  }
-
-  function buscarHTTP(url, tempoLimiteS) { return comTempo(url, tempoLimiteS, "json"); }
-
   var CAMADAS = {
     bacia: ["Bacia hidrográfica e drenagem", "bacia"],
     magnetismo: ["Anomalia magnética", "magnetismo"],
@@ -556,10 +553,11 @@
    * op.altitude_m; op.agora (ISO). Nunca rejeita. */
   function levantar(lat, lon, op) {
     op = op || {};
-    var buscar = op.buscar || buscarHTTP, data = op.data === undefined ? new Date() : op.data;
+    var buscar = op.buscar || Territorio.buscarHTTP, data = op.data === undefined ? new Date() : op.data;
     var lim = op.tempo_limite || C.tempo_limite_s, limE = op.tempo_limite || C.espectral.tempo_limite_s || lim;
-    function pegar(url, limite) {
-      return Promise.resolve().then(function () { return buscar(url, limite); })
+    function serieDoModis(url, limite) { return Territorio.buscarSerie(buscar, url, limite); }
+    function pegar(url, limite, por) {
+      return Promise.resolve().then(function () { return (por || buscar)(url, limite); })
         .then(function (r) { return { ok: true, r: r }; }, function (e) { return { ok: false, motivo: Territorio.motivoDoErro(e) }; });
     }
     function corpo(x) { return x.ok ? x.r : null; }
@@ -569,7 +567,7 @@
       return m.join(", ") || "resposta inválida";
     }
     var pedidos = [pegar(urlDivisoes(lat, lon), lim), pegar(urlOttobacia(lat, lon), lim), pegar(urlTrechos(lat, lon), lim),
-      pegar(urlMagnetismo(lat, lon), lim)].concat(BANDAS.map(function (k) { return pegar(urlEspectral(k, lat, lon, data), limE); }));
+      pegar(urlMagnetismo(lat, lon), lim)].concat(BANDAS.map(function (k) { return pegar(urlEspectral(k, lat, lon, data), limE, serieDoModis); }));
     return Promise.all(pedidos).then(function (p) {
       var bacia = interpretarBacia(corpo(p[0]), corpo(p[1]), corpo(p[2]), lat, lon);
       if (bacia.situacao === "falhou") bacia.texto = "Sem resposta dos serviços da ANA (" + motivos(p.slice(0, 3)) + ").";
@@ -616,7 +614,7 @@
   function mapas(lat, lon, op) {
     op = op || {};
     var m = C.magnetismo, imagens = {}, decodificar = op.decodificar;
-    var baixar = op.baixar || function (url) { return comTempo(url, 40, "blob"); }, buscar = op.buscar || buscarHTTP;
+    var baixar = op.baixar || function (url) { return Territorio.comTempo(url, 40, "blob"); }, buscar = op.buscar || Territorio.buscarHTTP;
     var mapa = Promise.resolve().then(function () { return baixar(urlMapaMagnetico(lat, lon)); }).then(decodificar);
     var legenda = Promise.resolve().then(function () { return buscar(urlLegendaMagnetica(), C.tempo_limite_s); }).then(function (j) {
       var l = legendaMagnetica(j);

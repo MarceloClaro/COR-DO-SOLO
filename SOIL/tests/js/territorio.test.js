@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { iniciar, RAIZ } = require("./_iniciar");
+const ORNL = require("./_ornl");
 
 const { territorio: T } = iniciar();
 const RESP = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "respostas.json"), "utf8"));
@@ -79,6 +80,79 @@ test("pixel sem valor não é falha do serviço: o texto traz o motivo que a fon
   assert.equal(lev.falhas, 1, "só a falha conta como falha");
   assert.equal(lev.soilgrids, null);
   assert.equal(T.variaveis(lev, null).terr_npp_ms_t_ha_ano, null, "sem valor é nulo, nunca zero");
+});
+
+// NDVI do satélite Aqua em Teresina, como o serviço o devolveu em 25/12/2026
+const AQUA = { "2026-08-05": 7262, "2026-08-21": 6756, "2026-09-06": 5750, "2026-09-22": 5779, "2026-10-08": 6051, "2026-10-24": 5894, "2026-11-09": 5484 };
+async function ndviEm(servico, hoje) {
+  const lev = await T.levantar(-5.04, -42.8, { buscar: servico.buscar, hoje: hoje || "2026-12-25", fontes: ["ndvi"] });
+  return Object.assign({ falhas: lev.falhas }, lev.resultados[0]);
+}
+
+test("composição com defeito no serviço do ORNL: a série é pedida sem ela, e o texto diz o que ficou de fora", async () => {
+  // em 25/12/2026, a composição de 25/11/2026 derrubava todo pedido cuja janela a incluía: toda visita recente ficaria sem NDVI
+  const s = ORNL.buscador(ORNL.serie(AQUA), ["2026-11-25"]), r = await ndviEm(s);
+  assert.deepEqual(s.pedidos, ["2026-07-28 a 2026-12-25", "2026-07-28 a 2026-11-24", "2026-11-26 a 2026-12-25"]);
+  assert.deepEqual([r.situacao, r.dados.n, r.dados.de, r.dados.ate, r.dados.puladas], ["ok", 7, "2026-08-05", "2026-11-09", ["2026-11-25"]]);
+  assert.match(r.texto, /^NDVI médio 0,61 .* em 7 composições de 16 dias, .*\. Ficou de fora, por falha do serviço: composição de 25\/11\/2026\.$/);
+  assert.ok(!/por falha/.test(r.dados.texto) && !("sem_resposta" in r.dados));
+  // com composições mais novas, a série continua depois da data com defeito, em ordem
+  const nova = ORNL.buscador(ORNL.serie(Object.assign({ "2026-12-11": 7000, "2026-12-27": 7900 }, AQUA)), ["2026-11-25"]), depois = await ndviEm(nova, "2027-01-20");
+  assert.deepEqual([depois.dados.n, depois.dados.ate, depois.dados.ultimo], [7, "2026-12-27", 0.79]);
+  // perto do fim da janela não cabe outra composição: um pedido a menos
+  const fim = ORNL.buscador(ORNL.serie(AQUA), ["2026-11-25"]);
+  assert.equal((await ndviEm(fim, "2026-12-05")).dados.n, 7);
+  assert.deepEqual(fim.pedidos, ["2026-07-08 a 2026-12-05", "2026-07-08 a 2026-11-24"]);
+  // duas datas com defeito; e o ano, na produção primária
+  const duas = await ndviEm(ORNL.buscador(ORNL.serie(AQUA), ["2026-09-06", "2026-10-24"]));
+  assert.equal(duas.dados.n, 5);
+  assert.match(duas.texto, /Ficou de fora, por falha do serviço: composição de 06\/09\/2026; composição de 24\/10\/2026\.$/);
+  const npp = ORNL.buscador(ORNL.serie({ "2022-01-01": 7916, "2023-01-01": 6536, "2024-01-01": 7952, "2025-01-01": 8057 }), ["2024-01-01"]);
+  const ano = (await T.levantar(-5.04, -42.8, { buscar: npp.buscar, hoje: "2026-12-25", fontes: ["npp"] })).resultados[0];
+  assert.deepEqual(ano.dados.anos, ["2022", "2023", "2025"]);
+  assert.match(ano.texto, /Ficou de fora, por falha do serviço: ano de 2024\.$/);
+});
+
+test("série do MODIS: a parte sem resposta fica de fora, e a outra vale; sem nenhuma composição lida, é falha", async () => {
+  const recente = (ini) => (ini > "2026-11-25" ? 502 : 0), antiga = (ini, fim) => (fim < "2026-11-25" ? 502 : 0);
+  const r = await ndviEm(ORNL.buscador(ORNL.serie(AQUA), ["2026-11-25"], recente));
+  assert.deepEqual([r.situacao, r.dados.n, r.dados.sem_resposta], ["ok", 7, [["2026-11-26", "2026-12-25"]]]);
+  assert.match(r.texto, /por falha do serviço: composição de 25\/11\/2026; período de 26\/11\/2026 a 25\/12\/2026\.$/);
+  const nada = await ndviEm(ORNL.buscador(ORNL.serie(AQUA), ["2026-11-25"], antiga));
+  assert.deepEqual([nada.situacao, nada.falhas, nada.texto], ["falhou", 1, "Sem resposta do serviço (HTTP 502). Consulte de novo mais tarde."]);
+  // sem a data no corpo não há o que refazer: um pedido só
+  for (const codigo of [400, 502]) {
+    const s = ORNL.buscador(ORNL.serie(AQUA), [], () => codigo);
+    assert.match((await ndviEm(s)).texto, new RegExp("^Sem resposta do serviço \\(HTTP " + codigo + "\\)"));
+    assert.equal(s.pedidos.length, 1);
+  }
+  // com defeito em tudo, os pedidos param
+  const tudo = ORNL.buscador(ORNL.serie(AQUA), Object.keys(AQUA));
+  assert.equal((await ndviEm(tudo)).situacao, "falhou");
+  assert.equal(tudo.pedidos.length, 7);
+});
+
+test("série do MODIS: período sem composição é resposta, e o pedido só é refeito dentro do primeiro tempo-limite", async () => {
+  const s = ORNL.buscador(ORNL.serie(AQUA), []), r = await ndviEm(s, "2028-12-25");
+  assert.deepEqual([r.situacao, r.falhas, s.pedidos.length], ["sem_dados", 0, 1]);
+  assert.equal(r.texto, "O serviço respondeu, mas não há composição do satélite no período consultado.");
+  const url = T.consultas(-5.04, -42.8, null, "2026-12-25").find((c) => c.id === "ndvi").url;
+  const lento = ORNL.buscador(ORNL.serie(AQUA), ["2026-11-25"]);
+  await assert.rejects(T.buscarSerie((u) => new Promise((ok) => setTimeout(ok, 30)).then(() => lento.buscar(u)), url, 0.01), { name: "HTTP400" });
+  assert.equal(lento.pedidos.length, 1, "o laudo espera no máximo 120 s");
+});
+
+test("o motivo que o serviço escreve no erro HTTP chega à consulta (fetch de verdade, sem o buscar dos testes)", async () => {
+  const antes = global.fetch;
+  global.fetch = (url) => {
+    const r = ORNL.resposta(url, ORNL.serie(AQUA), ["2026-11-25"]);
+    return Promise.resolve({ ok: r.status === 200, status: r.status, json: () => Promise.resolve(r.corpo), text: () => Promise.resolve(JSON.stringify(r.corpo)) });
+  };
+  try {
+    assert.equal((await ndviEm({})).dados.n, 7);
+    global.fetch = () => Promise.resolve({ ok: false, status: 502, text: () => Promise.reject(new Error("conexão caiu")) });
+    assert.match((await ndviEm({})).texto, /^Sem resposta do serviço \(HTTP 502\)/);
+  } finally { global.fetch = antes; }
 });
 
 test("só pede hosts liberados no APK e nunca campos com nome ou CPF", () => {

@@ -9,6 +9,7 @@ const RAIZ = path.resolve(__dirname, "..");
 const ler = (...partes) => JSON.parse(fs.readFileSync(path.join(RAIZ, ...partes), "utf8"));
 const TERRITORIO = ler("dados", "territorio.json");
 const METEO = require(path.join(RAIZ, "web", "meteorologia.js")).HOSTS;
+const ORNL = require("./js/_ornl");
 const RESPOSTAS = ler("tests", "territorio", "respostas.json");
 // geociências (1.6.0): respostas gravadas da ANA, da NOAA e do ORNL (MODIS por banda) no ponto p1
 const GEO = ler("tests", "geociencias", "respostas.json");
@@ -24,8 +25,9 @@ const ABERTO = { "Access-Control-Allow-Origin": "*" };
 
 module.exports = function servicos(pasta) {
   const externas = [];
-  // controle.antes(url): o teste segura uma resposta (promessa) ou a troca por outra ({ status, body })
-  const controle = { antes: null };
+  // controle.antes(url): o teste segura uma resposta (promessa) ou a troca por outra ({ status, body });
+  // controle.com_defeito: composições do MODIS que o serviço não consegue ler
+  const controle = { antes: null, com_defeito: [] };
 
   async function responder(rota) {
     const url = rota.request().url(), u = new URL(url);
@@ -69,8 +71,11 @@ module.exports = function servicos(pasta) {
     if (url.startsWith(GEOCFG.magnetismo.url + "/identify")) return corpo(GEO.magnetismo.p1);
     if (url.startsWith(GEOCFG.magnetismo.url + "/export")) return mapa();
     if (url.startsWith(GEOCFG.magnetismo.url + "/legend")) return corpo({ layers: [GEO.legenda_magnetica] });
-    // o MOD13Q1 serve o território (NDVI) e as geociências (seis bandas): a resposta vai pela banda pedida
-    if (url.startsWith(GEOCFG.espectral.url) && BANDAS[u.searchParams.get("band")]) return corpo(GEO.modis[BANDAS[u.searchParams.get("band")]]);
+    // o MYD13Q1 serve o território (NDVI) e as geociências (seis bandas): a resposta vai pela banda e pela janela pedidas
+    if (url.startsWith(GEOCFG.espectral.url) && BANDAS[u.searchParams.get("band")]) {
+      const r = ORNL.resposta(url, GEO.modis[BANDAS[u.searchParams.get("band")]], controle.com_defeito);
+      return rota.fulfill({ status: r.status, contentType: "application/json", body: JSON.stringify(r.corpo), headers: ABERTO });
+    }
     if (u.searchParams.get("REQUEST") === "GetLegendGraphic") return png(path.join(RAIZ, "tests", "territorio", "legenda_pedologia.png"));
     if (u.searchParams.get("REQUEST") === "GetMap") return mapa();
     const fonte = TERRITORIO.fontes.find((f) => url.startsWith(f.url) &&

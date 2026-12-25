@@ -25,6 +25,7 @@ import json
 import math
 import re
 import ssl
+import time
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -44,6 +45,7 @@ _SEGURO = "-_.!~*'()"          # o mesmo conjunto que encodeURIComponent não co
 MAX_ITENS = 5
 _LUZ = (-0.5, 0.5, 0.7071067811865476)   # sol a noroeste (azimute 315°), 45° de altura
 _SETORES = ["norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"]
+_ENTRE_COMPOSICOES = 13        # dias: o menor intervalo entre composições do MODIS, na virada do ano
 
 
 # ------------------------------------------------------------------ formatação --
@@ -363,9 +365,16 @@ def resumo_modis(fonte, resposta):
     return {"media_kgc_m2": media, "ms_t_ha_ano": ms, "anos": anos, "texto": texto}
 
 
+def lacunas(resposta, anual=False):
+    """O que o serviço não entregou de uma série do MODIS (buscar_serie), em frase para o fim do texto."""
+    itens = [f"ano de {d[:4]}" if anual else f"composição de {_data_br(d)}" for d in resposta.get("puladas", [])]
+    itens += [f"período de {_data_br(de)} a {_data_br(ate)}" for de, ate in resposta.get("sem_resposta", [])]
+    return " Ficou de fora, por falha do serviço: " + "; ".join(itens) + "." if itens else ""
+
+
 def _sem_valor(f, resposta):
-    """O serviço respondeu, mas o pixel não tem valor (água, área urbana, solo exposto): não é falha, e o texto traz o
-    motivo que a fonte informa. Sem leitura nenhuma do pixel na resposta, devolve None."""
+    """O serviço respondeu, mas o pixel não tem valor (água, área urbana, solo exposto) ou o período não tem composição
+    do satélite: não é falha, e o texto traz o motivo que a fonte informa. Sem leitura nenhuma do pixel, devolve None."""
     lidas, classe = 0, None
     if f["tipo"] == "soilgrids":
         camadas = (resposta.get("properties") or {}).get("layers")
@@ -377,12 +386,13 @@ def _sem_valor(f, resposta):
                 continue
             lidas += 1
             classe = f.get("classes_sem_valor", {}).get(str(v)) or classe
-    if not lidas:
+    if not lidas and not resposta.get("sem_composicao"):
         return None
     motivo = f"a NASA o classifica como {classe} e não calcula a produção primária ali" if classe else f["sem_valor"]
+    falta = f"valor neste pixel: {motivo}" if lidas else "composição do satélite no período consultado"
     r = _base(f)
     r.update({"situacao": "sem_dados", "n": 0, "itens": [], "alerta": False,
-              "texto": f"O serviço respondeu, mas não há valor neste pixel: {motivo}."})
+              "texto": f"O serviço respondeu, mas não há {falta}." + lacunas(resposta, f.get("anos"))})
     return r
 
 
@@ -399,7 +409,9 @@ def interpretar(fonte_id, resposta):
         s = resumo_soilgrids(resposta) if f["tipo"] == "soilgrids" else resumo_modis(f, resposta)
         if not s:
             return _sem_valor(f, resposta) or falha(fonte_id, "sem dados no pixel")
-        r.update({"situacao": "ok", "n": 1, "itens": [], "alerta": False, "texto": s["texto"], "dados": s})
+        s.update({k: resposta[k] for k in ("puladas", "sem_resposta") if resposta.get(k)})
+        r.update({"situacao": "ok", "n": 1, "itens": [], "alerta": False,
+                  "texto": s["texto"] + lacunas(resposta, f.get("anos")), "dados": s})
         return r
     feicoes = resposta.get("features")
     if not isinstance(feicoes, list):
@@ -964,6 +976,55 @@ def _baixar(url, tempo_limite=30):
     return _abrir(url, tempo_limite)
 
 
+def _dia_do_modis(s):
+    """A2026329 é 25/11/2026: ano e dia do ano."""
+    return datetime.datetime.strptime(s, "A%Y%j").date()
+
+
+def buscar_serie(buscar, url, limite):
+    """Série do MODIS no serviço do ORNL (docs/GEOCIENCIAS_FONTES.md, seção 4).
+
+    Uma composição com defeito derruba todo pedido cuja janela a inclui (HTTP 400, com a data no corpo): o pedido é
+    refeito sem ela, antes e depois da data, em até três datas seguidas e só dentro do primeiro tempo-limite. O que
+    ficou de fora vai em "puladas" (datas) e "sem_resposta" (períodos). Período sem composição nenhuma é resposta, não
+    falha ("sem_composicao")."""
+    comeco, puladas, mudos, erros = time.monotonic(), [], [], []
+
+    def pedir(a, b, vez):
+        u = re.sub(r"startDate=A\d{7}", "startDate=" + data_modis(a), url)
+        try:
+            return buscar(re.sub(r"endDate=A\d{7}", "endDate=" + data_modis(b), u), limite)
+        except urllib.error.HTTPError as e:
+            corpo = e.fp.read(1000).decode("utf-8", "replace") if e.fp else ""
+            if "No data available" in corpo:
+                return {"subset": [], "sem_composicao": True}
+            m = re.search(r"modis_date=(A\d{7})", corpo)
+            ruim = _dia_do_modis(m.group(1)) if m else None
+            if ruim is None or not a <= ruim <= b or vez == 3 or time.monotonic() - comeco > limite:
+                raise
+        puladas.append(ruim.isoformat())
+        partes, subset, um_dia = [], [], datetime.timedelta(days=1)
+        if ruim > a:
+            partes.append((a, ruim - um_dia))
+        if (b - ruim).days >= _ENTRE_COMPOSICOES:
+            partes.append((ruim + um_dia, b))
+        for de, ate in partes:
+            try:
+                subset += pedir(de, ate, vez + 1)["subset"]
+            except Exception as e:  # pylint: disable=broad-exception-caught  # a parte sem resposta fica declarada
+                mudos.append([de.isoformat(), ate.isoformat()])
+                erros.append(e)
+        return {"subset": subset}
+
+    resposta = pedir(*(_dia_do_modis(re.search(k + r"=(A\d{7})", url).group(1)) for k in ("startDate", "endDate")), 0)
+    if not puladas:
+        return resposta
+    if not resposta["subset"] and erros:
+        raise erros[0]
+    return {"subset": resposta["subset"], "sem_composicao": not resposta["subset"], "puladas": sorted(puladas),
+            "sem_resposta": mudos}
+
+
 def levantar(lat, lon, buscar=None, tempo_limite=None, hoje=None):
     """Consulta todas as camadas no ponto. Nunca lança erro: cada serviço que falha vira uma linha "falhou"."""
     buscar = buscar or _buscar_http
@@ -975,7 +1036,8 @@ def levantar(lat, lon, buscar=None, tempo_limite=None, hoje=None):
             return falha(fonte["id"], "UF do ponto desconhecida")
         try:
             limite = tempo_limite or fonte.get("tempo_limite_s") or TERRITORIO["tempo_limite_s"]
-            return interpretar(fonte["id"], buscar(url, limite))
+            resposta = buscar_serie(buscar, url, limite) if fonte["tipo"] == "modis" else buscar(url, limite)
+            return interpretar(fonte["id"], resposta)
         except Exception as e:  # pylint: disable=broad-exception-caught  # rede, tempo, JSON: vira linha "falhou"
             return falha(fonte["id"], motivo_do_erro(e))
 
