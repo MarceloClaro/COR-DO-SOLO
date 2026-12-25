@@ -72,7 +72,7 @@
         resultado: "Das " + r.n + " contas, " + situacao(r) + ".",
         tolerancia: "Só passa o arredondamento do computador, com três exceções que usam constantes mais exatas que as da conta original: " + (ids.et0 ? "a ET0, que aceita até " + fmt(100 * Verificacao.TOL.et0, 1) +
           "% porque a forma com resistências não arredonda os números 900 e 0,34 da equação " + cit.c("pereira2025") + "; " : "") + "o calcário, até " + fmt(100 * Verificacao.TOL.calcario, 1) +
-          "%, pela massa exata do CaCO3" + (ids.area ? "; e a área, até " + fmt(100 * Verificacao.TOL.area, 1) + "%, pela projeção plana" : "") + ".",
+          "%, pela massa exata do CaCO₃" + (ids.area ? "; e a área, até " + fmt(100 * Verificacao.TOL.area, 1) + "%, pela projeção plana" : "") + ".",
         robustez: fraseRobustez(ctx.agua ? ctx.agua.resultado : null),
         provas: "As regras que geram estes números foram provadas no assistente de provas Lean 4 " + cit.c("moura2021") + ", com a biblioteca Mathlib " + cit.c("mathlib2020") + ": " + P.teoremas.length +
           " teoremas, que valem para qualquer solo, clima e cultura. Depois, as mesmas definições rodaram com frações exatas e foram comparadas com o aplicativo em " + milhar(P.paridade.casos) +

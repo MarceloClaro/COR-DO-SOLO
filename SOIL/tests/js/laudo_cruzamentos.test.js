@@ -79,7 +79,8 @@ test("L4: com laboratório e água analisada, o laudo dá a classe e a dose de f
   const ctx = await contexto({ textura: "argilosa", drenagem: "boa", relevo: "suave_ondulado" }, { granulometria: { areia: null, silte: null, argila: 520 }, agua: { ecw: 1.2, ras: 4 }, sistema: "sulcos_abertos", ctx: { analise: LAB } });
   const l = gerar(ctx), v = (id) => S.calcular(ctx).r.itens.find((i) => i.id === id).valores;
   l.tem("O fósforo de 4,5 mg/dm³ fica na classe " + v("fosforo").classe + " para 52% de argila");
-  l.tem("são cerca de " + R.fmt(v("fosforo").dose, 0) + " kg/ha de P2O5");
+  l.tem("são cerca de " + R.fmt(v("fosforo").dose, 0) + " kg/ha de P₂O₅");
+  assert.doesNotMatch(l.brutos.join(" "), /P2O5|K2O|CaCO3/, "as fórmulas levam o índice, como nos quadros da correção");
   l.tem("O potássio de 38 mg/dm³ é " + v("lixiviacao").k_classe);
   l.tem("A saturação por alumínio medida de 0 a 20 cm é de 38%");
   l.tem("Amostre de 20 a 60 cm: o gesso se justifica nessa camada");

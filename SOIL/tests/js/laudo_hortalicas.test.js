@@ -57,7 +57,8 @@ test("a seção traz a conta, os dados do local, os cuidados, o calendário, o p
   // cada hortaliça que serve tem a sua linha de plantio e de canteiro
   S.validas(c).forEach((a) => { const f = S.ficha(c, a); l.tem([f.nome, f.espacamento, f.como, f.ciclo, f.producao, f.rega, f.intervalo, f.total].join("")); l.tem([f.nome, f.v, f.calcario, f.organico, f.n, f.p2o5, f.k2o].join("")); });
   // o adubo sai também em produto comercial, com o teor publicado: 3 g de N são 7 g de ureia (45%), 25 a 40 g de P2O5 são 139 a 222 g de superfosfato simples (18%)
-  l.tem("ureia (45% de N), superfosfato simples (18% de P2O5) e cloreto de potássio (58% de K2O), conforme Costa, Ferreira e Araújo (2008)");
+  l.tem("ureia (45% de N), superfosfato simples (18% de P₂O₅) e cloreto de potássio (58% de K₂O), conforme Costa, Ferreira e Araújo (2008)");
+  assert.doesNotMatch(l.brutos.join(" "), /P2O5|K2O/, "as fórmulas levam o índice, como nos quadros da correção");
   l.tem("Por metro quadrado de alface, são 7 g de ureia, 139 a 222 g de superfosfato simples e 14 a 16 g de cloreto de potássio.");
   l.tem("10 g/m² de sulfato de amônio ou 5 g/m² de ureia");
   // a correção da temperatura pela altitude aparece com o erro medido

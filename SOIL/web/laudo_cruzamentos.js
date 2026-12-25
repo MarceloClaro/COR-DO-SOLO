@@ -137,20 +137,20 @@
       },
       fosforo: function (v, c) {
         var arg = fmt(v.argila, 0) + "% de argila";
-        return { achado: v.p === null ? "Com " + arg + ", cada 1 mg/dm³ de fósforo a mais pede cerca de " + fmt(v.ctp, 1) + " kg/ha de P2O5, " + fmt(v.vezes, 1) + " vezes o que pede um solo com 10%." :
+        return { achado: v.p === null ? "Com " + arg + ", cada 1 mg/dm³ de fósforo a mais pede cerca de " + fmt(v.ctp, 1) + " kg/ha de P₂O₅, " + fmt(v.vezes, 1) + " vezes o que pede um solo com 10%." :
           "O fósforo de " + fmt(v.p, 1) + " mg/dm³ fica na classe " + v.classe + " para " + arg + ".",
         porque: "Os óxidos de ferro e de alumínio da argila prendem o fósforo: o mesmo teor vale mais no solo argiloso, e a correção custa mais. As tabelas são de culturas anuais do Cerrado, com extração por Mehlich-1" +
           (c.e.bioma === "Cerrado" ? "" : "; neste bioma servem de referência") + (v.fora_da_faixa ? ", e a equação vale de 10% a 70% de argila" : ""), cit: ["fontana2021", "sousa2016"],
         fazer: v.dose === null ? "Peça o fósforo por Mehlich-1: o nível crítico aqui é de " + fmt(v.nc, 1) + " mg/dm³." : v.dose > 0 ? "Para chegar ao nível crítico de " + fmt(v.nc, 1) + " mg/dm³ são cerca de " + fmt(v.dose, 0) +
-          " kg/ha de P2O5, além da adubação de plantio." : "Basta a adubação de manutenção." };
+          " kg/ha de P₂O₅, além da adubação de plantio." : "Basta a adubação de manutenção." };
       },
       lixiviacao: function (v) {
         var fazer = [], o = v.parcelar_n && v.parcelar_k ? "o nitrogênio e o potássio descem fácil com a água" : v.parcelar_n ? "o nitrogênio desce fácil com a água" : v.parcelar_k ? "o potássio desce fácil com a água" : "o solo segura bem o nitrogênio e o potássio";
         if (v.parcelar_n) fazer.push("divida o nitrogênio em duas aplicações ou mais");
-        if (v.parcelar_k) fazer.push("divida as doses de K2O acima de 40 kg/ha");
-        if (v.k_total) fazer.push("a adubação corretiva de potássio é de " + fmt(v.k_total, 0) + " kg/ha de K2O de uma vez ou " + fmt(v.k_gradual, 0) + " kg/ha por ano");
+        if (v.parcelar_k) fazer.push("divida as doses de K₂O acima de 40 kg/ha");
+        if (v.k_total) fazer.push("a adubação corretiva de potássio é de " + fmt(v.k_total, 0) + " kg/ha de K₂O de uma vez ou " + fmt(v.k_gradual, 0) + " kg/ha por ano");
         return { achado: "Com " + fmt(v.argila, 0) + "% de argila e CTC de " + fmt(v.t, 1) + " cmolc/dm³" + (v.t_medida ? "" : " (estimada)") + ", " + o + "." + (v.k === null ? "" : " O potássio de " + fmt(v.k, 0) + " mg/dm³ é " + v.k_classe + "."),
-          porque: "No Cerrado, a Embrapa recomenda dividir o nitrogênio com menos de 15% de argila e o potássio com CTC menor que 4 cmolc/dm³", cit: ["sousa"], fazer: fazer.length ? maiuscula(fazer.join("; ")) + "." : "Adube na época normal; só doses de K2O acima de 100 kg/ha pedem divisão." };
+          porque: "No Cerrado, a Embrapa recomenda dividir o nitrogênio com menos de 15% de argila e o potássio com CTC menor que 4 cmolc/dm³", cit: ["sousa"], fazer: fazer.length ? maiuscula(fazer.join("; ")) + "." : "Adube na época normal; só doses de K₂O acima de 100 kg/ha pedem divisão." };
       },
       aluminio: function (v) {
         var baixo = v.camada === "baixo";

@@ -101,16 +101,18 @@ test("composição: o laboratório fica ao lado da faixa provável, com a camada
   l.tem("Laboratório");
   l.tem("%42" + S.NA_FAIXA[m.v_pct.situacao]);
   l.tem("cmolc/dm³6,2" + S.NA_FAIXA[m.ctc_t.situacao]);
-  l.tem("a argila, o silte, a areia e a matéria orgânica são do horizonte da foto, a 50 cm");
+  // 10 e 50 cm são as profundidades em que os perfis foram lidos, e não a da amostra
+  l.tem("a saturação por alumínio são da camada de cima, que recebe a calagem, lidos nos perfis a 10 cm de profundidade");
+  l.tem("a argila, o silte, a areia e a matéria orgânica são do horizonte da foto, lidos nos perfis a 50 cm.");
   l.tem(S.fraseMedidas(m));
   // foto do horizonte de cima: a argila e a matéria orgânica também se comparam
   const cima = contexto(analisar("5YR 4/6", { horizonte: "A" }), LAB);
   assert.deepEqual(Object.keys(S.medidas(cima)), ["ph", "v_pct", "ctc_t", "m_pct", "argila", "mo"]);
-  gerar(cima).tem("Todos os atributos são da camada de cima, a 10 cm de profundidade.");
+  gerar(cima).tem("Todos os atributos são da camada de cima, lidos nos perfis a 10 cm de profundidade.");
   // sem laboratório, a tabela fica como era
   const sem = gerar(contexto(res, { t_b: 7 }));
   sem.naoTem("LaboratórioSituação");
-  sem.tem("a que recebe a calagem");
+  sem.tem("da camada de cima, que recebe a calagem");
   // fora da faixa: diz o que isso quer dizer e que a correção usa a medida
   const fora = S.fraseMedidas(S.medidas(contexto(res, { ph: 9, v_pct: 100 })));
   assert.match(fora, /^No laboratório, o pH ficou acima da faixa provável e a saturação por bases ficou acima da faixa provável\. Isso é comum/);

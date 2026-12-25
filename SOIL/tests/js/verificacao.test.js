@@ -37,6 +37,7 @@ test("com tudo preenchido, as 21 contas são refeitas e conferem", async () => {
   const de = (id) => r.itens.find((i) => i.id === id);
   // a forma com resistências e a química do calcário não repetem o número: chegam perto por constantes que não foram arredondadas
   const et0 = de("et0"), cal = de("calcario");
+  assert.match(cal.caminho, /50,04 g de CaCO₃ por mol de carga/);
   assert.ok(et0.refeito !== et0.laudo && Math.abs(et0.refeito / et0.laudo - 1) < 0.01, "ET0: " + et0.laudo + " e " + et0.refeito);
   assert.ok(cal.refeito !== cal.laudo && Math.abs(cal.refeito / cal.laudo - 1) < 0.002, "calcário: " + cal.laudo + " e " + cal.refeito);
   assert.equal(V.escrever(de("soma"), "laudo"), "100,0%");

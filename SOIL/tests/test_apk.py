@@ -752,6 +752,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     for trecho in (
         "Estabilidade",
         "IC 95%",
+        "Simulações do erro de cor1.000, com semente",
         "Entropia",
         "Sensibilidade",
         "Mapa",
@@ -847,7 +848,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert "3 fotos" in out["botao_lote"] and "3 créditos" in out["botao_lote"]
     assert out["saldo_apos_lote"] == 26
     for trecho in ("Acurácia top-1", "Kappa", "Matriz de confusão", "lv1", "la1", "Acurácia no 1º nível (ordem)",
-                   "kappa ponderado", "Brier", "exatidão do produtor"):
+                   "kappa ponderado", "Brier", "exatidão do produtor", "Simulações do erro de cor por foto1.000"):
         assert trecho in out["lote_texto"], trecho
     assert out["lote_pontos"] == 3
     assert "Com laboratório gravado (planilha)" in out["lote_texto"]

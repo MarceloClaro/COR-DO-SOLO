@@ -112,8 +112,8 @@
       return Object.keys(m).length ? m : null;
     }
     function fraseCamadas(res) {
-      return res.conta.horizonte === "A" ? "Todos os atributos são da camada de cima, a 10 cm de profundidade." :
-        "O pH, a saturação por bases, a CTC e a saturação por alumínio são da camada de cima, a 10 cm de profundidade, a que recebe a calagem; a argila, o silte, a areia e a matéria orgânica são do horizonte da foto, a 50 cm.";
+      return res.conta.horizonte === "A" ? "Todos os atributos são da camada de cima, lidos nos perfis a 10 cm de profundidade." :
+        "O pH, a saturação por bases, a CTC e a saturação por alumínio são da camada de cima, que recebe a calagem, lidos nos perfis a 10 cm de profundidade; a argila, o silte, a areia e a matéria orgânica são do horizonte da foto, lidos nos perfis a 50 cm.";
     }
     function fraseMedidas(m) {
       var ids = Object.keys(m), fora = ids.filter(function (i) { return m[i].situacao !== "dentro"; }), V = u.dados().criterios_validacao.com_o_motor.medidas_na_faixa;

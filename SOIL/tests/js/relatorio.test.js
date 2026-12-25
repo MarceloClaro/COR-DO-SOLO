@@ -43,6 +43,13 @@ test("resumo: o dia da fotografia é o da coleta, e o da análise só aparece qu
   assert.ok(!R.resumo(ctx).texto.includes("fotografada"));
 });
 
+test("as repetições da simulação saem com o ponto de milhar, como no resto do laudo", () => {
+  const ctx = contexto();
+  ctx.res.incerteza.n = 1000;
+  assert.match(R.resumo(ctx).texto, /, com 1\.000 repetições/);
+  assert.match(R.laudoTexto(ctx), /Monte Carlo \(1\.000 simulações\)/);
+});
+
 test("a tabela da cor não repete a cor medida, e toda notação usa vírgula", () => {
   assert.equal(motor.formatarMunsell("7.5YR 2.5/1"), "7,5YR 2,5/1");
   assert.equal(motor.formatarMunsell("N2.5"), "N 2,5/");

@@ -199,7 +199,7 @@
     function quadroCanteiro(d, c, V, cit) {
       var F = V.map(function (a) { return ficha(c, a); }), g = c.T.geral;
       d.tabela([{ t: "Hortaliça", w: 0.27 }, { t: "V desejado (%)", w: 0.12, a: "d" }, { t: "Calcário (g/m²)", w: 0.14, a: "d" }, { t: "Adubo orgânico (kg/m²)", w: 0.15, a: "d" }, { t: "N (g/m²)", w: 0.1, a: "d" },
-        { t: "P2O5 (g/m²)", w: 0.11, a: "d" }, { t: "K2O (g/m²)", w: 0.11, a: "d" }], F.map(function (f) { return [{ t: f.nome, negrito: true }, f.v, f.calcario, f.organico, f.n, f.p2o5, f.k2o]; }),
+        { t: "P₂O₅ (g/m²)", w: 0.11, a: "d" }, { t: "K₂O (g/m²)", w: 0.11, a: "d" }], F.map(function (f) { return [{ t: f.nome, negrito: true }, f.v, f.calcario, f.organico, f.n, f.p2o5, f.k2o]; }),
       { tipo: "Quadro", titulo: "Preparo do canteiro por metro quadrado", tam: 9, fonte: "calculado pelo aplicativo com o V de " + cit.n("costa2008") + " e de " + cit.n("puiatti2019") + " e o adubo de " + cit.n("clemente2015") + ".",
         notas: ["1 t/ha é igual a 100 g/m², e 10 kg/ha, a 1 g/m²."].concat(F.some(function (f) { return f.geral; }) ? ["* sem dose própria na tabela da Embrapa: vale a regra geral de " + fmt(g.formula_g_m2, 0) + " g/m² da fórmula " + g.formula_npk + "."] : [],
           F.some(function (f) { return !f.geral && (f.n === "–" || f.p2o5 === "–" || f.k2o === "–"); }) ? ["– a tabela da Embrapa não traz a dose."] : []) });
@@ -282,7 +282,7 @@
         d.paragrafo("As doses de adubo são para o plantio em solo de fertilidade baixa ou mediana " + cit.c("clemente2015") + ": com fósforo e potássio altos na análise, peça a redução à assistência técnica. Sem análise de solo, a regra geral da Embrapa é de " +
           faixa(g.adubo_organico, inteiro) + " kg/m² de composto ou esterco curtido e " + fmt(g.formula_g_m2, 0) + " g/m² da fórmula " + g.formula_npk + " " + cit.c("reyes2019") + ".");
         var exemplo = V.filter(function (a) { return a.adubo.n && a.adubo.p2o5 && a.adubo.k2o; }).sort(function (a, b) { return (b.id === "alface" ? 1 : 0) - (a.id === "alface" ? 1 : 0); })[0];
-        d.paragrafo("Para comprar o adubo, divida a dose pelo teor do produto: " + listar(g.produtos.map(function (p) { return p[1] + " (" + fmt(100 * p[2], 0) + "% de " + { n: "N", p2o5: "P2O5", k2o: "K2O" }[p[0]] + ")"; })) + ", conforme " + cit.n("costa2008") + "." +
+        d.paragrafo("Para comprar o adubo, divida a dose pelo teor do produto: " + listar(g.produtos.map(function (p) { return p[1] + " (" + fmt(100 * p[2], 0) + "% de " + { n: "N", p2o5: "P₂O₅", k2o: "K₂O" }[p[0]] + ")"; })) + ", conforme " + cit.n("costa2008") + "." +
           (exemplo ? " Por metro quadrado de " + minuscula(planta(c, exemplo.id).nome) + ", são " + listar(produtos(c, exemplo)) + "." : ""));
         d.paragrafo("Depois do plantio vem a cobertura: aos 20 dias nas hortaliças de 60 dias de ciclo, e aos 45 e aos 60 dias nas de 100 a 120 dias. Para 100 g/m² da fórmula no plantio, são ao todo " + fmt(g.cobertura.sulfato_amonio_g_m2, 0) +
           " g/m² de sulfato de amônio ou " + fmt(g.cobertura.ureia_g_m2, 0) + " g/m² de ureia " + cit.c("reyes2019") + ".");

@@ -894,7 +894,7 @@
     s.push("O objetivo é indicar a classe provável do solo no segundo nível categórico do Sistema Brasileiro de Classificação de Solos (SiBCS) " +
       "e orientar o planejamento da coleta de campo e da correção do solo.");
     s.push(SecaoSolo.fraseMetodo(res));
-    s.push(inc ? "A incerteza foi avaliada por simulação de Monte Carlo do erro de medição da cor, com " + inc.n + " repetições" +
+    s.push(inc ? "A incerteza foi avaliada por simulação de Monte Carlo do erro de medição da cor, com " + milhar(inc.n) + " repetições" +
       (ctx.sensibilidade ? ", e por análise de sensibilidade às informações." : ".") : "A simulação de Monte Carlo da incerteza foi desligada nesta análise.");
     s.push("A cor predominante da amostra " + (e.umidade === "umido" ? "úmida" : "seca") + " é " + munsell(dom.medida.notacao) +
       (e.umidade === "umido" ? "." : ", estimada em " + munsell(dom.umida.notacao) + " quando úmida."));
@@ -1645,7 +1645,7 @@
     if (res.conjunto) L.push(res.conjunto.texto);
     if (res.perfil) L.push(res.perfil.texto);
     if (inc) {
-      L.push("Monte Carlo (" + inc.n + " simulações): estabilidade " + pct(inc.estabilidade, 1) + " (IC 95% " + ic(ix.ic95_estabilidade, 1) +
+      L.push("Monte Carlo (" + milhar(inc.n) + " simulações): estabilidade " + pct(inc.estabilidade, 1) + " (IC 95% " + ic(ix.ic95_estabilidade, 1) +
         "); probabilidade " + ic(inc.prob_intervalo) + "; entropia " + fmt(ix.entropia, 2));
     }
     if (ctx.sensibilidade) L.push("Sensibilidade: mesma classe em " + pct(ctx.sensibilidade.concordancia) + " dos " + ctx.sensibilidade.cenarios.length + " cenários (uma informação trocada ou retirada por vez)");
@@ -1658,7 +1658,7 @@
     L.push("", "*Correção para " + rec.cultura + "*");
     L.push("Calagem: " + rec.calagem.texto);
     L.push("Gessagem: " + (rec.gessagem ? rec.gessagem.texto : "não indicada: " + rec.gessagem_motivo + "."));
-    L.push("NPK (kg/ha): N " + rec.npk.N + " · P2O5 " + rec.npk.P2O5 + " · K2O " + rec.npk.K2O);
+    L.push("NPK (kg/ha): N " + rec.npk.N + " · P₂O₅ " + rec.npk.P2O5 + " · K₂O " + rec.npk.K2O);
     L.push("Micronutrientes: " + rec.micronutrientes.join(", "));
     var tl = territorioDe(ctx);
     var mi = Territorio.mineralogia(res.classes[0].codigo, tl ? tl.lev.pedologia : null, tl ? tl.lev.geologia : null, null);
@@ -1751,7 +1751,7 @@
       ["Com classe de referência", c ? String(c.n) : "0"],
       ["Fotos não processadas", String((ctx.erros || []).length)],
       ["Data", dataLocal(data) + " (" + dataUTC(data) + ")"],
-      ["Versão", nomeApp + " " + versao + "; motor " + motor + (nsim ? "; Monte Carlo com " + nsim + " simulações por amostra" : "")]
+      ["Versão", nomeApp + " " + versao + "; motor " + motor + (nsim ? "; Monte Carlo com " + milhar(nsim) + " simulações por amostra" : "")]
     ], { titulo: "Identificação do lote de validação", fonte: "planilha do lote e registros do aplicativo." });
 
     d.secao("Classificação (SiBCS, 2º nível categórico)");

@@ -1221,7 +1221,7 @@
     if (ag && ag.estado === "ok") {
       L.push(NOMES.agua_solo + ": a série diária e as normais descrevem a célula de 0,5° × 0,625° da reanálise que contém o ponto " +
         "(dezenas de quilômetros de lado), não o talhão.");
-      if (Agua && ag.diario && (ag.diario.fontes_dados || []).indexOf("GEOSIT") >= 0) L.push(NOMES.agua_solo + ": " + Agua.AVISO_GEOSIT);
+      if (Agua && ag.diario && (ag.diario.fontes_dados || []).indexOf("GEOSIT") >= 0) L.push(NOMES.agua_solo + ": " + Agua.AVISO_GEOSIT.charAt(0).toLowerCase() + Agua.AVISO_GEOSIT.slice(1));
     }
     return L;
   }

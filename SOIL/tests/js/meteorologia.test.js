@@ -1029,7 +1029,8 @@ test("água no solo (P5, P7, A14): a auditoria confere o produto nas cinco verif
   assert.equal(G.NOMES.agua_solo, GA.NOME);
   const lim = G.limitacoes(p);
   assert.ok(lim.some((l) => /^Água no solo \(NASA POWER\)/.test(l) && l.includes("0,5° × 0,625°") && /talhão/.test(l)), lim.join(" | "));
-  assert.ok(lim.some((l) => /^Água no solo \(NASA POWER\)/.test(l) && l.includes(GA.AVISO_GEOSIT)), lim.join(" | "));
+  const geosit = GA.AVISO_GEOSIT.charAt(0).toLowerCase() + GA.AVISO_GEOSIT.slice(1);   // depois dos dois-pontos, minúscula
+  assert.ok(lim.some((l) => /^Água no solo \(NASA POWER\)/.test(l) && l.includes(": " + geosit)), lim.join(" | "));
 });
 
 test("água no solo (P6, A15): produto indisponível ou revisão antiga sem ele não bloqueiam a emissão; o cálculo diz o que fazer", async () => {

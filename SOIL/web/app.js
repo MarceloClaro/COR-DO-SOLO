@@ -917,7 +917,7 @@
       ["ΔE2000 cor medida × ficha Munsell", n1(ix.delta_e2000_ficha, 2) + (ix.delta_e2000_ficha < 3 ? " (muito boa)" : ix.delta_e2000_ficha < 6 ? " (boa)" : " (fraca)")],
       ["Pixels de solo aproveitados", pct(ix.pixels_validos)],
       ["Cor dominante", pct(ix.prop_dominante) + " da área · " + ix.n_cores + " cores"],
-      ["Simulações do erro de cor", ix.n_simulacoes + ", com semente " + ix.semente + " e erro de " + n1(ix.sigma_lab, 1) + " por canal CIELAB"]
+      ["Simulações do erro de cor", n1(ix.n_simulacoes, 0) + ", com semente " + ix.semente + " e erro de " + n1(ix.sigma_lab, 1) + " por canal CIELAB"]
     ]);
     h += '<h3>Classe vencedora nas simulações</h3><div class="classes">' + ix.frequencia.slice(0, 5).map(function (f) {
       return '<div class="classe"><div class="classe-topo"><span>' + esc(f.nome) + " (" + esc(f.codigo) + ")</span><span>" + pct(f.freq, 1) + "</span></div>" +
@@ -1966,7 +1966,7 @@
       ["Fotos não processadas", String(lote.erros.length)],
       ["Com laboratório gravado (planilha)", String(lote.comLab)],
       ["Fotos com a cor corrigida pela folha", String(regs.filter(function (r) { return r.luz; }).length)],
-      ["Simulações do erro de cor por foto", String(regs[0].n_simulacoes)]
+      ["Simulações do erro de cor por foto", n1(regs[0].n_simulacoes, 0)]
     ]) + (lote.erros.length ? '<ul class="motivos">' + lote.erros.map(function (e) { return "<li>" + esc(e[0]) + ": " + esc(e[1]) + "</li>"; }).join("") + "</ul>" : "") +
       (lote.avisosLab.length ? '<p class="sub"><b>Valores de laboratório recusados</b> (a foto foi analisada; só a coluna ficou de fora):</p><ul class="motivos">' +
         lote.avisosLab.map(function (a) { return "<li>" + esc(a[0]) + ": " + esc(a[1].join("; ")) + "</li>"; }).join("") + "</ul>" : "") +
