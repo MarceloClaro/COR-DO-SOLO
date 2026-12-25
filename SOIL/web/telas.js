@@ -145,21 +145,29 @@
   function rotuloFator(f, res) {
     if (f.id === "cor") return "Cor úmida " + M.formatarMunsell(res.grupos[0].umida.notacao);
     if (f.id === "lugar") return res.entrada.lat !== null && res.bioma.nome ? "Lugar (perfis em volta do ponto)" : "Frequência no país";
-    if (f.id === "modelo") return "Modelo treinado";
+    if (f.id === "modelo") return "Modelo treinado com fotos";
     if (f.id === "mosqueado") return "Mosqueado na foto";
     var q = perguntaDe(f.id), nivel = q.niveis.filter(function (x) { return x.id === f.nivel; })[0];
     return q.rotulo + ": " + (f.id === "gradiente" ? n(res.perfil.relacao, 2) : nivel ? nivel.rotulo : f.nivel);
   }
-  /* A conta das três classes mais prováveis: cada informação, o peso e a frequência dela nos perfis da classe. */
+  /* A conta das três classes mais prováveis: cada informação, o peso e a frequência dela nos perfis da classe; depois, a
+   * chance pelas frequências, a do modelo treinado e a final. */
   function conta(res) {
-    var tres = res.classes.slice(0, 3);
+    var tres = res.classes.slice(0, 3), m = res.conta.modelo;
+    function linha(nome, valor, forte) {
+      var b = forte ? ["<b>", "</b>"] : ["", ""];
+      return "<tr><td>" + b[0] + nome + b[1] + "</td><td>–</td>" + tres.map(function (c) { return "<td>" + b[0] + (valor(c) === null ? "–" : n(100 * valor(c), 1)) + b[1] + "</td>"; }).join("") + "</tr>";
+    }
     return '<details class="lab"><summary>Como a chance foi calculada</summary>' +
       '<p class="dica">Cada número é a porcentagem dos perfis da classe com aquela informação; na cor, é a semelhança com as cores da classe, e no lugar, a parte da classe entre os perfis em volta. ' +
-      "A chance é o produto da coluna, com cada número elevado ao peso, dividido pela soma das " + res.conta.classes.length + " classes.</p>" +
+      "A chance pelas frequências é o produto da coluna, com cada número elevado ao peso, dividido pela soma das " + res.conta.classes.length + " classes.</p>" +
+      '<p class="dica">O modelo foi treinado nos mesmos perfis e conta também o efeito de uma informação sobre a outra. A chance da classe é a média geométrica das duas, ajustada para a soma não mudar' +
+      (tres.some(function (c) { return m.chance[c.codigo] === null; }) ? "; a classe com traço tem poucos perfis medidos, e ali vale a chance pelas frequências" : "") + ".</p>" +
       '<div class="rolagem"><table class="tabela grade-tabela numeros"><thead><tr><th>Informação</th><th>Peso</th>' + tres.map(function (c) { return "<th>" + esc(c.codigo) + " (%)</th>"; }).join("") +
       "</tr></thead><tbody>" + res.conta.fatores.map(function (f) {
         return "<tr><td>" + esc(rotuloFator(f, res)) + "</td><td>" + n(f.peso, 2) + "</td>" + tres.map(function (c) { return "<td>" + n(100 * f.valores[c.codigo], 1) + "</td>"; }).join("") + "</tr>";
-      }).join("") + "<tr><td><b>Chance da classe</b></td><td>–</td>" + tres.map(function (c) { return "<td><b>" + n(100 * c.prob, 1) + "</b></td>"; }).join("") + "</tr></tbody></table></div></details>";
+      }).join("") + linha("Chance pelas frequências", function (c) { return m.frequencias[c.codigo]; }) + linha("Chance pelo modelo treinado", function (c) { return m.chance[c.codigo]; }) +
+      linha("Chance da classe", function (c) { return c.prob; }, true) + "</tbody></table></div></details>";
   }
   /* As dez calibrações por causa do celular, cada uma com fórmula, conta, resultado e contraprova. `citar(ids)`: fontes. */
   function calibracoes(res, citar) {

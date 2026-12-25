@@ -39,7 +39,7 @@ test("A47 só reabre com o mesmo motor, e diz por quê", () => {
   assert.match(G.impedimento(null, motor.VERSAO_MOTOR), /não está mais guardada/);
   assert.match(G.impedimento({ id: "x", estado: {} }, motor.VERSAO_MOTOR), /não está mais guardada/);
   const velho = Object.assign({}, r, { motor_versao: "1.2.0" });
-  assert.match(G.impedimento(velho, motor.VERSAO_MOTOR), /motor 1\.2\.0.*2\.0\.0.*analise a foto de novo/i);
+  assert.match(G.impedimento(velho, "9.8.7"), /motor 1\.2\.0.*9\.8\.7.*analise a foto de novo/i);
 });
 
 test("A48 o documento da análise não muda quando o formulário passa a ser de outra foto", () => {

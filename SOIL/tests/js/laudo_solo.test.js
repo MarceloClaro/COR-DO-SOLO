@@ -70,6 +70,13 @@ test("classes, ordens e chance fora da lista somam 100% no laudo", () => {
   limpo(l);
 });
 
+/* As células de uma linha do quadro da conta, na ordem em que saem no PDF. */
+function linhaDaConta(bloco, rotulo) {
+  const i = bloco.findIndex((x) => x.replace(/\s/g, " ") === rotulo);
+  assert.ok(i >= 0, "falta a linha " + rotulo);
+  return bloco.slice(i + 1, i + 5);
+}
+
 test("a conta impressa refaz a chance das três primeiras classes", () => {
   const ctx = contexto(), l = gerar(ctx), res = ctx.res, bloco = entre(l, "Informação da amostra", "Incerteza e índices estatísticos (Monte Carlo)");
   // cada linha traz o peso e as porcentagens das três classes; a linha final, a chance
@@ -79,11 +86,46 @@ test("a conta impressa refaz a chance das três primeiras classes", () => {
   ["Cor úmida", "Lugar", "Textura: Média", "Estrutura do torrão: Blocos", "Drenagem: Boa"].forEach((r) =>
     assert.ok(bloco.some((x) => x.replace(/\s/g, " ").startsWith(r)), r));
   // pelos números arredondados do laudo, a razão entre as chances das classes se repete
-  const cods = res.classes.slice(0, 3).map((c) => c.codigo);
+  const cods = res.classes.slice(0, 3).map((c) => c.codigo), m = res.conta.modelo;
   const produto = (c) => f.reduce((s, x) => s * Math.pow(Number((100 * x.valores[c]).toFixed(1)) / 100, Number(x.peso.toFixed(2))), 1);
-  const razao = produto(cods[1]) / produto(cods[0]), real = res.classes[1].prob / res.classes[0].prob;
+  const razao = produto(cods[1]) / produto(cods[0]), real = m.frequencias[cods[1]] / m.frequencias[cods[0]];
   assert.ok(Math.abs(razao - real) < 0.06, razao + " contra " + real);
   l.tem("produto dos números da coluna");
+  // a chance final sai das duas linhas de cima e da constante impressa
+  const freq = linhaDaConta(bloco, "Chance pelas frequências").slice(1).map(num), mod = linhaDaConta(bloco, "Chance pelo modelo treinado").slice(1).map(num);
+  const fim = linhaDaConta(bloco, "Chance da classe").slice(1).map(num);
+  // o sinal de raiz sai de outra fonte do PDF: a frase é lida antes de virar código da página
+  const constante = num(l.brutos.join(" ").replace(/\s+/g, " ").match(/a chance da classe é (\d,\d+) × √/)[1]);
+  assert.ok(Math.abs(constante - m.constante) < 1e-3);
+  fim.forEach((x, i) => {
+    assert.ok(Math.abs(constante * Math.sqrt(freq[i] * mod[i]) - x) < 0.2, `${cods[i]}: ${freq[i]} e ${mod[i]} dão ${x}`);
+    assert.ok(Math.abs(x - 100 * res.classes[i].prob) <= 0.051);
+  });
+});
+
+test("modelo treinado: o que é, quanto melhora em perfis de teste, o que não avalia e as fontes", () => {
+  for (const op of [{}, { ref_branco: [214, 212, 205], luz: "ar_livre", umidade: "umido" }, { horizonte: "A" }]) {
+    const ctx = contexto(op), l = gerar(ctx), H = op.horizonte === "A" ? "A" : "B", p1 = (x) => (100 * x).toFixed(1).replace(".", ",") + "%";
+    const des = D.referencia.desempenho[H], total = ctx.res.erro_cor.total;
+    const s = Object.keys(des.resumo).sort((a, b) => Math.abs(a - total) - Math.abs(b - total))[0], com = des.resumo[s], sem = des.sem_modelo[s];
+    l.tem("árvores de decisão com reforço de gradiente");
+    l.tem(`da classe de ${p1(sem.completo.top1)} para ${p1(com.completo.top1)}`);
+    l.tem(`da ordem de ${p1(sem.completo.ordem)} para ${p1(com.completo.ordem)}`);
+    l.tem(`só com a foto e o lugar, o da classe foi de ${p1(sem.cor.top1)} para ${p1(com.cor.top1)}`);
+    l.tem("Vertissolo Háplico, com só 17 perfis");
+    ["Friedman, 2001", "Pedregosa et al., 2011", "Genest; Zidek, 1986"].forEach((x) => l.tem(x));
+    ["FRIEDMAN, J. H. ", "PEDREGOSA, F. ", "GENEST, C.; ZIDEK, J. V. "].forEach((x) => assert.ok(l.todos.some((y) => y.startsWith(x)), x));
+    limpo(l, JSON.stringify(op));
+  }
+});
+
+test("classe que o modelo não avalia entra na conta só com as frequências", () => {
+  const ctx = contexto(), res = ctx.res, i = res.classes.findIndex((c) => c.codigo === "VX");
+  res.classes = [res.classes[0], Object.assign({ motivos: [] }, res.classes[i])].concat(res.classes.filter((_, j) => j !== 0 && j !== i));
+  const l = gerar(ctx), bloco = entre(l, "Informação da amostra", "Incerteza e índices estatísticos (Monte Carlo)");
+  assert.equal(linhaDaConta(bloco, "Chance pelo modelo treinado")[2], "..");
+  l.tem("classe com poucos perfis, que o modelo não avalia");
+  limpo(l);
 });
 
 test("acerto medido, vizinhança e a pergunta que mais ajuda aparecem com os números do motor", () => {

@@ -2,8 +2,8 @@
 
 Fluxo: recorte central -> correção da luz pela folha branca (opcional) e pelo perfil do aparelho (opcional) ->
 remoção de pixels que não são solo -> k-means em CIELAB -> cor Munsell de cada grupo -> cor úmida e seca ->
-probabilidade de cada classe do SiBCS medida em perfis reais (classificacao.py: cor x lugar x respostas de campo x
-modelo treinado opcional) -> incerteza por Monte Carlo -> composição medida -> aptidão das culturas.
+probabilidade de cada classe do SiBCS medida em perfis reais (classificacao.py: cor x lugar x respostas de campo, junto
+com o modelo treinado nos mesmos perfis) -> incerteza por Monte Carlo -> composição medida -> aptidão das culturas.
 """
 import math
 
@@ -14,7 +14,7 @@ from . import cor
 from .biomas import detectar_bioma
 from .dados import CALIBRACAO, CLASSES, CONFORMAL, CULTURAS, PERFIL_TEXTURAL, REFERENCIA
 
-VERSAO_MOTOR = "2.0.0"  # classificação medida em perfis reais: docs/CLASSIFICACAO_ESPEC.md
+VERSAO_MOTOR = "2.1.0"  # classificação medida em perfis reais: docs/CLASSIFICACAO_ESPEC.md
 MAX_PONTOS = 12000
 HORIZONTES = ("A", "B")
 N_SIMULACOES = 100
@@ -380,7 +380,7 @@ def _aptidao_nas_classes(nome, probs, bioma, visto):
 def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=0.7,
                     k=4, ref_branco=None, modelo_probs=None, peso_modelo=1.0, bioma=None,
                     horizonte=None, profundidade_cm=None, simulacoes=N_SIMULACOES,
-                    argila_a=None, argila_b=None, transicao_abrupta=False, luz=None, perfil_cor=None,
+                    argila_a=None, argila_b=None, transicao_abrupta=False, luz=None, perfil_cor=None, modelo=True,
                     profundidade_solo=None, drenagem=None, estrutura=None, cerosidade=None, relevo=None):
     """Analisa uma imagem (array H x W x 3, 0-255) e retorna o resultado completo.
 
@@ -389,6 +389,8 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
     argila_a, argila_b, transicao_abrupta: perfil com dois horizontes (relacao_textural()).
     ref_branco, luz: cor da folha branca na foto e a luz do local ('ar_livre' ou 'interior').
     perfil_cor: calibração do aparelho ({id, A, b, sigma}); só vale com a folha branca.
+    modelo_probs, peso_modelo: chances de um modelo de fotos (TensorFlow). modelo: False deixa de fora o modelo
+    treinado em perfis (só as frequências).
     profundidade_solo, drenagem, estrutura, cerosidade, relevo: respostas de campo (códigos de dados.PERGUNTAS).
     """
     niveis = REFERENCIA["niveis"]
@@ -428,7 +430,7 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
 
     pedido = {"horizonte": h, "sigma": erro["total"], "lat": lat, "lon": lon, "bioma": bnome, "textura": textura,
               "gradiente": perfil["relacao"] if perfil else None, **visto, "mosqueado": mosqueado,
-              "modelo_probs": modelo_probs, "peso_modelo": peso_modelo}
+              "modelo_probs": modelo_probs, "peso_modelo": peso_modelo, "modelo": modelo}
     ctx = cls.contexto(**pedido)
     pr = cls.probabilidades(ctx, [(g["prop"], g["umida"]) for g in grupos])
     probs, fora_lista = dict(zip(cls.CODIGOS, (float(x) for x in pr["p"]))), float(pr["p"][-1])

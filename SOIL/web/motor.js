@@ -10,7 +10,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  var VERSAO_MOTOR = "2.0.0";  // classificação medida em perfis reais: docs/CLASSIFICACAO_ESPEC.md
+  var VERSAO_MOTOR = "2.1.0";  // classificação medida em perfis reais: docs/CLASSIFICACAO_ESPEC.md
   var MAX_PONTOS = 12000;
   var HORIZONTES = ["A", "B"];
   var N_SIMULACOES = 100, SEMENTE = 12345;
@@ -30,9 +30,12 @@
 
   var D = null; // dados
   var fichasLab = null, idxCromaticas = null, porNotacao = null;
+  var arvores = null, doModelo = null;  // o modelo treinado em perfis e a posição das classes dele na referência
 
   function iniciar(dados) {
     D = dados;
+    arvores = abrirArvores(dados.modelo_solos);
+    doModelo = dados.modelo_solos.classes.map(function (c) { return dados.referencia.classes.indexOf(c); });
     fichasLab = dados.fichas.map(function (f) { return rgbParaLab(f.rgb[0], f.rgb[1], f.rgb[2]); });
     idxCromaticas = [];
     porNotacao = {};
@@ -486,7 +489,45 @@
     return saida;
   }
 
-  /* Tudo o que não depende da cor: os fatores informados, com o peso ajustado para o erro de cor sigma. */
+  // ------------------------- modelo treinado em perfis (docs, seção 4a) --
+  function bytesDe(texto) {
+    var s = atob(texto), v = new Uint8Array(s.length), i;
+    for (i = 0; i < s.length; i++) v[i] = s.charCodeAt(i);
+    return v;
+  }
+
+  /* Árvores de dados/modelo_solos.json em vetores, com o começo de cada uma entre os nós e entre as folhas. Cada nó tem 3
+   * bytes: informação testada (o bit alto diz que o dado que falta vai para a esquerda), corte e os dois filhos. */
+  function abrirArvores(m) {
+    var b = bytesDe(m.folhas), folhas = new Float64Array(b.length / 2), tam = bytesDe(m.tamanhos), i, no = 0, folha = 0;
+    var inicio = new Int32Array(tam.length), primeira = new Int32Array(tam.length);
+    for (i = 0; i < folhas.length; i++) folhas[i] = ((b[2 * i] | b[2 * i + 1] << 8) << 16 >> 16) * m.escala;
+    for (i = 0; i < tam.length; i++) { inicio[i] = no; primeira[i] = folha; no += tam[i]; folha += tam[i] + 1; }
+    return { base: m.base, cortes: m.cortes, nos: bytesDe(m.nos), tamanhos: tam, inicio: inicio, folhas: folhas, primeira: primeira };
+  }
+
+  /* Chance de cada classe do modelo para uma linha de entradas (NaN no que não foi informado). */
+  function chancesDasArvores(A, x) {
+    var K = A.base.length, bruto = A.base.slice(), t, i, p, f, v;
+    for (t = 0; t < A.tamanhos.length; t++) {
+      i = A.tamanhos[t] ? 0 : 8;       // de 0 a 7, nó da árvore; de 8 a 15, folha
+      while (i < 8) {
+        p = 3 * (A.inicio[t] + i); f = A.nos[p] & 127; v = x[f];
+        i = (isNaN(v) ? A.nos[p] > 127 : v <= A.cortes[f][A.nos[p + 1]]) ? A.nos[p + 2] & 15 : A.nos[p + 2] >> 4;
+      }
+      bruto[t % K] += A.folhas[A.primeira[t] + i - 8];
+    }
+    return deLogs(bruto);
+  }
+
+  /* Chances que somam 1 a partir dos logaritmos dos pontos. */
+  function deLogs(s) {
+    var maior = Math.max.apply(null, s), p = s.map(function (y) { return Math.exp(y - maior); }), total = soma(p);
+    return p.map(function (x) { return x / total; });
+  }
+
+  /* Tudo o que não depende da cor: os fatores informados, com o peso ajustado para o erro de cor sigma, e o que o modelo
+   * treinado recebe (op.modelo === false deixa só as frequências). */
   function contexto(op) {
     var R = D.referencia, H = op.horizonte === "A" ? "A" : "B", niveis = niveisInformados(op), fatores = [];
     var lat = op.lat === undefined ? null : op.lat, lon = op.lon === undefined ? null : op.lon;
@@ -509,15 +550,31 @@
     }
     var logs = zeros(R.classes.length);
     fatores.forEach(function (f) { f.valores.forEach(function (x, k) { logs[k] += f.peso * Math.log(x); }); });
-    return { horizonte: H, sigma: op.sigma, peso_cor: peso("cor"), niveis: niveis, fatores: fatores, logs: logs };
+    // fora do Brasil ou sem lugar informado não há bioma, e o modelo também não recebe as coordenadas
+    var bioma = D.modelo_solos.biomas.indexOf(op.bioma), falta = function (x) { return x === null ? NaN : x; };
+    var entrada = op.modelo === false ? null : [op.sigma, H === "B" ? 1 : 0].concat(bioma < 0 ? [NaN, NaN, NaN] : [falta(lat), falta(lon), bioma])
+      .concat(R.evidencias.map(function (e) { return falta(niveis[e]); }));
+    return { horizonte: H, sigma: op.sigma, peso_cor: peso("cor"), niveis: niveis, fatores: fatores, logs: logs, entrada: entrada };
   }
 
-  /* Probabilidade de cada classe da referência (as 22 do app e "outras") para as cores úmidas da foto. */
+  /* Probabilidade de cada classe da referência (as 22 do app e "outras") para as cores úmidas da foto: "frequencias" é a
+   * conta dos fatores; "modelo", a chance dada pelas árvores (null na classe que elas não avaliam); e "p", a média
+   * geométrica das duas, com a "constante" que mantém a soma. */
   function probabilidades(ctx, grupos) {
-    var d = densidadeCor(ctx.horizonte, grupos), maior = -Infinity, total = 0;
-    var s = d.classes.map(function (x, k) { var y = ctx.peso_cor * Math.log(x) + ctx.logs[k]; if (y > maior) maior = y; return y; });
-    var p = s.map(function (y) { var e = Math.exp(y - maior); total += e; return e; });
-    return { p: p.map(function (x) { return x / total; }), cor: d.classes, cor_geral: d.geral };
+    var d = densidadeCor(ctx.horizonte, grupos);
+    var freq = deLogs(d.classes.map(function (x, k) { return ctx.peso_cor * Math.log(x) + ctx.logs[k]; }));
+    var saida = { p: freq, frequencias: freq, modelo: null, constante: null, cor: d.classes, cor_geral: d.geral };
+    if (!ctx.entrada) return saida;
+    var q = zeros(doModelo.length), massa = 0;
+    grupos.forEach(function (g) {
+      chancesDasArvores(arvores, coordenadasCor(g[1]).concat(ctx.entrada)).forEach(function (x, j) { q[j] += g[0] * x; });
+    });
+    var raizes = q.map(function (x, j) { massa += freq[doModelo[j]]; return Math.sqrt(freq[doModelo[j]] * x); });
+    saida.constante = massa / soma(raizes);
+    saida.p = freq.slice();
+    saida.modelo = freq.map(function () { return null; });
+    q.forEach(function (x, j) { saida.p[doModelo[j]] = saida.constante * raizes[j]; saida.modelo[doModelo[j]] = x; });
+    return saida;
   }
 
   /* Acerto medido em perfis reais com as mesmas informações, o corte do conjunto de 90% e o ganho de cada pergunta. */
@@ -803,15 +860,20 @@
       if (f.id === "lugar") {
         if (op.bioma) saida.push((op.lat !== null ? "Em volta do ponto" : "No bioma " + op.bioma) + ", esta classe é " + vezes(f.valores[k] / f.geral[k], noPais));
       } else if (f.id === "modelo") {
-        saida.push(op.modelo_probs[cod] !== undefined ? "Modelo treinado (TensorFlow): " + Math.round(100 * op.modelo_probs[cod]) + "%" : "Modelo treinado: classe sem fotos de treino");
+        saida.push("Modelo treinado com fotos (TensorFlow): " + (op.modelo_probs[cod] !== undefined ? emPorcento(op.modelo_probs[cod]) : "classe sem fotos de treino"));
       } else {
         var q = D.perguntas.filter(function (x) { return x.id === f.id; })[0];
         var oque = f.id === "mosqueado" ? "Mosqueado na foto" : q.rotulo + " (" + (f.id === "gradiente" ? dec(op.gradiente, 2) : rotuloNivel(f.id, D.referencia.niveis[f.id][f.nivel])) + ")";
         saida.push(oque + ": " + vezes(f.valores[k] / f.geral, naClasse));
       }
     });
+    if (pr.modelo) {
+      saida.push("Modelo treinado em perfis: " + (pr.modelo[k] === null ? "não avalia esta classe, que tem poucos perfis medidos" :
+        "sozinho daria " + emPorcento(pr.modelo[k]) + " a esta classe; as frequências, " + emPorcento(pr.frequencias[k])));
+    }
     return saida;
   }
+  function emPorcento(x) { return x < 0.005 ? "menos de 1%" : Math.round(100 * x) + "%"; }
 
   function media(lista, idx) {
     var s = [0, 0, 0];
@@ -844,7 +906,8 @@
   /*
    * opcoes: {larg, alt, canais (3|4), lat, lon, umidade ('seco'|'umido'), textura, area, k,
    *          ref_branco [r,g,b], luz ('ar_livre'|'interior'), perfil_cor (calibração do aparelho: {id, A, b, sigma}),
-   *          modelo_probs {codigo: prob}, peso_modelo, tf (TensorFlow.js), horizonte ('A'|'B'|null), profundidade_cm,
+   *          modelo_probs {codigo: prob} e peso_modelo (modelo de fotos), modelo (false = sem o modelo treinado em perfis),
+   *          tf (TensorFlow.js), horizonte ('A'|'B'|null), profundidade_cm,
    *          simulacoes (0 desliga a incerteza), argila_a, argila_b (%), transicao_abrupta (dois horizontes),
    *          profundidade_solo, drenagem, estrutura, cerosidade, relevo (códigos de dados/solos_sibcs.json, perguntas)}
    */
@@ -872,7 +935,7 @@
 
     var pedido = { horizonte: H, sigma: erro.total, lat: lat, lon: lon, bioma: bnome, textura: textura, gradiente: perfil ? perfil.relacao : null,
       profundidade_solo: visto.profundidade_solo, drenagem: visto.drenagem, estrutura: visto.estrutura, cerosidade: visto.cerosidade, relevo: visto.relevo,
-      mosqueado: mosq, modelo_probs: op.modelo_probs || null, peso_modelo: op.peso_modelo };
+      mosqueado: mosq, modelo_probs: op.modelo_probs || null, peso_modelo: op.peso_modelo, modelo: op.modelo };
     var ctx = contexto(pedido), pr = probabilidades(ctx, grupos.map(function (g) { return [g.prop, g.umida]; }));
     var codigos = Object.keys(D.classes), probs = {}, foraLista = pr.p[codigos.length];
     codigos.forEach(function (c, i) { probs[c] = pr.p[i]; });
@@ -929,14 +992,16 @@
     };
   }
 
-  /* Os fatores e pesos usados, para o laudo refazer a conta: P(k) = Π fator(k)^peso ÷ Σ. */
+  /* Os fatores e pesos usados, para o laudo refazer a conta: frequências(k) = Π fator(k)^peso ÷ Σ; e, com o modelo
+   * treinado, P(k) = constante · √(frequências(k) · modelo(k)). */
   function contaDaClassificacao(ctx, pr) {
     var cods = D.referencia.classes;
     function porClasse(xs) { var o = {}; cods.forEach(function (c, k) { o[c] = xs[k]; }); return o; }
     return { classes: cods.slice(), horizonte: ctx.horizonte, erro_cor: ctx.sigma,
       fatores: [{ id: "cor", nivel: null, peso: ctx.peso_cor, valores: porClasse(pr.cor) }].concat(ctx.fatores.map(function (f) {
         return { id: f.id, nivel: f.nivel === null || !D.referencia.niveis[f.id] ? null : D.referencia.niveis[f.id][f.nivel], peso: f.peso, valores: porClasse(f.valores) };
-      })) };
+      })),
+      modelo: pr.modelo ? { constante: pr.constante, frequencias: porClasse(pr.frequencias), chance: porClasse(pr.modelo) } : null };
   }
 
   // ------------------------------------------------------- recomendações --
@@ -989,6 +1054,7 @@
     munsellDeLab: munsellDeLab, kmeans: kmeans, caracteristicas: caracteristicas, preverMLP: preverMLP,
     aleatorio: aleatorio, decompor: decompor, rgbDaNotacao: rgbDaNotacao, TEXTURAS: TEXTURAS.slice(),
     relacaoTextural: relacaoTextural, conjuntoPredicao: conjuntoPredicao, contexto: contexto, probabilidades: probabilidades, desempenhoMedido: desempenhoMedido,
+    abrirArvores: abrirArvores, chancesDasArvores: chancesDasArvores,
     quantilDaMistura: quantilDaMistura, converterUmidade: converterUmidade, texturaDaArgila: texturaDaArgila, luzValida: luzValida, alvoFolha: alvoFolha, ganhosBranco: ganhosBranco,
     linear: linear, deLinear: deLinear, linearParaLab: linearParaLab, labParaLinear: labParaLinear, labParaRgb: labParaRgb,
     dados: function () { return D; }

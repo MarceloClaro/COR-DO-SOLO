@@ -1,4 +1,4 @@
-# Classificação do solo medida em perfis reais (motor 2.0)
+# Classificação do solo medida em perfis reais (motor 2.1)
 
 Especificação da troca das tabelas escritas à mão por tabelas medidas em perfis descritos no campo. Vale para o
 app (`web/motor.js`), para o gêmeo em Python (`geomaker_solo/motor.py`) e para o laudo.
@@ -6,14 +6,20 @@ app (`web/motor.js`), para o gêmeo em Python (`geomaker_solo/motor.py`) e para 
 ## 1. Por que trocar
 
 O motor 1.2 usava faixas de cor, textura e bioma escolhidas a partir da literatura, sem medir o acerto. Medido em
-5.390 perfis reais, com o erro de cor de um celular (seção 5), ele acertava pouco e dizia "identificação firme".
+5.390 perfis reais, com o erro de cor de um celular (seção 5), ele acertava pouco e dizia "identificação firme". O motor
+2.0 trocou as faixas por frequências medidas (seção 4) e o 2.1 juntou a elas um modelo treinado (seção 4a).
 
-| Informação usada | Motor 1.2: classe | 3 primeiras | ordem | Motor 2.0: classe | 3 primeiras | ordem |
-|---|---:|---:|---:|---:|---:|---:|
-| Foto com papel branco e lugar | 21,9% | 49,9% | 32,6% | 29,7% | 59,2% | 40,2% |
-| + textura | 23,7% | 52,2% | 33,2% | 32,7% | 63,3% | 45,0% |
-| + argila de cima e de baixo | 28,9% | 53,5% | 40,9% | – | – | – |
-| + as sete respostas de campo | não havia | não havia | não havia | 48,2% | 78,1% | 60,6% |
+| Informação usada | Medida | Motor 1.2 | Motor 2.0 | Motor 2.1 |
+|---|---|---:|---:|---:|
+| Foto com papel branco e lugar | classe | 21,9% | 29,7% | 31,3% |
+| | entre as 3 primeiras | 49,9% | 59,2% | 60,6% |
+| | ordem | 32,6% | 40,2% | 41,2% |
+| + textura | classe | 23,7% | 32,7% | 33,2% |
+| | entre as 3 primeiras | 52,2% | 63,3% | 64,5% |
+| | ordem | 33,2% | 45,0% | 45,5% |
+| + as sete respostas de campo | classe | não havia | 48,2% | 50,1% |
+| | entre as 3 primeiras | não havia | 78,1% | 80,1% |
+| | ordem | não havia | 60,6% | 63,2% |
 
 São 23 grupos possíveis; o acaso acertaria 4%. A cor de uma amostra não basta para definir a classe: o SiBCS usa o
 perfil inteiro. O app passa a dizer isso com números e a perguntar o que mais aumenta o acerto.
@@ -26,7 +32,9 @@ perfil inteiro. O app passa a dizer isso com números e a perguntar o que mais a
   fica fora. Uso comercial do app exige autorização da Embrapa.
 - 8.923 perfis; 8.426 com classe; **5.390** com cor úmida a 50 cm e classe utilizável, de 199 levantamentos; 5.981
   com cor úmida do horizonte de cima. Sem coordenada, vale o centro do município (4.484 perfis).
-- `ferramentas/gerar_referencia_solos.py` lê o CSV e grava `dados/referencia_solos.json` (108 KB) em 45 s.
+- `ferramentas/gerar_referencia_solos.py` lê o CSV, treina o modelo da seção 4a e grava `dados/referencia_solos.json`
+  (113 KB), `dados/modelo_solos.json` (131 KB) e os casos de teste em 5 a 6 minutos, em quatro processos. O treino usa uma
+  linha de execução e semente fixa: repetir dá os mesmos arquivos.
 
 ## 3. Rótulo de cada perfil
 
@@ -35,8 +43,8 @@ perfil inteiro. O app passa a dizer isso com números e a perguntar o que mais a
   203 e 243): matiz que ocupa a maior parte dos primeiros 100 cm do horizonte B; 2,5YR ou mais vermelho = Vermelho;
   7,5YR ou mais amarelo = Amarelo; entre os dois = Vermelho-Amarelo. Muitos levantamentos são anteriores ao SiBCS.
 - **Limitação declarada.** Como a cor entra no rótulo e na entrada, o acerto da subordem é em parte construído. Por
-  isso o número principal é o da ordem, e o acerto com a subordem escrita no levantamento também é medido: 25,9%
-  (foto), 28,3% (+ textura) e 43,1% (tudo), contra 29,7%, 32,7% e 48,2%.
+  isso o número principal é o da ordem, e o acerto com a subordem escrita no levantamento também é medido: 26,5%
+  (foto), 28,2% (+ textura) e 44,2% (tudo), contra 31,3%, 33,2% e 50,1%.
 - Uma amostra a 50 cm dá a mesma subordem do B inteiro em 93% dos Latossolos, 91% dos Argissolos e 95% dos Nitossolos.
 - 22 classes mais "outras" (258 perfis: Cambissolos Húmicos e Flúvicos, Gleissolos Melânicos, Latossolos Brunos…).
   Entram quatro classes que faltavam no app: Neossolo Flúvico (RY), Neossolo Regolítico (RR), Planossolo Nátrico (SN)
@@ -63,8 +71,49 @@ P(k)     = ponto(k) / Σ ponto
   do erro de cor; a tabela vai de 1,09 (cor lida na carta) a 0,34 (erro 9,0) e o app interpola em linha reta.
 - `outras` participa da conta e aparece como `fora_lista`; as probabilidades das 22 classes somam 1 − `fora_lista`.
 
-Um modelo de árvores com reforço (gradiente) ficou de 1 a 3 pontos acima; a conta aberta foi preferida porque cada
-fator pode ser mostrado e conferido no laudo.
+## 4a. Modelo treinado (motor 2.1)
+
+A conta da seção 4 trata as informações como independentes. Um modelo de árvores aprende o que ela não vê, como a
+drenagem ruim pesar de um jeito no relevo plano e de outro na encosta. O app usa os dois juntos. A comparação que levou
+a isso, com as variantes testadas, está em `ml_pipeline/PIPELINE.md` (problema 2).
+
+- **Modelo**: árvores de decisão com reforço de gradiente (FRIEDMAN, 2001), do scikit-learn (PEDREGOSA et al., 2011):
+  110 árvores por classe, até 8 folhas, passo de 0,06, ao menos 40 perfis por folha.
+- **Entradas**, nesta ordem: matiz, valor e croma da cor úmida; erro de cor total; horizonte B (1) ou A (0); latitude;
+  longitude; bioma; e os níveis de textura, gradiente, profundidade, drenagem, estrutura, cerosidade e relevo. O que não
+  foi informado fica vazio: cada nó diz para que lado vai o dado que falta. Nada é preenchido.
+- **Treino**: os perfis dos dois horizontes, três vezes: com todas as respostas, com metade delas escondida e com quase
+  todas escondidas. Cada linha tem um erro de cor sorteado entre 2,35 e 9. Todos os perfis pesam igual: dar mais peso às
+  classes raras fazia a chance delas passar da frequência real (desvio médio de 6,4 pontos, contra 2,8 sem peso).
+- **Classe com menos de 30 perfis** (Vertissolo Háplico, 17) fica fora do modelo.
+- **Vários grupos de cor na foto**: a chance do modelo é a média das chances de cada cor, pesada pela área.
+- **Mistura**: para as classes do modelo, a chance final é a média geométrica das duas (GENEST; ZIDEK, 1986), refeita
+  para que a soma dessas classes não mude. A classe de fora guarda a chance das frequências:
+
+```
+P(k) = C · raiz( Pf(k) · Pm(k) )      k no modelo;  C = Σ Pf(j) / Σ raiz(Pf(j) · Pm(j)), j no modelo
+P(k) = Pf(k)                          k fora do modelo
+```
+
+  `Pf` é a chance da seção 4 (frequências) e `Pm` a do modelo treinado. O resultado traz as duas e `C` em
+  `conta.modelo`, e o laudo as imprime, para que a chance possa ser refeita à mão.
+- **Arquivo** `dados/modelo_solos.json`, até 300 kB, lido em JavaScript e em Python sem biblioteca. Cada nó ocupa 3
+  bytes: informação testada (e o lado do dado que falta), corte e os dois filhos; cada folha, 16 bits.
+- **Medida sem viés**: o acerto, o corte do conjunto de 90% e a cobertura das faixas são da mistura, com o modelo
+  treinado dez vezes, sempre sem os levantamentos em que é testado. As tabelas guardam também o acerto só das
+  frequências (`sem_modelo`), igual ao do motor 2.0, para o laudo mostrar o ganho.
+- **Desvio** (`desvio`): metade da soma, nas 23 classes, da diferença entre a chance média e a frequência real, em
+  pontos percentuais. A mistura fica em 2,8 em média e as frequências sozinhas em 5,0.
+- **O que muda pouco**: só com a foto, o ganho é de 1 a 2 pontos. **O que piora**: seis classes raras perdem de 2 a 8
+  pontos na primeira posição com todas as respostas (o Planossolo Nátrico vai de 60% para 54% e o Espodossolo de 69% para
+  62%), mas seguem no conjunto de 90% quase com a mesma frequência. O Nitossolo Háplico entra menos no conjunto: de 45%
+  para 30%.
+
+Referências: FRIEDMAN, J. H. Greedy function approximation: a gradient boosting machine. *The Annals of Statistics*, v. 29,
+n. 5, p. 1189-1232, 2001, https://doi.org/10.1214/aos/1013203451. PEDREGOSA, F. et al. Scikit-learn: machine learning in
+Python. *Journal of Machine Learning Research*, v. 12, p. 2825-2830, 2011, https://jmlr.org/papers/v12/pedregosa11a.html.
+GENEST, C.; ZIDEK, J. V. Combining probability distributions: a critique and an annotated bibliography. *Statistical
+Science*, v. 1, n. 1, p. 114-135, 1986, https://doi.org/10.1214/ss/1177013825.
 
 ## 5. Erro de cor
 
@@ -82,9 +131,10 @@ croma cai pouco. O matiz não muda. Erro médio fora da amostra: 0,49 de valor e
 - **Conjunto**: entram as classes com P ≥ corte. O corte é o quantil de 10% da probabilidade dada à classe certa,
   medido para cada combinação de evidências, horizonte, lugar e erro de cor (predição conformal; ANGELOPOULOS; BATES,
   2023). Entre dois erros da tabela vale o menor corte. Cobertura medida em metades independentes dos levantamentos:
-  89% a 92%. Com `conformal.json` calibrado por amostras confirmadas do próprio usuário, vale o corte dele.
+  87% a 93%. Com `conformal.json` calibrado por amostras confirmadas do próprio usuário, vale o corte dele.
 - **Confiança**: probabilidade da primeira classe, que é calibrada (erro médio de calibração de 2 a 4 pontos). Baixa
-  abaixo de 0,45 (acerto medido de 27% a 34%), moderada de 0,45 a 0,70 (53% a 57%) e alta a partir de 0,70 (75%).
+  abaixo de 0,45 (acerto medido de 22% a 38%), moderada de 0,45 a 0,70 (47% a 63%) e alta a partir de 0,70 (76% a 79%
+  com todas as respostas; só com a foto quase nunca acontece).
   Classe pouco estável no Monte Carlo (menos de 50% das simulações) nunca passa de baixa.
 - `desempenho`: acerto medido em perfis reais com as mesmas evidências e, para cada pergunta em aberto, quantos pontos
   ela acrescenta. O app mostra a mais útil primeiro.
@@ -93,7 +143,7 @@ croma cai pouco. O matiz não muda. Erro médio fora da amostra: 0,49 de valor e
 
 - Faixas de argila, silte, matéria orgânica, pH, T, V% e m% saem dos quantis medidos por classe (P10, P50 e P90 da
   mistura das classes, ponderada pela probabilidade), no lugar das "faixas típicas de literatura". Contraprova: o valor
-  do laboratório caiu dentro da faixa em 82% (argila, silte, T e V%), 85% (pH), 86% (matéria orgânica) e 93% (m%) dos
+  do laboratório caiu dentro da faixa em 81% a 82% (argila, silte, T e V%), 84% (pH), 86% (matéria orgânica) e 93% (m%) dos
   perfis deixados de fora; o esperado é 80%.
 - Drenagem, profundidade, textura de cima e fertilidade de cada classe passam a ser a mediana medida. Mudaram, entre
   outras: Latossolo Vermelho-Amarelo é argiloso em cima (não médio) e Argissolos são profundos (não médios).
@@ -107,12 +157,21 @@ croma cai pouco. O matiz não muda. Erro médio fora da amostra: 0,49 de valor e
 2. As probabilidades das classes mais `fora_lista` somam 1; nenhuma é negativa.
 3. A pontuação do app repete a conta do gerador para perfis de exemplo refeitos por um terceiro caminho no teste.
 4. Informar uma evidência que aparece em proporções iguais em todas as classes não muda o resultado.
-5. Cor vermelha em lugar de Latossolos favorece LV; areia clara, RQ; cor cinza, pouca drenagem, GX (casos típicos).
+5. Cor vermelha em lugar de Latossolos favorece LV; areia clara, RQ; cor cinza, pouca drenagem, GX (casos típicos). Com cor
+   cinza-esverdeada, má drenagem e relevo plano, o GX sai em primeiro em mais de 85% do país (um ponto por grau) e entre os
+   três primeiros em mais de 92%.
 6. O conjunto contém a primeira classe, diminui ou fica igual quando o corte sobe e nunca vem com texto de certeza.
 7. `composicao` e `quimica` têm min ≤ est ≤ max; argila respeita a textura informada; areia + silte + argila = 100.
 8. Umedecer nunca clareia, secar nunca escurece, e o matiz não muda.
 9. Cada classe de `solos_sibcs.json` tem os atributos iguais à mediana medida.
 10. Nenhum texto do app ou do laudo afirma identificação firme ou definitiva.
+11. As árvores lidas do arquivo dão as chances do scikit-learn em 400 entradas sorteadas, com dados em falta (diferença
+    máxima de 0,001; medida, 0,00005), e o app monta a mesma linha de entrada que o treino usou.
+12. O modelo e as tabelas medidas são do mesmo treino (`modelo_sha256`).
+13. Em todos os erros de cor, horizontes e situações medidas, a mistura não piora a perda logarítmica das frequências, a
+    cobertura do conjunto fica entre 87% e 94% e o desvio não aumenta.
+14. A mistura soma 1 com `fora_lista`, a classe fora do modelo guarda a chance das frequências e o laudo permite refazer a
+    chance à mão.
 
 ## 9. Limites que o app declara
 

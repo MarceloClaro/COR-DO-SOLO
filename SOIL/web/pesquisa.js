@@ -403,6 +403,7 @@
     }
     M.TEXTURAS.forEach(function (t) { rodar("textura", "Textura " + ROTULO_TEXTURA[t], { textura: t }); });
     [3, 4, 5].forEach(function (k) { rodar("cores", k + " cores (k-means)", { k: k }); });
+    rodar("metodo", "Sem o modelo treinado", { modelo: false });
     if (tem(op.lat) || tem(op.bioma)) rodar("lugar", "Sem o lugar", { lat: null, lon: null, bioma: null });
     if (op.ref_branco) {
       var outra = M.luzValida(op.luz) === "interior" ? "ar_livre" : "interior";

@@ -17,6 +17,7 @@ CLASSES = _SOLOS["classes"]
 PERFIL_TEXTURAL = _SOLOS["perfil_textural"]
 PERGUNTAS = _SOLOS["perguntas"]
 REFERENCIA = _ler("referencia_solos.json")
+MODELO_SOLOS = _ler("modelo_solos.json")
 CALIBRACAO = _ler("calibracao.json")
 CONFORMAL = _ler("conformal.json")
 TERRITORIO = _ler("territorio.json")

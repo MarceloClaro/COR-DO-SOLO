@@ -1993,13 +1993,13 @@
       estado.tf ? estado.backend + ": agrupamento de cores em tensores" :
         MODO_SEGURO ? "Modo seguro: cálculo em JavaScript puro, sem aceleração por GPU (mesmo resultado, um pouco mais lento)" :
           "TensorFlow.js indisponível: cálculo em JavaScript puro",
-      MODELO ? "Modelo treinado incluído (" + MODELO.classes.length + " classes, " + MODELO.n_amostras + " fotos" +
-        (MODELO.metricas && MODELO.metricas.acuracia_validacao !== null ? ", acurácia de validação " + pct(MODELO.metricas.acuracia_validacao) : "") + ")" :
-        "Classificação por comparação com " + n1(D.referencia.perfis.usados, 0) + " perfis descritos por pedólogos (BDSolos, Embrapa)",
+      "Classificação por comparação com " + n1(D.referencia.perfis.usados, 0) + " perfis descritos por pedólogos (BDSolos, Embrapa), pelas frequências medidas e por um modelo de árvores de decisão treinado neles",
+      MODELO ? "Modelo de fotos incluído (" + MODELO.classes.length + " classes, " + MODELO.n_amostras + " fotos" +
+        (MODELO.metricas && MODELO.metricas.acuracia_validacao !== null ? ", acurácia de validação " + pct(MODELO.metricas.acuracia_validacao) : "") + ")" : null,
       D.fichas.length + " fichas Munsell · " + Object.keys(D.classes).length + " classes do SiBCS · " + Object.keys(D.culturas).length + " culturas",
       D.fonte_biomas
     ];
-    $("estado-tecnico").innerHTML = itens.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("");
+    $("estado-tecnico").innerHTML = itens.filter(Boolean).map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("");
     $("sair-modo-seguro").hidden = !(MODO_SEGURO && window.GeoAndroid && GeoAndroid.modoSeguro);
   }
   function preencherSobre() {

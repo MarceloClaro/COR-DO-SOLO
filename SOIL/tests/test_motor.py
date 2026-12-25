@@ -64,7 +64,7 @@ def test_fora_do_brasil():
     ("2.5YR 3/6", {"textura": "argilosa", "lat": -17.8, "lon": -51}, "LV"),
     ("10YR 5/6", {"textura": "argilosa", "lat": -3.1, "lon": -60}, "LA"),
     ("10YR 7/3", {"textura": "arenosa", "lat": -12, "lon": -45.5}, "RQ"),
-    ("5GY 5/1", {"drenagem": "ma", "relevo": "plano", "lat": -30, "lon": -52}, "GX"),
+    ("5GY 5/1", {"drenagem": "ma", "relevo": "plano", "lat": -15.8, "lon": -47.9}, "GX"),
     ("10YR 4/3", {"profundidade_solo": "ate_50", "relevo": "forte_ondulado", "lat": -5.18, "lon": -40.68}, "RL"),
 ])
 def test_classificacao_casos_tipicos(notacao, opcoes, esperado):

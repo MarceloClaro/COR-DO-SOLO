@@ -5,5 +5,6 @@ pyshp>=2.3              # gerar_biomas.py (shapefile do IBGE)
 shapely>=2.0            # gerar_biomas.py (simplificação dos polígonos)
 pandas>=2.2             # gerar_ajuste_et0.py (horas das estações do INMET)
 openpyxl>=3.1           # gerar_ajuste_et0.py (normais climatológicas do INMET, só para conferir)
+scikit-learn==1.10.0    # modelo_solos.py (treino do modelo da classe do solo; outra versão pode mudar as árvores)
 pytest>=8
 pypdf>=3                # tests/test_apk.py (leitura independente do texto do laudo em PDF)

@@ -187,6 +187,9 @@
     li2025: ["Li et al., 2025", "LI, S. et al. Using a reference color plate to correct smartphone-derived soil color measurements with different smartphones under different lighting conditions. ", "Soil Systems", ", Basel, v. 9, n. 3, art. 93, 2025. DOI: 10.3390/soilsystems9030093."],
     nodi2023: ["Nodi et al., 2023", "NODI, S. S. et al. Determination of Munsell soil colour using smartphones. ", "Sensors", ", Basel, v. 23, n. 6, art. 3181, 2023. DOI: 10.3390/s23063181."],
     zaidi2013: ["Zaidi et al., 2013", "ZAIDI, N. A. et al. Alleviating naive Bayes attribute independence assumption by attribute weighting. ", "Journal of Machine Learning Research", ", v. 14, p. 1947-1988, 2013."],
+    friedman2001: ["Friedman, 2001", "FRIEDMAN, J. H. Greedy function approximation: a gradient boosting machine. ", "The Annals of Statistics", ", v. 29, n. 5, p. 1189-1232, 2001. DOI: 10.1214/aos/1013203451."],
+    genest1986: ["Genest; Zidek, 1986", "GENEST, C.; ZIDEK, J. V. Combining probability distributions: a critique and an annotated bibliography. ", "Statistical Science", ", v. 1, n. 1, p. 114-135, 1986. DOI: 10.1214/ss/1177013825."],
+    pedregosa2011: ["Pedregosa et al., 2011", "PEDREGOSA, F. et al. Scikit-learn: machine learning in Python. ", "Journal of Machine Learning Research", ", v. 12, p. 2825-2830, 2011."],
     // água no solo, irrigação e salinidade (1.8.0; docs/AGUA_SOLO_FONTES.md)
     ana_atlas: ["Agência Nacional de Águas e Saneamento Básico, 2021", "AGÊNCIA NACIONAL DE ÁGUAS E SANEAMENTO BÁSICO. ", "Atlas irrigação", ": uso da água na agricultura irrigada. 2. ed. Brasília, DF: ANA, 2021."],
     bosilovich2016: ["Bosilovich; Lucchesi; Suarez, 2016", "BOSILOVICH, M. G.; LUCCHESI, R.; SUAREZ, M. ", "MERRA-2", ": file specification. Greenbelt: NASA Goddard Space Flight Center, 2016. (GMAO Office Note, n. 9, version 1.1). Disponível em: https://gmao.gsfc.nasa.gov/pubs/docs/Bosilovich785.pdf. Acesso em: {acesso}."],
@@ -208,8 +211,8 @@
   };
   /* O que o laudo pode citar: sempre, e só com o levantamento automático do ponto. */
   var REFS_LAUDO = ["abnt10520", "abnt10719", "abnt6023", "abnt6024", "abnt6027", "abnt6028", "angelopoulos", "bdsolos", "brasil1961", "brasil1979", "brasil1993",
-    "brasil2012", "bvdm", "cie2018", "claro", "fan2017", "gomez2013", "ibge1993", "ibge2004", "ibge2015", "iec1999", "ker", "li2025", "melo", "munsell", "newhall", "nodi2023", "onr",
-    "raij", "santos2015", "santos2025", "sharma", "sousa", "teixeira", "torrent", "wilson", "zaidi2013"];
+    "brasil2012", "bvdm", "cie2018", "claro", "fan2017", "friedman2001", "genest1986", "gomez2013", "ibge1993", "ibge2004", "ibge2015", "iec1999", "ker", "li2025", "melo", "munsell",
+    "newhall", "nodi2023", "onr", "pedregosa2011", "raij", "santos2015", "santos2025", "sharma", "sousa", "teixeira", "torrent", "wilson", "zaidi2013"];
   var REFS_TERRITORIO = ["anm", "didan", "horn", "ibama", "ibgebdia", "ipcc", "poggio", "running", "sfb", "terrain", "weiss"];
   var REFS_METEO = ["ana", "inmet", "inpe", "noaa"];   // + nasa_power quando a revisão traz a chuva estimada ou a água no solo
   var REFS_ET0 = ["inmet", "rosa2023"];   // com estação do INMET corrigindo a ET0
@@ -1249,7 +1252,7 @@
       res.perfil ? ["Argila nos horizontes A e B", gKg(res.perfil.argila_a) + " e " + gKg(res.perfil.argila_b) + (e.transicao_abrupta ? "; transição em até 7,5 cm" : "")] : null,
       ["Correção de cor", SecaoSolo.correcaoDeCor(res)],
       ["Área analisada", pct(e.area) + " central da fotografia; " + res.pixels.validos + " de " + res.pixels.total + " pixels válidos (" + pct(ix.pixels_validos) + ")"],
-      ["Modelo treinado (TensorFlow)", e.modelo_treinado ? "sim, como mais uma informação da conta" : "não (só as frequências medidas em perfis)"],
+      ["Método da classificação", "frequências medidas em perfis e modelo de árvores de decisão treinado neles" + (e.modelo_treinado ? ", com um modelo de fotos (TensorFlow) como mais uma informação" : "")],
       ["SHA-256 da fotografia", ctx.sha256 || ND],
       ["Versão", nomeApp + " " + versao + "; motor " + res.versao_motor]
     ]), { titulo: "Identificação e proveniência da amostra " + amostra, fonte: "dados informados no aplicativo por quem coletou a amostra e registros do aparelho." });

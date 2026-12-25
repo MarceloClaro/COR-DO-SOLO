@@ -33,6 +33,11 @@ REFS = {
         ": triagem de solos por imagem segundo os critérios de cor do SiBCS. Versão {versao}. "
         "GeoMaker, {ano}. Aplicativo para Android. Disponível em: {projeto}. Acesso em: {acesso}.",
     ),
+    "friedman2001": (
+        "FRIEDMAN, J. H. Greedy function approximation: a gradient boosting machine. ",
+        "The Annals of Statistics",
+        ", v. 29, n. 5, p. 1189-1232, 2001. DOI: 10.1214/aos/1013203451.",
+    ),
     "ibge2004": (
         "IBGE. ",
         "Mapa de biomas do Brasil",
@@ -230,7 +235,7 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
     dom = res["grupos"][0]
     data = data or datetime.now()
     citadas = (
-        ["bdsolos", "li2025", "santos2025", "munsell", "teixeira", "santos2015"]
+        ["bdsolos", "friedman2001", "li2025", "santos2025", "munsell", "teixeira", "santos2015"]
         + (["ibge2004"] if b["nome"] else [])
         + (["sousa"] if rec else [])
     )
@@ -262,7 +267,8 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
         "",
         "## Classificação provável no SiBCS (Santos *et al.*, 2025)",
         f"A chance compara a amostra com {_milhar(REFERENCIA['perfis']['usados'])} perfis descritos e analisados por "
-        "pedólogos (Embrapa Solos, 2026).",
+        "pedólogos (Embrapa Solos, 2026), pelas frequências medidas e por um modelo de árvores de decisão com reforço "
+        "de gradiente treinado neles (Friedman, 2001).",
         "",
     ]
     for c in res["classes"][:3]:

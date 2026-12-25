@@ -27,6 +27,7 @@ def main():
         "perfil_textural": solos["perfil_textural"],
         "perguntas": solos["perguntas"],
         "referencia": ler("referencia_solos.json"),
+        "modelo_solos": ler("modelo_solos.json"),
         "calibracao": ler("calibracao.json"),
         "conformal": ler("conformal.json"),
         "culturas": ler("culturas.json")["culturas"],

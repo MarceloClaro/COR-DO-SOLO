@@ -22,7 +22,7 @@ from PIL import Image
 
 from geomaker_solo import AUTOR, analisar_pixels, gerar_laudo, recomendar
 from geomaker_solo import territorio as T
-from geomaker_solo.dados import TERRITORIO
+from geomaker_solo.dados import PERGUNTAS, TERRITORIO
 
 SOIL = pathlib.Path(__file__).resolve().parents[1]
 FIX = SOIL / "tests" / "territorio"
@@ -599,7 +599,8 @@ def test_laudo_markdown_identifica_o_autor_e_segue_embrapa_ibge_e_abnt():
     des, ordem = res["desempenho"], res["ordens"][0]
     assert f"- Ordem (1º nível): {ordem['ordem']} – {100 * ordem['prob']:.0f}%" in md
     assert f"acertou a classe em {100 * des['top1']:.0f}% e a ordem em {100 * des['ordem']:.0f}%" in md
-    assert "(Embrapa Solos, 2026)" in md and "a estrutura do torrão" in md
+    mais_util = next(p["pedido"] for p in PERGUNTAS if p["id"] == des["proximas"][0]["evidencia"])
+    assert "(Embrapa Solos, 2026)" in md and f"O que mais ajuda agora é informar {mais_util}." in md
     assert "- Não respondido no campo: profundidade até a rocha, drenagem, " in md
     assert ("- Cor do celular: sem folha branca na foto; erro considerado de 7,5 por canal CIELAB "
             "(Li *et al.*, 2025)") in md

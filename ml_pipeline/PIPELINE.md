@@ -123,26 +123,40 @@ O boosting sozinho perde do motor quando há poucas respostas. A média geométr
 
 Três ajustes, escolhidos nas mesmas dobras:
 - **Um só modelo** para os horizontes A e B e para os cinco erros de cor. O erro de cor entra como variável.
-- **Peso no treino** de cada perfil proporcional a 1/√(perfis da classe). As classes raras deixam de perder.
+- **Todos os perfis com o mesmo peso.** A primeira versão pesava mais as classes raras, por 1/√(perfis da classe). Elas saíam mais vezes em primeiro, mas a chance mostrada passava da frequência real.
 - **Classe com menos de 30 perfis fica fora do modelo** (Vertissolo, com 17) e guarda a chance do motor.
 
-Configuração: 110 árvores por classe, até 8 folhas, passo de 0,06, pelo menos 40 perfis por folha. Foram comparadas seis variantes (dois tamanhos e quatro formas de dar peso). O log-loss delas com todas as respostas fica entre 1,557 e 1,568, contra 1,646 do motor: a escolha da variante pesa pouco no resultado.
+Configuração: 110 árvores por classe, até 8 folhas, passo de 0,06, pelo menos 40 perfis por folha.
 
-| Situação (horizonte B, erro de cor 4) | Log-loss | Diferença (95%) | 1ª classe | Ordem | Média entre as classes | Conjunto de 90% |
-|---|---|---|---|---|---|---|
-| Cor e lugar | 2,223 → 2,204 | −0,034 a −0,004 | 29,7 → 30,8% | 40,2 → 40,7% | 21,8 → 25,8% | 9,0 → 8,7 classes |
-| Cor, lugar e textura | 2,094 → 2,075 | −0,034 a −0,002 | 32,7 → 33,3% | 45,0 → 45,2% | 26,9 → 29,4% | 7,8 → 7,4 |
-| Todas as respostas | 1,646 → 1,563 | −0,100 a −0,069 | 48,2 → 49,8% | 60,6 → 62,9% | 45,4 → 47,3% | 5,1 → 4,6 |
-| Todas as respostas, sem o lugar | 1,741 → 1,714 | −0,041 a −0,014 | 44,2 → 45,2% | 57,4 → 58,6% | 37,9 → 39,2% | 5,5 → 5,3 |
+As quatro formas de dar peso, na média de 24 casos (dois horizontes, três erros de cor e quatro situações). O desvio é a diferença entre a chance média das classes e a frequência real delas:
 
-O intervalo vem de 1.000 reamostragens de levantamentos inteiros.
+| Mistura do motor com o modelo | Log-loss | 1ª classe | Ordem | Média entre as classes | Desvio das frequências |
+|---|---|---|---|---|---|
+| Motor, sem modelo | 2,026 | 36,0% | 49,8% | 29,9% | 4,8 pontos |
+| Treino com peso para as raras | 1,988 | 37,0% | 50,6% | 32,6% | 6,4 |
+| O mesmo, com a chance corrigida depois | 1,978 | 37,4% | 50,8% | 30,6% | 2,7 |
+| **Treino sem peso (adotado)** | **1,977** | **37,3%** | **50,9%** | **30,6%** | **2,8** |
 
-**Decisão: o modelo entra no motor, junto com a conta atual.** Ele atende ao critério: log-loss menor nas três situações, com intervalo que não inclui zero, e 2,3 pontos a mais na ordem com todas as respostas.
+O app mostra uma chance, então ela precisa valer como chance. O treino sem peso empata com o corrigido e é mais simples.
+
+Medida final, feita por `ferramentas/gerar_referencia_solos.py` com o modelo que vai no app (horizonte B, erro de cor 4):
+
+| Situação | Log-loss | Diferença (95%) | 1ª classe | Ordem | Conjunto de 90% |
+|---|---|---|---|---|---|
+| Cor e lugar | 2,223 → 2,193 | −0,047 a −0,014 | 29,7 → 31,3% | 40,2 → 41,2% | 9,0 → 8,8 classes |
+| Cor, lugar e textura | 2,094 → 2,066 | −0,044 a −0,011 | 32,7 → 33,2% | 45,0 → 45,5% | 7,8 → 7,4 |
+| Todas as respostas | 1,646 → 1,559 | −0,106 a −0,074 | 48,2 → 50,1% | 60,6 → 63,2% | 5,1 → 4,7 |
+
+O intervalo vem de 300 reamostragens de levantamentos inteiros, na comparação. Nos 30 casos da medida final (dois horizontes, cinco erros de cor e três situações), o log-loss caiu em todos e o acerto da 1ª classe não caiu em nenhum.
+
+**Decisão: o modelo entra no motor, junto com a conta atual.** Ele atende ao critério: log-loss menor nas três situações, com intervalo que não inclui zero, e 2,6 pontos a mais na ordem com todas as respostas.
 
 Limites desse ganho:
-- Só com a cor, ou com cor e textura, o ganho é de cerca de 1 ponto. Com o celular calibrado (erro de cor 2,35), nessas duas situações, não há ganho.
-- O Nitossolo Háplico entra menos vezes no conjunto de 90%: cai de 45% para 37% com todas as respostas. Ele já era a classe com pior cobertura.
-- As seis variantes foram comparadas nas mesmas dobras em que o resultado é medido, sem um conjunto final separado. O ganho publicado pode estar um pouco otimista.
+- Só com a cor, ou com cor e textura, o ganho é de 1 a 2 pontos. Com o celular calibrado (erro de cor 2,35), nessas duas situações, o intervalo inclui zero.
+- Seis classes raras perdem de 2 a 8 pontos na primeira posição com todas as respostas: o Planossolo Nátrico vai de 60% para 54% e o Espodossolo de 69% para 62%. Elas seguem no conjunto de 90% quase com a mesma frequência.
+- O Nitossolo Háplico entra menos vezes no conjunto de 90%: cai de 45% para 30% com todas as respostas. Ele já era a classe com pior cobertura.
+- As variantes foram comparadas nas mesmas dobras em que o resultado é medido, sem um conjunto final separado. O ganho publicado pode estar um pouco otimista.
+- Onde há poucos perfis parecidos, a chance é incerta. No litoral sul do Rio Grande do Sul, um solo cinza, plano e mal drenado sai empatado entre Gleissolo e Organossolo, porque os perfis descritos ali são dos dois tipos. No país, nesse grupo, o modelo dá 5% ao Organossolo e a frequência real é 3%.
 
 ### Figuras
 - Figure 01_faltantes_solos.png: 5390 perfis de 199 levantamentos. A resposta que mais falta é relevo (21%): o modelo precisa funcionar sem parte das respostas, como no app.
