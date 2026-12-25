@@ -374,7 +374,7 @@ def lacunas(resposta, anual=False):
 
 def _sem_valor(f, resposta):
     """O serviço respondeu, mas o pixel não tem valor (água, área urbana, solo exposto) ou o período não tem composição
-    do satélite: não é falha, e o texto traz o motivo que a fonte informa. Sem leitura nenhuma do pixel, devolve None."""
+    do satélite: não é falha, e o texto traz o motivo que a fonte informa. Sem leitura nenhuma, devolve None."""
     lidas, classe = 0, None
     if f["tipo"] == "soilgrids":
         camadas = (resposta.get("properties") or {}).get("layers")
