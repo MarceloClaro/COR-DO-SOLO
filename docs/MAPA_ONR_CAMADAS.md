@@ -169,8 +169,9 @@ importa para fundação, pavimento e drenagem (seção 4).
 
 #### Ambiental: APP, biomas, CAR, desmatamento, exploração florestal e incêndios
 
-- **Biomas:** o app usa o mapa de biomas do IBGE (1:5.000.000) para os prioris das classes. Perto de um limite
-  entre biomas, o laudo avisa a distância. Confira no mapa do ONR qual bioma vale para o imóvel.
+- **Biomas:** o app usa o mapa de biomas do IBGE (1:5.000.000) na aptidão das culturas e, onde há poucos perfis
+  descritos por perto, na chance das classes. Perto de um limite entre biomas, o laudo avisa a distância. Confira no
+  mapa do ONR qual bioma vale para o imóvel.
 - **Desmatamento recente:** além do problema legal, desmatamento recente muda o solo. A superfície exposta perde
   matéria orgânica e erode, e a cor do horizonte A deixa de representar o solo estabilizado.
 - **Incêndios:** o fogo escurece o horizonte A com carvão e cinza. As cinzas elevam o pH e os teores de K, Ca e

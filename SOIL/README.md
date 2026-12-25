@@ -1,15 +1,18 @@
 # GeoMaker Solo
 
 Triagem de solos por foto segundo os critérios de cor do **Sistema Brasileiro de Classificação de Solos (SiBCS, Embrapa)**.
-Envie a foto da amostra, informe onde ela foi coletada e se está úmida ou seca. O app retorna:
+Fotografe uma folha branca e a amostra sobre ela, informe onde foi coletada e o que vê no campo. O app retorna:
 
-- a cor Munsell da amostra, úmida e seca;
-- a classe de solo mais provável, com as alternativas e os motivos de cada uma;
-- a incerteza da classe (Monte Carlo): estabilidade com IC 95% de Wilson, entropia, margem, faixa Munsell e sensibilidade às entradas;
-- a composição provável: argila, silte, areia, matéria orgânica, pH, V%, CTC e m%;
-- a aptidão de 22 culturas para aquele solo e bioma;
+- a cor Munsell da amostra, úmida e seca, corrigida pela luz do local;
+- a classe de solo mais provável, com as alternativas, os motivos de cada uma e o acerto medido em perfis reais;
+- a incerteza da classe: conjunto que contém a certa em 90% dos perfis, estabilidade com IC 95% de Wilson, entropia, margem, faixa Munsell e sensibilidade às entradas;
+- os critérios do SiBCS conferidos com o que foi medido e o que falta medir;
+- a composição e a química prováveis: argila, silte, areia, matéria orgânica, pH, V%, CTC e m%, ao lado do laboratório;
+- a aptidão de 22 culturas e de 48 hortaliças para aquele solo e clima;
 - a correção para cada cultura: calagem, gessagem, NPK, micronutrientes e manejo;
-- o laudo completo em PDF, com o mapa dos biomas, a composição e as correções.
+- a água no solo: balanço hídrico, evaporação, evapotranspiração, irrigação e risco de sal;
+- o imóvel no mapa (CAR ou SIGEF), com a divisão da área por melhor uso;
+- o laudo completo em PDF, com os mapas, as citações e o memorial de cálculo.
 
 **Autor:** Prof. Marcelo Claro
 **ORCID:** [0000-0001-8996-2887](https://orcid.org/0000-0001-8996-2887)
@@ -21,8 +24,8 @@ Há duas formas de usar, com o mesmo motor de análise:
 | | App Android offline (APK) | App Streamlit |
 |---|---|---|
 | Onde roda | No celular, **sem internet** | Computador ou servidor (Streamlit Cloud) |
-| Arquivo | `dist/geomaker-solo-v1.7.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
-| TensorFlow | TensorFlow.js (agrupamento de cores e modelo MLP treinado) | TensorFlow/Keras (treino, MLP e CNN MobileNetV2) |
+| Arquivo | `dist/geomaker-solo-v1.8.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
+| TensorFlow | TensorFlow.js (agrupamento de cores) | TensorFlow/Keras (treino opcional com fotos, MLP e CNN MobileNetV2) |
 | Foto | Câmera ou galeria; GPS do celular; **lote de fotos com validação** | Upload ou webcam; **lote de fotos com validação** |
 | Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL, banco para auditoria (JSON), tabela de variáveis e dicionário (CSV), dossiê de crédito rural (JSON) e minuta (PDF) | Laudo, CSV, GeoJSON, relatório Markdown |
 | Uso | Créditos: 15 análises por chave do autor, acumulativas | Livre |
@@ -34,24 +37,25 @@ Há duas formas de usar, com o mesmo motor de análise:
 
 ## Instalar o APK no celular
 
-1. Copie `dist/geomaker-solo-v1.7.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
+1. Copie `dist/geomaker-solo-v1.8.0.apk` para o celular. Pode baixar do GitHub, enviar pelo WhatsApp ou por cabo USB.
 2. Abra o arquivo. Se o Android pedir, permita **"instalar apps desconhecidos"** para o app que abriu o arquivo (Arquivos, Chrome, WhatsApp…).
 3. O Play Protect pode avisar que o app é de desenvolvedor desconhecido. Toque em **Mais detalhes → Instalar mesmo assim**.
 4. Abra o **GeoMaker Solo**. Ele funciona sem internet: a foto, o GPS, a análise e o histórico ficam no aparelho.
 
-Requer Android 7.0 ou mais novo. O pacote é `org.geomaker.solo` (cerca de 1,0 MB).
+Requer Android 7.0 ou mais novo. O pacote é `org.geomaker.solo` (cerca de 1,4 MB).
 
 **Já tem uma versão anterior?** Instale a nova **por cima** (sem desinstalar): as análises, os créditos e as escolhas ficam guardados.
 Quem estava com a 1.3.0 fechando ao abrir no Android 14, 15 ou 16 volta a abrir o app normalmente com a 1.3.1.
 
 ### Como fotografar
-- Use luz natural difusa, sem sombra e sem flash. Deixe a amostra ocupar o centro da foto.
-- Coloque um **papel branco** ao lado da amostra e marque "Corrigir a cor com o papel branco". Depois toque no papel na foto. Isso corrige a cor da luz.
-- Informe se a amostra está **seca ou úmida**. O SiBCS usa a cor **úmida**, e o app converte uma na outra.
-- A **textura ao tato** é opcional, mas melhora muito o resultado: Arenosa, Média, Argilosa ou Muito argilosa.
-- Informe o **horizonte** da amostra. Os critérios de cor do SiBCS valem para o horizonte B (em geral entre 50 e 100 cm).
-  Com amostra do horizonte A, escurecido pela matéria orgânica, o app dá menos peso à cor e avisa.
-- Se tiver **análise de laboratório**, preencha pH, V%, CTC, argila e m%. A calagem passa a usar os valores reais.
+1. **Folha branca.** Ponha uma folha de papel comum (Chamequinho, por exemplo) no lugar da foto, com luz natural difusa, sem sombra e sem flash. Fotografe só a folha: o app mede a luz e diz se ela serve.
+2. **Solo sobre a folha.** Ponha a amostra no centro, com um pedaço da folha aparecendo. O app acha a folha sozinho e corrige a cor.
+3. Informe se a amostra está **seca ou úmida**. O SiBCS usa a cor **úmida**, e o app converte uma na outra.
+4. Informe o **horizonte** da amostra. Os critérios de cor do SiBCS valem para o horizonte B (em geral entre 50 e 100 cm).
+5. Responda **o que vê no campo**: textura ao tato, estrutura do torrão, cerosidade, drenagem, profundidade até a rocha e relevo. O app mostra primeiro a pergunta que mais ajuda. Todas são opcionais; o que não foi respondido fica fora da conta.
+6. Se tiver **análise de laboratório**, preencha as duas camadas: a de 0 a 20 cm define a calagem e a adubação; a de 20 a 60 cm, o gesso. Valor fora do possível é recusado com aviso e não entra em conta nenhuma.
+
+Quem tem a carta de Munsell para solos ou uma cartela de 24 cores pode **calibrar o aparelho** uma vez: o app mede o erro da câmera e passa a usá-lo na classificação.
 
 ### Créditos
 
@@ -80,7 +84,7 @@ Online: <https://geomaker-solo.streamlit.app>. No Streamlit Community Cloud, use
 Novidades da versão 1.1.0 (motor `1.1.0`), iguais no app Streamlit e no APK:
 
 - **Horizonte e profundidade** de coleta entram na análise e no laudo.
-- **Incerteza por Monte Carlo.** São 100 simulações do erro de cor da câmera, com semente fixa e resultado reproduzível: σ = 1,5 unidade CIELAB com papel branco e 2,5 sem ele.
+- **Incerteza por Monte Carlo.** São 100 simulações do erro de cor da câmera, com semente fixa e resultado reproduzível: σ = 1,5 unidade CIELAB com papel branco e 2,5 sem ele (a 1.8.0 trocou esses valores pelos medidos em celulares, 4,0 e 7,5).
   O app mostra a estabilidade da classe, o intervalo de 90% da probabilidade e a faixa Munsell úmida.
   Estabilidade abaixo de 50% rebaixa a confiança para "baixa"; abaixo de 80%, "alta" vira "moderada".
 - **Registro com proveniência.** Cada análise guarda o SHA-256 da foto, a versão do motor, os parâmetros e a data UTC.
@@ -97,6 +101,27 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - kappa de Cohen, matriz de confusão e precisão, revocação e F1 por classe;
   - erro de matiz, valor e croma em relação à carta;
   - ΔE2000 entre a cor medida e a ficha de referência (só quando a foto e a referência estão no mesmo estado de umidade).
+
+### Novidades da versão 1.8.0 (água, imóvel, hortaliças, calibração e contas conferidas)
+
+- **Classificação refeita com perfis reais (motor 2.1).** As faixas escritas à mão deram lugar a frequências medidas em **5.390 perfis** do BDSolos (Embrapa) e a um modelo de árvores treinado neles. São 22 classes (entram Neossolo Flúvico e Regolítico, Planossolo Nátrico e Nitossolo Háplico) e até sete respostas de campo.
+  - Com foto e lugar, o acerto da classe passa de 22% para 31%; com todas as respostas, chega a 50% (80% entre as três primeiras; 63% na ordem). O app mostra esses números e nunca diz "identificação firme".
+  - O conjunto de 90% tem o corte medido por validação que deixa levantamentos inteiros de fora.
+  - Licença dos dados: Embrapa CC BY-NC 4.0, de uso **não comercial**. O repositório guarda só contagens e quantis.
+  - Especificação: [`docs/CLASSIFICACAO_ESPEC.md`](../docs/CLASSIFICACAO_ESPEC.md).
+- **Critérios do SiBCS (6ª edição) conferidos na amostra**, com o que atende, o que não atende e o que falta medir. A conferência informa e não troca a classe: nos perfis testados, trocar baixaria o acerto de 68% para 61%. Especificação: [`docs/CRITERIOS_ESPEC.md`](../docs/CRITERIOS_ESPEC.md).
+- **Calibração da cor no celular.** A foto da folha branca mede a luz do local, a folha na foto do solo dá a correção, e o app compara as duas. O papel de escritório é azulado ao ar livre; as versões anteriores o tratavam como cinza neutro e amarelavam o solo. Há também a calibração do aparelho, com carta de Munsell ou cartela de 24 cores. O laudo relata cada correção com a fórmula, a conta e a contraprova. Especificação: [`docs/CALIBRACAO_ESPEC.md`](../docs/CALIBRACAO_ESPEC.md).
+- **Mapas sempre no laudo.** O laudo espera os mapas quando há internet. Eles ficam guardados no aparelho e voltam sem sinal; o que faltar aparece com o motivo.
+- **Água no solo, evaporação e irrigação.** Balanço hídrico em faixa dos últimos 120 dias (FAO-56, edição de 2025), evaporação do solo sem cobertura, decisão de irrigar com lâmina e turno, plano mensal para ano seco, e risco de sal pela água e pelo solo (FAO-29 e SiBCS). A evapotranspiração da NASA POWER vinha alta no Nordeste, no Centro-Oeste e no Sudeste; o app a corrige por **481 estações do INMET** (erro mensal de 20,2% para 9,3%). A aba Crédito rural usa a mesma correção. Especificação: [`docs/AGUA_SOLO_ESPEC.md`](../docs/AGUA_SOLO_ESPEC.md).
+- **Imóvel e melhor uso da área.** O polígono do CAR ou do SIGEF que contém o ponto, com APP, uso restrito, Reserva Legal sugerida, glebas por uso indicado e pontos para colher amostras. Sem polígono, vale uma janela de 1 km. Sai em GeoJSON. Não é desmembramento, loteamento nem georreferenciamento. Especificação: [`docs/IMOVEL_USO_ESPEC.md`](../docs/IMOVEL_USO_ESPEC.md).
+- **Análise integrada.** Catorze cruzamentos (reserva de água, drenagem, erosão, sal, fósforo, alumínio, matéria orgânica, mapa oficial, satélite e outros) e a aptidão agrícola das terras. Especificação: [`docs/CRUZAMENTOS_ESPEC.md`](../docs/CRUZAMENTOS_ESPEC.md).
+- **48 hortaliças para horta escolar e agricultura familiar**, cruzadas com temperatura e época do local, solo, água e sal, com dose e rega por metro quadrado. Especificação: [`docs/HORTALICAS_ESPEC.md`](../docs/HORTALICAS_ESPEC.md).
+- **Correção do solo.** O formulário separa a camada de 0 a 20 cm (calagem e adubação) da de 20 a 60 cm (gesso). A calagem ganha uma segunda conta, pelo alumínio. O laudo diz por que o gesso não é indicado. A argila de um só horizonte também vale.
+- **Contas conferidas.** Antes de emitir, o app refaz até 22 contas por outro caminho e mostra o quadro no app e no Apêndice A. As regras têm **70 teoremas provados em Lean 4** e foram comparadas em 517.388 casos com frações exatas; a evapotranspiração confere com dois programas independentes (diferença máxima de 0,0017 mm por dia). Conta certa não garante dado certo, e o laudo diz isso. Especificação: [`docs/PROVAS_ESPEC.md`](../docs/PROVAS_ESPEC.md).
+- **Aprovação da meteorologia num toque.** Quando falta a aprovação do engenheiro responsável, o aviso traz o botão que a registra. O app nunca aprova sozinho.
+- **Análises guardadas por inteiro.** O histórico reabre uma análise com foto, mapas e respostas, sem gastar crédito. Análise feita com o motor anterior continua no histórico, mas não reabre.
+- **Erros corrigidos:** o laudo emitido depois de escolher outra foto saía com a foto nova e o resultado antigo (até a 1.7.0); no lote, a posição do papel da planilha era lida como pixel (desde a 1.2.0); valor de laboratório recusado entrava na calagem; o APK não avisava a tela quando o sinal voltava.
+- **Banco e auditoria:** banco do aparelho na versão 5, com mapas, água, calibrações e resultados completos, e exportação no esquema `geomaker-auditoria-4`.
 
 ### Novidades da versão 1.7.0 (aba Crédito rural: dossiê de triagem e minuta)
 
@@ -247,36 +272,31 @@ Saídas: `metatreino.csv` (com as 23 características), `fila_laboratorio.csv`, 
 
 ## Como a análise funciona
 
-1. **Pré-processamento.** A foto é recortada no centro e opcionalmente corrigida pelo papel branco.
+1. **Pré-processamento.** A foto é recortada no centro e corrigida pela folha branca, com a cor real do papel.
    O app descarta reflexos, fundo branco ou cinza claro, sombras, vegetação e tons azulados.
 2. **Cores.** As cores do solo são agrupadas por k-means em CIELAB (TensorFlow.js no APK).
    Cada grupo é convertido em notação Munsell. São 404 fichas da carta de solos, calculadas com os dados oficiais de renotação Munsell, com matiz, valor e croma contínuos.
 3. **Úmido ↔ seco.** A cor é convertida para o estado úmido, que é a referência dos critérios de cor do SiBCS: matiz 2,5YR ou mais vermelho = Vermelho; 7,5YR ou mais amarelo = Amarelo.
-   A amostra seca fica 1 a 2 unidades de valor mais clara.
-4. **Classe provável.** O app combina:
-   - a compatibilidade da cor úmida com 18 classes do SiBCS;
-   - a textura ao tato;
-   - a frequência da classe no bioma do ponto. O bioma vem dos **limites oficiais do IBGE (1:5.000.000)**, não de retângulos de coordenadas;
-   - os mosqueados, que indicam Plintossolos e Gleissolos;
-   - o horizonte coletado: no horizonte A a tolerância de valor e croma é maior;
-   - quando existe, um **modelo TensorFlow treinado**.
+   A conversão é uma regressão ajustada em 4.805 horizontes lidos seco e úmido na carta.
+4. **Classe provável.** A chance de cada uma das 22 classes junta duas contas pela média geométrica:
+   - as **frequências medidas** em 5.390 perfis: a cor úmida, o lugar (células de 1° e bioma do IBGE) e as respostas de campo (textura, relação de argila entre os horizontes, profundidade, drenagem, estrutura, cerosidade e relevo);
+   - um **modelo de árvores** treinado nos mesmos perfis (`dados/modelo_solos.json`), que lê também as combinações entre as respostas;
+   - quando existe, um modelo TensorFlow treinado com fotos.
 
-   A incerteza vem de 100 repetições dessa etapa com ruído de câmera na cor medida (Monte Carlo).
-5. **Composição.** São as faixas típicas das classes mais prováveis, ponderadas pela probabilidade. A textura informada substitui a argila estimada.
+   O que não foi informado fica fora da conta. A incerteza vem da repetição dessa etapa com o erro medido em celulares (Monte Carlo) e do conjunto de 90%.
+5. **Composição.** São os quantis medidos nos perfis das classes possíveis, ponderados pela probabilidade. A textura e a argila informadas valem no lugar da estimativa.
    O índice de avermelhamento (Torrent) indica hematita × goethita.
-6. **Culturas.** A aptidão de cada cultura é o menor entre dois níveis:
-   - o do solo: drenagem, profundidade, textura, fertilidade e restrições;
-   - o do clima do bioma.
+6. **Culturas.** A aptidão soma a chance de cada limitação (drenagem, profundidade, textura, fertilidade e restrições) em todas as classes possíveis e fica no menor nível entre o solo e o clima do bioma.
 7. **Correção.**
-   - Calagem pelo método da **saturação por bases**: `NC (t/ha) = T × (V2 − V1) / PRNT × (prof/20)`, com o V2 de cada cultura.
-   - Gessagem por `50 × argila` (anuais) ou `75 × argila` (perenes), em kg/ha, quando a saturação por Al passa de 20%.
+   - Calagem pelo método da **saturação por bases**: `NC (t/ha) = T × (V2 − V1) / PRNT × (prof/20)`, com o V2 de cada cultura, e a contraprova pelo alumínio trocável.
+   - Gessagem por `50 × argila` (anuais) ou `75 × argila` (perenes), em kg/ha, quando a camada de 20 a 60 cm tem saturação por alumínio acima de 20% ou cálcio abaixo de 0,5 cmolc/dm³. Sem essa análise, o app só indica a suspeita e pede a coleta.
    - NPK e micronutrientes em faixas de referência.
 
 ### Problemas da versão anterior que foram corrigidos
 
 | Antes | Agora |
 |---|---|
-| "TensorFlow" gerava uma pontuação de textura que não vinha de modelo treinado | Modelo de verdade, treinado com `treinar_modelo.py` e usado no app e no APK. Sem modelo, o app diz isso e usa o motor de regras |
+| "TensorFlow" gerava uma pontuação de textura que não vinha de modelo treinado | A classificação usa perfis medidos e um modelo treinado neles, com o acerto publicado. O modelo de fotos (`treinar_modelo.py`) é opcional, e o app diz quando não existe |
 | Conversão de cor HLS → Munsell aproximada | CIELAB → carta Munsell de solos (renotação oficial), com interpolação |
 | Umidade aplicada ao contrário (critérios avaliados na cor seca) | Critérios do SiBCS avaliados na cor **úmida**, com conversão úmido ↔ seco por textura |
 | Bioma estimado por retângulos de latitude/longitude | Polígonos oficiais do IBGE, com o bioma mais próximo para pontos no litoral |
@@ -284,13 +304,13 @@ Saídas: `metatreino.csv` (com as 23 características), `fila_laboratorio.csv`, 
 | Resultado sumia ao mexer em qualquer controle do Streamlit | Resultado guardado em `st.session_state` |
 | Dependia de internet (logo externo, mapas online) | Tudo local; o APK funciona em modo avião |
 | Regra de calagem sem base | Método da saturação por bases, usando os dados de laboratório quando existem |
-| Recomendava culturas sem considerar o clima | Aptidão = mínimo entre solo e clima do bioma |
+| Recomendava culturas sem considerar o clima | Aptidão com o solo e o clima do bioma, somada em todas as classes possíveis |
 
 ---
 
-## Treinar o modelo TensorFlow
+## Treinar o modelo de fotos (TensorFlow, opcional)
 
-Sem fotos rotuladas não existe modelo confiável, por isso **nenhum modelo treinado acompanha o projeto**.
+O projeto traz um modelo treinado com **perfis descritos no campo** (`ferramentas/gerar_referencia_solos.py`), e **nenhum treinado com fotos**: sem fotos rotuladas não existe modelo de fotos confiável.
 Com fotos de solos já classificados (descrição de campo e laboratório), organize uma pasta por classe usando os códigos do app:
 
 ```
@@ -363,7 +383,8 @@ SOIL/
 ├── geomaker_solo/           Motor de análise em Python (cor, biomas, classificação, incerteza, recomendações, laudo, pesquisa)
 ├── web/                     App offline (HTML/JS + TensorFlow.js). É o mesmo motor, portado para JavaScript
 ├── android/                 Projeto Android (WebView) que empacota web/ no APK
-├── dados/                   Fichas Munsell, classes do SiBCS, culturas, biomas do IBGE, autor
+├── dados/                   Fichas Munsell, classes do SiBCS, perfis medidos e modelo treinado, culturas, hortaliças, biomas, água, imóvel e provas
+├── provas/                  Teoremas em Lean 4 e a conferência com frações exatas
 ├── modelo/                  Modelos treinados (vazio até treinar)
 ├── ferramentas/             Geração de dados, ícones, sincronização web, build do APK, GIF e preparação do metatreino
 ├── servidor/                Apps Script: planilha, Drive e e-mail diário das 12 h

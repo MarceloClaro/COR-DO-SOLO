@@ -179,7 +179,7 @@ def _rotulo(fonte, attrs):
     def campo(m):
         v = attrs.get(m.group(1))
         return texto_valor((valores.get(m.group(1)) or {}).get(str(v), v))
-    return re.sub(r"\{(\w+)\}", campo, fonte["rotulo"])
+    return re.sub(": —$", "", re.sub(r"\{(\w+)\}", campo, fonte["rotulo"]))
 
 
 def _fase(v):

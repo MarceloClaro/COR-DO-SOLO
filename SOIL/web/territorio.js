@@ -158,7 +158,7 @@
       var v = attrs[k], tr = valores[k];
       if (tr && Object.prototype.hasOwnProperty.call(tr, String(v))) v = tr[String(v)];
       return textoValor(v);
-    });
+    }).replace(/: —$/, "");
   }
 
   /* Rótulo e fase de cada feição de uma camada com fase (dados.feicoes), sem repetir rótulo e sem cortar em cinco:

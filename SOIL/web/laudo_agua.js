@@ -284,9 +284,13 @@
       t += iguais ? (oficial ? "a do zoneamento é a mesma e vale para a lavoura sem irrigação." : "sem portaria do zoneamento, também na lavoura sem irrigação.") :
         "na lavoura sem irrigação, " + regra + ", " + metros(z.tabela[1]) + " m.";
       if (!res.length) return t;
-      var motivos = listar(res.map(function (x) {
-        return (ROT_RESTRICAO[x.motivo] || x.motivo) + " (" + (x.codigo ? x.codigo + ", " : "") + (ROT_FONTE[x.fonte] || x.fonte) + ")";
-      }));
+      // o mesmo impedimento em duas fontes sai uma vez, com as duas entre parênteses
+      var ordem = [], fontesDe = {};
+      res.forEach(function (x) {
+        if (!fontesDe[x.motivo]) { fontesDe[x.motivo] = []; ordem.push(x.motivo); }
+        fontesDe[x.motivo].push((x.codigo ? x.codigo + ", " : "") + (ROT_FONTE[x.fonte] || x.fonte));
+      });
+      var motivos = listar(ordem.map(function (m) { return (ROT_RESTRICAO[m] || m) + " (" + fontesDe[m].join(", e ") + ")"; }));
       if (z.zr_irrigacao === z.tabela[0] && z.zr_sequeiro === z.tabela[1]) return t + " Neste ponto há " + motivos + ", o que não muda essa profundidade.";
       return t + " Neste ponto, a zona " + (z.zr_irrigacao === z.tabela[0] ? "de sequeiro" : "das raízes") + " ficou em " + metros(z.zr_sequeiro) + " m por causa de " + motivos + ".";
     }
@@ -566,7 +570,7 @@
           a.evland.map(function (x) { return [{ t: x.rotulo, negrito: true }, periodo(x), fmt(x.total, 1), fmt(x.media, 2)]; }),
           { titulo: "Evapotranspiração da reanálise (EVLAND) por trecho", fonte: "NASA POWER " + cit.c("nasa_power") + ".", notas: [oque + "."] });
       } else if (tr.length) {
-        d.tabela([{ t: "Trecho", w: 0.13 }, { t: "Período", w: 0.37 }, { t: "EVLAND (mm)", w: 0.13, a: "d" }, { t: "Dias comparados", w: 0.13, a: "d" }, { t: "EVLAND nesses dias (mm)", w: 0.12, a: "d" },
+        d.tabela([{ t: "Trecho", w: 0.13 }, { t: "Período", w: 0.36 }, { t: "EVLAND (mm)", w: 0.12, a: "d" }, { t: "Dias comparados", w: 0.14, a: "d" }, { t: "EVLAND nesses dias (mm)", w: 0.13, a: "d" },
           { t: "ETa de sequeiro (mm)", w: 0.12, a: "d" }],
         a.evland.map(function (x) {
           var k = x.comparacao;

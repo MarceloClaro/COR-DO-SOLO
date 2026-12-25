@@ -483,9 +483,10 @@
     function fluir(s, op) {
       op = op || {};
       var tam = op.tam || T, lh = tam * ABNT.entrelinha, recuo = op.recuo || 0, larg = W - recuo;
-      var linhas = linhasDe(doc, palavrasDe(doc, trechosDe(s, op), tam), tam, larg, op.recuo1 || 0);
+      var linhas = linhasDe(doc, palavrasDe(doc, trechosDe(s, op), tam), tam, larg, op.recuo1 || 0), n = linhas.length;
       linhas.forEach(function (l, i) {
-        self.garantir(lh);
+        // nem a primeira linha fica só no pé da página, nem a última só no alto da seguinte
+        self.garantir(lh * (i === 0 ? Math.min(n, n === 3 ? 3 : 2) : i === n - 2 ? 2 : 1));
         if (op.marcador && i === 0) doc.texto(M + (op.recuoMarcador || 0), self.y + tam * SOBE, op.marcador, { tam: tam, cor: op.cor });
         desenharLinha(doc, l, M + recuo, self.y + tam * SOBE, tam, { justificar: op.justificar, largura: larg, cor: op.cor, alinhar: op.alinhar });
         self.y += lh;
@@ -973,7 +974,7 @@
       d.subsecao("Geologia do ponto", ims.geologia ? ALTURA_MAPA : 0);
       if (ims.geologia) figuraMapa(d, doc, ims.geologia, ims.geologia.titulo + " no entorno do ponto", ims.geologia.fonte + " " + cit.c("ibgebdia") + ".", janela_m);
       var g = lev.geologia;
-      if (g) d.paragrafo("Unidade " + g.unidade + " (" + g.sigla + "): " + (g.litos.join(", ") || "litologia não informada") + ". Idade: " + g.tempo + ".");
+      if (g) d.paragrafo("Unidade " + g.unidade + " (" + g.sigla + ")" + (g.litos.length ? ": " + g.litos.join(", ") : "; litologia não informada na carta") + ". Idade: " + g.tempo + ".");
       var geom = lev.resultados.filter(function (r) { return r.id === "geomorfologia" && r.situacao === "ok" && r.n; })[0];
       if (geom) d.paragrafo("Geomorfologia: " + geom.itens[0] + ".");
     }
@@ -1529,8 +1530,8 @@
     var aptas = recomendacoes(res, analise, prnt).filter(function (x) { return x.apt.final === "Alta" || x.apt.final === "Média"; });
     if (aptas.length) {
       d.paragrafo("A " + proximo("Tabela") + " resume a correção estimada para as culturas de aptidão alta ou média.");
-      d.tabela([{ t: "Cultura", w: 0.22 }, { t: "Aptidão", w: 0.12, a: "c" }, { t: "Calcário (t/ha)", w: 0.13, a: "d" }, { t: "Gesso (t/ha)", w: 0.12, a: "d" },
-        { t: "N (kg/ha)", w: 0.13, a: "c" }, { t: "P₂O₅ (kg/ha)", w: 0.14, a: "c" }, { t: "K₂O (kg/ha)", w: 0.14, a: "c" }],
+      d.tabela([{ t: "Cultura", w: 0.19 }, { t: "Aptidão", w: 0.1, a: "c" }, { t: "Calcário (t/ha)", w: 0.13, a: "d" }, { t: "Gesso (t/ha)", w: 0.12, a: "d" },
+        { t: "N (kg/ha)", w: 0.18, a: "c" }, { t: "P₂O₅ (kg/ha)", w: 0.14, a: "c" }, { t: "K₂O (kg/ha)", w: 0.14, a: "c" }],
       aptas.map(function (x) {
         return [{ t: x.apt.nome, negrito: x.apt.nome === cultura }, { t: x.apt.final, cor: COR_NIVEL[x.apt.final] }, fmt(x.rec.calagem.dose_t_ha, 1),
           x.rec.gessagem ? fmt(x.rec.gessagem.dose_t_ha, 1) : NA, String(x.rec.npk.N), String(x.rec.npk.P2O5), String(x.rec.npk.K2O)];

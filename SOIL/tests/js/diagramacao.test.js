@@ -47,6 +47,39 @@ function titulosSozinhos(paginas) {
   });
   return ruins;
 }
+/* Linha de parágrafo separada das outras: a primeira no pé da página ou a última no alto da seguinte. */
+function linhasIsoladas(paginas) {
+  const ENTRADA = ESQ + 1.25 * CM, ruins = [];
+  const linhas = paginas.map((p) => {
+    const porY = new Map();
+    corpo(p).forEach((t) => { const k = t.y.toFixed(1); porY.set(k, (porY.get(k) || []).concat(t)); });
+    return [...porY.values()].map((l) => ({ y: l[0].y, x: Math.min(...l.map((t) => t.x)), texto: l.map((t) => t.s).join(" "), comum: l.every((t) => t.tam === 12) && !l.some(ehTitulo) })).sort((a, b) => a.y - b.y);
+  });
+  const em = (l, x) => l && l.comum && Math.abs(l.x - x) < 0.6;
+  linhas.forEach((l, i) => {
+    const seguinte = linhas[i + 1] || [], ultima = l[l.length - 1], continua = em(seguinte[0], ESQ);
+    if (continua && em(ultima, ENTRADA)) ruins.push(`p. ${i + 1}, pé: ${ultima.texto}`);
+    if (continua && !(seguinte[1] && seguinte[1].y - seguinte[0].y < 19 && em(seguinte[1], ESQ))) ruins.push(`p. ${i + 2}, alto: ${seguinte[0].texto}`);
+  });
+  return ruins;
+}
+/* Palavras partidas no meio enquanto fn emite relatórios: só endereços e códigos longos podem ser cortados, e o hífen pode ficar no fim da linha. */
+function palavrasPartidas(fn) {
+  const original = GeoPDF.documento, ruins = new Set();
+  GeoPDF.documento = (o) => {
+    const doc = original(o), quebrar = doc.quebrar;
+    doc.quebrar = (s, larg, tam, negrito) => {
+      const linhas = quebrar.call(doc, s, larg, tam, negrito), pedacos = new Set(linhas.join(" ").split(/\s+/));
+      String(s === null || s === undefined ? "" : s).split(/\s+/).forEach((p) => {
+        if (p.length < 32 && !p.includes("/") && !pedacos.has(p) && !p.split(/(?<=-)/).every((x) => linhas.join(" ").includes(x))) ruins.add(`"${p}" em ${larg.toFixed(0)} pt, corpo ${tam}: ${String(s).slice(0, 50)}`);
+      });
+      return linhas;
+    };
+    return doc;
+  };
+  try { fn(); } finally { GeoPDF.documento = original; }
+  return [...ruins];
+}
 /* Entradas do sumário: {numero, titulo, pagina}, lidas das páginas dele. */
 function sumario(paginas) {
   const ini = paginas.findIndex((p) => corpo(p).some((t) => t.s === "SUMÁRIO")), fim = paginas.findIndex((p, i) => i > ini && corpo(p)[0].s === "1" && corpo(p)[1].s === "INTRODUÇÃO" && !/^\d+$/.test(corpo(p)[2].s));
@@ -66,6 +99,7 @@ function conferir(bytes, nome) {
   const ps = ler(bytes), s = sumario(ps);
   assert.deepEqual(foraDasMargens(ps), [], nome + ": texto fora das margens");
   assert.deepEqual(titulosSozinhos(ps), [], nome + ": título sozinho");
+  assert.deepEqual(linhasIsoladas(ps.slice(1 + s.folhas)), [], nome + ": linha de parágrafo isolada");
   s.entradas.forEach((e) => {
     assert.ok(ps[e.pagina - 1], `${nome}: ${e.titulo} aponta para a página ${e.pagina}`);
     const l = corpo(ps[e.pagina - 1]).map((t) => t.s).join(" ").replace(/\s+/g, "");
@@ -158,11 +192,19 @@ test("laudos completos: nada fora das margens, nenhum título sozinho e sumário
   const agua = { resultado: Agua.avaliar(e, AG.TABELAS), revisao: { numero: 1, resumo: "ab".repeat(32) }, produto: e.produto };
   const lab = { ph: 5.2, v_pct: 38, ctc_t: 6.5, argila: 24, m_pct: 12, p: 6, k: 60, mo: 15 };
   const base = { amostra: "DIAG-01", data: "2026-12-16T18:00:00Z", sha256: "ab12cd34".repeat(8), app: D.autor, prnt: 80 };
-  for (let i = 0; i < 16; i++) {
-    // a observação maior empurra o resto do laudo e muda onde cada página termina
-    const obs = { observacao: "Amostra coletada na parte alta do talhão, longe da estrada. ".repeat(1 + 3 * i), cultura: ["Milho", "Feijão-caupi", "Mandioca", "Pastagens"][i % 4], analise: i % 2 ? lab : {} };
-    folhas.add(conferir(R.laudoPDF(Object.assign({ res: completo, territorio: terr, agua }, base, obs)), "completo " + i).folhas);
-    conferir(R.laudoPDF(Object.assign({ res: simples }, base, obs)), "sem coordenadas " + i);
-  }
+  // no Cerrado mais culturas são aptas, e a coluna do nitrogênio traz a inoculação da soja
+  const lv = imagemFicha(D, "2.5YR 4/6", 120, 90, 3), cerrado = motor.analisarPixels(lv.rgb, Object.assign({}, op, { lat: -15.6, lon: -47.7, drenagem: "boa", profundidade_solo: "mais_de_100" }));
+  cerrado.calibracao = Calibracao.relatorio(cerrado, {});
+  assert.ok(cerrado.culturas.some((c) => c.nome === "Soja" && c.final !== "Baixa"), "a soja é apta neste ponto");
+  const partidas = palavrasPartidas(() => {
+    conferir(R.laudoPDF(Object.assign({ res: cerrado, cultura: "Soja", analise: lab }, base)), "cerrado");
+    for (let i = 0; i < 16; i++) {
+      // a observação maior empurra o resto do laudo e muda onde cada página termina
+      const obs = { observacao: "Amostra coletada na parte alta do talhão, longe da estrada. ".repeat(1 + 3 * i), cultura: ["Milho", "Feijão-caupi", "Mandioca", "Pastagens"][i % 4], analise: i % 2 ? lab : {} };
+      folhas.add(conferir(R.laudoPDF(Object.assign({ res: completo, territorio: terr, agua }, base, obs)), "completo " + i).folhas);
+      conferir(R.laudoPDF(Object.assign({ res: simples }, base, obs)), "sem coordenadas " + i);
+    }
+  });
   assert.ok(folhas.has(2), "o laudo completo precisa de duas páginas de sumário");
+  assert.deepEqual(partidas, [], "palavra partida no meio");
 });

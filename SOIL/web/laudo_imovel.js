@@ -111,7 +111,7 @@
       }
       if (mostra) vertices(d, z, cit);
     }
-    /* L6: todos os vértices, dois por linha; com mais de um anel, cada um ganha uma letra. */
+    /* L6: todos os vértices, três por linha; com mais de um anel, cada um ganha uma letra. */
     function vertices(d, z, cit) {
       var lista = [], as = aneis(z), notas = ["graus decimais, datum SIRGAS 2000. A tabela copia o cadastro e não substitui a planta e o memorial descritivo do imóvel."];
       as.forEach(function (a, i) {
@@ -119,9 +119,9 @@
       });
       if (as.length > 1) notas.push("cada letra é um contorno fechado do polígono (uma parte do imóvel ou uma área excluída dele).");
       var linhas = [];
-      for (var i = 0; i < lista.length; i += 2) linhas.push(lista[i].concat(lista[i + 1] || ["", "", ""]));
-      d.tabela([{ t: "Vértice", w: 0.12, a: "c" }, { t: "Latitude", w: 0.19, a: "d" }, { t: "Longitude", w: 0.19, a: "d" }, { t: "Vértice", w: 0.12, a: "c" }, { t: "Latitude", w: 0.19, a: "d" }, { t: "Longitude", w: 0.19, a: "d" }],
-        linhas, { titulo: "Vértices do polígono", fonte: ROTULO[z.fonte] + " " + cit.c(z.fonte === "car" ? "sfb" : "incra_sigef") + ", consultado pelo aplicativo.", notas: notas });
+      for (var i = 0; i < lista.length; i += 3) linhas.push(lista[i].concat(lista[i + 1] || ["", "", ""], lista[i + 2] || ["", "", ""]));
+      var tres = [{ t: "Vértice", w: 0.095, a: "c" }, { t: "Latitude", w: 0.118, a: "d" }, { t: "Longitude", w: 0.12, a: "d" }];
+      d.tabela(tres.concat(tres, tres), linhas, { titulo: "Vértices do polígono", tam: 9, fonte: ROTULO[z.fonte] + " " + cit.c(z.fonte === "car" ? "sfb" : "incra_sigef") + ", consultado pelo aplicativo.", notas: notas });
     }
 
     // --------------------------------------------------------------- 2: mapa síntese --
@@ -255,7 +255,7 @@
       if (mun || res.bioma.nome) por("Município e bioma", (mun ? mun.nome + " – " + mun.uf : "município sem resposta") + (res.bioma.nome ? "; bioma " + res.bioma.nome : ""), cit.n("ibge2004"));
       por("Solo da amostra", u.nomeSiBCS(top) + ", com " + u.pct(top.prob) + " de chance; textura " + res.composicao.grupo_textural, app);
       if (ped) por("Solo no mapa do IBGE", ped.legenda + (ped.simbolo && ped.simbolo !== "—" && ped.legenda.indexOf(ped.simbolo) !== 0 ? " (" + ped.simbolo + ")" : ""), cit.n("ibgebdia"));
-      if (geol) por("Geologia", geol.unidade + (geol.litos.length ? ": " + geol.litos.join(", ") : ""), cit.n("ibgebdia"));
+      if (geol) por("Geologia", "Unidade " + geol.unidade + " (" + geol.sigla + ")" + (geol.litos.length ? ": " + geol.litos.join(", ") : "; litologia não informada na carta"), cit.n("ibgebdia"));
       if (veg) por("Vegetação", veg.texto + (bio && bio.ndvi ? " " + bio.ndvi.texto : ""), cit.n("ibgebdia") + (bio && bio.ndvi ? " e " + cit.n("didan") : ""));
       if (b && b.situacao === "ok") {
         por("Bacia hidrográfica", (b.micro ? b.micro.nome : b.meso ? b.meso.nome : "divisão sem resposta") +

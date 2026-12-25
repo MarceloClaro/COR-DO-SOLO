@@ -150,7 +150,8 @@ def barra_lateral():
                          "ctc_t": campo("CTC (T), cmolc/dm³"), "argila": campo("Argila (%)"),
                          "m_pct": campo("m% (saturação por Al)")}
             st.caption("Camada de 20 a 60 cm: decide o gesso.")
-            e.analise.update({"m_b": campo("m% da camada de baixo"), "ca_b": campo("Cálcio da camada de baixo, cmolc/dm³")})
+            e.analise.update({"m_b": campo("m% da camada de baixo"),
+                              "ca_b": campo("Cálcio da camada de baixo, cmolc/dm³")})
         e.prnt = st.number_input("PRNT do calcário (%)", 40, 140, 80)
 
         e.disp = modelo_tf.modelos_disponiveis()

@@ -176,6 +176,13 @@ def test_interpreta_as_respostas_reais_do_ponto_de_teste():
     assert npp["ms_t_ha_ano"] == pytest.approx(npp["media_kgc_m2"] * 10 / 0.47)
 
 
+def test_unidade_geologica_sem_litologia_termina_na_sigla():
+    """Sem a litologia na carta, o rótulo não termina num travessão solto."""
+    r = T.interpretar("geologia", {"features": [{"properties": {"nm_unidade": "Piauí", "letra_simb": "C2pi",
+                                                                "nm_lito1": None}}]})
+    assert r["texto"] == "No ponto: Piauí (C2pi)."
+
+
 def test_lista_longa_e_limitada_a_cinco_itens():
     f = T.POR_ID["ucs"]
     resp = {

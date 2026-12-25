@@ -58,6 +58,7 @@ test("I16: laudo com o imóvel do CAR: origem, vértices, mapa, síntese, áreas
   // vértices: todos, com 6 casas
   l.tem("Vértices do polígono");
   hexagono(163.8851).slice(0, -1).forEach((v) => { l.tem(R.fmt(v[1], 6)); l.tem(R.fmt(v[0], 6)); });
+  assert.equal(l.secao.filter((s) => s === "Longitude").length, 3, "três vértices por linha");
   // mapa: a grade inteira, sem perda, e a legenda com as áreas
   assert.equal(l.imagens.length, 1);
   const celulas = l.imagens[0][0].reduce((s, lin) => s + lin.reduce((a, p) => a + p[1], 0), 0);
@@ -70,10 +71,19 @@ test("I16: laudo com o imóvel do CAR: origem, vértices, mapa, síntese, áreas
   // síntese: solo do mapa e da amostra, bacia, relevo
   l.tem("Poti");
   l.tem(R.nomeSiBCS(contexto(t).res.classes[0]));
+  l.tem("Unidade Tamboril-Santa Quitéria (NP2NP3(G)tsq): ");
   l.tem("Lei nº 12.651");
   assert.match(l.texto, /não é desmembramento, loteamento nem georreferenciamento/);
   ["LEPSCH, I. F.", "CHAMBERLAIN, R. G.", "SNYDER, J. P.", "SERVIÇO FLORESTAL BRASILEIRO", "CRAVO, M. da S.", "HORN, B. K. P."].forEach((r) => assert.ok(l.referencias.includes(r), r));
   assert.ok(l.referencias.includes("INSTITUTO NACIONAL DE COLONIZAÇÃO E REFORMA AGRÁRIA") === /INCRA, 2026/.test(l.texto), "o SIGEF só entra se citado");
+});
+
+test("I16: unidade geológica sem litologia na carta: a síntese diz que é uma unidade e que falta a litologia", async () => {
+  const t = await levantamento();
+  t.lev.geologia = Object.assign({}, t.lev.geologia, { unidade: "Piauí", sigla: "C2pi", litos: [] });
+  const l = gerar(contexto(t));
+  limpo(l);
+  l.tem("Unidade Piauí (C2pi); litologia não informada na carta");
 });
 
 test("I16: sem polígono oficial o laudo diz que a janela não é o imóvel e o motivo de cada fonte", async () => {

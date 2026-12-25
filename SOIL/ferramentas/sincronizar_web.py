@@ -59,9 +59,9 @@ def main():
                            encoding="utf-8")
         print("web/modelo.js: modelo treinado incluído")
     else:
-        destino.write_text("/* Nenhum modelo treinado: o app usa só o motor de regras. */\nwindow.GEO_MODELO = null;\n",
-                           encoding="utf-8")
-        print("web/modelo.js: sem modelo treinado")
+        destino.write_text("/* Nenhum modelo treinado com fotos: a conta usa os perfis medidos. */\n"
+                           "window.GEO_MODELO = null;\n", encoding="utf-8")
+        print("web/modelo.js: sem modelo treinado com fotos")
 
 
 if __name__ == "__main__":

@@ -58,6 +58,12 @@ test("só pede hosts liberados no APK e nunca campos com nome ou CPF", () => {
   T.fontes().forEach((f) => f.campos.forEach((c) => assert.ok(!proibidos.test(c) || nomesDeArea.has(f.id + ":" + c), f.id + ": " + c)));
 });
 
+test("unidade geológica sem litologia: o rótulo termina na sigla, sem travessão", () => {
+  const r = T.interpretar("geologia", { features: [{ properties: { nm_unidade: "Piauí", letra_simb: "C2pi", nm_lito1: null } }] });
+  assert.equal(r.texto, "No ponto: Piauí (C2pi).");
+  assert.deepEqual(r.dados.litos, []);
+});
+
 test("camadas com fase devolvem cada feição com a fase, sem cortar em cinco", () => {
   assert.deepEqual(T.interpretar("quilombolas", RESP.quilombolas).dados,
     { feicoes: [{ rotulo: "QUEIMADAS (fase RTID, FEDERAL)", fase: "RTID" }] });

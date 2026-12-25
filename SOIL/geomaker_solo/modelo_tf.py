@@ -4,8 +4,8 @@
   Roda no app Streamlit (numpy) e no APK (TensorFlow.js), sem internet.
 * modelo/geomaker_solo.keras – MobileNetV2 ajustada (só no app Streamlit, exige TensorFlow).
 
-Sem modelo treinado, o sistema usa apenas o motor de regras (cor Munsell +
-textura + bioma), que não depende de dados de treino.
+Sem modelo treinado com fotos, a classificação usa os perfis medidos (cor, lugar e respostas de campo) e o
+modelo de árvores que acompanha o app (arvores.py), treinado nesses perfis.
 """
 import functools
 import importlib.util

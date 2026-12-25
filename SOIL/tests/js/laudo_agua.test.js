@@ -313,6 +313,8 @@ test("A57 raízes: cada fonte com o seu número, e as duas zonas separadas só q
   const sx = [{ codigo: "PV", fonte: "imagem" }, { codigo: "SX", fonte: "mapa" }];
   const milho = secaoDe({ classes: sx });
   milho.tem("Neste ponto há encharcamento (SX, pelo mapa de solos do IBGE) e drenagem imperfeita (SX, pelo mapa de solos do IBGE), o que não muda essa profundidade");
+  secaoDe({ classes: [{ codigo: "PA", fonte: "imagem" }, { codigo: "LA", fonte: "mapa" }] })
+    .tem("Neste ponto há horizontes coesos (PA, pela imagem, e LA, pelo mapa de solos do IBGE), o que não muda essa profundidade");
   secaoDe({ cultura: "Cana-de-açúcar", classes: sx }).tem("Neste ponto, a zona de sequeiro ficou em 1,0 m por causa de encharcamento");
   secaoDe({ classes: [{ codigo: "RL", fonte: "imagem" }] }).tem("Neste ponto, a zona das raízes ficou em 0,5 m por causa de");
   const inundado = secaoDe({ cultura: "Arroz irrigado" });

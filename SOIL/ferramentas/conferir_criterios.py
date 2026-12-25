@@ -91,7 +91,7 @@ def com_o_motor(casos, lidos):
     certa = sum(c["classe"] == x["primeira"] for c, x in pares)
     depois = sum(c["classe"] == x["compativel"] for c, x in pares)
     trocas = [(c, x) for c, x in pares if x["primeira"] != x["compativel"]]
-    faixa = {"dentro": [], "fora": []}   # pH, V, T e m da camada de cima, os quatro medidos: todos na faixa, ou algum fora
+    faixa = {"dentro": [], "fora": []}   # pH, V, T e m da camada de cima, os quatro medidos
     for c, x in pares:
         if len(x["estimativas"]) == 4:
             faixa["dentro" if set(x["estimativas"]) == {"dentro"} else "fora"].append(c["classe"] == x["primeira"])
