@@ -226,7 +226,7 @@
   }
 
   // -------------------------------------------------------------- ligação à página --
-  /* dep: { $, TABELAS, banco, marcarRadio, contexto() }; contexto() é o `c` das funções acima, sem os campos, ou null sem análise. */
+  /* dep: { $, TABELAS, banco, marcarRadio, contexto(), aoCalcular(r) }; contexto() é o `c` das funções acima, sem os campos, ou null sem análise. */
   function iniciar(dep) {
     var $ = dep.$, campos = vazios(), salvo = "", mostrado = "";
 
@@ -254,6 +254,7 @@
       if (aviso.textContent !== frase) aviso.textContent = frase;
       if (h !== mostrado) { el.innerHTML = h; mostrado = h; }
       el.parentNode.querySelector('[data-agua="argila"]').value = valorDoCampo("argila", c);
+      if (dep.aoCalcular) dep.aoCalcular(x.r);
     }
     function doLaudo() {
       var c = atual(), rv = c ? aprovada(c) : null;

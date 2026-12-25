@@ -696,6 +696,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
         "Imóvel",
         "Meteorologia",
         "Água",
+        "Análise integrada",
         "Composição",
         "Culturas",
     ]
@@ -1254,6 +1255,40 @@ def test_app_no_navegador_imovel_no_app(tmp_path):
     assert out["refeito"] == texto
 
 
+@pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
+def test_app_no_navegador_analise_integrada(tmp_path):
+    """Cartão "Análise integrada do solo" no navegador (docs/CRUZAMENTOS_ESPEC.md): A1 a A4."""
+    _imagens_dos_servicos(tmp_path)
+    cena = np.empty((360, 480, 3))
+    cena[:] = _camera(rgb_para_lab(rgb_da_notacao("2.5YR 4/6")))
+    (tmp_path / "campo.jpg").write_bytes(_foto_de_celular(cena, SAMSUNG, quando="2026:12:16 10:00:00"))
+    with _servidor(WEB) as base:
+        out = json.loads(_node(SOIL / "tests" / "integrada_navegador.js", base, tmp_path, timeout=120))
+    assert out["erros"] == [] and out["estouro"] == [], (out["erros"], out["estouro"])
+    assert max(out["largura"]) <= 360 and out["sobra"] == [0], (out["largura"], out["sobra"])
+
+    # antes do clima, o cartão diz o que falta e leva à meteorologia; depois, a classe e os itens por gravidade
+    assert out["antes"]["texto"].startswith("Ainda não dá para dizer a classe de aptidão agrícola: falta")
+    assert "cartao-meteo" in out["antes"]["botoes"] and "cartao-agua" not in out["antes"]["botoes"]
+    depois = out["depois"]
+    assert depois["texto"].startswith("Aptidão agrícola: ") and depois["falta"] == ["cartao-agua"]
+    ordem = ["alerta", "atenção", "informativo", "favorável"]
+    niveis = [ordem.index(nivel) for _, nivel, _ in depois["itens"]]
+    assert niveis == sorted(niveis) and all(aberto == (nivel == "alerta") for _, nivel, aberto in depois["itens"])
+    for trecho in ("O fósforo de 6,0 mg/dm³ fica na classe", "O potássio de 30 mg/dm³ é"):
+        assert trecho in depois["texto"], trecho
+
+    # a água digitada muda os sais, o laudo sai com as mesmas frases e a análise reaberta sem internet volta igual
+    com_agua = out["com_agua"]["texto"]
+    sais = "Cada 100 mm de uma água com CE de 1,2 dS/m deixam cerca de 840 kg de sais"
+    assert sais in com_agua
+    laudo = _corrido(_texto_pdf(tmp_path / "laudo_integrada.pdf")[1])
+    classe = re.match(r"Aptidão agrícola: (\S+) ", com_agua).group(1)
+    for trecho in ("8 ANÁLISE INTEGRADA DO SOLO", f"A classe é {classe}", sais):
+        assert trecho in laudo, trecho
+    assert out["reaberto"] == com_agua
+
+
 def _confere_estatistica(out, aud, tab):
     """Aba Estatística (1.6.0): levantamentos completados, laboratório importado e cálculos gravados no banco."""
     assert "Análises no aparelho 4" in out["est_resumo_antes"] and "Com território 1" in out["est_resumo_antes"]
@@ -1563,10 +1598,11 @@ def test_paginas_do_app_carregam_os_modulos_novos():
     # estatistica.js, agro.js e agua.js antes de meteorologia.js, que usa GeoAgua; laudo_*.js antes de relatorio.js
     assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "calibracao.js", "telas.js",
                      "mapa.js", "territorio.js", "estatistica.js", "agro.js", "agua.js", "meteorologia.js",
-                     "geociencias.js", "imovel.js", "preditores.js", "variaveis.js", "pdf.js", "laudo_agua.js",
-                     "laudo_solo.js", "laudo_imovel.js", "relatorio.js", "dossie.js", "minuta.js", "creditos.js",
-                     "coleta.js", "aba_estatistica.js", "aba_credito.js", "tela_calibracao.js", "tela_agua.js",
-                     "tela_imovel.js", "guardados.js", "app.js"]
+                     "geociencias.js", "imovel.js", "cruzamentos.js", "preditores.js", "variaveis.js", "pdf.js",
+                     "laudo_agua.js", "laudo_solo.js", "laudo_imovel.js", "laudo_cruzamentos.js", "relatorio.js",
+                     "dossie.js", "minuta.js", "creditos.js", "coleta.js", "aba_estatistica.js", "aba_credito.js",
+                     "tela_calibracao.js", "tela_agua.js", "tela_imovel.js", "tela_cruzamentos.js", "guardados.js",
+                     "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro

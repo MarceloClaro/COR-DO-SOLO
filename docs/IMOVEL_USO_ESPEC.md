@@ -137,7 +137,8 @@ parcelas reais do SIGEF perto de Crateús, que o INCRA calcula no Sistema Geodé
   solo: uma para cada 10 ha ou fração (BRASIL; CRAVO; VELOSO, 2020: subáreas homogêneas de até 10 ha, com 15 a 20
   amostras simples em zigue-zague). `ponto_classe` é a classe da célula do ponto da amostra.
 - **Z10. Curvas de nível.** Do mesmo modelo de elevação, por quadrados marchantes com interpolação linear entre os
-  centros dos pixels, no intervalo do mapa topográfico; só desenho (sem gêmeo em Python).
+  centros dos pixels, no primeiro intervalo entre 5, 10, 20, 50, 100, 200 e 500 m que dá até 12 níveis na janela do
+  imóvel; só desenho (sem gêmeo em Python).
 
 ## 4. Mapa síntese e laudo (L1 a L7)
 
@@ -196,7 +197,7 @@ parcelas reais do SIGEF perto de Crateús, que o INCRA calcula no Sistema Geodé
   QGIS ou o Google Earth.
 - **A5.** Mapas salvos antes desta versão não têm a divisão: o cartão pede para consultar de novo.
 
-## 6. Testes (I1 a I22)
+## 6. Testes (I1 a I23)
 
 | Teste | O que confere |
 | --- | --- |

@@ -19,9 +19,9 @@
 (function (raiz, fabrica) {
   if (typeof module === "object" && module.exports) {
     module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"), require("./territorio.js"),
-      require("./meteorologia.js"), require("./laudo_agua.js"), require("./laudo_solo.js"), require("./laudo_imovel.js"));
-  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua, raiz.GeoLaudoSolo, raiz.GeoLaudoImovel);
-})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo, LaudoImovel) {
+      require("./meteorologia.js"), require("./laudo_agua.js"), require("./laudo_solo.js"), require("./laudo_imovel.js"), require("./laudo_cruzamentos.js"));
+  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua, raiz.GeoLaudoSolo, raiz.GeoLaudoImovel, raiz.GeoLaudoCruzamentos);
+})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo, LaudoImovel, LaudoCruzamentos) {
   "use strict";
 
   var MARCA = [0.604, 0.247, 0.078], TINTA = [0.13, 0.11, 0.1], CINZA = [0.42, 0.4, 0.38], CLARO = [0.96, 0.94, 0.91];
@@ -222,6 +222,25 @@
       ". Viçosa, MG: Sociedade Brasileira de Ciência do Solo, 2015. 170 p."],
     snyder1987: ["Snyder, 1987", "SNYDER, J. P. ", "Map projections", ": a working manual. Washington, DC: U.S. Government Printing Office, 1987. (U.S. Geological Survey Professional Paper, 1395). DOI 10.3133/pp1395."]
   });
+  // análise integrada do solo (docs/CRUZAMENTOS_ESPEC.md)
+  Object.assign(REFS, {
+    brouwer1985: ["Brouwer et al., 1985", "BROUWER, C.; PRINS, K.; KAY, M.; HEIBLOEM, M. ", "Irrigation water management", ": irrigation methods. Rome: FAO, 1985. (Training manual, 5). Disponível em: https://www.fao.org/3/s8684e/s8684e08.htm. Acesso em: {acesso}."],
+    fao1996: ["FAO, 1996", "FAO. ", "Agro-ecological zoning", ": guidelines. Rome: FAO, 1996. (FAO Soils Bulletin, 73). Disponível em: https://www.fao.org/4/W2962e/w2962e-03.htm. Acesso em: {acesso}."],
+    fontana2021: ["Fontana et al., 2021", "FONTANA, A.; PEREIRA, M. G.; SANTOS, J. J. S. dos; DONAGEMMA, G. K.; SANTOS, O. A. Q. dos. Capacidade de adsorção de fósforo em solos de textura arenosa com fertilidade construída. ",
+      "Revista Agrogeoambiental", ", Pouso Alegre, v. 13, n. 3, p. 606-614, 2021. DOI: 10.18406/2316-1817v13n320211639."],
+    ibge2012: ["IBGE, 2012", "IBGE. ", "Manual técnico da vegetação brasileira", ". 2. ed. rev. e ampl. Rio de Janeiro: IBGE, 2012. (Manuais técnicos em geociências, 1)."],
+    lima2023: ["Lima et al., 2023", "LIMA, E. de P.; XAVIER, J. P. de S.; BARROS, A. H. C.; SILVA, B. B. da. ", "Erosividade da chuva do Brasil",
+      ". Rio de Janeiro: Embrapa Solos, 2023. (Boletim de pesquisa e desenvolvimento, 286). Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1159615/1/CNPS-BPD-286-2023.pdf. Acesso em: {acesso}."],
+    lombardi1992: ["Lombardi Neto; Moldenhauer, 1992", "LOMBARDI NETO, F.; MOLDENHAUER, W. C. Erosividade da chuva: sua distribuição e relação com as perdas de solo em Campinas (SP). ", "Bragantia",
+      ", Campinas, v. 51, n. 2, p. 189-196, 1992. DOI: 10.1590/S0006-87051992000200009."],
+    nrcs2018: ["USDA, 2018", "USDA. Natural Resources Conservation Service. ", "Field indicators of hydric soils in the United States", ": a guide for identifying and delineating hydric soils: version 8.2. Washington, DC: USDA, 2018. Disponível em: https://www.nrcs.usda.gov/sites/default/files/2022-09/Field_Indicators_of_Hydric_Soils.pdf. Acesso em: {acesso}."],
+    oliver1980: ["Oliver, 1980", "OLIVER, J. E. Monthly precipitation distribution: a comparative index. ", "The Professional Geographer", ", v. 32, n. 3, p. 300-309, 1980. DOI: 10.1111/j.0033-0124.1980.00300.x."],
+    ramalho1995: ["Ramalho Filho; Beek, 1995", "RAMALHO FILHO, A.; BEEK, K. J. ", "Sistema de avaliação da aptidão agrícola das terras", ". 3. ed. rev. Rio de Janeiro: Embrapa-CNPS, 1995. 65 p. Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/handle/doc/330132. Acesso em: {acesso}."],
+    rhoades1992: ["Rhoades; Kandiah; Mashali, 1992", "RHOADES, J. D.; KANDIAH, A.; MASHALI, A. M. ", "The use of saline waters for crop production", ". Rome: FAO, 1992. (FAO Irrigation and Drainage Paper, 48). Disponível em: https://www.fao.org/4/t0667e/t0667e05.htm. Acesso em: {acesso}."],
+    sousa2005: ["Sousa; Lobato; Rein, 2005", "SOUSA, D. M. G. de; LOBATO, E.; REIN, T. A. ", "Uso de gesso agrícola nos solos do Cerrado", ". Planaltina, DF: Embrapa Cerrados, 2005. (Circular técnica, 32). Disponível em: https://www.infoteca.cnptia.embrapa.br/bitstream/doc/568533/1/cirtec32.pdf. Acesso em: {acesso}."],
+    sousa2016: ["Sousa et al., 2016", "SOUSA, D. M. G. de; NUNES, R. de S.; REIN, T. A.; SANTOS JÚNIOR, J. de D. G. dos. ", "Manejo da adubação fosfatada para culturas anuais no Cerrado", ". Planaltina, DF: Embrapa Cerrados, 2016. (Circular técnica, 33). Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1061419/1/CT33.pdf. Acesso em: {acesso}."],
+    thornthwaite1955: ["Thornthwaite; Mather, 1955", "THORNTHWAITE, C. W.; MATHER, J. R. ", "The water balance", ". Centerton: Drexel Institute of Technology, Laboratory of Climatology, 1955. (Publications in Climatology, v. 8, n. 1)."]
+  });
   /* O que o laudo pode citar: sempre, e só com o levantamento automático do ponto. */
   var REFS_LAUDO = ["abnt10520", "abnt10719", "abnt6023", "abnt6024", "abnt6027", "abnt6028", "angelopoulos", "bdsolos", "brasil1961", "brasil1979", "brasil1993",
     "brasil2012", "bvdm", "cie2018", "claro", "fan2017", "friedman2001", "genest1986", "gomez2013", "ibge1993", "ibge2004", "ibge2015", "iec1999", "ker", "li2025", "melo", "munsell",
@@ -288,7 +307,7 @@
     var mt = o.meteo && o.meteo.revisao && o.meteo.revisao.produtos;
     var ids = REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [], o.territorio && LaudoImovel.dividida(o.territorio.imovel) ? REFS_IMOVEL : [],
       o.meteo ? REFS_METEO : [], mt && (mt.chuva_modelo || mt.agua_solo) ? ["nasa_power"] : [], o.agua && LaudoAgua.calculada(o.agua.resultado) ? REFS_AGUA : [],
-      o.agua && LaudoAgua.calculada(o.agua.resultado) && LaudoAgua.corrigida(o.agua.resultado) ? REFS_ET0 : []);
+      o.agua && LaudoAgua.calculada(o.agua.resultado) && LaudoAgua.corrigida(o.agua.resultado) ? REFS_ET0 : [], o.res ? SecaoCruza.referencias(o) : []);
     return Citador(o.app, o.data).lista(ids.filter(function (id, i) { return ids.indexOf(id) === i; }));
   }
 
@@ -823,6 +842,8 @@
     if (agua) s.push(agua);
     var imovel = SecaoImovel.fraseResumo(ctx, temCoordenadas(e));
     if (imovel) s.push(imovel);
+    var cruza = SecaoCruza.fraseResumo(ctx);
+    if (cruza) s.push(cruza);
     if (tl) {
       var ok = tl.lev.resultados.filter(function (r) { return r.situacao === "ok"; }).length, al = tl.lev.resultados.filter(function (r) { return r.alerta; }).length;
       s.push("O levantamento automático obteve resposta de " + ok + " das " + tl.lev.resultados.length + " camadas públicas consultadas no ponto" +
@@ -1153,7 +1174,7 @@
   var UTIL = { fmt: fmt, pct: pct, dataDia: dataDia, NA: NA, ND: ND, MESES: MESES, MESES_ABNT: MESES_ABNT,
     VERDE: VERDE, AMBAR: AMBAR, VERMELHO: VERMELHO, CINZA: CINZA, ic: ic, munsell: munsell, nomeSiBCS: nomeSiBCS, emFrase: emFrase,
     dados: function () { return Motor.dados(); }, desempenho: Motor.desempenhoMedido };
-  var SecaoAgua = LaudoAgua.criar(UTIL), SecaoSolo = LaudoSolo.criar(UTIL);
+  var SecaoAgua = LaudoAgua.criar(UTIL), SecaoSolo = LaudoSolo.criar(UTIL), SecaoCruza = LaudoCruzamentos.criar(UTIL);
   var SecaoImovel = LaudoImovel.criar(Object.assign({ agua: SecaoAgua, rgb255: rgb255, nomeComum: nomeComum, norteEEscala: norteEEscala,
     correcao: function (ctx) { return Motor.recomendar(ctx.res, ctx.cultura || ctx.res.culturas[0].nome, ctx.analise || {}, P.numero(ctx.prnt) || 80, 20); } }, UTIL));
 
@@ -1448,13 +1469,17 @@
     // ---- 7 imóvel, mapa síntese e divisão da área por melhor uso ----
     SecaoImovel.secao(d, doc, ctx, cit, temPonto);
 
-    // ---- 8 considerações finais ----
+    // ---- 8 análise integrada do solo ----
+    SecaoCruza.secao(d, doc, ctx, cit);
+
+    // ---- 9 considerações finais ----
     d.secao("Considerações finais");
     d.paragrafo("A triagem indica " + nomeSiBCS(top) + " como a classe mais provável do solo da amostra " + amostra + ", com probabilidade de " + pct(top.prob) +
       " e confiança " + conf + (inc ? "; a classe se manteve em " + pct(inc.estabilidade, 1) + " das simulações de Monte Carlo" : "") + ". " +
       "Para " + nomeComum(cultura) + ", " + (cal.dose_t_ha > 0 ? "a calagem estimada é de " + fmt(cal.dose_t_ha, 1) + " t/ha de calcário." : "não há necessidade estimada de calagem."));
     d.paragrafo(SecaoAgua.fraseFinal(ctx, temPonto));
     d.paragrafo(SecaoImovel.fraseFinal(ctx, temPonto));
+    d.paragrafo(SecaoCruza.fraseFinal(ctx));
     if (res.alertas.length) {
       d.paragrafo("Alertas desta análise:", { depois: 3 });
       d.alineas(res.alertas);
@@ -1577,6 +1602,8 @@
     if (linhaAgua) L.push("", linhaAgua);
     var linhaImovel = SecaoImovel.linhaTexto(ctx, temPonto);
     if (linhaImovel) L.push("", linhaImovel);
+    var linhasCruza = SecaoCruza.linhasTexto(ctx);
+    if (linhasCruza.length) L.push.apply(L, [""].concat(linhasCruza));
     if (temPonto) {
       L.push("", "*Registro de imóveis (ONR)*");
       L.push("Confira o ponto em mapa.onr.org.br (busca por latitude e longitude: " + coordenadasONR(e.lat, e.lon).decimal +
@@ -1811,5 +1838,5 @@
     nomeArquivo: nomeArquivo, nivelKappa: nivelKappa, fmt: fmt, pct: pct, CAMADAS_ONR: CAMADAS_ONR, URL_ONR: URL_ONR,
     coordenadasONR: coordenadasONR, coordenadas: coordenadas, resumo: resumo, nomeSiBCS: nomeSiBCS, gKg: gKg,
     codigoLaudo: codigoLaudo, referencias: referencias, ABNT: ABNT, Diagramacao: Diagramacao, Citador: Citador, dataABNT: dataABNT,
-    dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES_ABNT: MESES_ABNT, agua: SecaoAgua, imovel: SecaoImovel };
+    dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES_ABNT: MESES_ABNT, agua: SecaoAgua, imovel: SecaoImovel, cruzamentos: SecaoCruza };
 });

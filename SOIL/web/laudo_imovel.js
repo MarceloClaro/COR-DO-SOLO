@@ -254,7 +254,7 @@
       function por(rotulo, texto, fonte) { L.push([{ t: rotulo, negrito: true }, texto, fonte]); }
       if (mun || res.bioma.nome) por("Município e bioma", (mun ? mun.nome + " – " + mun.uf : "município sem resposta") + (res.bioma.nome ? "; bioma " + res.bioma.nome : ""), cit.n("ibge2004"));
       por("Solo da amostra", u.nomeSiBCS(top) + ", com " + u.pct(top.prob) + " de chance; textura " + res.composicao.grupo_textural, app);
-      if (ped) por("Solo no mapa do IBGE", ped.legenda + (ped.simbolo && ped.simbolo !== "—" ? " (" + ped.simbolo + ")" : ""), cit.n("ibgebdia"));
+      if (ped) por("Solo no mapa do IBGE", ped.legenda + (ped.simbolo && ped.simbolo !== "—" && ped.legenda.indexOf(ped.simbolo) !== 0 ? " (" + ped.simbolo + ")" : ""), cit.n("ibgebdia"));
       if (geol) por("Geologia", geol.unidade + (geol.litos.length ? ": " + geol.litos.join(", ") : ""), cit.n("ibgebdia"));
       if (veg) por("Vegetação", veg.texto + (bio && bio.ndvi ? " " + bio.ndvi.texto : ""), cit.n("ibgebdia") + (bio && bio.ndvi ? " e " + cit.n("didan") : ""));
       if (b && b.situacao === "ok") {

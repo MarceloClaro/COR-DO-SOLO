@@ -778,7 +778,7 @@
   function prntDaAnalise() { return num(campoDaAnalise("prnt")) || 80; }
   function analiseLab() {
     return { ph: num(campoDaAnalise("lab-ph")), v_pct: num(campoDaAnalise("lab-v")), ctc_t: num(campoDaAnalise("lab-t")),
-      argila: num(campoDaAnalise("lab-argila")), m_pct: num(campoDaAnalise("lab-m")) };
+      argila: num(campoDaAnalise("lab-argila")), m_pct: num(campoDaAnalise("lab-m")), p: num(campoDaAnalise("lab-p")), k: num(campoDaAnalise("lab-k")), mo: num(campoDaAnalise("lab-mo")) };
   }
   /* O formulário é da análise mostrada até a pessoa escolher outra foto. */
   function atualizarDocumento() {
@@ -1518,6 +1518,7 @@
     h += telaImovel.bloco();
     h += blocoMeteo(r);
     h += telaAgua.bloco();
+    h += telaIntegrada.bloco();
 
     var cp = r.composicao, q = r.quimica, ar = cp.argila.est, si = cp.silte.est, are = Math.max(0, 100 - ar - si);
     h += '<section class="cartao" id="sec-composicao"><h2>Composição provável</h2>' +
@@ -1590,7 +1591,7 @@
 
   var ATALHOS = [["sec-classificacao", "Classificação"], ["sec-calibracao", "Cor do celular"], ["sec-indices", "Estatística"], ["sec-sensibilidade", "Sensibilidade"],
     ["sec-mapa", "Mapa"], ["cartao-onr", "ONR e território"], ["cartao-imovel", "Imóvel"], ["cartao-meteo", "Meteorologia"], ["cartao-agua", "Água"],
-    ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
+    ["cartao-integrada", "Análise integrada"], ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
   function irPara(id) {
     var alvo = $(id);
     if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1612,6 +1613,11 @@
   function contextoImovel() {
     var r = estado.resultado, e = r ? r.entrada : null;
     return r ? { temPonto: e.lat !== null && e.lon !== null, territorio: territorioAtual(), amostra: estado.amostra, data: estado.dataAnalise, app: A } : null;
+  }
+  /* O que a análise integrada cruza; o resultado da água chega do cartão dela (docs/CRUZAMENTOS_ESPEC.md, A4). */
+  function contextoIntegrada() {
+    var t = territorioAtual();
+    return estado.resultado ? { res: estado.resultado, analise: analiseLab(), territorio: t && t.lev ? t : null } : null;
   }
   /* O que o cartão da água usa da análise mostrada (docs/AGUA_SOLO_ESPEC.md, 6.1). */
   function contextoAgua() {
@@ -2205,7 +2211,8 @@
   $("enviar-agora").hidden = !(window.GeoAndroid && GeoAndroid.enviarAgora);
   var telaCalibracao = GeoTelaCalibracao.iniciar({ $: $, D: D, Motor: GeoMotor, Cal: Calibracao, T: Telas, Meteo: Meteo, banco: banco, lerArquivo: lerArquivo,
     abrirImagem: abrirImagem, grupoRadio: grupoRadio, marcarRadio: marcarRadio, versao: A.versao, luz: function () { return estado.luz; }, aoMudar: atualizarAcerto });
-  var telaAgua = GeoTelaAgua.iniciar({ $: $, banco: banco, marcarRadio: marcarRadio, contexto: contextoAgua,
+  var telaIntegrada = GeoTelaCruzamentos.iniciar({ $: $, contexto: contextoIntegrada, citar: citar });
+  var telaAgua = GeoTelaAgua.iniciar({ $: $, banco: banco, marcarRadio: marcarRadio, contexto: contextoAgua, aoCalcular: telaIntegrada.atualizar,
     TABELAS: { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro, ajuste: D.ajuste_et0 } });
   var telaImovel = GeoTelaImovel.iniciar({ $: $, contexto: contextoImovel, baixar: baixarArquivo, levantar: function () { levantarTerritorio(true); } });
   desenharPerguntas();
