@@ -503,9 +503,10 @@ def test_paridade_python_javascript(tmp_path):
                     (15, lambda i, j: 100.0)):
         g = {"lado": lado, "mpp": 31.7, "c": lado // 2}
         grades.append({"geo": g, "grade": [f(i, j) for i in range(lado) for j in range(lado)]})
+    relevos = json.loads((FIX / "relevo_blocos.json").read_text(encoding="utf-8"))["blocos"]
     im = Image.open(FIX / "legenda_pedologia.png").convert("RGBA")
     entrada = {"hoje": "2026-12-11", "pontos": pontos, "numeros": numeros, "valores": valores, "respostas": RESP,
-               "extremos": extremos, "cruzar": cruzar, "mineralogia": mineral, "grades": grades,
+               "extremos": extremos, "cruzar": cruzar, "mineralogia": mineral, "grades": grades, "relevos": relevos,
                "legenda": {"px": list(im.tobytes()), "larg": im.size[0], "alt": im.size[1]}}
     arq = tmp_path / "entrada.json"
     arq.write_text(json.dumps(entrada, ensure_ascii=False), encoding="utf-8")
@@ -530,6 +531,9 @@ def test_paridade_python_javascript(tmp_path):
         assert _aprox(gj["terreno"], T.terreno(g["grade"], g["geo"]))
         assert gj["topografia"] == T.imagem_terreno(g["grade"], g["geo"], "topografia")
         assert gj["declive"] == T.imagem_terreno(g["grade"], g["geo"], "declive")
+    assert js["relevo"] == [T.corrigir_relevo(b["alturas"], b["lado"]) for b in relevos]
+    assert [r["trocadas"] > 0 for r in js["relevo"]] == [b["tipo"] != "paredao" for b in relevos]
+    assert _aprox(js["terreno_trocado"], [T.terreno(grades[0]["grade"], grades[0]["geo"], n) for n in (1, 7)])
     assert _aprox(js["tiles"], [T.tiles_terreno(p["lat"], p["lon"]) for p in pontos])
     y0 = T.inicio_ultima_secao(entrada["legenda"]["px"], im.size[0], im.size[1])
     assert js["legenda"] == y0 and js["largura_legenda"] == T.largura_util(

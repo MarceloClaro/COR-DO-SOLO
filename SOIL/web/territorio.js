@@ -536,6 +536,60 @@
     return out;
   }
 
+  /* Quantil de uma lista já em ordem crescente, com interpolação linear. */
+  function quantil(v, q) {
+    var p = (v.length - 1) * q, i = Math.floor(p);
+    return i + 1 < v.length ? v[i] + (v[i + 1] - v[i]) * (p - i) : v[i];
+  }
+  /* Falhas do radar no relevo público: poços e picos isolados, que o acabamento do SRTM tira quando passam de 100 m das oito vizinhas
+   * (Slater et al., 2006) e que o Terrain Tiles às vezes ainda traz. A altitude é comparada com a mediana das oito, que uma vizinha também
+   * estragada não puxa, e a célula só sai se nenhuma vizinha boa chega perto dela: num paredão de verdade, alguma chega. Saem junto as
+   * células em volta que a falha contaminou. Todas são refeitas pela média das vizinhas boas, com peso 1/d². O fundo do mar, que a base traz
+   * negativo, entra como 0 m. Parâmetros em dados/territorio.json. Devolve { alturas, trocadas }. */
+  function corrigirRelevo(grade, lado) {
+    var F = MAPAS.terreno.falhas, n = lado * lado, salto = [], ruim = [], trocadas = [], k, volta, novas;
+    function crescente(a, b) { return a - b; }
+    function vizinhas(c, r, fn) {
+      var i = Math.floor(c / lado), j = c % lado;
+      for (var a = Math.max(0, i - r); a <= Math.min(lado - 1, i + r); a++) {
+        for (var b = Math.max(0, j - r); b <= Math.min(lado - 1, j + r); b++) if (a !== i || b !== j) fn(a * lado + b, (a - i) * (a - i) + (b - j) * (b - j));
+      }
+    }
+    function saltou(c) {
+      var v = [], longe = false;
+      vizinhas(c, 1, function (q) { v.push(grade[q]); if (Math.abs(grade[q] - grade[c]) > F.salto_m) longe = true; });
+      return longe && Math.abs(grade[c] - quantil(v.sort(crescente), 0.5)) > F.salto_m;
+    }
+    function isolada(c) {
+      var so = true;
+      vizinhas(c, 1, function (q) { if (!salto[q] && Math.abs(grade[q] - grade[c]) < F.perto_m) so = false; });
+      return so;
+    }
+    function contaminada(c) {
+      var v = [];
+      vizinhas(c, F.raio, function (q) { if (!ruim[q]) v.push(grade[q]); });
+      if (v.length < F.minimo) return false;
+      v.sort(crescente);
+      return Math.abs(grade[c] - quantil(v, 0.5)) > Math.max(F.halo_m, F.halo_iq * (quantil(v, 0.75) - quantil(v, 0.25)));
+    }
+    function marcar(c) { ruim[c] = true; trocadas.push(c); }
+    for (k = 0; k < n; k++) salto.push(saltou(k));
+    novas = salto.map(function (s, c) { return s && isolada(c) ? c : -1; }).filter(function (c) { return c >= 0; });
+    for (volta = 0; novas.length; volta++) {
+      novas.forEach(marcar);
+      novas = [];
+      if (volta < F.voltas) trocadas.forEach(function (c) { vizinhas(c, 1, function (q) { if (!ruim[q] && novas.indexOf(q) < 0 && contaminada(q)) novas.push(q); }); });
+    }
+    var alturas = grade.slice();
+    trocadas.forEach(function (c) {
+      var soma, peso, boas, r = F.raio;
+      function somar(q, d2) { if (!ruim[q]) { soma += grade[q] / d2; peso += 1 / d2; boas++; } }
+      do { soma = 0; peso = 0; boas = 0; vizinhas(c, r, somar); r++; } while (boas < F.minimo && r < lado);
+      if (boas) alturas[c] = soma / peso;
+    });
+    return { alturas: alturas.map(function (h) { return h < 0 ? 0 : h; }), trocadas: trocadas.length };
+  }
+
   function gradiente(g, lado, mpp, i, j) {
     function z(a, b) { return g[Math.min(lado - 1, Math.max(0, a)) * lado + Math.min(lado - 1, Math.max(0, b))]; }
     var a = z(i - 1, j - 1), b = z(i - 1, j), c = z(i - 1, j + 1), d = z(i, j - 1), f = z(i, j + 1);
@@ -563,7 +617,7 @@
     return [mn, mx];
   }
 
-  function terreno(grade, geo) {
+  function terreno(grade, geo, trocadas) {
     var lado = geo.lado, mpp = geo.mpp, c = geo.c, cfg = MAPAS.terreno;
     var q = cfg.raio_media_m / mpp, r2 = q * q, somaD = 0, somaE = 0, n = 0, g;
     for (var i = 0; i < lado; i++) {
@@ -595,7 +649,10 @@
       texto: "Altitude de " + fmt(alt, 0) + " m. Declive de " + fmt(dPonto, 1) + "% no ponto e " + fmt(dMedio, 1) + "% em média num raio de " +
         fmt(cfg.raio_media_m, 0) + " m: relevo " + cl.classe + ". " + maiuscula(orient) + ". Posição na paisagem: " + pos +
         " (índice de posição topográfica " + fmt(tpi, 1) + " m). Amplitude de " + fmt(amp, 0) + " m na janela de " + km + " × " + km +
-        " km; curvas de nível a cada " + intv + " m." };
+        " km; curvas de nível a cada " + intv + " m." + (!trocadas ? "" : trocadas === 1 ?
+        " 1 célula do modelo de relevo tinha altitude impossível, falha do radar, e foi refeita pelas vizinhas." :
+        " " + trocadas + " células do modelo de relevo tinham altitude impossível, falha do radar, e foram refeitas pelas vizinhas."),
+      celulas_trocadas: trocadas || 0 };
   }
 
   function hipso(t) {
@@ -697,7 +754,9 @@
     var geo = tilesTerreno(lat, lon);
     var relevo = gradeDoPonto(geo, img).then(function (grade) {
       if (!grade) return;
-      resultado.terreno = terreno(grade, geo);
+      var certo = corrigirRelevo(grade, geo.lado);
+      grade = certo.alturas;
+      resultado.terreno = terreno(grade, geo, certo.trocadas);
       // a grade de altitudes vai para a divisão do imóvel (web/imovel.js); não vai para o banco
       resultado.grade = { geo: { z: geo.z, mpp: geo.mpp, x0: geo.x0, y0: geo.y0, lado: geo.lado }, alturas: grade };
       ["topografia", "declive"].forEach(function (k) {
@@ -930,7 +989,7 @@
     resumoModis: resumoModis, cruzarPedologia: cruzarPedologia, mineralogia: mineralogia, biomassa: biomassa,
     montar: montar, resumo: resumo, janela: janela, urlMapa: urlMapa, urlLegenda: urlLegenda,
     inicioUltimaSecao: inicioUltimaSecao, larguraUtil: larguraUtil, tilesTerreno: tilesTerreno, gradeTerreno: gradeTerreno,
-    terreno: terreno, classeRelevo: classeRelevo, intervaloCurvas: intervaloCurvas, imagemTerreno: imagemTerreno,
+    corrigirRelevo: corrigirRelevo, terreno: terreno, classeRelevo: classeRelevo, intervaloCurvas: intervaloCurvas, imagemTerreno: imagemTerreno,
     levantar: levantar, mapas: mapas, relevo: relevo, hosts: hosts,
     ORDEM_MAPAS: ORDEM_MAPAS, TITULOS_MAPAS: TITULOS_MAPAS, MAX_MAPAS: MAX_MAPAS, registroMapas: registroMapas, completarMapas: completarMapas,
     excedentesMapas: excedentesMapas, restaurarMapas: restaurarMapas, proximoPassoMapas: proximoPassoMapas,

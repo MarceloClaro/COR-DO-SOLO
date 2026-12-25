@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
 const { iniciar, imagemFicha, WEB } = require("./_iniciar");
-const { D, I, LAT, LON, CODIGO, hexagono, levantamento } = require("./_imovel");
+const { D, T, I, LAT, LON, CODIGO, hexagono, levantamento } = require("./_imovel");
 
 const { motor, pesquisa: P, relatorio: R } = iniciar();
 const C = require(path.join(WEB, "calibracao.js"));
@@ -84,6 +84,14 @@ test("I16: unidade geológica sem litologia na carta: a síntese diz que é uma 
   const l = gerar(contexto(t));
   limpo(l);
   l.tem("Unidade Piauí (C2pi); litologia não informada na carta");
+});
+
+test("relevo com falha do radar: o laudo conta as células refeitas e cita a regra; sem falha, não fala dela", async () => {
+  const t = await levantamento(), sem = gerar(contexto(t));
+  assert.ok(!/falha do radar/.test(sem.tudo) && !sem.referencias.includes("SLATER"));
+  const com = gerar(contexto(Object.assign({}, t, { terreno: T.terreno(t.grade.alturas, t.grade.geo, 9) })));
+  assert.match(com.tudo.replace(/\s+/g, " "), /9 células do modelo de relevo tinham altitude impossível, falha do radar, e foram refeitas pelas vizinhas\. Vale a regra do acabamento do SRTM/);
+  assert.ok(com.referencias.includes("SLATER, J. A."));
 });
 
 test("I16: sem polígono oficial o laudo diz que a janela não é o imóvel e o motivo de cada fonte", async () => {

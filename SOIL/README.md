@@ -227,6 +227,7 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - **topográfico** (altitude, sombreado e curvas de nível);
   - **declive**, com as classes de relevo do SiBCS, a orientação e a posição na paisagem;
   - **vegetação** e NDVI.
+  - As altitudes impossíveis do relevo público (poços e picos do radar) são trocadas antes de qualquer conta, e o laudo diz quantas foram. Em 400 sedes municipais sorteadas, 15 tinham a falha; nas células trocadas, o erro mediano contra o modelo Copernicus caiu de 150 m para 8 m.
 - **Mineralogia provável** no laudo: caulinita, gibbsita, hematita, goethita e minerais 2:1, pela cor, pela classe e pela rocha de origem (Ker, 2012; Melo e Alleoni, 2009).
 - **Biomassa produzida por ano** (t de matéria seca/ha), pela produção primária do MODIS e a fração de carbono do IPCC.
 - **Resumo diário também no WhatsApp e no Telegram**, enviado pelo servidor (Apps Script).
@@ -410,7 +411,7 @@ Os testes conferem:
 - as métricas de pesquisa: CIEDE2000 com os valores de referência de Sharma et al. (2005), Wilson, kappa, leitura de notações Munsell, CSV, GeoJSON e lote de ponta a ponta;
 - que o motor JavaScript do APK dá o **mesmo resultado** do motor Python, inclusive na incerteza. Requer Node.js;
 - os créditos, o laudo e o relatório de validação em PDF (lidos por pypdf e pdftotext), o lote e o banco de pesquisa no navegador (Playwright);
-- o levantamento automático das camadas com respostas reais gravadas: endereços, leitura de cada camada, falhas sem internet, terreno (declive, relevo, curvas) e mapas, com paridade Python × JavaScript;
+- o levantamento automático das camadas com respostas reais gravadas: endereços, leitura de cada camada, falhas sem internet, terreno (declive, relevo, curvas), correção das falhas do radar em blocos reais conferidos com o Copernicus GLO-30 e mapas, com paridade Python × JavaScript;
 - o servidor Apps Script com os serviços do Google simulados: gatilho das 12 h, duplicatas, consentimento, e-mail, WhatsApp e Telegram;
 - a preparação do metatreino: formatos de entrada, rótulos, divisão em blocos sem vazamento, conformal e fila de laboratório.
 

@@ -21,6 +21,8 @@ const saida = {
     topografia: Array.from(T.imagemTerreno(g.grade, g.geo, "topografia")),
     declive: Array.from(T.imagemTerreno(g.grade, g.geo, "declive")),
   })),
+  relevo: e.relevos.map((r) => T.corrigirRelevo(r.alturas, r.lado)),
+  terreno_trocado: [1, 7].map((n) => T.terreno(e.grades[0].grade, e.grades[0].geo, n)),
   tiles: e.pontos.map((p) => T.tilesTerreno(p.lat, p.lon)),
   legenda: T.inicioUltimaSecao(e.legenda.px, e.legenda.larg, e.legenda.alt),
   largura_legenda: T.larguraUtil(e.legenda.px, e.legenda.larg, e.legenda.alt, T.inicioUltimaSecao(e.legenda.px, e.legenda.larg, e.legenda.alt)),

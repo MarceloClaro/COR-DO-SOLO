@@ -206,6 +206,7 @@
     pereira2025: ["Pereira et al., 2025", "PEREIRA, L. S. et al. ", "Crop evapotranspiration", ": guidelines for computing crop water requirements. 2. ed. rev. Rome: FAO, 2025. (FAO Irrigation and Drainage Paper, 56 Rev. 1). DOI: 10.4060/cd6621en."],
     raes2026: ["Raes et al., 2026", "RAES, D. et al. ", "AquaCrop version 7.3", ": reference manual. Rome: FAO, 2026. Cap. 2 e 3. Disponível em: https://www.fao.org/docs/devbuildingforwardbetterlibraries/default-document-library/chapter3aquacropv73.pdf. Acesso em: {acesso}."],
     rosa2023: ["Rosa; Souza; Santos, 2023", "ROSA, S. L. K.; SOUZA, J. L. M. de; SANTOS, A. A. dos. Data from NASA Power and surface weather stations under different climates on reference evapotranspiration estimation. ", "Pesquisa Agropecuária Brasileira", ", Brasília, DF, v. 58, e03261, 2023. DOI: 10.1590/S1678-3921.pab2023.v58.03261."],
+    slater2006: ["Slater et al., 2006", "SLATER, J. A. et al. The SRTM data “finishing” process and products. ", "Photogrammetric Engineering & Remote Sensing", ", Bethesda, v. 72, n. 3, p. 237-247, 2006."],
     spearman1904: ["Spearman, 1904", "SPEARMAN, C. The proof and measurement of association between two things. ", "The American Journal of Psychology", ", v. 15, n. 1, p. 72-101, 1904."],
     sudene2021: ["SUDENE, 2021", "SUDENE. Conselho Deliberativo. ", "Resolução CONDEL/SUDENE nº 150, de 13 de dezembro de 2021", ". Aprova a Proposição n. 151/2021, que trata do Relatório Técnico que apresenta os resultados da revisão da delimitação do Semiárido 2021, inclusive os critérios técnicos e científicos, a relação de municípios habilitados, e da regra de transição para municípios excluídos. Diário Oficial da União: seção 1, Brasília, DF, n. 246, p. 52, 30 dez. 2021. Disponível em: https://www.in.gov.br/en/web/dou/-/resolucao-condel/sudene-n-150-de-13-de-dezembro-de-2021-370970623. Acesso em: {acesso}."],
     usda2017: ["Soil Science Division Staff, 2017", "SOIL SCIENCE DIVISION STAFF. ", "Soil survey manual", ". Washington, DC: USDA, 2017. (Agriculture Handbook, 18). Cap. 3. Disponível em: https://www.nrcs.usda.gov/sites/default/files/2022-09/SSM-ch3.pdf. Acesso em: {acesso}."],
@@ -640,10 +641,16 @@
       var alturas = textos.map(function (t) { return Math.max.apply(null, t.map(function (l) { return l.length; })) * lh + 2 * pad; });
       var hRodape = 3 + linhasRodape() * LHP, hCorpo = hCab + alturas.reduce(function (a, b) { return a + b; }, 0), acima = titulosSoltos();
       var hLegenda = legenda ? doc.quebrar(legenda, W, P).length * LHP + 3 : 0, hTotal = hLegenda + hCorpo + hRodape;
-      // IBGE: a tabela fica numa só página sempre que couber, com o título da seção que a anuncia; se não couber, começa com pelo menos 4 linhas.
+      // Linhas que vêm logo abaixo do cabeçalho: quatro, ou menos quando já enchem um sexto da página (assim o começo cabe em 40% dela).
+      function primeiras() {
+        var h = 0;
+        for (var i = 0; i < alturas.length && i < 4 && h < (BASE - TOPO) / 6; i++) h += alturas[i];
+        return h;
+      }
+      // IBGE: a tabela fica numa só página sempre que couber, com o título da seção que a anuncia; se não couber, começa com as primeiras linhas.
       // O quadro, que é texto, também se divide quando mudar de página deixaria quase meia página em branco.
       var inteira = hTotal <= BASE - TOPO - (acima ? acima.fim - acima.inicio : 0) && !(quadro && hTotal > BASE - self.y && BASE - self.y > VAZIO_MAX * (BASE - TOPO));
-      var hInicio = inteira ? hLegenda + hCorpo + hRodape : hLegenda + LHP + hCab + alturas.slice(0, 4).reduce(function (a, b) { return a + b; }, 0);
+      var hInicio = inteira ? hLegenda + hCorpo + hRodape : hLegenda + LHP + hCab + primeiras();
       if (legenda) self.contagem[tipo] = numero;
       self.garantir(hInicio);
       // só reserva o canto do título para "(continua)" quando a tabela passa de uma página
@@ -1010,7 +1017,8 @@
         figuraMapa(d, doc, so, so.titulo + " no entorno do ponto", so.fonte + " " + cit.c("terrain") + (ims.topografia ? "." : "; declive pelo método de " + cit.n("horn") + "."), terreno_m);
       }
       if (t) {
-        d.paragrafo(t.texto + " A posição na paisagem segue o índice de posição topográfica " + cit.c("weiss") + ". Confira o relevo na vistoria.");
+        d.paragrafo(t.texto + (t.celulas_trocadas ? " Vale a regra do acabamento do SRTM: sai o ponto a mais de 100 m das oito vizinhas, e com ele o que a falha contaminou " +
+          cit.c("slater2006") + "." : "") + " A posição na paisagem segue o índice de posição topográfica " + cit.c("weiss") + ". Confira o relevo na vistoria.");
         d.pares([
           ["Altitude no ponto", fmt(t.altitude_m, 0) + " m (mínima de " + fmt(t.min_m, 0) + " m e máxima de " + fmt(t.max_m, 0) + " m na janela)"],
           ["Declive", fmt(t.declive_ponto_pct, 1) + "% no ponto; " + fmt(t.declive_medio_pct, 1) + "% de média num raio de " + fmt(cfg.terreno.raio_media_m, 0) + " m"],
@@ -1197,7 +1205,7 @@
     linhas.push([{ t: "Seca regional", negrito: true }, ROT_ESTADO[se.estado] || ND,
       se.estado === "ok" ? se.rotulo + " no ponto (condição regional do mês de referência), edição de " + se.edicao.nome + " publicada em " +
         Meteo.horaUTC(se.edicao.publicada_em).slice(0, 10) + "." : Meteo.textoSeca(se), semToken((se.fontes || []).join(" "))]);
-    d.tabela([{ t: "Produto", w: 0.17 }, { t: "Situação", w: 0.13, a: "c" }, { t: "Resultado no ponto e período", w: 0.4 }, { t: "Fonte e identificadores", w: 0.3 }],
+    d.tabela([{ t: "Produto", w: 0.17 }, { t: "Situação", w: 0.135, a: "c" }, { t: "Resultado no ponto e período", w: 0.335 }, { t: "Fonte e identificadores", w: 0.36 }],
       linhas, { tipo: "Quadro", titulo: "Condições meteorológicas no ponto e no instante da coleta (revisão " + rv.numero + ")",
         fonte: (cm || ag ? "NOAA, CPTEC/INPE, INMET, NASA POWER e ANA " : "NOAA, CPTEC/INPE, INMET e ANA ") + fontes + ", consultados pelo aplicativo " + cit.c("claro") + ".",
         notas: ["horários em UTC; a hora local da coleta está no quadro anterior. A previsão do tempo não entra no laudo." +

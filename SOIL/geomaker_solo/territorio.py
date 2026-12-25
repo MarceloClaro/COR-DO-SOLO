@@ -694,6 +694,69 @@ def grade_terreno(geo, tiles):
     return out
 
 
+def _quantil(v, q):
+    """Quantil de uma lista já em ordem crescente, com interpolação linear."""
+    p = (len(v) - 1) * q
+    i = math.floor(p)
+    return v[i] + (v[i + 1] - v[i]) * (p - i) if i + 1 < len(v) else v[i]
+
+
+def corrigir_relevo(grade, lado):
+    """Tira os poços e picos do radar do relevo público e os refaz pelas vizinhas; o fundo do mar entra como 0 m.
+
+    Regra do acabamento do SRTM (Slater et al., 2006): sai a célula a mais de 100 m das oito vizinhas. Aqui conta a
+    mediana das oito, e a célula só sai se nenhuma vizinha boa chega perto dela: num paredão de verdade, alguma chega.
+    Saem junto as células em volta que a falha contaminou. Devolve {"alturas", "trocadas"}, como web/territorio.js.
+    """
+    par = MAPAS["terreno"]["falhas"]
+    ruim, trocadas = set(), []
+
+    def vizinhas(c, r):
+        i, j = divmod(c, lado)
+        for a in range(max(0, i - r), min(lado - 1, i + r) + 1):
+            for b in range(max(0, j - r), min(lado - 1, j + r) + 1):
+                if (a, b) != (i, j):
+                    yield a * lado + b, (a - i) ** 2 + (b - j) ** 2
+
+    def saltou(c):
+        v = [grade[q] for q, _ in vizinhas(c, 1)]
+        return (any(abs(x - grade[c]) > par["salto_m"] for x in v)
+                and abs(grade[c] - _quantil(sorted(v), 0.5)) > par["salto_m"])
+
+    def contaminada(c):
+        v = sorted(grade[q] for q, _ in vizinhas(c, par["raio"]) if q not in ruim)
+        if len(v) < par["minimo"]:
+            return False
+        folga = par["halo_iq"] * (_quantil(v, 0.75) - _quantil(v, 0.25))
+        return abs(grade[c] - _quantil(v, 0.5)) > max(par["halo_m"], folga)
+
+    salto = [saltou(c) for c in range(lado * lado)]
+    novas = [c for c, s in enumerate(salto) if s and all(
+        salto[q] or abs(grade[q] - grade[c]) >= par["perto_m"] for q, _ in vizinhas(c, 1))]
+    volta = 0
+    while novas:
+        ruim.update(novas)
+        trocadas += novas
+        novas = []
+        if volta < par["voltas"]:
+            for c in trocadas:
+                novas += [q for q, _ in vizinhas(c, 1) if q not in ruim and q not in novas and contaminada(q)]
+        volta += 1
+    alturas = list(grade)
+    for c in trocadas:
+        r, boas = par["raio"], []
+        while len(boas) < par["minimo"] and r < max(lado, par["raio"] + 1):
+            boas = [(grade[q], d2) for q, d2 in vizinhas(c, r) if q not in ruim]
+            r += 1
+        soma = peso = 0
+        for h, d2 in boas:
+            soma += h / d2
+            peso += 1 / d2
+        if boas:
+            alturas[c] = soma / peso
+    return {"alturas": [0 if h < 0 else h for h in alturas], "trocadas": len(trocadas)}
+
+
 def _gradiente(g, lado, mpp, i, j):
     """Gradiente de Horn (leste, norte) com as bordas repetidas."""
     def z(a, b):
@@ -722,8 +785,11 @@ def intervalo_curvas(amplitude):
     return 500
 
 
-def terreno(grade, geo):
-    """Altitude, declive no ponto e médio, classe de relevo do SiBCS, orientação e posição na paisagem."""
+def terreno(grade, geo, trocadas=0):
+    """Altitude, declive no ponto e médio, classe de relevo do SiBCS, orientação e posição na paisagem.
+
+    trocadas: quantas células corrigir_relevo refez (o texto conta).
+    """
     lado, mpp, c = geo["lado"], geo["mpp"], geo["c"]
     q = MAPAS["terreno"]["raio_media_m"] / mpp
     r2 = q * q
@@ -766,6 +832,12 @@ def terreno(grade, geo):
         f"paisagem: {pos} (índice de posição topográfica {fmt(tpi, 1)} m). Amplitude de {fmt(amp, 0)} m na janela de "
         f"{km} × {km} km; curvas de nível a cada {intv} m."
     )
+    if trocadas == 1:
+        texto += (" 1 célula do modelo de relevo tinha altitude impossível, falha do radar, e foi refeita pelas "
+                  "vizinhas.")
+    elif trocadas:
+        texto += (f" {trocadas} células do modelo de relevo tinham altitude impossível, falha do radar, e foram "
+                  "refeitas pelas vizinhas.")
     return {
         "altitude_m": alt,
         "declive_ponto_pct": d_ponto,
@@ -779,6 +851,7 @@ def terreno(grade, geo):
         "amplitude_m": amp,
         "intervalo_curvas_m": intv,
         "texto": texto,
+        "celulas_trocadas": trocadas,
     }
 
 
@@ -912,7 +985,9 @@ def mapas(lat, lon, baixar=None):
         }
         grade = grade_terreno(geo, tiles)
         if grade:
-            est = terreno(grade, geo)
+            certo = corrigir_relevo(grade, geo["lado"])
+            grade = certo["alturas"]
+            est = terreno(grade, geo, certo["trocadas"])
             fonte = MAPAS["terreno"]["fonte"]
             for modo, titulo in (("topografia", "Mapa topográfico"), ("declive", "Mapa de declive")):
                 im = Image.frombytes("RGBA", (geo["lado"], geo["lado"]), bytes(imagem_terreno(grade, geo, modo)))

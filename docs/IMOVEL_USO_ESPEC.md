@@ -88,7 +88,8 @@ parcelas reais do SIGEF perto de Crateús, que o INCRA calcula no Sistema Geodé
   célula, número de células da Reserva Legal) há uma folga de 10⁻⁹, para um valor exato não ganhar uma célula por
   erro de ponto flutuante.
 - **Z2. Declive da célula.** O do pixel do relevo que contém o centro da célula (gradiente de Horn em 3 × 3, como em
-  `territorio.js`). Célula fora da janela do relevo = classe 8 ("sem relevo") e a cobertura do relevo entra no
+  `territorio.js`). O relevo chega aqui já sem os poços e picos do radar (regra e conferência em
+  `MAPA_ONR_CAMADAS.md`). Célula fora da janela do relevo = classe 8 ("sem relevo") e a cobertura do relevo entra no
   resultado (%).
 - **Z3. Distância à drenagem.** Menor distância do centro da célula às polilinhas da BHO, na mesma projeção local.
   Sem resposta da BHO: a APP hídrica não é calculada (alerta) e o laudo diz isso. A BHO é consultada num raio de

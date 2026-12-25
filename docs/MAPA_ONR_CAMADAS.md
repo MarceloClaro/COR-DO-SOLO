@@ -328,9 +328,35 @@ O laudo em PDF ganha estas seções:
 - o mapa geológico;
 - os mapas **topográfico** (cores pela altitude, sombreado e curvas de nível) e **de declive** (classes de
   relevo do SiBCS), com o declive pelo método de Horn, a orientação da vertente e a posição na paisagem;
+  O relevo passa antes pela correção das falhas do radar (seção seguinte);
 - a **mineralogia provável**, pela cor, pela classe e pela rocha de origem;
 - o mapa de vegetação, o NDVI e a **biomassa** produzida por ano, que é a produção primária líquida
   dividida pela fração de carbono de 0,47 do IPCC.
+
+**Falhas do radar no relevo público (`corrigirRelevo`).** O Terrain Tiles traz, em alguns lugares, poços e picos
+que o SRTM não deveria ter mais: em Teresina (PI), −316 m ao lado de 271 m, com 69 m em volta. Uma célula dessas
+estraga a amplitude, o intervalo das curvas, as cores do mapa e, dentro do imóvel, inventaria encosta de uso restrito.
+A regra, com os parâmetros em `dados/territorio.json`:
+
+1. sai a célula a mais de 100 m das oito vizinhas, o limite do acabamento do SRTM (Slater et al., 2006), repetido no
+   NASADEM. Aqui conta a **mediana** das oito, que uma vizinha também estragada não puxa, e a célula só sai se
+   nenhuma vizinha boa está a menos de 50 m dela: num paredão de verdade, alguma está;
+2. em até três passos, sai a vizinha de célula trocada que difere da mediana da janela de 5 × 5 mais que 30 m e mais
+   que 1,5 vez a distância entre quartis: é o que a falha contaminou em volta;
+3. a célula é refeita pela média das vizinhas boas, com peso 1/d²;
+4. o fundo do mar, que a base traz negativo, entra como 0 m.
+
+O texto do relevo e o laudo dizem quantas células foram trocadas. Conferência em 25/12/2026, com a altitude do
+Copernicus DEM GLO-30, de outro satélite, no centro de cada célula trocada:
+
+- em 400 sedes municipais sorteadas (janela de 6 km), 15 tinham a falha: 233 células, com o erro mediano caindo de
+  150 m para 8 m e nenhuma piorando mais de 5 m;
+- em 20 lugares de relevo muito íngreme (Monte Roraima, Pico Paraná, Itaimbezinho, Dedo de Deus e outros), 17 ficaram
+  intactos. Nos outros três houve troca: Pão de Açúcar (8 células, erro médio de 112 m para 2 m), Corcovado (5, de 97 m
+  para 11 m) e Pedra da Gávea (7, de 79 m para 197 m).
+
+Limites: num paredão como o da Pedra da Gávea, os próprios modelos discordam em centenas de metros, e a troca não
+melhora o dado. Uma falha menor que 100 m também fica.
 
 **O que ainda exige o ONR ou o órgão:**
 

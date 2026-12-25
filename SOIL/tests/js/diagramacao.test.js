@@ -178,6 +178,26 @@ test("o título vai junto com o quadro ou a figura que não coube na página, e 
   assert.ok(divididas.length > 0 && divididas[0] > 25 && divididas.length === 46 - divididas[0], "a partir de um tamanho, todas são divididas: " + divididas);
 });
 
+test("quadro maior que a página: começa onde está sempre que sobra 40% da página, com linhas de qualquer altura, e nunca com menos de quatro linhas baixas", () => {
+  const colunas = [{ t: "Item", w: 0.3 }, { t: "Explicação", w: 0.7 }], ruins = [];
+  let comecou = 0;
+  // de 1 a 30 frases por célula: linhas de 16 a 190 pt
+  [1, 5, 12, 20, 30].forEach((frases) => {
+    for (let sobra = 60; sobra <= 640; sobra += 20) {
+      const doc = GeoPDF.documento({}), d = R.Diagramacao(doc);
+      d.secao("Primeira"); d.paragrafo("Texto."); d.espaco(d.BASE - d.y - sobra);
+      d.subsecao("Com quadro");
+      const livre = (d.BASE - d.y) / (BASE - TOPO);
+      d.tabela(colunas, Array.from({ length: 200 / frases }, (_, i) => ["linha " + (i + 1), "Frase que ocupa a célula toda. ".repeat(frases)]), { tipo: "Quadro", titulo: "Quadro", fonte: "teste." });
+      const n = corpo(ler(doc.bytes())[0]).filter((x) => /^linha \d+$/.test(x.s)).length;
+      if (n) comecou++;
+      if ((!n && livre > 0.4 && livre < 0.95) || (frases === 1 && n > 0 && n < 4)) ruins.push(`${frases} frases, ${(100 * livre).toFixed(0)}% livres: ${n} linhas`);
+    }
+  });
+  assert.deepEqual(ruins, []);
+  assert.ok(comecou > 60, String(comecou));
+});
+
 function mapa(k) { return { titulo: "Mapa " + k, fonte: "fonte do mapa " + k, jpeg: new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 2, 128, 2, 128, 3]), largura: 640, altura: 640, legenda: null, largura_m: 10000 }; }
 const MAPAS = ["pedologia", "geologia", "topografia", "declive", "vegetacao", "ndvi", "drenagem", "magnetismo"];
 

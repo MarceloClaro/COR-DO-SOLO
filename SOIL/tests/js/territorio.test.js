@@ -152,6 +152,65 @@ test("monta os mapas do laudo, com legenda recortada e relevo", async () => {
   assert.ok(vistos.some((u) => u.indexOf("gibs") >= 0), "tentou o NDVI, que ficou de fora por erro");
 });
 
+/* ------------------------------------------------------------- falhas do radar no relevo -- */
+const BLOCOS = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "territorio", "relevo_blocos.json"), "utf8")).blocos;
+const extremos = (v) => [Math.min(...v), Math.max(...v)];
+
+test("relevo público: poços e picos do radar saem, e o que entra no lugar bate com o modelo de outro satélite (blocos reais)", () => {
+  const media = (v) => v.reduce((a, b) => a + b, 0) / v.length, lidos = BLOCOS.filter((b) => b.copernicus);
+  assert.equal(lidos.length, 4);
+  lidos.forEach((b) => {
+    const r = T.corrigirRelevo(b.alturas, b.lado), erro = (v, k) => Math.abs(v[k] - b.copernicus[k]);
+    // o fundo do mar vira 0 m de qualquer modo: só contam as células trocadas de fato
+    const mudou = b.alturas.map((h, k) => k).filter((k) => r.alturas[k] !== Math.max(0, b.alturas[k]));
+    assert.ok(mudou.length >= 3 && mudou.length <= r.trocadas && r.trocadas <= 16, `${b.nome}: ${r.trocadas} células`);
+    assert.ok(media(mudou.map((k) => erro(b.alturas, k))) > 80, b.nome + ": erro antes");
+    assert.ok(media(mudou.map((k) => erro(r.alturas, k))) < 12, b.nome + ": erro depois");
+    assert.deepEqual(mudou.filter((k) => erro(r.alturas, k) > erro(b.alturas, k) + 5), [], b.nome + ": nenhuma célula piora");
+    assert.ok(Math.max(...b.alturas.map((_, k) => erro(b.alturas, k))) > 150 && Math.max(...b.alturas.map((_, k) => erro(r.alturas, k))) < 100, b.nome + ": não sobra salto de mais de 100 m");
+  });
+});
+
+test("relevo público: paredão de verdade não é tocado", () => {
+  BLOCOS.filter((b) => b.tipo === "paredao").forEach((b) => {
+    const r = T.corrigirRelevo(b.alturas, b.lado);
+    assert.equal(r.trocadas, 0, b.nome);
+    assert.deepEqual(r.alturas, b.alturas, b.nome);
+  });
+  // degrau vertical de 300 m, reto e em quina, e encosta de 45 graus
+  const lado = 21, de = (f) => Array.from({ length: lado * lado }, (_, k) => f(Math.floor(k / lado), k % lado));
+  [de((i, j) => (j < 9 ? 100 : 400)), de((i, j) => (j < 9 || i < 9 ? 100 : 400)), de((i, j) => 200 + 38 * j), de((i, j) => 900 - 38 * Math.hypot(i - 10, j - 10))]
+    .forEach((g, n) => assert.equal(T.corrigirRelevo(g, lado).trocadas, 0, "relevo " + n));
+});
+
+test("relevo público: no plano inclinado a célula refeita volta ao plano, e o fundo do mar entra como 0 m", () => {
+  const lado = 15, plano = Array.from({ length: lado * lado }, (_, k) => 200 + 12 * (k % lado) - 7 * Math.floor(k / lado)), furado = plano.slice(), meio = 7 * lado + 7;
+  furado[meio] = -500;
+  const r = T.corrigirRelevo(furado, lado);
+  assert.equal(r.trocadas, 1);
+  assert.ok(Math.abs(r.alturas[meio] - plano[meio]) < 1e-9);
+  const mar = T.corrigirRelevo(plano.map((_, k) => (k % lado < 5 ? -40 : 3)), lado);
+  assert.equal(mar.trocadas, 0);
+  assert.deepEqual(extremos(mar.alturas), [0, 3]);
+});
+
+test("mapas: o relevo corrigido vale para o texto, as figuras e a divisão do imóvel, e o texto conta as trocas", async () => {
+  const geo = T.tilesTerreno(LAT, LON);
+  const comFalha = (tx, ty) => {
+    const t = tilePlano(tx), x = geo.x0 + geo.c + 30 - 256 * tx, y = geo.y0 + geo.c - 256 * ty;
+    if (x >= 0 && x < 256 && y >= 0 && y < 256) t.pixels.set([126, 0, 0, 255], 4 * (y * 256 + x));  // −512 m
+    return t;
+  };
+  const decodificar = (url) => (url.indexOf("terrarium") >= 0 ? Promise.resolve(comFalha(...url.replace(".png", "").split("/").slice(-2).map(Number))) : Promise.reject(new Error("fora")));
+  const m = await T.mapas(LAT, LON, { baixar: (u) => Promise.resolve(u), decodificar });
+  assert.equal(m.terreno.celulas_trocadas, 1);
+  assert.ok(Math.abs(m.terreno.amplitude_m - 2 * (geo.lado - 1)) < 1e-9, "amplitude do plano, sem o poço");
+  assert.ok(Math.min(...m.grade.alturas) > 0);
+  assert.match(m.terreno.texto, /1 célula do modelo de relevo tinha altitude impossível, falha do radar, e foi refeita pelas vizinhas\.$/);
+  assert.ok(!/falha do radar/.test(T.terreno(m.grade.alturas, geo).texto));
+  assert.match(T.terreno(m.grade.alturas, geo, 12).texto, /12 células do modelo de relevo tinham altitude impossível, falha do radar, e foram refeitas pelas vizinhas\.$/);
+});
+
 /* ---------------------------------------------------- variáveis para a estatística (1.6.0) -- */
 async function levFixo(op) {
   return T.levantar(LAT, LON, Object.assign({ buscar: buscarFixo([]), hoje: HOJE, agora: "2026-12-11T12:00:00Z" }, op || {}));

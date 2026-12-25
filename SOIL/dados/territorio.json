@@ -482,6 +482,16 @@
       "z": 12,
       "raio_m": 3000,
       "raio_media_m": 500,
+      "falhas": {
+        "_sobre": "Poços e picos do radar: sai a célula a mais de salto_m da mediana das oito vizinhas (Slater et al., 2006; NASADEM, 2025), se nenhuma vizinha boa está a menos de perto_m dela; e, em até voltas passos, a vizinha de célula trocada que difere da mediana da janela (raio) mais que halo_m e que halo_iq vezes a distância entre quartis.",
+        "salto_m": 100,
+        "perto_m": 50,
+        "halo_m": 30,
+        "halo_iq": 1.5,
+        "voltas": 3,
+        "raio": 2,
+        "minimo": 5
+      },
       "fonte": "Terrain Tiles (Mapzen, AWS Open Data), a partir do SRTM e de outros modelos digitais de elevação; pixel de cerca de 38 m"
     },
     "relevo": [
