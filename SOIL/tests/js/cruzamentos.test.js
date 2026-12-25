@@ -244,6 +244,9 @@ test("níveis: erosão, sais, alumínio, fósforo, lixiviação e NDVI", () => {
   assert.strictEqual(n("salinizacao", { cees: 5 }), "alerta");
   const q = (x) => ({ quimica: Object.assign({}, entrada().quimica, x) });
   assert.deepStrictEqual([n("aluminio", q({ m: 60 })), n("aluminio", q({ m: 20 })), n("aluminio", q({ m: 5 })), n("aluminio", q({ m: 5, medidos: [] }))], ["alerta", "atencao", "favoravel", "informativo"]);
+  // a camada de baixo, medida, vale sobre a de cima e sobre a estimativa
+  assert.deepStrictEqual([n("aluminio", q({ m: 60, m_b: 5 })), n("aluminio", q({ m: 5, m_b: 25 })), n("aluminio", q({ m: 5, m_b: 55, medidos: [] })), n("aluminio", q({ m: 60, m_b: 3, medidos: [] }))],
+    ["favoravel", "atencao", "alerta", "favoravel"]);
   assert.deepStrictEqual([n("fosforo", q({ p: 2 })), n("fosforo", q({ p: 7 })), n("fosforo", q({ p: 12 })), n("fosforo", q({ p: null }))], ["alerta", "atencao", "favoravel", "atencao"]);
   assert.strictEqual(n("lixiviacao", { argila: { valor: 10, origem: "laboratorio" } }), "atencao");
   assert.strictEqual(n("lixiviacao", q({ t: 3 })), "atencao");

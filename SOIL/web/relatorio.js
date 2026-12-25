@@ -824,9 +824,12 @@
 
   function infoAnalise(a) {
     a = a || {};
-    var itens = [["pH (água)", a.ph], ["V%", a.v_pct], ["CTC (T)", a.ctc_t], ["Argila (%)", a.argila], ["m%", a.m_pct]]
-      .filter(function (x) { return x[1] !== null && x[1] !== undefined && x[1] !== ""; });
-    return itens.map(function (x) { return x[0] + " " + fmt(P.numero(x[1]), 1); }).join(" · ");
+    function camada(nome, itens) {
+      itens = itens.filter(function (x) { return x[1] !== null && x[1] !== undefined && x[1] !== ""; });
+      return itens.length ? [nome + ": " + itens.map(function (x) { return x[0] + " " + fmt(P.numero(x[1]), 1); }).join(" · ")] : [];
+    }
+    return camada("de 0 a 20 cm", [["pH (água)", a.ph], ["V%", a.v_pct], ["CTC (T)", a.ctc_t], ["Argila (%)", a.argila], ["m%", a.m_pct]])
+      .concat(camada("camada de baixo", [["CTC (T)", a.t_b], ["V%", a.v_b], ["m%", a.m_b], ["Ca", a.ca_b]])).join("; ");
   }
 
   // ------------------------------------------------ normas do conteúdo --
@@ -1236,8 +1239,8 @@
   var SecaoAgua = LaudoAgua.criar(UTIL), SecaoSolo = LaudoSolo.criar(UTIL), SecaoCruza = LaudoCruzamentos.criar(UTIL), SecaoHorta = LaudoHortalicas.criar(UTIL);
   function correcaoDe(ctx) { return Motor.recomendar(ctx.res, ctx.cultura || ctx.res.culturas[0].nome, ctx.analise || {}, P.numero(ctx.prnt) || 80, 20); }
   var SecaoImovel = LaudoImovel.criar(Object.assign({ agua: SecaoAgua, rgb255: rgb255, nomeComum: nomeComum, norteEEscala: norteEEscala, correcao: correcaoDe }, UTIL));
-  var SecaoMemorial = LaudoMemorial.criar(Object.assign({ cruzamentos: SecaoCruza, hortalicas: SecaoHorta, correcao: correcaoDe }, UTIL));
   var SecaoCriterios = LaudoCriterios.criar(Object.assign({ motor: Motor }, UTIL));
+  var SecaoMemorial = LaudoMemorial.criar(Object.assign({ cruzamentos: SecaoCruza, hortalicas: SecaoHorta, correcao: correcaoDe, contraprova: SecaoCriterios.contraprova }, UTIL));
 
   /* Quadro dos oito mapas do território: no laudo ou ausente, com o motivo (docs/AGUA_SOLO_ESPEC.md, M4 e L4).
    * ctx.mapas é a situação calculada pelo app (Territorio.situacaoMapas); sem ela, vale o levantamento que veio no ctx. */
@@ -1349,7 +1352,8 @@
       ["Estado de umidade", umida ? "amostra úmida" : "amostra seca"],
       ["Horizonte e profundidade", (ROT_HORIZONTE[e.horizonte] || "não informado") + (e.profundidade_cm !== null && e.profundidade_cm !== undefined ? "; " + fmt(e.profundidade_cm, 0) + " cm" : "")]
     ], SecaoSolo.respostas(res), [
-      res.perfil ? ["Argila nos horizontes A e B", gKg(res.perfil.argila_a) + " e " + gKg(res.perfil.argila_b) + (e.transicao_abrupta ? "; transição em até 7,5 cm" : "")] : null,
+      res.perfil ? ["Argila nos horizontes A e B", gKg(res.perfil.argila_a) + " e " + gKg(res.perfil.argila_b) + (e.transicao_abrupta ? "; transição em até 7,5 cm" : "")] :
+        e.argila_a !== null || e.argila_b !== null ? ["Argila no horizonte " + (e.argila_a !== null ? "A" : "B"), gKg(e.argila_a !== null ? e.argila_a : e.argila_b)] : null,
       ["Correção de cor", SecaoSolo.correcaoDeCor(res)],
       ["Área analisada", pct(e.area) + " central da fotografia; " + res.pixels.validos + " de " + res.pixels.total + " pixels válidos (" + pct(ix.pixels_validos) + ")"],
       ["Método da classificação", "frequências medidas em perfis e modelo de árvores de decisão treinado neles" + (e.modelo_treinado ? ", com um modelo de fotos (TensorFlow) como mais uma informação" : "")],
@@ -1452,18 +1456,26 @@
       var h = trianguloTextural(doc, x + (W - 190) / 2, y + 44, 190, cp);
       return 44 + h + 6;
     }, { fonte: doApp(), notas: ["o traço sobre o triângulo é a faixa provável de argila; as linhas tracejadas são os limites dos grupamentos texturais (150, 350 e 600 g/kg de argila)."] });
-    d.tabela([{ t: "Atributo", w: 0.38 }, { t: "Estimativa", w: 0.18, a: "d" }, { t: "Faixa provável", w: 0.22, a: "d" }, { t: "Unidade", w: 0.22, a: "c" }],
-      [["Argila", fmt(10 * cp.argila.est, 0), fmt(10 * cp.argila.min, 0) + "–" + fmt(10 * cp.argila.max, 0), "g/kg"],
-        ["Silte", fmt(10 * cp.silte.est, 0), fmt(10 * cp.silte.min, 0) + "–" + fmt(10 * cp.silte.max, 0), "g/kg"],
-        ["Areia", fmt(10 * cp.areia.est, 0), fmt(10 * cp.areia.min, 0) + "–" + fmt(10 * cp.areia.max, 0), "g/kg"],
-        ["Grupamento textural", { t: cp.grupo_textural, negrito: true }, NA, NA],
-        ["Matéria orgânica", ND, fmt(10 * cp.mo.min, 0) + "–" + fmt(10 * cp.mo.max, 0), "g/kg"],
-        ["pH em água", ND, fmt(q.ph.min, 1) + "–" + fmt(q.ph.max, 1), NA],
-        ["Saturação por bases (V)", fmt(q.v_pct.est, 0), fmt(q.v_pct.min, 0) + "–" + fmt(q.v_pct.max, 0), "%"],
-        ["Capacidade de troca de cátions (T)", fmt(q.ctc_t.est, 1), fmt(q.ctc_t.min, 1) + "–" + fmt(q.ctc_t.max, 1), "cmolc/dm³"],
-        ["Saturação por alumínio (m)", fmt(q.m_pct.est, 0), fmt(q.m_pct.min, 0) + "–" + fmt(q.m_pct.max, 0), "%"]],
+    // com laboratório da mesma camada, o valor medido fica ao lado da estimativa
+    var med = SecaoCriterios.medidas(ctx), COR_FAIXA = { abaixo: AMBAR, dentro: VERDE, acima: AMBAR };
+    var linhaComp = function (nome, estimativa, faixa, unidade, id, casas, vezes) {
+      var l = med && med[id], celulas = [nome, estimativa, faixa, unidade];
+      return !med ? celulas : celulas.concat(l ? [fmt(vezes * l.valor, casas), { t: SecaoCriterios.NA_FAIXA[l.situacao], negrito: true, cor: COR_FAIXA[l.situacao] }] : [ND, NA]);
+    };
+    d.tabela(med ? [{ t: "Atributo", w: 0.29 }, { t: "Estimativa", w: 0.14, a: "d" }, { t: "Faixa provável", w: 0.16, a: "d" }, { t: "Unidade", w: 0.14, a: "c" }, { t: "Laboratório", w: 0.15, a: "d" }, { t: "Situação", w: 0.12, a: "c" }] :
+      [{ t: "Atributo", w: 0.38 }, { t: "Estimativa", w: 0.18, a: "d" }, { t: "Faixa provável", w: 0.22, a: "d" }, { t: "Unidade", w: 0.22, a: "c" }],
+      [linhaComp("Argila", fmt(10 * cp.argila.est, 0), cp.argila.min === cp.argila.max ? "informada" : fmt(10 * cp.argila.min, 0) + "–" + fmt(10 * cp.argila.max, 0), "g/kg", "argila", 0, 10),
+        linhaComp("Silte", fmt(10 * cp.silte.est, 0), fmt(10 * cp.silte.min, 0) + "–" + fmt(10 * cp.silte.max, 0), "g/kg"),
+        linhaComp("Areia", fmt(10 * cp.areia.est, 0), fmt(10 * cp.areia.min, 0) + "–" + fmt(10 * cp.areia.max, 0), "g/kg"),
+        linhaComp("Grupamento textural", { t: cp.grupo_textural, negrito: true }, NA, NA),
+        linhaComp("Matéria orgânica", ND, fmt(10 * cp.mo.min, 0) + "–" + fmt(10 * cp.mo.max, 0), "g/kg", "mo", 0, 10),
+        linhaComp("pH em água", ND, fmt(q.ph.min, 1) + "–" + fmt(q.ph.max, 1), NA, "ph", 1, 1),
+        linhaComp("Saturação por bases (V)", fmt(q.v_pct.est, 0), fmt(q.v_pct.min, 0) + "–" + fmt(q.v_pct.max, 0), "%", "v_pct", 0, 1),
+        linhaComp("Capacidade de troca de cátions (T)", fmt(q.ctc_t.est, 1), fmt(q.ctc_t.min, 1) + "–" + fmt(q.ctc_t.max, 1), "cmolc/dm³", "ctc_t", 1, 1),
+        linhaComp("Saturação por alumínio (m)", fmt(q.m_pct.est, 0), fmt(q.m_pct.min, 0) + "–" + fmt(q.m_pct.max, 0), "%", "m_pct", 0, 1)],
       { titulo: "Composição granulométrica e atributos químicos prováveis do solo da amostra " + amostra, fonte: doApp("com as análises de laboratório reunidas em " + cit.n("bdsolos")),
-        notas: [NOTA_SINAIS] });
+        notas: [NOTA_SINAIS].concat(med ? ["laboratório: análise informada da camada de 0 a 20 cm; a CTC e a matéria orgânica vêm por dm³ de solo e a faixa é por kg, com folga de " + pct(Motor.dados().criterios_sibcs.aplicativo.folga_t) + " na comparação."] : []) });
+    d.paragrafo(SecaoCriterios.fraseCamadas(res) + (med ? " " + SecaoCriterios.fraseMedidas(med) : ""));
 
     var mi = Territorio.mineralogia(top.codigo, tl ? tl.lev.pedologia : null, tl ? tl.lev.geologia : null, res.indice_avermelhamento.interpretacao);
     if (mi) {
@@ -1499,7 +1511,7 @@
       ["Método", cal.formula + " (saturação por bases)"],
       ["Valores usados", "V1 = " + fmt(cal.v1, 0) + "%; V2 = " + cal.v2 + "%; T = " + fmt(cal.ctc_t, 1) + " cmolc/dm³; PRNT = " + fmt(cal.prnt, 0) + "%; profundidade de " + cal.profundidade_cm + " cm"],
       ["Origem dos dados", cal.origem + (infoAnalise(analise) ? " (" + infoAnalise(analise) + ")" : "")],
-      ["Gessagem", rec.gessagem ? rec.gessagem.texto : "não indicada (sem sinal de subsolo ácido com alumínio para esta cultura)"],
+      ["Gessagem", rec.gessagem ? rec.gessagem.texto : "não indicada: " + rec.gessagem_motivo],
       ["pH ideal", fmt(rec.ph_ideal[0], 1) + " a " + fmt(rec.ph_ideal[1], 1)],
       ["N (kg/ha)", String(rec.npk.N)],
       ["P₂O₅ (kg/ha)", String(rec.npk.P2O5)],
@@ -1633,7 +1645,7 @@
     L.push("", "*Culturas mais aptas:* " + res.culturas.slice(0, 6).map(function (c) { return c.nome + " (" + c.final + ")"; }).join(", "));
     L.push("", "*Correção para " + rec.cultura + "*");
     L.push("Calagem: " + rec.calagem.texto);
-    if (rec.gessagem) L.push("Gessagem: " + rec.gessagem.texto);
+    L.push("Gessagem: " + (rec.gessagem ? rec.gessagem.texto : "não indicada: " + rec.gessagem_motivo + "."));
     L.push("NPK (kg/ha): N " + rec.npk.N + " · P2O5 " + rec.npk.P2O5 + " · K2O " + rec.npk.K2O);
     L.push("Micronutrientes: " + rec.micronutrientes.join(", "));
     var tl = territorioDe(ctx);

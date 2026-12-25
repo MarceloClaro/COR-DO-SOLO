@@ -246,8 +246,10 @@
         k: vazio(q.k) ? null : q.k, k_classe: po.classe, k_total: po.total, k_gradual: po.gradual, excedente: excedente });
     }
     if (tem("aluminio", [["quimica", finito(q.m)]])) {
-      item("aluminio", q.m >= TAB.raiz.m_forte ? "alerta" : q.m >= TAB.raiz.m ? "atencao" : medido("m") ? "favoravel" : "informativo",
-        { m: q.m, medido: medido("m"), agua_10cm: finito(e.ad) ? e.ad * 10 : null });
+      // a raiz encontra o alumínio na camada de baixo: medida, ela vale sobre a de cima
+      var baixo = finito(q.m_b), al = baixo ? q.m_b : q.m, visto = baixo || medido("m");
+      item("aluminio", al >= TAB.raiz.m_forte ? "alerta" : al >= TAB.raiz.m ? "atencao" : visto ? "favoravel" : "informativo",
+        { m: al, medido: visto, camada: baixo ? "baixo" : visto ? "cima" : null, agua_10cm: finito(e.ad) ? e.ad * 10 : null });
     }
     if (tem("materia_organica", [["materia_organica", finito(q.mo)], ["argila", !!arg]])) {
       var mo = teor("materia_organica", arg.valor, q.mo / 10, TAB), ctc = medido("t") ? teor("ctc", arg.valor, q.t, TAB) : null;
@@ -289,7 +291,7 @@
     var t = x.territorio, lev = t && t.lev ? t.lev : null, ter = t && t.terreno ? t.terreno : null, ag = x.agua || null, calc = !!ag && !!ag.ad, cor = res.grupos[0].umida;
     function valor(campo, medida, est) { if (finito(medida)) { medidos.push(campo); return medida; } return est.est; }
     var quimica = { v: valor("v", lab.v_pct, qu.v_pct), t: valor("t", lab.ctc_t, qu.ctc_t), m: valor("m", lab.m_pct, qu.m_pct) };
-    ["p", "k", "mo"].forEach(function (c) { quimica[c] = finito(lab[c]) ? lab[c] : null; });
+    ["p", "k", "mo", "m_b"].forEach(function (c) { quimica[c] = finito(lab[c]) ? lab[c] : null; });
     quimica.medidos = medidos;
     // a granulometria do cartão da água (laboratório) vale sobre a argila do formulário, e as duas sobre a estimativa da classe
     var ad = calc ? ag.ad : Agua.aguaDisponivel(finito(lab.argila) ? { argila: lab.argila * 10 } : null, res.composicao), medida = ad.origem !== "estimativa";

@@ -1,5 +1,6 @@
 /*
- * GeoMaker Solo – "Critérios do SiBCS", no cartão da classificação (docs/CRITERIOS_ESPEC.md, A1).
+ * GeoMaker Solo – "Critérios do SiBCS", no cartão da classificação, e as faixas prováveis com o laboratório ao lado, no da composição
+ * (docs/CRITERIOS_ESPEC.md, A1 e A2).
  *
  * Mostra o que o livro exige das três classes mais prováveis e o que esta amostra mostra, com as mesmas frases do laudo. Atualiza-se
  * quando o laboratório ou o cartão da água mudam; nunca muda a classe.
@@ -10,7 +11,7 @@
   else raiz.GeoTelaCriterios = fabrica(raiz.GeoRelatorio, raiz.GeoTelas);
 })(typeof self !== "undefined" ? self : this, function (R, Telas) {
   "use strict";
-  var S = R.criterios, esc = Telas.esc, COR = { atende: " alta", nao_atende: " baixa", incerto: " moderada", falta: "", perfil: "" };
+  var S = R.criterios, esc = Telas.esc, COR = { atende: " alta", nao_atende: " baixa", incerto: " moderada", falta: "", nao_aplica: "", perfil: "" };
 
   function pill(cor, texto) { return '<span class="pill' + cor + '">' + esc(texto) + "</span>"; }
   /* O que se lê com o cartão fechado: quantos critérios medidos a classe mais provável não atende. */
@@ -30,18 +31,37 @@
       }).join("") + "</dl></details>";
   }
 
-  /* `dep` = { $, contexto() }: o contexto do laudo, ou null sem análise na tela. */
-  function iniciar(dep) {
-    var ultimo = null;
-    function bloco() { ultimo = null; return '<div id="criterios-sibcs"></div>'; }
-    function atualizar() {
-      var el = dep.$("criterios-sibcs"), x = el ? dep.contexto() : null;
-      if (!el) return;
-      var html = resultado(x);
-      if (html !== ultimo) { el.innerHTML = html; ultimo = html; }
+  /* Tabela das faixas prováveis; a linha medida na mesma camada mostra o valor do laboratório e se ele está na faixa. */
+  function faixas(x) {
+    if (!x || !x.res) return "";
+    var c = x.res.composicao, q = x.res.quimica, m = S.medidas(x);
+    function linha(rotulo, id, faixa, casas, unidade) {
+      var l = m && m[id], texto = faixa.min === faixa.max ? R.fmt(faixa.min, casas) + unidade + " (informada)" : R.fmt(faixa.min, casas) + "–" + R.fmt(faixa.max, casas) + unidade;
+      return "<tr><td>" + esc(rotulo) + "</td><td>" + esc(texto) + (l ? "<br>" + pill(l.situacao === "dentro" ? " alta" : " moderada", "laboratório " + R.fmt(l.valor, id === "m_pct" || id === "v_pct" || id === "argila" ? 0 : 1) +
+        ": " + S.NA_FAIXA[l.situacao]) : "") + "</td></tr>";
     }
-    return { bloco: bloco, atualizar: atualizar };
+    return '<table class="tabela"><tbody><tr><td>Grupo textural</td><td>' + esc(c.grupo_textural) + "</td></tr>" + linha("Argila", "argila", c.argila, 0, "%") + linha("Matéria orgânica", "mo", c.mo, 1, "%") +
+      linha("pH em água", "ph", q.ph, 1, "") + linha("Saturação por bases (V%)", "v_pct", q.v_pct, 0, "%") + linha("CTC (T)", "ctc_t", q.ctc_t, 1, " cmolc/dm³") + linha("Saturação por alumínio (m%)", "m_pct", q.m_pct, 0, "%") +
+      "<tr><td>Índice de avermelhamento</td><td>" + esc(R.fmt(x.res.indice_avermelhamento.valor, 1)) + "</td></tr></tbody></table>" + (m ? '<p class="sub">' + esc(S.fraseMedidas(m)) + "</p>" : "") +
+      '<p class="dica">' + esc(S.fraseCamadas(x.res)) + " São faixas das classes prováveis, não medições: confirme com análise de laboratório.</p>";
   }
 
-  return { resultado: resultado, iniciar: iniciar };
+  /* `dep` = { $, contexto() }: o contexto do laudo, ou null sem análise na tela. */
+  function iniciar(dep) {
+    var ultimo = {};
+    function lugar(id) { ultimo[id] = null; return '<div id="' + id + '"></div>'; }
+    function escrever(id, html) {
+      var el = dep.$(id);
+      if (el && html !== ultimo[id]) { el.innerHTML = html; ultimo[id] = html; }
+    }
+    function atualizar() {
+      if (!dep.$("criterios-sibcs")) return;
+      var x = dep.contexto();
+      escrever("criterios-sibcs", resultado(x));
+      escrever("composicao-faixas", faixas(x));
+    }
+    return { bloco: function () { return lugar("criterios-sibcs"); }, blocoFaixas: function () { return lugar("composicao-faixas"); }, atualizar: atualizar };
+  }
+
+  return { resultado: resultado, faixas: faixas, iniciar: iniciar };
 });

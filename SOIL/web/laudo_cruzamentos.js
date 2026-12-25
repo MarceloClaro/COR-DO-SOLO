@@ -152,9 +152,12 @@
           porque: "No Cerrado, a Embrapa recomenda dividir o nitrogênio com menos de 15% de argila e o potássio com CTC menor que 4 cmolc/dm³", cit: ["sousa"], fazer: fazer.length ? maiuscula(fazer.join("; ")) + "." : "Adube na época normal; só doses de K2O acima de 100 kg/ha pedem divisão." };
       },
       aluminio: function (v) {
-        return { achado: "A saturação por alumínio " + (v.medido ? "medida" : "estimada pela classe") + " é de " + fmt(v.m, 0) + "%, " + (v.m >= 50 ? "alta o bastante para parar as raízes." : v.m >= 20 ? "acima dos 20% em que as raízes perdem força." : "abaixo dos 20% que prejudicam as raízes."),
+        var baixo = v.camada === "baixo";
+        return { achado: "A saturação por alumínio " + (baixo ? "medida na camada de baixo" : v.medido ? "medida de 0 a 20 cm" : "estimada pela classe") + " é de " + fmt(v.m, 0) + "%, " +
+            (v.m >= 50 ? "alta o bastante para parar as raízes." : v.m >= 20 ? "acima dos 20% em que as raízes perdem força." : "abaixo dos 20% que prejudicam as raízes."),
           porque: "O alumínio impede a raiz de descer" + (v.agua_10cm === null ? "" : ", e cada 10 cm a mais de raiz alcançam " + fmt(v.agua_10cm, 1) + " mm de água"), cit: ["sousa2005"],
-          fazer: "Amostre de 20 a 60 cm: o gesso se justifica nessa camada com m acima de 20% ou cálcio abaixo de 0,5 cmolc/dm³." };
+          fazer: !baixo ? "Amostre de 20 a 60 cm: o gesso se justifica nessa camada com m acima de 20% ou cálcio abaixo de 0,5 cmolc/dm³." :
+            v.m > 20 ? "O gesso se justifica: a dose está na correção do solo." : "Pelo alumínio, o gesso não se justifica; ele também se usa com cálcio abaixo de 0,5 cmolc/dm³ nessa camada." };
       },
       materia_organica: function (v) {
         return { achado: "A matéria orgânica de " + fmt(v.mo, 1) + "% é " + v.classe + " para " + fmt(v.argila, 0) + "% de argila" + (v.ctc === null ? "." : ", e a CTC de " + fmt(v.ctc, 1) + " cmolc/dm³ é " + v.ctc_classe + "."),

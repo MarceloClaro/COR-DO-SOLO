@@ -307,8 +307,8 @@ def gerar_laudo(res, rec=None, nome_amostra="amostra", territorio=None, data=Non
         linhas += ["", f"## Correção para {rec['cultura']} (Sousa; Lobato, 2004)",
                    f"- Calagem: {cal['texto']} (V1 {cal['v1']:.0f}% → V2 {cal['v2']}%, T {cal['ctc_t']:.1f}; "
                    f"{cal['origem']})"]
-        if rec["gessagem"]:
-            linhas.append(f"- Gessagem: {rec['gessagem']['texto']}")
+        linhas.append(f"- Gessagem: {rec['gessagem']['texto']}" if rec["gessagem"] else
+                      f"- Gessagem: não indicada: {rec['gessagem_motivo']}.")
         npk = rec["npk"]
         linhas += [f"- Adubação (kg/ha): N {npk['N']} · P₂O₅ {npk['P2O5']} · K₂O {npk['K2O']}",
                    f"- Micronutrientes: {', '.join(rec['micronutrientes'])}",

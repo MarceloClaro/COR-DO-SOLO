@@ -53,7 +53,9 @@ def test_certificado_acompanha_as_fontes(cert):
     assert {"faixa_contem_o_real", "irrigar_vale_sempre", "aguardar_vale_sempre", "medir_so_quando_preciso",
             "conta_da_agua_fecha", "irrigacao_ate_o_consumo", "classe_textural_correta", "limiar_exato",
             "evaporacao_garantida_no_periodo", "evaporacao_garantida_nos_ultimos_dias", "media_das_estacoes_entre",
-            "et0_e_o_vento", "et0_corrigida_entre"} <= principais
+            "et0_e_o_vento", "et0_corrigida_entre", "conjunto_de_90", "juncao_guarda_a_soma",
+            "juncao_respeita_o_acordo", "cor_em_um_grupo_so", "folga_nao_troca_a_resposta",
+            "segunda_calagem_basta"} <= principais
 
 
 def test_paridade_exata_registrada(cert):
@@ -63,7 +65,7 @@ def test_paridade_exata_registrada(cert):
     contas = {c["conta"]: c for c in par["por_conta"]}
     for conta in ("fracaoP", "pDoLimiar", "balanco", "evaporacao", "evaporacaoFaixa", "manejo", "decisao", "textura",
                   "baseAD", "lixiviacao", "comLixiviacao", "bruta", "rendimento", "necessidade", "calagem", "et0",
-                  "et0Corrigida", "mediaEstacoes"):
+                  "et0Corrigida", "mediaEstacoes", "calagemAluminio"):
         assert contas[conta]["casos"] > 0 and contas[conta]["divergencias"] == 0, conta
 
 
@@ -104,6 +106,9 @@ def test_hipoteses_dos_teoremas_valem_em_todas_as_tabelas():
         assert 0.1 * (campo - murcha) <= (1 - limiar) * campo <= 0.8 * (campo - murcha), linha
     assert 0 <= const["kcb_solo"] <= const["kc_max_solo"] and const["few"] >= 0
     assert all(0 < s["eficiencia"] <= 1 for s in tab["sistemas"])
+    # conjunto_de_90: a parte que pode ficar de fora é 10%, e os perfis medidos bastam para um corte (⌊a (n + 1)⌋ ≥ 1)
+    ref = json.loads((SOIL / "dados" / "referencia_solos.json").read_text(encoding="utf-8"))
+    assert ref["alfa"] == 0.1 and all(ref["desempenho"][h]["completos"] >= 9 for h in "AB")
 
 
 @pytest.mark.skipif(shutil.which("lake") is None or not (PROVAS / ".lake").exists(),

@@ -44,6 +44,22 @@ test("com tudo preenchido, as 21 contas são refeitas e conferem", async () => {
   assert.equal(V.escrever(de("decisao"), "refeito"), "irrigar");
 });
 
+test("a segunda conta do calcário é refeita pela química, em solo arenoso e nos outros", async () => {
+  const Criterios = require(path.join(WEB, "criterios.js")), base = await completo();
+  const de = (a) => V.verificar(Object.assign({}, base, { contraprova: Criterios.calagem(a, 80, D.criterios_sibcs) })).itens.find((i) => i.id === "contraprova");
+  [{ v_pct: 20, ctc_t: 8, m_pct: 45, argila: 40 }, { v_pct: 20, ctc_t: 8, m_pct: 45, argila: 40, k: 60 }, { v_pct: 12, ctc_t: 3, m_pct: 60, argila: 9 }, { v_pct: 60, ctc_t: 2, m_pct: 0, argila: 9 },
+    { v_pct: 90, ctc_t: 12, m_pct: 0, argila: 50 }].forEach((a) => {
+    const i = de(a);
+    assert.ok(i.ok, JSON.stringify([a, i.laudo, i.refeito]));
+    assert.ok(i.laudo === 0 ? i.refeito === 0 : i.refeito !== i.laudo, "a química não repete a constante do livro");
+    assert.match(i.caminho, a.argila < 15 ? /a maior parcela entre/ : /o dobro do alumínio mais/);
+  });
+  assert.equal(de({ v_pct: 20 }), undefined);
+  const x = copia(Object.assign({}, base, { contraprova: Criterios.calagem({ v_pct: 20, ctc_t: 8, m_pct: 45, argila: 40 }, 80, D.criterios_sibcs) }));
+  x.contraprova.dose *= 1.02;
+  assert.deepEqual(V.verificar(x).falhas.map((i) => i.id), ["contraprova"]);
+});
+
 test("um número alterado no laudo aparece como conta que não confere", async () => {
   const base = await completo(), ultimo = base.agua.et0.serie.map((d) => d.et0 !== null).lastIndexOf(true);
   const MUDANCAS = {

@@ -2,7 +2,8 @@
 
 Calagem pelo método da saturação por bases: NC (t/ha) = T x (V2 - V1) / PRNT,
 para incorporação a 20 cm. Gessagem: 50 x argila (%) kg/ha para culturas anuais
-e 75 x argila (%) para perenes (critério usado pela Embrapa Cerrados).
+e 75 x argila (%) para perenes, quando a camada de 20 a 60 cm tem saturação por
+alumínio acima de 20% ou cálcio abaixo de 0,5 cmolc/dm³ (Embrapa Cerrados).
 Sem análise de laboratório, V1, T e argila são estimados pela classe de solo
 provável, então os valores servem só para planejamento.
 """
@@ -21,8 +22,35 @@ def _num(x):
         return None
 
 
+def gesso(cult, argila, m_cima, m_baixo, ca_baixo):
+    """Gessagem e, quando ela não é indicada, o motivo. Quem decide é a camada de 20 a 60 cm; sem a análise dela, fica
+    só a suspeita, com a saturação por alumínio de cima ou a da classe."""
+    if cult["encharcamento"] == "exige":
+        return None, "o cultivo é em solo alagado"
+    fator = 75 if cult["ciclo"] in ("perene", "semiperene") else 50
+    dose, sinais = fator * argila / 1000, []
+    conta = f"{fator} × argila ({argila:.0f}%) ≈ {_br(dose, 1)} t/ha."
+    if m_baixo is not None and m_baixo > 20:
+        sinais.append(f"saturação por Al de {m_baixo:.0f}%")
+    if ca_baixo is not None and ca_baixo < 0.5:
+        sinais.append(f"cálcio de {_br(ca_baixo, 1)} cmolc/dm³")
+    if sinais:
+        return {"dose_t_ha": dose, "medida": True,
+                "texto": ("Subsolo pobre, medido na camada de baixo: " + " e ".join(sinais) +
+                          f". Aplicar gesso agrícola: {conta}")}, None
+    if m_baixo is not None:
+        calcio = "; falta medir o cálcio dela" if ca_baixo is None else f" e cálcio de {_br(ca_baixo, 1)} cmolc/dm³"
+        return None, f"a camada de baixo tem saturação por Al de {m_baixo:.0f}%{calcio}"
+    if m_cima >= 20:
+        return {"dose_t_ha": dose, "medida": False,
+                "texto": (f"Provável subsolo ácido (saturação por Al ≈ {m_cima:.0f}%). Se a análise de 20 a 60 cm "
+                          f"confirmar Ca < 0,5 cmolc/dm³ ou m > 20%, aplicar gesso agrícola: {conta}")}, None
+    return None, "sem sinal de subsolo ácido com alumínio"
+
+
 def recomendar(resultado, cultura, analise=None, prnt=80.0, profundidade_cm=20.0):
-    """`analise` (opcional): {'ph', 'v_pct', 'ctc_t', 'argila', 'm_pct'} do laudo de laboratório."""
+    """`analise` (opcional), do laboratório: {'ph', 'v_pct', 'ctc_t', 'argila', 'm_pct'} da camada de 0 a 20 cm e
+    {'m_b', 'ca_b'} da de 20 a 60 cm, que decidem o gesso."""
     cult = CULTURAS[cultura]
     analise = {k: _num(v) for k, v in (analise or {}).items()}
     q, comp = resultado["quimica"], resultado["composicao"]
@@ -54,18 +82,10 @@ def recomendar(resultado, cultura, analise=None, prnt=80.0, profundidade_cm=20.0
         calagem["texto"] = (f"Aplicar ≈ {_br(nc, 1)} t/ha de calcário (PRNT {prnt:.0f}%), de preferência "
                             "dolomítico (fornece Ca e Mg), 60 a 90 dias antes do plantio.")
 
-    argila = analise.get("argila") or comp["argila"]["est"]
+    argila = _num(resultado["entrada"].get("argila_b")) or analise.get("argila") or comp["argila"]["est"]
     m = analise.get("m_pct")
-    m_est = m if m is not None else q["m_pct"]["est"]
-    gessagem = None
-    if cult["encharcamento"] != "exige" and m_est >= 20:
-        fator_g = 75 if cult["ciclo"] in ("perene", "semiperene") else 50
-        gessagem = {
-            "dose_t_ha": fator_g * argila / 1000,
-            "texto": (f"Provável subsolo ácido (saturação por Al ≈ {m_est:.0f}%). Se a análise da camada "
-                      f"20–40 cm confirmar Ca < 0,5 cmolc/dm³ ou m > 20%, aplicar gesso agrícola: "
-                      f"{fator_g} × argila ({argila:.0f}%) ≈ {_br(fator_g * argila / 1000, 1)} t/ha."),
-        }
+    gessagem, sem_gesso = gesso(cult, argila, m if m is not None else q["m_pct"]["est"], analise.get("m_b"),
+                                analise.get("ca_b"))
 
     manejo = list(principal["manejo"])
     attrs = principal["atributos"]
@@ -85,6 +105,7 @@ def recomendar(resultado, cultura, analise=None, prnt=80.0, profundidade_cm=20.0
         "ph_ideal": cult["ph"],
         "calagem": calagem,
         "gessagem": gessagem,
+        "gessagem_motivo": sem_gesso,
         "npk": cult["npk"],
         "micronutrientes": cult["micro"],
         "observacao": cult["obs"],

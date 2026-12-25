@@ -13,7 +13,8 @@
   "use strict";
 
   /* [teorema, conta do laudo que ele sustenta, seção do laudo]: só entra o que vale para as contas deste laudo. */
-  var GARANTIAS = [["probabilidades_somam_um", "soma", "4"], ["calagem_chega_em_v2", "calcario", "5"], ["classe_textural_correta", "faixa", "6"], ["et0_corrigida_entre", "et0", "6"],
+  var GARANTIAS = [["probabilidades_somam_um", "soma", "4"], ["juncao_respeita_o_acordo", "classe", "4"], ["conjunto_de_90", "conjunto", "4"], ["calagem_chega_em_v2", "calcario", "5"],
+    ["segunda_calagem_basta", "contraprova", "5"], ["classe_textural_correta", "faixa", "6"], ["et0_corrigida_entre", "et0", "6"],
     ["faixa_contem_o_real", "faixa", "6"], ["decisao_do_laudo", "decisao", "6"], ["conta_da_agua_fecha", "conta_agua", "6"], ["irrigacao_ate_o_consumo", "manejo", "6"], ["sobra_e_a_fracao", "sais", "6"],
     ["evaporacao_garantida_no_periodo", "evaporacao", "6"], ["concentracao_entre", "chuva", "8"]];
   var TITULO = "APÊNDICE A – MEMORIAL DE CÁLCULO E VERIFICAÇÃO";
@@ -27,9 +28,9 @@
 
     /* O que o laudo sabe, no formato da conferência. O canteiro é o da primeira hortaliça que serve e pede calcário. */
     function entrada(ctx) {
-      var D = u.dados(), ag = ctx.agua || {}, c = u.cruzamentos.calcular(ctx), h = u.hortalicas.calcular(ctx), t = ctx.territorio, a = null;
+      var D = u.dados(), ag = ctx.agua || {}, c = u.cruzamentos.calcular(ctx), h = u.hortalicas.calcular(ctx), t = ctx.territorio, a = null, rec = u.correcao(ctx);
       if (h) a = u.hortalicas.validas(h).filter(function (x) { return x.calcario && x.calcario.dose[1] > 0; })[0] || null;
-      return { res: ctx.res, classes: D.classes, cultura: ctx.cultura || ctx.res.culturas[0].nome, correcao: u.correcao(ctx), agua: ag.resultado || null, produto: ag.produto || null,
+      return { res: ctx.res, classes: D.classes, cultura: ctx.cultura || ctx.res.culturas[0].nome, correcao: rec, contraprova: u.contraprova(ctx, rec), agua: ag.resultado || null, produto: ag.produto || null,
         integrada: c ? c.r : null, imovel: t ? t.imovel || null : null,
         horta: a ? { nome: minuscula(u.hortalicas.planta(h, a.id).nome), dose: a.calcario.dose, v2: a.calcario.v2, v: h.e.v, t: h.e.t, prnt: h.e.prnt } : null };
     }

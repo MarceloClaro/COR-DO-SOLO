@@ -266,7 +266,7 @@
     function textoComposicao(p) {
       var e = p.res.entrada, c = u.dados().referencia.faixas_cobertura;
       return "Os números são os valores de laboratório dos perfis das classes possíveis " + p.cit.c("bdsolos") + ", ponderados pela chance de cada classe: a estimativa é a mediana, e a faixa vai do " +
-        "percentil 10 ao 90" + (e.argila_a !== null && e.argila_b !== null ? "; a argila é a informada para o horizonte" : e.textura ? "; a argila fica dentro da textura " +
+        "percentil 10 ao 90" + ((p.res.conta.horizonte === "A" ? e.argila_a : e.argila_b) !== null ? "; a argila é a informada para o horizonte" : e.textura ? "; a argila fica dentro da textura " +
           (e.textura_origem === "argila" ? "dada pela argila informada" : "ao tato") : "") + ". Em perfis de teste, o valor do laboratório caiu dentro da faixa em " + pct(c.argila[1]) +
         " dos casos na argila, " + pct(c.ph[1]) + " no pH e " + pct(c.v_pct[1]) + " na saturação por bases. Não são medições desta amostra: confirme com a análise de laboratório.";
     }

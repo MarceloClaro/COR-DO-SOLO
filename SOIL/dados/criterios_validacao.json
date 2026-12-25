@@ -1,7 +1,7 @@
 {
  "perfis": 5132,
- "propria_contradita": 0.1781,
- "descartadas_media": 11.59,
+ "propria_contradita": 0.1808,
+ "descartadas_media": 11.6,
  "por_criterio": {
   "abrupta": {
    "n": 141,
@@ -34,9 +34,9 @@
    "nao_atende": 0.283
   },
   "carbono_80": {
-   "n": 38,
-   "atende": 0.526,
-   "nao_atende": 0.263
+   "n": 37,
+   "atende": 0.73,
+   "nao_atende": 0.216
   },
   "cerosidade_fraca": {
    "n": 1206,
@@ -137,10 +137,10 @@
   "LA": 0.169,
   "LV": 0.07,
   "LVA": 0.084,
-  "M": 0.073,
+  "M": 0.203,
   "NV": 0.439,
   "NX": 0.598,
-  "O": 0.25,
+  "O": 0.2,
   "PA": 0.331,
   "PV": 0.246,
   "PVA": 0.282,
@@ -156,10 +156,20 @@
  "com_o_motor": {
   "perfis": 2093,
   "acerto_primeira": 0.6813,
-  "acerto_compativel": 0.6087,
-  "trocas": 365,
-  "trocas_que_acertam": 68,
-  "trocas_que_perdem": 220
+  "acerto_compativel": 0.6068,
+  "trocas": 369,
+  "trocas_que_acertam": 67,
+  "trocas_que_perdem": 223,
+  "medidas_na_faixa": {
+   "dentro": [
+    989,
+    0.703
+   ],
+   "fora": [
+    1039,
+    0.665
+   ]
+  }
  },
  "_sobre": "Perfis do BDSolos (Embrapa). Gerado por ferramentas/conferir_criterios.py."
 }

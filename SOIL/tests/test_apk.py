@@ -762,7 +762,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert out["registro_perfil"]["conjunto_tipo"] == "perfis"
     assert out["mudar_cultura_nao_cobra"] == 14
     # laboratório da amostra (1.6.0): gravado com a análise; "<1" recusado com o motivo; a correção vira nova versão
-    assert "Não gravado com a análise" in out["lab_aviso"] and "Potássio “<1”: não é número" in out["lab_aviso"]
+    assert "Valor recusado" in out["lab_aviso"] and "Potássio “<1”: não é número" in out["lab_aviso"]
     assert (
         "Laboratório gravado com esta análise: pH em água 5,4; Argila 48 %; Matéria orgânica 32 g/dm³; "
         "Produtividade 3.200 kg/ha." in out["lab_gravado"]
@@ -1340,6 +1340,14 @@ def test_app_no_navegador_hortalicas(tmp_path):
     assert vazio["classe"] == medido["classe"] and out["criterios"]["estouro"] == [], out["criterios"]
     assert "Contraprova:" not in vazio["correcao"] and "Contraprova: Outro método usa" in medido["correcao"]
     assert re.fullmatch(r"\d não atendidos?", medido["selo"]) and "e não troca de classe" in medido["texto"]
+    # as duas camadas não se misturam: a de cima muda a calagem e as faixas; a de baixo, os critérios do B e o gesso
+    cima, recusado = out["criterios"]["cima"], out["criterios"]["recusado"]
+    assert cima["selo"] == vazio["selo"] and "Contraprova:" in cima["correcao"]
+    assert "laboratório 5,6: " in cima["faixas"]
+    assert "laboratório" not in vazio["faixas"].split("São faixas")[0] and cima["faixas"] == medido["faixas"]
+    assert "Subsolo pobre, medido na camada de baixo: saturação por Al de 31%" in medido["correcao"]
+    assert "Subsolo pobre" not in cima["correcao"] + recusado["correcao"]
+    assert "m% da camada de baixo “310”: fora da faixa" in recusado["aviso"] and "310" not in recusado["correcao"]
 
     # observação de campo que a meteorologia não sustenta: o aviso diz onde corrigir, sem botão de aprovar
     assert "Afirmação sem suporte (tornado)" in out["sem_suporte"] and "no passo 3 do formulário" in out["sem_suporte"]

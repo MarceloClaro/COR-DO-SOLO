@@ -777,9 +777,14 @@
   function campoDaAnalise(id) { return estado.documento ? estado.documento.campos[id] || "" : ""; }
   function observacaoDaAnalise() { return campoDaAnalise("obs").trim(); }
   function prntDaAnalise() { return num(campoDaAnalise("prnt")) || 80; }
+  /* O laboratório das duas camadas; o valor recusado (fora da faixa ou que não é número) não entra em conta nenhuma. */
   function analiseLab() {
-    return { ph: num(campoDaAnalise("lab-ph")), v_pct: num(campoDaAnalise("lab-v")), ctc_t: num(campoDaAnalise("lab-t")),
-      argila: num(campoDaAnalise("lab-argila")), m_pct: num(campoDaAnalise("lab-m")), p: num(campoDaAnalise("lab-p")), k: num(campoDaAnalise("lab-k")), mo: num(campoDaAnalise("lab-mo")) };
+    var campos = { ph: "lab-ph", v_pct: "lab-v", ctc_t: "lab-t", argila: "lab-argila", m_pct: "lab-m", p: "lab-p", k: "lab-k", mo: "lab-mo", t_b: "b-t", v_b: "b-v", m_b: "b-m", ca_b: "b-ca" }, a = {};
+    Object.keys(campos).forEach(function (k) {
+      var coluna = FORM_LAB.concat(FORM_BAIXO).filter(function (p) { return p[0] === campos[k]; })[0][1], v = Var.valorLab(coluna, campoDaAnalise(campos[k]));
+      a[k] = v.motivo ? null : v.valor;
+    });
+    return a;
   }
   /* O formulário é da análise mostrada até a pessoa escolher outra foto. */
   function atualizarDocumento() {
@@ -817,6 +822,8 @@
   /* Campo do formulário → coluna de laboratório (docs/BANCO_E_ESTATISTICA_NO_APP.md, seção 4). */
   var FORM_LAB = [["lab-ph", "lab_ph"], ["lab-v", "lab_v"], ["lab-t", "lab_ctc"], ["lab-argila", "lab_argila"], ["lab-m", "lab_m"],
     ["lab-mo", "lab_mo"], ["lab-p", "lab_p"], ["lab-k", "lab_k"], ["lab-prod", "produtividade"]];
+  /* Camada de baixo: fica com a análise, mas fora da estatística; os limites são os da mesma medida na de cima. */
+  var FORM_BAIXO = [["b-t", "lab_ctc", "CTC (T)"], ["b-v", "lab_v", "V%"], ["b-m", "lab_m", "m%"], ["b-ca", "lab_ctc", "Cálcio"]];
   /* Valor como foi informado: até 2 casas, sem zeros acrescentados (5,4 e não 5,40). */
   function numLab(v) { return Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 }); }
   function infoLab(campo) { return Var.LABORATORIO.filter(function (x) { return x.campo === campo; })[0] || { rotulo: campo, unidade: "" }; }
@@ -834,15 +841,19 @@
       if (v.motivo) recusados.push(infoLab(p[1]).rotulo + " “" + String(bruto).trim() + "”: " + v.motivo);
       else if (v.valor !== null) valores[p[1]] = v.valor;
     });
+    FORM_BAIXO.forEach(function (p) {
+      var bruto = $(p[0]).value, v = Var.valorLab(p[1], bruto);
+      if (v.motivo) recusados.push(p[2] + " da camada de baixo “" + String(bruto).trim() + "”: " + v.motivo);
+    });
     return { valores: valores, recusados: recusados };
   }
-  function temValorLab() { return FORM_LAB.some(function (p) { return String($(p[0]).value || "").trim() !== ""; }); }
+  function temValorLab() { return FORM_LAB.concat(FORM_BAIXO).some(function (p) { return String($(p[0]).value || "").trim() !== ""; }); }
   function avisoLab(texto) { var e = $("lab-aviso"); e.textContent = texto || ""; e.hidden = !texto; }
   /* O aviso dos valores recusados aparece ao sair do campo e antes de o resultado ser desenhado: surgir depois
    * empurraria o resultado para baixo, já com a tela rolada até ele. */
   function avisarRecusadosLab(f) {
     f = f || lerFormLab();
-    avisoLab(f.recusados.length ? "Não gravado com a análise: " + f.recusados.join("; ") + "." : "");
+    avisoLab(f.recusados.length ? "Valor recusado, fora das contas e do banco: " + f.recusados.join("; ") + "." : "");
     return f;
   }
   /* O formulário representa o registro inteiro da análise mostrada: campo apagado sai, e a versão anterior vai para o histórico.
@@ -1543,18 +1554,8 @@
       '<span style="flex:' + ar + ';background:#8c3b1c">Argila ' + n1(ar, 0) + "%</span>" +
       '<span style="flex:' + si + ';background:#a77a52">Silte ' + n1(si, 0) + "%</span>" +
       '<span style="flex:' + are + ';background:#c9a227;color:#2a221d">Areia ' + n1(are, 0) + "%</span></div>" +
-      linhasTabela([
-        ["Grupo textural", cp.grupo_textural],
-        ["Argila (faixa)", n1(cp.argila.min, 0) + "–" + n1(cp.argila.max, 0) + "%"],
-        ["Matéria orgânica", n1(cp.mo.min) + "–" + n1(cp.mo.max) + "%"],
-        ["pH em água", n1(q.ph.min) + "–" + n1(q.ph.max)],
-        ["Saturação por bases (V%)", n1(q.v_pct.min, 0) + "–" + n1(q.v_pct.max, 0) + "%"],
-        ["CTC (T)", n1(q.ctc_t.min) + "–" + n1(q.ctc_t.max) + " cmolc/dm³"],
-        ["Saturação por alumínio (m%)", n1(q.m_pct.min, 0) + "–" + n1(q.m_pct.max, 0) + "%"],
-        ["Índice de avermelhamento", n1(r.indice_avermelhamento.valor)]
-      ]) +
+      telaCriterios.blocoFaixas() +
       '<p class="sub">' + esc(r.indice_avermelhamento.interpretacao) + " " + esc(r.materia_organica_cor) + "</p>" +
-      '<p class="dica">Faixas típicas das classes prováveis, não medições. Confirme com análise de laboratório.</p>' +
       '<p class="dica" id="lab-gravado" hidden></p></section>';
 
     h += '<section class="cartao" id="sec-culturas"><h2>Culturas e correção do solo</h2><p class="dica">Aptidão para ' + esc(top.nome) +
@@ -1599,7 +1600,7 @@
     h += '<p class="dica">' + esc(cal.formula) + " · V1 = " + n1(cal.v1, 0) + "%, V2 = " + cal.v2 + "%, T = " + n1(cal.ctc_t) + ", PRNT = " + n1(cal.prnt, 0) + "%</p>";
     var outra = R.criterios.fraseCalagem({ analise: analiseLab() }, rec);
     if (outra) h += '<p class="sub"><b>Contraprova:</b> ' + esc(outra) + "</p>";
-    if (rec.gessagem) h += '<p class="sub"><b>Gessagem:</b> ' + esc(rec.gessagem.texto) + "</p>";
+    h += '<p class="sub"><b>Gessagem:</b> ' + esc(rec.gessagem ? rec.gessagem.texto : "não indicada: " + rec.gessagem_motivo + ".") + "</p>";
     h += '<table class="tabela"><tbody><tr><td>pH ideal</td><td>' + n1(rec.ph_ideal[0]) + "–" + n1(rec.ph_ideal[1]) + "</td></tr>" +
       "<tr><td>N (kg/ha)</td><td>" + esc(rec.npk.N) + "</td></tr><tr><td>P₂O₅ (kg/ha)</td><td>" + esc(rec.npk.P2O5) + "</td></tr>" +
       "<tr><td>K₂O (kg/ha)</td><td>" + esc(rec.npk.K2O) + "</td></tr><tr><td>Micronutrientes</td><td>" + esc(rec.micronutrientes.join(", ")) + "</td></tr></tbody></table>";
@@ -2154,7 +2155,7 @@
     $(id).addEventListener("change", function () { if (atualizarDocumento()) { renderizarCorrecao(); telaAgua.atualizar(); guardarResultado(); } });
   });
   // mudança depois da análise atualiza o registro de laboratório da análise mostrada (com histórico)
-  FORM_LAB.forEach(function (p) {
+  FORM_LAB.concat(FORM_BAIXO).forEach(function (p) {
     $(p[0]).addEventListener("change", function () { if (estado.resultado && estado.formLabDe) gravarLabFormulario(); else avisarRecusadosLab(); });
   });
 

@@ -12,6 +12,7 @@ function amostra(x) {
   const e = Object.assign({ horizonte: "B", umidade: "umido", textura: null, argila_a: null, argila_b: null, transicao_abrupta: null, profundidade_solo: null, drenagem: null, estrutura: null, cerosidade: null }, x.entrada);
   return { entrada: e, conta: { horizonte: e.horizonte === "A" ? "A" : "B" }, perfil: x.perfil || null, composicao: { argila: x.composicao || { min: 20, max: 40, est: 30 } } };
 }
+const b = (argila_b, mais) => ({ entrada: Object.assign({ argila_b }, mais) }), DE_CIMA = { entrada: { horizonte: "A" } };
 const obs = (x, analise, pst) => C.observar(amostra(x || {}), analise || {}, pst === undefined ? null : pst, TAB);
 const situacao = (id, x, analise, pst) => C.testar(id, obs(x, analise, pst), {}, TAB).situacao;
 
@@ -26,24 +27,28 @@ test("toda classe do app tem os seus critérios, com página e texto, e o que s�
 
 test("cada critério, com valores dos dois lados do limite do livro", () => {
   const casos = [
-    // argila do laboratório
-    ["argila_15", {}, { argila: 15 }, "atende"], ["argila_15", {}, { argila: 14.9 }, "incerto"],
-    ["argila_35", {}, { argila: 35 }, "atende"], ["argila_35", {}, { argila: 34 }, "nao_atende"],
-    ["argila_30", {}, { argila: 30 }, "atende"], ["argila_30", {}, { argila: 29 }, "nao_atende"],
-    ["arenosa", {}, { argila: 15 }, "atende"], ["arenosa", {}, { argila: 16 }, "nao_atende"],
-    // sem laboratório, vale a faixa provável: 20 a 40% garante 15%, mas não garante 35%
+    // argila do B
+    ["argila_15", b(15), {}, "atende"], ["argila_15", b(14.9), {}, "incerto"],
+    ["argila_35", b(35), {}, "atende"], ["argila_35", b(34), {}, "nao_atende"],
+    ["argila_30", b(30), {}, "atende"], ["argila_30", b(29), {}, "nao_atende"],
+    ["arenosa", b(15), {}, "atende"], ["arenosa", b(16), {}, "nao_atende"],
+    // sem ela, vale a faixa provável do horizonte da foto: 20 a 40% garante 15%, mas não garante 35%
     ["argila_15", {}, {}, "atende"], ["argila_35", {}, {}, "incerto"], ["arenosa", {}, {}, "nao_atende"],
-    // CTC da argila: 8 / 0,60 = 13,3, com folga de 25% ainda abaixo de 17; 8 / 0,40 = 20, dúvida; 12 / 0,40 = 30, acima
-    ["ctc_17", {}, { ctc_t: 8, argila: 60 }, "atende"], ["ctc_17", {}, { ctc_t: 8, argila: 40 }, "incerto"], ["ctc_17", {}, { ctc_t: 12, argila: 40 }, "nao_atende"],
-    ["ctc_17", {}, { ctc_t: 12 }, "falta"], ["ctc_17", { entrada: { horizonte: "A" } }, { ctc_t: 8, argila: 60 }, "falta"],
+    // a argila de 0 a 20 cm e a foto do horizonte de cima não falam do B; a argila do B vale com qualquer foto
+    ["argila_35", {}, { argila: 60 }, "incerto"], ["argila_35", DE_CIMA, { argila: 60 }, "falta"], ["argila_35", b(40, { horizonte: "A" }), {}, "atende"],
+    // CTC da argila do B: 8 / 0,60 = 13,3, com folga de 25% ainda abaixo de 17; 8 / 0,40 = 20, dúvida; 12 / 0,40 = 30, acima
+    ["ctc_17", b(60), { t_b: 8 }, "atende"], ["ctc_17", b(40), { t_b: 8 }, "incerto"], ["ctc_17", b(40), { t_b: 12 }, "nao_atende"], ["ctc_17", b(60, { horizonte: "A" }), { t_b: 8 }, "atende"],
+    ["ctc_17", {}, { t_b: 12 }, "falta"], ["ctc_17", b(60), {}, "falta"], ["ctc_17", b(40), { ctc_t: 12, argila: 40 }, "falta"],
     // a regra da atividade não vale para areia e areia franca
-    ["ctc_17", {}, { ctc_t: 3, argila: 10 }, "falta"],
-    ["tb_ou_ta_v", {}, { ctc_t: 8, argila: 60 }, "atende"], ["tb_ou_ta_v", {}, { ctc_t: 20, argila: 40, v_pct: 30 }, "atende"],
-    ["tb_ou_ta_v", {}, { ctc_t: 20, argila: 40, v_pct: 70 }, "nao_atende"], ["tb_ou_ta_v", {}, { ctc_t: 20, argila: 40 }, "falta"],
-    ["ta_v_alta", {}, { ctc_t: 20, argila: 40, v_pct: 70 }, "atende"], ["ta_v_alta", {}, { ctc_t: 20, argila: 40, v_pct: 49 }, "nao_atende"],
-    ["ta_v_alta", {}, { ctc_t: 8, argila: 60, v_pct: 70 }, "nao_atende"], ["ta_v_alta", {}, { v_pct: 20 }, "nao_atende"],
+    ["ctc_17", b(10), { t_b: 3 }, "nao_aplica"], ["tb_ou_ta_v", b(10), {}, "nao_aplica"],
+    ["tb_ou_ta_v", b(60), { t_b: 8 }, "atende"], ["tb_ou_ta_v", b(40), { t_b: 20, v_b: 30 }, "atende"],
+    ["tb_ou_ta_v", b(40), { t_b: 20, v_b: 70 }, "nao_atende"], ["tb_ou_ta_v", b(40), { t_b: 20, v_pct: 70 }, "falta"],
+    ["ta_v_alta", b(40), { t_b: 20, v_b: 70 }, "atende"], ["ta_v_alta", b(40), { t_b: 20, v_b: 49 }, "nao_atende"],
+    ["ta_v_alta", b(60), { t_b: 8, v_b: 70 }, "nao_atende"], ["ta_v_alta", {}, { v_b: 20 }, "nao_atende"], ["ta_v_alta", {}, { v_pct: 20 }, "falta"],
     // alumínico: 4 cmolc ou mais de alumínio e 50% ou mais de saturação. V 10% de 20 = 2; m 70% → Al = 4,67
-    ["tb_ou_aluminico", {}, { ctc_t: 20, argila: 40, v_pct: 10, m_pct: 70 }, "atende"], ["tb_ou_aluminico", {}, { ctc_t: 20, argila: 40, v_pct: 10, m_pct: 50 }, "nao_atende"],
+    ["tb_ou_aluminico", b(40), { t_b: 20, v_b: 10, m_b: 70 }, "atende"], ["tb_ou_aluminico", b(40), { t_b: 20, v_b: 10, m_b: 50 }, "nao_atende"], ["tb_ou_aluminico", b(40), { t_b: 20, v_b: 10, m_pct: 70 }, "falta"],
+    // o horizonte A chernozêmico olha a análise de 0 a 20 cm, com qualquer foto: V de 65% e 6 g/kg de carbono (10,3 g/dm³ de matéria orgânica)
+    ["chernozemico_a", {}, { v_pct: 64 }, "nao_atende"], ["chernozemico_a", {}, { v_pct: 80, mo: 10 }, "nao_atende"], ["chernozemico_a", {}, { v_pct: 80, mo: 30 }, "falta"], ["chernozemico_a", {}, { v_b: 20 }, "falta"],
     ["sodico", {}, {}, "atende", 15], ["sodico", {}, {}, "nao_atende", 14], ["sem_sodico", {}, {}, "atende", 14], ["sodico", {}, {}, "falta"],
     // 80 g/kg de carbono são 138 g/kg de matéria orgânica; por dm³, o solo orgânico leve pesa menos
     ["carbono_80", {}, { mo: 140 }, "atende"], ["carbono_80", {}, { mo: 40 }, "nao_atende"], ["carbono_80", {}, { mo: 60 }, "incerto"], ["carbono_80", {}, {}, "falta"],
@@ -56,6 +61,27 @@ test("cada critério, com valores dos dois lados do limite do livro", () => {
     ["cerosidade_nitica", { entrada: { cerosidade: "fraca", estrutura: "prismas" } }, {}, "incerto"], ["cerosidade_nitica", { entrada: { cerosidade: "nitida" } }, {}, "falta"],
   ];
   casos.forEach(([id, x, a, esperado, pst]) => assert.equal(situacao(id, x, a, pst), esperado, id + " " + JSON.stringify([x, a, pst])));
+  // o que falta vem separado, para a lista do laudo, e só quando falta
+  const de = (id, x, a) => C.testar(id, obs(x, a), {}, TAB).faltam;
+  assert.deepEqual(de("ctc_17", {}, {}), ["a CTC (T) do B", "a argila do B"]);
+  assert.deepEqual(de("ta_v_alta", b(40), {}), ["a CTC (T) do B", "o V% do B"]);
+  assert.deepEqual(de("tb_ou_aluminico", b(40), { t_b: 20 }), ["o V% do B", "a saturação por alumínio do B"]);
+  assert.deepEqual(de("chernozemico_a", {}, { v_pct: 80 }), ["a cor do horizonte de cima", "a matéria orgânica do horizonte de cima"]);
+  assert.deepEqual(de("ctc_17", b(60), { t_b: 8 }), []);
+});
+
+test("laboratório ao lado da faixa: só na mesma camada, com folga no que vem por dm³", () => {
+  const f = (min, max) => ({ min, max, est: (min + max) / 2 });
+  const res = (horizonte, argila_a) => ({ entrada: { argila_a: argila_a === undefined ? null : argila_a }, conta: { horizonte }, composicao: { argila: f(20, 40), mo: f(1, 2) }, quimica: { ph: f(5, 6), v_pct: f(30, 60), ctc_t: f(5, 10), m_pct: f(0, 20) } });
+  const LAB = { ph: 6.1, v_pct: 29, ctc_t: 13, m_pct: 20, argila: 45, mo: 26, t_b: 90, v_b: 99, m_b: 99 }, sit = (r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.situacao]));
+  // T: 13 × 0,75 = 9,75, ainda na faixa; matéria orgânica: 2,6% × 0,75 = 1,95, idem. A camada de baixo não entra
+  assert.deepEqual(sit(C.estimativas(res("B"), LAB, TAB)), { ph: "acima", v_pct: "abaixo", ctc_t: "dentro", m_pct: "dentro" });
+  assert.deepEqual(sit(C.estimativas(res("A"), LAB, TAB)), { ph: "acima", v_pct: "abaixo", ctc_t: "dentro", m_pct: "dentro", argila: "acima", mo: "dentro" });
+  assert.equal(C.estimativas(res("A"), { ctc_t: 3.9 }, TAB).ctc_t.situacao, "abaixo");   // 3,9 × 1,25 = 4,9
+  assert.equal(C.estimativas(res("A"), { ctc_t: 14 }, TAB).ctc_t.situacao, "acima");
+  assert.equal(C.estimativas(res("A", 45), LAB, TAB).argila, undefined, "a argila informada já é a estimativa");
+  assert.deepEqual(C.estimativas(res("A"), {}, TAB), {});
+  assert.deepEqual(C.estimativas(res("A"), null, TAB), {});
 });
 
 test("B textural: a argila, a mudança abrupta ou a cerosidade bastam; sem nenhuma delas, não atende", () => {
@@ -114,7 +140,7 @@ test("chance da cor: soma 1 entre os três matizes, repete com a mesma foto e fi
 
 test("conferência inteira: o laboratório contradiz a classe apontada e mostra a primeira que combina", () => {
   const r = analise("2.5YR 4/6", { argila_a: 40, argila_b: 45, cerosidade: "nao", estrutura: "granular", profundidade_solo: "mais_de_100", drenagem: "boa" });
-  const c = C.conferir(r, { argila: 45, ctc_t: 6, v_pct: 40, m_pct: 10 }, null, D, motor);
+  const c = C.conferir(r, { t_b: 6, v_b: 40, m_b: 10 }, null, D, motor);
   assert.equal(c.classes.length, 22);
   assert.deepEqual(c.classes.map((x) => x.codigo), r.classes.map((x) => x.codigo));
   const de = (cod) => c.classes.find((x) => x.codigo === cod);
@@ -126,7 +152,8 @@ test("conferência inteira: o laboratório contradiz a classe apontada e mostra 
   const so = C.conferir(analise("2.5YR 4/6", { textura: null }), {}, null, D, motor);
   assert.ok(so.classes.every((x) => !x.contradita) && so.compativel.codigo === so.classes[0].codigo && so.chance_contradita === 0);
   c.classes.concat(so.classes).forEach((k) => k.itens.forEach((i) => {
-    assert.ok(["atende", "nao_atende", "incerto", "falta"].includes(i.situacao));
+    assert.ok(["atende", "nao_atende", "incerto", "falta", "nao_aplica"].includes(i.situacao));
+    assert.equal(i.situacao === "falta", i.faltam.length > 0, i.id);
     assert.doesNotMatch(i.nesta, /undefined|NaN|null|\[object|Infinity/);
     assert.ok(i.nesta.length > 3, i.id);
   }));

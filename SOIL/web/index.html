@@ -152,7 +152,8 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
         <summary>Perfil com dois horizontes (opcional)</summary>
         <p class="dica">Argila do horizonte A e do B, do laboratório ou estimada ao tato (arenosa ≈ 10%, média ≈ 25%, argilosa ≈ 45%,
           muito argilosa ≈ 70%). O app calcula a relação textural B/A e aplica os limites do SiBCS para o B textural
-          (mais de 1,5, 1,7 ou 1,8 conforme a argila do A): ajuda a separar Argissolos de Latossolos, o que a cor sozinha não faz.</p>
+          (mais de 1,5, 1,7 ou 1,8 conforme a argila do A): ajuda a separar Argissolos de Latossolos, o que a cor sozinha não faz.
+          Uma só já ajuda: a argila do horizonte da foto vale como textura.</p>
         <div class="grade">
           <label class="campo"><span>Argila do A (%)</span><input id="argila-a" inputmode="decimal" placeholder="ex.: 18"></label>
           <label class="campo"><span>Argila do B (%)</span><input id="argila-b" inputmode="decimal" placeholder="ex.: 42"></label>
@@ -174,6 +175,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
         <summary>Tenho análise de laboratório (opcional)</summary>
         <p class="dica">Com estes valores a calagem é calculada com os dados reais do seu solo. Os valores ficam gravados com a análise, só no aparelho,
           para a estatística e a validação (não vão para a pesquisa). Use as unidades indicadas: o app não converte unidade nem interpreta “&lt;1”.</p>
+        <p class="rotulo">Camada de cima, de 0 a 20 cm</p>
         <div class="grade">
           <label class="campo"><span>pH (água)</span><input id="lab-ph" inputmode="decimal"></label>
           <label class="campo"><span>V% (sat. bases)</span><input id="lab-v" inputmode="decimal"></label>
@@ -183,6 +185,17 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
           <label class="campo"><span>Matéria orgânica, g/dm³</span><input id="lab-mo" inputmode="decimal"></label>
           <label class="campo"><span>Fósforo (P), mg/dm³</span><input id="lab-p" inputmode="decimal"></label>
           <label class="campo"><span>Potássio (K), mg/dm³</span><input id="lab-k" inputmode="decimal"></label>
+        </div>
+        <p class="rotulo">Camada de baixo, de 20 a 60 cm (horizonte B)</p>
+        <p class="dica">Decide o gesso e os critérios do SiBCS que dependem do B. A argila desta camada vai em “Perfil com dois horizontes”, acima.</p>
+        <div class="grade">
+          <label class="campo"><span>V% (sat. bases)</span><input id="b-v" inputmode="decimal"></label>
+          <label class="campo"><span>CTC (T), cmolc/dm³</span><input id="b-t" inputmode="decimal"></label>
+          <label class="campo"><span>m% (sat. Al)</span><input id="b-m" inputmode="decimal"></label>
+          <label class="campo"><span>Cálcio (Ca), cmolc/dm³</span><input id="b-ca" inputmode="decimal"></label>
+        </div>
+        <p class="rotulo">Calcário e colheita</p>
+        <div class="grade">
           <label class="campo"><span>Produtividade da área, kg/ha</span><input id="lab-prod" inputmode="decimal"></label>
           <label class="campo"><span>PRNT do calcário (%)</span><input id="prnt" inputmode="decimal" value="80"></label>
         </div>

@@ -70,7 +70,8 @@ test("L4: com laboratório e água analisada, o laudo dá a classe e a dose de f
   l.tem("O fósforo de 4,5 mg/dm³ fica na classe " + v("fosforo").classe + " para 52% de argila");
   l.tem("são cerca de " + R.fmt(v("fosforo").dose, 0) + " kg/ha de P2O5");
   l.tem("O potássio de 38 mg/dm³ é " + v("lixiviacao").k_classe);
-  l.tem("A saturação por alumínio medida é de 38%");
+  l.tem("A saturação por alumínio medida de 0 a 20 cm é de 38%");
+  l.tem("Amostre de 20 a 60 cm: o gesso se justifica nessa camada");
   l.tem("A matéria orgânica de 2,4%");
   l.tem("Cada 100 mm de uma água com CE de 1,2 dS/m deixam cerca de 840 kg de sais por hectare");
   l.tem("O sistema escolhido no cartão da água é de superfície: troque-o");

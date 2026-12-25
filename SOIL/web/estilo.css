@@ -326,7 +326,7 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 #territorio, #agua-resultado, #imovel-resultado, #integrada-resultado, #horta-resultado { min-width: 0; display: grid; gap: 10px; }
 #agua-resultado .destaque { margin: 0; }
 #agua-resultado .grade-tabela th { white-space: normal; vertical-align: bottom; }
-#cartao-agua details.lab > .rotulo { margin-top: 12px; }
+details.lab > .rotulo { margin-top: 12px; }
 /* o mapa síntese é uma folha: as cores das classes são as do laudo, nos dois temas */
 #cartao-imovel svg.mapa { background: #fff; }
 #cartao-imovel .grade-tabela th { white-space: normal; vertical-align: bottom; }

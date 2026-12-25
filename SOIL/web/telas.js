@@ -56,7 +56,7 @@
    * `folha` (há folha branca na foto?) e `perfil_cor` (calibração do celular, ou null). */
   function previsao(f) {
     var D = M.dados(), E = D.calibracao.erro, perfil = M.relacaoTextural(f.argila_a, f.argila_b, false), H = f.horizonte === "A" ? "A" : "B";
-    var lat = f.lat === undefined ? null : f.lat, lon = f.lon === undefined ? null : f.lon, argila = perfil ? perfil[H === "A" ? "argila_a" : "argila_b"] : null;
+    var lat = f.lat === undefined ? null : f.lat, lon = f.lon === undefined ? null : f.lon, argila = M.teorArgila(H === "A" ? f.argila_a : f.argila_b);
     var erro = { camera: !f.folha ? E.sem_papel : f.perfil_cor ? Math.max(E.minimo, f.perfil_cor.sigma) : E.papel,
       conversao: f.umidade === "umido" ? 0 : D.referencia.umidade.conversao.erro_conversao };
     erro.total = Math.hypot(erro.camera, erro.conversao);

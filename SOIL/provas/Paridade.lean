@@ -81,6 +81,11 @@ def rodar (c : List String) : String :=
   | ["rendimento", b, l, e] => escrever (rendimento (ler b) (ler l) (ler e))
   | ["necessidade", e, p] => escrever (necessidade (ler e) (ler p))
   | ["calagem", t, v1, v2, p, h] => escrever (calagem (ler t) (ler v1) (ler v2) (ler p) (ler h))
+  | ["calagemAluminio", areia, v, t, m, k, porMg, alvo, p] =>
+    let s := ler v * ler t / 100
+    let al := aluminio (ler m) s
+    let cm := max 0 (s - ler k * ler porMg)
+    escreverPar (al, cm) ++ ":" ++ escrever (calagemAluminio (areia == "1") al cm (ler alvo) (ler p))
   | ["et0", d, g, rn, gs, t, u, es, ea] =>
     escrever (et0 (ler d) (ler g) (ler rn) (ler gs) (ler t) (ler u) (ler es) (ler ea))
   | ["et0Corrigida", d, g, rn, gs, t, u, es, ea, k] =>

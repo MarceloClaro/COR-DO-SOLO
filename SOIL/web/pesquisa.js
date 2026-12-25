@@ -417,7 +417,8 @@
       sem[campo] = null;
       rodar("campo", "Sem a resposta de " + p.rotulo.toLowerCase(), sem);
     });
-    if (tem(op.argila_a) && tem(op.argila_b)) rodar("campo", "Sem a argila das duas camadas", { argila_a: null, argila_b: null, transicao_abrupta: false });
+    var duas = M.teorArgila(op.argila_a) !== null && M.teorArgila(op.argila_b) !== null, daFoto = M.teorArgila(op.horizonte === "A" ? op.argila_a : op.argila_b);
+    if (duas || daFoto !== null) rodar("campo", duas ? "Sem a argila das duas camadas" : "Sem a argila do horizonte da foto", { argila_a: null, argila_b: null, transicao_abrupta: false });
     var iguais = cenarios.filter(function (c) { return c.igual; }).length;
     return { base: codigoBase, cenarios: cenarios, concordancia: iguais / cenarios.length };
   }

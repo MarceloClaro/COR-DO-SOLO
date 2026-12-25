@@ -195,6 +195,15 @@
       return { nome: "Calcário para " + minuscula(x.cultura), laudo: c.dose_t_ha, refeito: 10 * calcario(c.ctc_t, c.v1, c.v2, 10 * c.profundidade_cm, c.prnt), un: " t/ha", casas: 2, tol: TOL.calcario,
         folga: 0.0501, folgaSoSeZero: true, caminho: "Pela química: as bases que faltam em " + decimal(100 * c.profundidade_cm, 0) + " m³ de solo por hectare, 50,04 g de CaCO3 por mol de carga e o PRNT." };
     }],
+    ["contraprova", "Textura e correção", "Segunda conta do calcário", function (x) {
+      var c = x.contraprova;
+      if (!c) return null;
+      // o alumínio sai da definição da saturação: m% da carga ocupada (bases mais alumínio) é alumínio
+      var al = c.m > 0 ? c.t * c.v / 100 / (100 / c.m - 1) : 0, falta = Math.max(0, c.alvo - c.ca_mg), areia = c.regra === "areia";
+      return { nome: "Segunda conta do calcário, pelo alumínio", laudo: c.dose, refeito: 10 * calcario(100, 0, areia ? Math.max(2 * al, falta) : 2 * al + falta, 200, c.prnt), un: " t/ha", casas: 2, tol: TOL.calcario,
+        caminho: "Pela química: " + (areia ? "a maior parcela entre o dobro do alumínio e o cálcio com magnésio que falta" : "o dobro do alumínio mais o cálcio com magnésio que falta") +
+          " em 2.000 m³ de solo por hectare, 50,04 g de CaCO3 por mol de carga e o PRNT." };
+    }],
     ["et0", "Água no solo", "ET0 do último dia", function (x) {
       var a = x.agua && x.agua.et0 && x.agua.et0.serie ? x.agua : null, s = x.produto ? x.produto.diario : null, d = a && s ? ultimoComEt0(a) : null, i = d ? s.datas.indexOf(d.data) : -1;
       if (i < 0) return null;
@@ -295,8 +304,8 @@
     return igual(i.laudo, i.refeito, i);
   }
 
-  /* `x` = { res, classes (tabela), cultura, correcao (recomendação), agua (resultado), produto (série que entrou), integrada, imovel,
-   * horta: {nome, dose, v2, v, t, prnt} }; o que faltar fica de fora. */
+  /* `x` = { res, classes (tabela), cultura, correcao (recomendação), contraprova (a segunda conta do calcário), agua (resultado), produto
+   * (série que entrou), integrada, imovel, horta: {nome, dose, v2, v, t, prnt} }; o que faltar fica de fora. */
   function verificar(x) {
     var itens = [];
     CHECAGENS.forEach(function (c) {

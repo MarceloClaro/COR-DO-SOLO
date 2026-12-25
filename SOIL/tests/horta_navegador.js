@@ -17,7 +17,7 @@ const [base, pasta] = process.argv.slice(2), erros = [], abrir = criar({ base, p
   const botoes = () => ler(() => [...document.querySelectorAll("#horta-resultado [data-ir]")].map((b) => b.getAttribute("data-ir")));
 
   await s.entrar();
-  await s.analisar("campo.jpg", { "id-amostra": "CRA-HORTA" });
+  await s.analisar("campo.jpg", { "id-amostra": "CRA-HORTA", "argila-b": "40" });
   await contem("Em dezembro, ");
   out.antes = { texto: await cartao(), botoes: await botoes(), contas: await contas() };
 
@@ -60,20 +60,36 @@ const [base, pasta] = process.argv.slice(2), erros = [], abrir = criar({ base, p
   // o laboratório digitado depois refaz os critérios do SiBCS e a contraprova da calagem (docs/CRITERIOS_ESPEC.md)
   const criterios = () => ler(() => {
     const t = (sel) => document.querySelector(sel).textContent.replace(/\s+/g, " ").trim();
-    return { selo: t("#criterios-sibcs .pill"), texto: t("#criterios-sibcs"), classe: t("#sec-classificacao .classe-topo"), correcao: t("#correcao") };
+    return { selo: t("#criterios-sibcs .pill"), texto: t("#criterios-sibcs"), classe: t("#sec-classificacao .classe-topo"), correcao: t("#correcao"), faixas: t("#composicao-faixas"), aviso: t("#lab-aviso") };
   });
-  out.criterios = { antes: await criterios() };
-  await ler(() => Object.entries({ "lab-argila": "40", "lab-t": "25", "lab-m": "0", "lab-v": "55" }).forEach(([id, v]) => {
+  const digitar = (campos) => page.evaluate((c) => Object.entries(c).forEach(([id, v]) => {
     const el = document.getElementById(id);
     el.value = v;
     el.dispatchEvent(new Event("change", { bubbles: true }));
-  }));
+  }), campos);
+  out.criterios = { antes: await criterios() };
+  // de 0 a 20 cm: calagem e faixas; os critérios do B não mudam
+  await digitar({ "lab-argila": "35", "lab-t": "9", "lab-m": "5", "lab-v": "45", "lab-ph": "5,6" });
+  out.criterios.cima = await criterios();
+  await digitar({ "b-t": "25", "b-v": "55", "b-m": "31" });
   out.criterios.depois = await criterios();
+  // valor impossível: o aviso diz qual é, e ele não entra na conta
+  await digitar({ "b-m": "310" });
+  out.criterios.recusado = await criterios();
+  await digitar({ "b-m": "31" });
   await ler(() => { document.querySelector("#criterios-sibcs details").open = true; });
-  out.criterios.estouro = await ler(() => [...document.querySelectorAll("#sec-classificacao *, #sec-culturas *")]
+  out.criterios.estouro = await ler(() => [...document.querySelectorAll("#sec-classificacao *, #sec-culturas *, #sec-composicao *")]
     .filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline" && !el.closest(".rolagem")).map((el) => el.tagName + "." + el.className));
   await s.capturar("criterios_claro", "#sec-classificacao");
   await s.capturar("correcao_claro", "#sec-culturas");
+  await s.capturar("composicao_claro", "#sec-composicao");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await s.capturar("criterios_escuro", "#sec-classificacao");
+  await s.capturar("composicao_escuro", "#sec-composicao");
+  await ler(() => { document.getElementById("lab-aviso").closest("details").open = true; });
+  await s.capturar("laboratorio_escuro", "details.lab:has(#lab-aviso)");
+  await page.emulateMedia({ colorScheme: "light" });
+  await s.capturar("laboratorio_claro", "details.lab:has(#lab-aviso)");
 
   // observação que a meteorologia não sustenta: o laudo não sai, e o aviso diz onde corrigir
   await ler(() => { const el = document.getElementById("obs"); el.value = "Tornado no talhão."; el.dispatchEvent(new Event("change", { bubbles: true })); });

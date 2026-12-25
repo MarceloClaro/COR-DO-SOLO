@@ -45,7 +45,7 @@ test("o apêndice traz cada conta refeita, as garantias provadas e o que a confe
   r.itens.forEach((i) => { l.tem(i.nome + i.caminho + S.escrever(i, "laudo") + S.escrever(i, "refeito") + "sim"); });
   l.tem("Das " + r.n + " contas, todas conferem.");
   l.tem(D.provas.teoremas.length + " teoremas, que valem para qualquer solo, clima e cultura");
-  l.tem("516.988 casos: nenhuma divergência, e a maior diferença só apareceu na 13ª casa decimal");
+  l.tem("517.388 casos: nenhuma divergência, e a maior diferença só apareceu na 13ª casa decimal");
   ["A faixa contém o estado real do solo", "Sem desperdício na conta", "A lixiviação aplica só o necessário", "A dose de calcário é a exata", "As probabilidades das classes são probabilidades de verdade"].forEach((s) => l.tem(s));
   l.tem("em 117 dias reais e 400 climas sorteados: a maior diferença foi de 0,0017 mm por dia");
   l.tem("Conta certa não garante dado certo.");
@@ -55,6 +55,16 @@ test("o apêndice traz cada conta refeita, as garantias provadas e o que a confe
   // e o texto das considerações finais aponta para o apêndice
   assert.ok(l.antes.includes((S.fraseFinal(r)).replace(/\s+/g, "")));
   assert.match(R.laudoTexto(ctx), new RegExp("\\*Conferência das contas:\\* " + r.n + " contas refeitas por outro caminho, e todas conferem\\."));
+});
+
+test("com laboratório, a segunda conta do calcário também é refeita e leva a sua garantia", async () => {
+  const ctx = await contexto({ analise: { v_pct: 20, ctc_t: 8, m_pct: 45, argila: 40, ph: 4.9 } }), r = S.calcular(ctx), l = gerar(ctx), i = r.itens.find((x) => x.id === "contraprova");
+  assert.deepEqual([r.n, r.falhas.length, i.ok], [22, 0, true]);
+  l.tem(i.nome + i.caminho + S.escrever(i, "laudo") + S.escrever(i, "refeito") + "sim");
+  l.tem("A segunda dose de calcário basta: aplicada, neutraliza todo o alumínio");
+  l.tem("O conjunto de 90% cumpre o que promete");
+  l.tem("Quando os dois métodos concordam, a ordem fica");
+  gerar(await contexto()).naoTem("A segunda dose de calcário basta");
 });
 
 test("a ET0 só é refeita com a série que entrou na conta", async () => {

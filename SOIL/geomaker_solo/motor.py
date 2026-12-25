@@ -207,6 +207,12 @@ def _numero(x):
     return v if math.isfinite(v) else None
 
 
+def _teor_argila(x):
+    """Teor de argila informado, em %, ou None."""
+    v = _numero(x)
+    return v if v is not None and 0 < v <= 100 else None
+
+
 def relacao_textural(argila_a, argila_b, transicao_abrupta=False, regras=None):
     """Gradiente textural entre os horizontes A e B pelos critérios do SiBCS.
 
@@ -216,8 +222,8 @@ def relacao_textural(argila_a, argila_b, transicao_abrupta=False, regras=None):
     se atende ao gradiente do B textural e se há mudança textural abrupta.
     """
     regras = regras or PERFIL_TEXTURAL
-    a, b = _numero(argila_a), _numero(argila_b)
-    if a is None or b is None or not (0 < a <= 100 and 0 < b <= 100):
+    a, b = _teor_argila(argila_a), _teor_argila(argila_b)
+    if a is None or b is None:
         return None
     lim, dec = regras["limites"], cls.numero
     if a > 40:
@@ -402,7 +408,8 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
     h, bioma = "A" if horizonte == "A" else "B", detectar_bioma(lat, lon) if bioma is None else bioma
     bnome, alertas, tato = bioma["nome"], [], escolha("textura", textura)
     perfil = relacao_textural(argila_a, argila_b, bool(transicao_abrupta))
-    argila_medida = perfil["argila_a" if h == "A" else "argila_b"] if perfil else None
+    argila_a, argila_b = _teor_argila(argila_a), _teor_argila(argila_b)
+    argila_medida = argila_a if h == "A" else argila_b   # a do horizonte da foto vale mesmo sem a do outro
     textura = tato or (None if argila_medida is None else cls.textura_da_argila(argila_medida))
     visto = {"profundidade_solo": escolha("profundidade", profundidade_solo), "drenagem": escolha("drenagem", drenagem),
              "estrutura": escolha("estrutura", estrutura), "cerosidade": escolha("cerosidade", cerosidade),
@@ -486,8 +493,7 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
         "entrada": {"lat": lat, "lon": lon, "umidade": estado, "textura": textura,
                     "textura_origem": "tato" if tato else "argila" if textura else None,
                     "horizonte": horizonte, "profundidade_cm": profundidade_cm,
-                    "argila_a": perfil["argila_a"] if perfil else None,
-                    "argila_b": perfil["argila_b"] if perfil else None,
+                    "argila_a": argila_a, "argila_b": argila_b,
                     "transicao_abrupta": bool(transicao_abrupta) if perfil else None, **visto,
                     "area": area, "k": k, "balanco_branco": com_folha,
                     "ref_branco": [float(v) for v in ref_branco[:3]] if com_folha else None, "luz": luz,

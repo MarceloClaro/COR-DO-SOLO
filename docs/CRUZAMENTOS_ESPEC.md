@@ -93,7 +93,7 @@ ação; **atenção** pede cuidado ou conferência; **informativo** explica; **f
 | X7 `cobertura` | evaporação calculada × efeito da palha | informativo |
 | X8 `fosforo` | argila × P Mehlich-1 | alerta nas classes muito baixa e baixa; atenção na média; sem P, atenção com argila ≥ 35% |
 | X9 `lixiviacao` | textura × CTC × K | atenção se N ou K pedem parcelamento ou o K é baixo ou médio |
-| X10 `aluminio` | m% × água por 10 cm de raiz | alerta com 50%; atenção com 20% |
+| X10 `aluminio` | m% × água por 10 cm de raiz | alerta com 50%; atenção com 20%; vale a m% da camada de baixo, depois a de 0 a 20 cm e, sem as duas, a estimada |
 | X11 `materia_organica` | MO e CTC × argila | atenção na classe baixa |
 | X12 `mapa_oficial` | classe do app × mapa do IBGE 1:250.000 | favorável na mesma classe; atenção se diverge |
 | X13 `textura` | laboratório ou tato × SoilGrids × mapa do IBGE | atenção se nenhuma concorda com a primeira |

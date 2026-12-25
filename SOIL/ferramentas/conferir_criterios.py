@@ -2,10 +2,10 @@
 
     python -I ferramentas/conferir_criterios.py bdsolos.csv
 
-Lê o horizonte a 50 cm de cada perfil do BDSolos (cor, argila de cima e de baixo, T, V, m, carbono e respostas de
-campo), passa pelo web/criterios.js e grava dados/criterios_validacao.json: quanto a classe do pedólogo atende aos
-próprios critérios e quantas das 22 classes o que foi medido descarta. O motor viu estes perfis no ajuste, o que
-favorece a 1ª classe dele na comparação com a 1ª que o medido não contradiz.
+Lê o horizonte a 50 cm de cada perfil do BDSolos (cor, argila, T, V, m e respostas de campo) e o de 10 cm (argila, pH,
+T, V, m e carbono), passa pelo web/criterios.js e grava dados/criterios_validacao.json: quanto a classe do pedólogo
+atende aos próprios critérios, quantas das 22 classes o que foi medido descarta e quanto o acerto do motor muda quando
+o laboratório cai fora da faixa provável. O motor viu estes perfis no ajuste, o que favorece a 1ª classe dele.
 """
 import collections
 import json
@@ -45,7 +45,9 @@ def ler(caminho):
         casos.append({
             "classe": p["classe"], "notacao": f"N{v:g}" if neutra else f"{pagina} {v:g}/{c:g}", "lat": p["lat"],
             "lon": p["lon"], "argila_a": pct(topo.get("argila")) if topo is not x else None, "argila": pct(x["argila"]),
-            "t": x["t"], "v_pct": x["v_pct"], "m_pct": x["m_pct"], "mo": None if x["co"] is None else x["co"] * 1.724,
+            "t": x["t"], "v_pct": x["v_pct"], "m_pct": x["m_pct"], "ph": topo.get("ph"), "v_cima": topo.get("v_pct"),
+            "t_cima": topo.get("t"), "m_cima": topo.get("m_pct"),
+            "mo": None if topo.get("co") is None else topo["co"] * 1.724,
             "profundidade": nivel("profundidade", ger.nivel_profundidade(p)), "relevo": nivel("relevo", p["relevo"]),
             "drenagem": nivel("drenagem", p["drenagem"]),
             "cerosidade": nivel("cerosidade", ger.nivel_cerosidade(p["hz"])),
@@ -89,10 +91,15 @@ def com_o_motor(casos, lidos):
     certa = sum(c["classe"] == x["primeira"] for c, x in pares)
     depois = sum(c["classe"] == x["compativel"] for c, x in pares)
     trocas = [(c, x) for c, x in pares if x["primeira"] != x["compativel"]]
+    faixa = {"dentro": [], "fora": []}   # pH, V, T e m da camada de cima, os quatro medidos: todos na faixa, ou algum fora
+    for c, x in pares:
+        if len(x["estimativas"]) == 4:
+            faixa["dentro" if set(x["estimativas"]) == {"dentro"} else "fora"].append(c["classe"] == x["primeira"])
     return {"perfis": len(pares), "acerto_primeira": round(certa / len(pares), 4),
             "acerto_compativel": round(depois / len(pares), 4), "trocas": len(trocas),
             "trocas_que_acertam": sum(c["classe"] == x["compativel"] for c, x in trocas),
-            "trocas_que_perdem": sum(c["classe"] == x["primeira"] for c, x in trocas)}
+            "trocas_que_perdem": sum(c["classe"] == x["primeira"] for c, x in trocas),
+            "medidas_na_faixa": {k: [len(v), round(sum(v) / len(v), 3)] for k, v in faixa.items()}}
 
 
 if __name__ == "__main__":

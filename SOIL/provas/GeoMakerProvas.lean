@@ -9,3 +9,4 @@ import GeoMakerProvas.Laminas
 import GeoMakerProvas.Estacoes
 import GeoMakerProvas.Textura
 import GeoMakerProvas.Estatistica
+import GeoMakerProvas.Classificacao

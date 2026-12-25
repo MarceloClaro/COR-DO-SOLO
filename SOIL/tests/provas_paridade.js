@@ -9,6 +9,7 @@ const { TABELAS, LAT, LON, entrada } = require("./js/_agua");
 const { D, motor } = iniciar();
 const G = require(path.join(WEB, "agua.js"));
 const Agro = require(path.join(WEB, "agro.js"));
+const Criterios = require(path.join(WEB, "criterios.js"));
 const TAB = D.agua;
 const USDA = { Sand: "a", "Loamy sand": "b", "Sandy loam": "c", Loam: "d", "Silt loam": "e", Silt: "f", "Sandy clay loam": "g",
   "Clay loam": "h", "Silty clay loam": "i", "Sandy clay": "j", "Silty clay": "k", Clay: "l" };
@@ -76,6 +77,11 @@ const CONTAS = {
       entrada: { textura: "media", umidade: "umido" } };
     const r = motor.recomendar(res, c.cultura, { v_pct: c.v1, ctc_t: c.t }, c.prnt, c.camada).calagem;
     return [r.v2, r.dose_t_ha];
+  },
+  // segunda conta do calcário: a regra da textura, as duas constantes da tabela e o que o app responde
+  calagem_al: (c) => {
+    const K = D.criterios_sibcs.calagem, r = Criterios.calagem(c.analise, c.prnt, D.criterios_sibcs);
+    return [r.regra === "areia", K.k_cmolc_por_mg, K.ca_mg, r.al, r.ca_mg, r.dose];
   },
   et0: (c) => {
     const r = Agro.et0Fao56(c.clima);

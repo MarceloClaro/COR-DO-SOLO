@@ -73,7 +73,7 @@ def _entrada(s):
     medidos = [k for k in "vtm" if s.random() < 0.5]
     quimica = {"v": s.uniform(0, 100), "t": s.uniform(1, 25), "m": s.choice([0, s.uniform(0, 90)]), "medidos": medidos,
                "p": _talvez(s, s.uniform(0, 50), 0.5), "k": _talvez(s, s.uniform(0, 120), 0.5),
-               "mo": _talvez(s, s.uniform(1, 80), 0.5)}
+               "mo": _talvez(s, s.uniform(1, 80), 0.5), "m_b": _talvez(s, s.uniform(0, 90), 0.3)}
     escala = s.choice([0.3, 1, 2])
     clima = {"chuva": [s.choice([0, s.uniform(0, 250)]) * escala for _ in range(12)],
              "et0": [s.uniform(60, 220) for _ in range(12)], "semiarido": s.random() < 0.4}

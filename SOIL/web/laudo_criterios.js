@@ -1,8 +1,9 @@
 /*
  * GeoMaker Solo – critérios do SiBCS conferidos na amostra e contraprova da calagem no laudo (docs/CRITERIOS_ESPEC.md, seção 5).
  *
- * Põe em palavras o que GeoCriterios conferiu: o que o livro exige das classes mais prováveis, o que esta amostra mostra e o que
- * falta medir. Não muda a classe do motor: diz o peso do sinal, medido em perfis reais. O cartão do app usa as mesmas frases.
+ * Põe em palavras o que GeoCriterios conferiu: o que o livro exige das classes mais prováveis, o que esta amostra mostra, o que
+ * falta medir e como o laboratório fica diante das faixas prováveis. Não muda a classe do motor: diz o peso do sinal, medido em perfis
+ * reais. O cartão do app usa as mesmas frases.
  * Autor: Prof. Marcelo Claro.
  */
 (function (raiz, fabrica) {
@@ -10,9 +11,10 @@
   else raiz.GeoLaudoCriterios = fabrica(raiz.GeoCriterios);
 })(typeof self !== "undefined" ? self : this, function (Criterios) {
   "use strict";
-  var ROTULO = { atende: "atende", nao_atende: "não atende", incerto: "no limite", falta: "falta dado", perfil: "ver no campo" }, PERTO_T_HA = 0.5;
+  var ROTULO = { atende: "atende", nao_atende: "não atende", incerto: "no limite", falta: "falta dado", nao_aplica: "não se aplica", perfil: "ver no campo" }, PERTO_T_HA = 0.5;
+  var ATRIBUTO = { ph: "o pH", v_pct: "a saturação por bases", ctc_t: "a CTC", m_pct: "a saturação por alumínio", argila: "a argila", mo: "a matéria orgânica" };
+  var NA_FAIXA = { abaixo: "abaixo", dentro: "na faixa", acima: "acima" }, listar = Criterios.listar;
 
-  function listar(v) { return v.length < 2 ? v.join("") : v.slice(0, -1).join(", ") + " e " + v[v.length - 1]; }
   function minuscula(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function milhar(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, "."); }
   /* Contra a classe só conta o que foi medido no laboratório ou visto no campo. */
@@ -51,12 +53,13 @@
     // -------------------------------------------------------------------- frases --
     /* "2 atendidos, 1 no limite e 1 sem dado" */
     function placar(k) {
-      var c = { atende: 0, nao_atende: 0, incerto: 0, falta: 0 }, v = [];
+      var c = { atende: 0, nao_atende: 0, incerto: 0, falta: 0, nao_aplica: 0 }, v = [];
       k.itens.forEach(function (i) { c[i.situacao]++; });
       if (c.atende) v.push(c.atende + (c.atende === 1 ? " atendido" : " atendidos"));
       if (c.nao_atende) v.push(c.nao_atende + (c.nao_atende === 1 ? " não atendido" : " não atendidos"));
       if (c.incerto) v.push(c.incerto + " no limite");
       if (c.falta) v.push(c.falta + " sem dado");
+      if (c.nao_aplica) v.push(c.nao_aplica + (c.nao_aplica === 1 ? " que não se aplica" : " que não se aplicam"));
       return v.length ? listar(v) : "nenhum depende da cor, do campo ou do laboratório";
     }
     function fraseTopo(r) { return "Critérios de " + u.nomeSiBCS(r.classes[0]) + ", a classe mais provável: " + placar(r.classes[0]) + "."; }
@@ -83,10 +86,7 @@
     function faltas(r) {
       var v = [];
       r.classes.slice(0, 3).forEach(function (k) {
-        k.itens.forEach(function (i) {
-          var f = i.situacao === "falta" ? i.nesta.match(/falta (?:olhar )?(.+)$/)[1] : null;
-          if (f && v.indexOf(f) < 0) v.push(f);
-        });
+        k.itens.forEach(function (i) { i.faltam.forEach(function (f) { if (v.indexOf(f) < 0) v.push(f); }); });
       });
       return v.filter(function (f) { return !v.some(function (g) { return g !== f && g.indexOf(f) >= 0; }); });
     }
@@ -105,10 +105,29 @@
       return "Critérios do SiBCS: " + placar(k) + (k.contradita ? "; confira no perfil antes de adotar a classe." : "; nenhuma medida contradiz a classe.");
     }
 
+    // --------------------------------------------------- laboratório e faixas prováveis --
+    /* O laboratório de 0 a 20 cm diante das faixas prováveis, por atributo; null sem medida da mesma camada. */
+    function medidas(ctx) {
+      var m = Criterios.estimativas(ctx.res, ctx.analise, u.dados().criterios_sibcs);
+      return Object.keys(m).length ? m : null;
+    }
+    function fraseCamadas(res) {
+      return res.conta.horizonte === "A" ? "Todos os atributos são da camada de cima, a 10 cm de profundidade." :
+        "O pH, a saturação por bases, a CTC e a saturação por alumínio são da camada de cima, a 10 cm de profundidade, a que recebe a calagem; a argila, o silte, a areia e a matéria orgânica são do horizonte da foto, a 50 cm.";
+    }
+    function fraseMedidas(m) {
+      var ids = Object.keys(m), fora = ids.filter(function (i) { return m[i].situacao !== "dentro"; }), V = u.dados().criterios_validacao.com_o_motor.medidas_na_faixa;
+      if (!fora.length) return ids.length === 1 ? "O valor do laboratório está na faixa provável." : "Os " + ids.length + " valores do laboratório estão na faixa provável.";
+      return "No laboratório, " + listar(fora.map(function (i) { return ATRIBUTO[i] + " ficou " + NA_FAIXA[m[i].situacao] + " da faixa provável"; })) + ". Isso é comum, porque a faixa deixa de fora até um em cada cinco perfis, e diz " +
+        "pouco sobre a classe: em perfis reais, o acerto foi de " + pct(V.dentro[1], 1) + " com pH, V, CTC e m na faixa e de " + pct(V.fora[1], 1) + " com algum fora. Na correção do solo, vale o valor medido.";
+    }
+
     // ------------------------------------------------------- contraprova da calagem --
-    /* A dose por outro método, com os mesmos números do laboratório; null sem V, T, m e argila. `fonte`: citação do livro. */
+    /* A dose por outro método, com os mesmos números do laboratório; null sem V, T, m e argila de 0 a 20 cm. */
+    function contraprova(ctx, rec) { return Criterios.calagem(ctx.analise || {}, rec.calagem.prnt, u.dados().criterios_sibcs); }
+    /* `fonte`: citação do livro. */
     function fraseCalagem(ctx, rec, fonte) {
-      var cal = rec.calagem, k = Criterios.calagem(ctx.analise || {}, cal.prnt, u.dados().criterios_sibcs), dose, planta = minuscula(rec.cultura), v2 = fmt(cal.v2, 0) + "%", fim;
+      var cal = rec.calagem, k = contraprova(ctx, rec), dose, planta = minuscula(rec.cultura), v2 = fmt(cal.v2, 0) + "%", fim;
       if (!k) return null;
       dose = k.dose;
       if (dose < 0.05 && cal.dose_t_ha < 0.05) fim = "Os dois métodos dizem o mesmo: não é preciso calcário.";
@@ -126,16 +145,17 @@
     /* Subseção da classificação; `p` é o mesmo objeto das partes de laudo_solo.js. */
     function secao(p) {
       var d = p.d, cit = p.cit, r = calcular(p.ctx), A = u.dados().criterios_sibcs.aplicativo, peso = frasePeso(r), itens = linhas(r);
-      var COR = { atende: u.VERDE, nao_atende: u.VERMELHO, incerto: u.AMBAR, falta: u.CINZA, perfil: u.CINZA }, comCTC = itens.some(function (i) { return i.nesta.indexOf("por kg de argila") >= 0; });
+      var COR = { atende: u.VERDE, nao_atende: u.VERMELHO, incerto: u.AMBAR, falta: u.CINZA, nao_aplica: u.CINZA, perfil: u.CINZA }, comCTC = itens.some(function (i) { return i.nesta.indexOf("por kg de argila") >= 0; });
       d.subsecao("Critérios do SiBCS conferidos nesta amostra");
       d.paragrafo("A classe também foi conferida por outro caminho: o que o SiBCS exige de cada uma " + cit.c("santos2025") + ", comparado com a cor, o campo e o laboratório desta amostra. O " + p.proximo("Quadro") +
         " traz os critérios das três classes mais prováveis: " + listar(r.classes.slice(0, 3).map(function (k) { return u.nomeSiBCS(k); })) + ".");
       d.tabela([{ t: "Critério do SiBCS e página", w: 0.43 }, { t: "Nesta amostra", w: 0.28 }, { t: "Situação", w: 0.14, a: "c" }, { t: "Exigido em", w: 0.15 }],
         itens.map(function (i) { return [i.exige, i.nesta, { t: ROTULO[i.situacao], negrito: i.situacao !== "perfil", cor: COR[i.situacao] }, i.classes]; }),
         { tipo: "Quadro", titulo: "Critérios do SiBCS conferidos nas três classes mais prováveis", tam: 9, fonte: p.doApp("com os critérios de " + cit.n("santos2025")),
-          notas: ["contra a classe só conta o que foi medido no laboratório ou visto no campo; a cor da foto e a faixa provável de argila servem de apoio.",
+          notas: ["os critérios do B usam a análise da camada de baixo; a de 0 a 20 cm serve ao horizonte de cima.",
+            "contra a classe só conta o que foi medido no laboratório ou visto no campo; a cor da foto e a faixa provável de argila servem de apoio.",
             "na cor, “atende” pede chance de " + pct(A.chance) + " ou mais em " + A.simulacoes + " sorteios com o erro de cor desta foto, e “não atende”, de " + pct(1 - A.chance) + " ou menos."].concat(
-            comCTC ? ["a CTC da argila é a do laboratório dividida pela argila, com folga de " + pct(A.folga_t) + ", porque o laboratório mede por dm³ de solo, e o SiBCS, por kg."] : []) });
+            comCTC ? ["a CTC da argila é a do B dividida pela argila do B, com folga de " + pct(A.folga_t) + ", porque o laboratório mede por dm³ de solo, e o SiBCS, por kg."] : []) });
       d.paragrafo(fraseTopo(r) + " " + fraseContra(r) + " " + fraseOutras(r));
       if (peso) d.paragrafo(peso + " Os perfis são os de " + cit.n("bdsolos") + ".");
       d.paragrafo(fraseFaltas(r));
@@ -149,8 +169,8 @@
       if (npk.length) p.d.paragrafo("A seção 8 confere " + npk.join(" e ") + " do laboratório com os níveis de " + p.cit.n("sousa") + " para a argila e a CTC deste solo.");
     }
 
-    return { ROTULO: ROTULO, medido: medido, calcular: calcular, linhas: linhas, fraseTopo: fraseTopo, fraseOutras: fraseOutras, fraseContra: fraseContra, frasePeso: frasePeso, fraseFaltas: fraseFaltas,
-      fraseFinal: fraseFinal, linhaTexto: linhaTexto, fraseCalagem: fraseCalagem, secao: secao, paragrafoCalagem: paragrafoCalagem };
+    return { ROTULO: ROTULO, NA_FAIXA: NA_FAIXA, medido: medido, calcular: calcular, linhas: linhas, fraseTopo: fraseTopo, fraseOutras: fraseOutras, fraseContra: fraseContra, frasePeso: frasePeso, fraseFaltas: fraseFaltas,
+      fraseFinal: fraseFinal, linhaTexto: linhaTexto, medidas: medidas, fraseCamadas: fraseCamadas, fraseMedidas: fraseMedidas, contraprova: contraprova, fraseCalagem: fraseCalagem, secao: secao, paragrafoCalagem: paragrafoCalagem };
   }
 
   return { criar: criar };

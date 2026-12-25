@@ -47,4 +47,11 @@ test("o gradiente textural desloca a probabilidade entre Argissolos e Latossolos
   assert.equal(soArgila.entrada.textura, "argilosa"); assert.equal(soArgila.entrada.textura_origem, "argila");
   assert.deepEqual(soArgila.composicao.argila, { min: 42, max: 42, est: 42 });
   assert.equal(motor.analisarPixels(img.rgb, Object.assign({}, op, { textura: null, horizonte: "A", argila_a: 18, argila_b: 42 })).entrada.textura, "media");
+  // a argila só do horizonte da foto também vale; a do outro, sozinha, não muda a classe
+  const soB = motor.analisarPixels(img.rgb, Object.assign({}, op, { textura: null, argila_b: 42 }));
+  assert.deepEqual([soB.entrada.textura, soB.entrada.textura_origem, soB.entrada.argila_a, soB.entrada.argila_b, soB.perfil, soB.composicao.argila.est], ["argilosa", "argila", null, 42, null, 42]);
+  const soA = motor.analisarPixels(img.rgb, Object.assign({}, op, { textura: null, argila_a: 18 })), sem = motor.analisarPixels(img.rgb, Object.assign({}, op, { textura: null }));
+  assert.equal(soA.entrada.argila_a, 18);
+  assert.deepEqual(soA.classes, sem.classes);
+  ["", "abc", 0, 101, -5, null].forEach((v) => assert.equal(motor.analisarPixels(img.rgb, Object.assign({}, op, { argila_b: v })).entrada.argila_b, null));
 });

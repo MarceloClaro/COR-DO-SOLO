@@ -85,6 +85,15 @@ def _gerador():
     return modulo
 
 
+def test_conjunto_de_90_cobre_em_qualquer_grupo_de_perfis():
+    """O teorema conjunto_de_90 (provas/GeoMakerProvas/Classificacao.lean) na função que fez os cortes do app."""
+    g, rng = _gerador(), np.random.default_rng(7)
+    for n in (10, 11, 37, 200, 701):
+        for p in (rng.random(n), rng.beta(0.3, 3, n), np.round(rng.random(n), 1), np.zeros(n)):
+            dentro = np.mean([p[i] >= g.corte_conformal(np.delete(p, i)) for i in range(n)])
+            assert dentro >= 0.9, (n, dentro)
+
+
 def _perfis_das_tabelas(horizonte):
     """Desfaz as contagens do JSON: uma linha por perfil, com cor e classe; e uma por perfil, com lugar e classe."""
     cores = [(li[:3], k) for li in REFERENCIA["cores"][horizonte] for k, n in zip(li[3::2], li[4::2]) for _ in range(n)]
@@ -199,6 +208,34 @@ def test_calagem_saturacao_por_bases():
     assert recomendar(r, "Soja", {"v_pct": 30, "ctc_t": 8, "argila": 50, "m_pct": 40})["gessagem"][
         "dose_t_ha"
     ] == pytest.approx(2.5)
+
+
+def test_gessagem_decidida_pela_camada_de_baixo():
+    """Sousa, Lobato e Rein (2005, p. 13 e 15): de 20 a 60 cm, m acima de 20% ou cálcio abaixo de 0,5 cmolc/dm³; a dose
+    usa a argila dessa camada."""
+    def r(argila_b=None):
+        return analisar_pixels(imagem_ficha("2.5YR 3/6"), lat=-15.8, lon=-47.9, umidade="umido",
+                               argila_a=40 if argila_b else None, argila_b=argila_b)
+
+    def rec(cultura="Soja", argila_b=None, **analise):
+        x = recomendar(r(argila_b), cultura, {"argila": 30, **analise})
+        return x["gessagem"], x["gessagem_motivo"]
+    g, motivo = rec(argila_b=50, m_pct=5, m_b=21)
+    assert motivo is None and g["medida"] and g["dose_t_ha"] == pytest.approx(2.5)
+    assert "saturação por Al de 21%. Aplicar gesso agrícola: 50 × argila (50%)" in g["texto"]
+    g, _ = rec("Café", m_b=30, ca_b=0.3)
+    assert g["dose_t_ha"] == pytest.approx(75 * 30 / 1000)
+    assert "saturação por Al de 30% e cálcio de 0,3 cmolc/dm³" in g["texto"]
+    assert rec(m_b=5, ca_b=0.4)[0]["medida"] and rec(ca_b=0.4)[0]["medida"]
+    # medida e boa, a camada de baixo vale sobre a suspeita da de cima
+    assert rec(m_pct=60, m_b=20, ca_b=0.5) == (None, "a camada de baixo tem saturação por Al de 20% e cálcio de "
+                                               "0,5 cmolc/dm³")
+    assert rec(m_pct=60, m_b=8)[1] == "a camada de baixo tem saturação por Al de 8%; falta medir o cálcio dela"
+    # só o cálcio, e bom: a suspeita do alumínio continua
+    g, _ = rec(m_pct=60, ca_b=2)
+    assert g["medida"] is False and "Se a análise de 20 a 60 cm confirmar" in g["texto"]
+    assert rec(m_pct=5) == (None, "sem sinal de subsolo ácido com alumínio")
+    assert rec("Arroz irrigado", m_b=60) == (None, "o cultivo é em solo alagado")
 
 
 def test_gerador_aleatorio_reproduzivel():
@@ -410,6 +447,13 @@ def _casos():
                 "argila_b": 62,
             },
             "cultura": "Soja",
+            "analise": {"v_pct": 35, "ctc_t": 9, "m_pct": 3, "m_b": 41.4, "ca_b": 0.3},
+        },
+        {
+            "img": imagem_ficha("5YR 4/6", semente=10),
+            "opcoes": {"lat": -15.8, "lon": -47.9, "umidade": "umido", "area": 0.7, "k": 4, "argila_b": "27,5"},
+            "cultura": "Café",
+            "analise": {"argila": 25, "m_pct": 60, "m_b": 12.2, "ca_b": None},
         },
     ]
 

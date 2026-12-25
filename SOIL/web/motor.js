@@ -789,11 +789,14 @@
     return isFinite(v) ? v : null;
   }
 
+  /* Teor de argila informado, em %, ou null. */
+  function teorArgila(x) { var v = numeroCampo(x); return v !== null && v > 0 && v <= 100 ? v : null; }
+
   /* Gradiente textural entre os horizontes A e B pelos critérios do SiBCS (igual a motor.relacao_textural). */
   function relacaoTextural(argilaA, argilaB, transicaoAbrupta, regras) {
     regras = regras || (D && D.perfil_textural);
-    var a = numeroCampo(argilaA), b = numeroCampo(argilaB);
-    if (!regras || a === null || b === null || !(a > 0 && a <= 100 && b > 0 && b <= 100)) return null;
+    var a = teorArgila(argilaA), b = teorArgila(argilaB);
+    if (!regras || a === null || b === null) return null;
     var lim = regras.limites, limite, faixa;
     if (a > 40) { limite = lim.acima_de_40; faixa = "mais de 40%"; }
     else if (a >= 15) { limite = lim.de_15_a_40; faixa = "15 a 40%"; }
@@ -918,7 +921,8 @@
     var area = op.area === undefined ? 0.7 : op.area, k = op.k || 4, branco = op.ref_branco || null;
     var bioma = op.bioma || detectarBioma(lat, lon), bnome = bioma.nome, alertas = [];
     var perfil = relacaoTextural(op.argila_a, op.argila_b, !!op.transicao_abrupta);
-    var argilaMedida = perfil ? perfil[H === "A" ? "argila_a" : "argila_b"] : null, tato = escolha("textura", op.textura);
+    var argilaA = teorArgila(op.argila_a), argilaB = teorArgila(op.argila_b);   // a do horizonte da foto vale mesmo sem a do outro
+    var argilaMedida = H === "A" ? argilaA : argilaB, tato = escolha("textura", op.textura);
     var textura = tato || (argilaMedida === null ? null : texturaDaArgila(argilaMedida));
     var visto = { profundidade_solo: escolha("profundidade", op.profundidade_solo), drenagem: escolha("drenagem", op.drenagem),
       estrutura: escolha("estrutura", op.estrutura), cerosidade: escolha("cerosidade", op.cerosidade), relevo: escolha("relevo", op.relevo) };
@@ -978,7 +982,7 @@
       versao_motor: VERSAO_MOTOR,
       entrada: { lat: lat, lon: lon, umidade: estado, textura: textura, textura_origem: tato ? "tato" : textura ? "argila" : null, horizonte: horizonte,
         profundidade_cm: op.profundidade_cm === undefined ? null : op.profundidade_cm,
-        argila_a: perfil ? perfil.argila_a : null, argila_b: perfil ? perfil.argila_b : null, transicao_abrupta: perfil ? !!op.transicao_abrupta : null,
+        argila_a: argilaA, argila_b: argilaB, transicao_abrupta: perfil ? !!op.transicao_abrupta : null,
         profundidade_solo: visto.profundidade_solo, drenagem: visto.drenagem, estrutura: visto.estrutura, cerosidade: visto.cerosidade, relevo: visto.relevo,
         area: area, k: k, balanco_branco: !!branco, ref_branco: branco ? Array.prototype.slice.call(branco, 0, 3) : null, luz: luz,
         ganhos: branco ? ganhosBranco(branco, luz) : null, perfil_cor: perfilCor, modelo_treinado: !!op.modelo_probs },
@@ -1030,20 +1034,27 @@
       calagem.texto = "Aplicar ≈ " + nc.toFixed(1).replace(".", ",") + " t/ha de calcário (PRNT " + prnt.toFixed(0) +
         "%), de preferência dolomítico (fornece Ca e Mg), 60 a 90 dias antes do plantio.";
     }
-    var argila = a.argila || comp.argila.est;
-    var mEst = a.m_pct !== null && a.m_pct !== undefined ? a.m_pct : q.m_pct.est, gessagem = null;
-    if (cult.encharcamento !== "exige" && mEst >= 20) {
-      var fg = cult.ciclo === "perene" || cult.ciclo === "semiperene" ? 75 : 50;
-      gessagem = { dose_t_ha: fg * argila / 1000,
-        texto: "Provável subsolo ácido (saturação por Al ≈ " + mEst.toFixed(0) + "%). Se a análise da camada 20–40 cm confirmar Ca < 0,5 cmolc/dm³ ou m > 20%, aplicar gesso agrícola: " +
-          fg + " × argila (" + argila.toFixed(0) + "%) ≈ " + (fg * argila / 1000).toFixed(1).replace(".", ",") + " t/ha." };
-    }
+    // Gesso: quem decide é a camada de 20 a 60 cm, com alumínio acima de 20% ou cálcio abaixo de 0,5 cmolc/dm³; sem essa análise, fica só a suspeita
+    var argila = num(res.entrada.argila_b) || a.argila || comp.argila.est, mB = num(a.m_b), caB = num(a.ca_b), sinais = [], gessagem = null, semGesso = null;
+    var mEst = a.m_pct !== null && a.m_pct !== undefined ? a.m_pct : q.m_pct.est, fg = cult.ciclo === "perene" || cult.ciclo === "semiperene" ? 75 : 50;
+    var doseG = fg * argila / 1000, contaG = fg + " × argila (" + argila.toFixed(0) + "%) ≈ " + doseG.toFixed(1).replace(".", ",") + " t/ha.";
+    if (mB !== null && mB > 20) sinais.push("saturação por Al de " + mB.toFixed(0) + "%");
+    if (caB !== null && caB < 0.5) sinais.push("cálcio de " + caB.toFixed(1).replace(".", ",") + " cmolc/dm³");
+    if (cult.encharcamento === "exige") semGesso = "o cultivo é em solo alagado";
+    else if (sinais.length) {
+      gessagem = { dose_t_ha: doseG, medida: true, texto: "Subsolo pobre, medido na camada de baixo: " + sinais.join(" e ") + ". Aplicar gesso agrícola: " + contaG };
+    } else if (mB !== null) {
+      semGesso = "a camada de baixo tem saturação por Al de " + mB.toFixed(0) + "%" + (caB === null ? "; falta medir o cálcio dela" : " e cálcio de " + caB.toFixed(1).replace(".", ",") + " cmolc/dm³");
+    } else if (mEst >= 20) {
+      gessagem = { dose_t_ha: doseG, medida: false, texto: "Provável subsolo ácido (saturação por Al ≈ " + mEst.toFixed(0) +
+        "%). Se a análise de 20 a 60 cm confirmar Ca < 0,5 cmolc/dm³ ou m > 20%, aplicar gesso agrícola: " + contaG };
+    } else semGesso = "sem sinal de subsolo ácido com alumínio";
     var manejo = principal.manejo.slice();
     if (principal.atributos.textura === "arenosa" || res.entrada.textura === "arenosa") manejo.push("Solo arenoso: parcelar N e K e manter palhada/adubação verde.");
     if (["LV", "LVA", "LA", "NV", "NX", "PV", "PVA", "PA"].indexOf(res.classes[0].codigo) >= 0) manejo.push("Solo com óxidos de ferro: o fósforo fica retido; aplique P no sulco, perto das raízes.");
     if (res.entrada.umidade === "umido") manejo.push("Amostra úmida: não faça preparo nem tráfego de máquinas com o solo úmido (compactação); incorpore o calcário quando o solo estiver friável.");
     else manejo.push("Solo seco: o calcário só reage com umidade; aplique e incorpore antes ou no início das chuvas.");
-    return { cultura: cultura, ph_ideal: cult.ph, calagem: calagem, gessagem: gessagem, npk: cult.npk,
+    return { cultura: cultura, ph_ideal: cult.ph, calagem: calagem, gessagem: gessagem, gessagem_motivo: semGesso, npk: cult.npk,
       micronutrientes: cult.micro, observacao: cult.obs, manejo: manejo,
       aviso: "Valores para planejamento. A recomendação definitiva exige análise química do solo e o boletim de recomendação do seu estado." };
   }
@@ -1053,7 +1064,7 @@
     detectarBioma: detectarBioma, formatarMunsell: formatarMunsell, rgbParaLab: rgbParaLab,
     munsellDeLab: munsellDeLab, kmeans: kmeans, caracteristicas: caracteristicas, preverMLP: preverMLP,
     aleatorio: aleatorio, decompor: decompor, rgbDaNotacao: rgbDaNotacao, TEXTURAS: TEXTURAS.slice(),
-    relacaoTextural: relacaoTextural, conjuntoPredicao: conjuntoPredicao, contexto: contexto, probabilidades: probabilidades, desempenhoMedido: desempenhoMedido,
+    relacaoTextural: relacaoTextural, teorArgila: teorArgila, conjuntoPredicao: conjuntoPredicao, contexto: contexto, probabilidades: probabilidades, desempenhoMedido: desempenhoMedido,
     abrirArvores: abrirArvores, chancesDasArvores: chancesDasArvores,
     quantilDaMistura: quantilDaMistura, converterUmidade: converterUmidade, texturaDaArgila: texturaDaArgila, luzValida: luzValida, alvoFolha: alvoFolha, ganhosBranco: ganhosBranco,
     linear: linear, deLinear: deLinear, linearParaLab: linearParaLab, labParaLinear: labParaLinear, labParaRgb: labParaRgb,

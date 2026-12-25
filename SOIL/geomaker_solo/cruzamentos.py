@@ -408,10 +408,13 @@ class _Analise:
         """Alumínio contra a profundidade das raízes, e matéria orgânica e CTC contra a argila."""
         q, ad, par, arg = self.q, self.e.get("ad"), self.tab["raiz"], self.argila
         if self.tem("aluminio", quimica=_finito(q.get("m"))):
-            baixo = "favoravel" if self.medido("m") else "informativo"
-            nivel = "alerta" if q["m"] >= par["m_forte"] else "atencao" if q["m"] >= par["m"] else baixo
-            self.item("aluminio", nivel, {"m": q["m"], "medido": self.medido("m"),
-                                          "agua_10cm": ad * 10 if _finito(ad) else None})
+            # a raiz encontra o alumínio na camada de baixo: medida, ela vale sobre a de cima
+            baixo = _finito(q.get("m_b"))
+            al, visto = q["m_b"] if baixo else q["m"], baixo or self.medido("m")
+            nivel = ("alerta" if al >= par["m_forte"] else "atencao" if al >= par["m"] else
+                     "favoravel" if visto else "informativo")
+            self.item("aluminio", nivel, {"m": al, "medido": visto, "camada": "baixo" if baixo else "cima" if visto
+                                          else None, "agua_10cm": ad * 10 if _finito(ad) else None})
         if self.tem("materia_organica", materia_organica=_finito(q.get("mo")), argila=arg):
             mo = teor("materia_organica", arg["valor"], q["mo"] / 10, self.tab)
             ctc = teor("ctc", arg["valor"], q["t"], self.tab) if self.medido("t") else None

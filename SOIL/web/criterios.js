@@ -1,6 +1,6 @@
 /*
- * GeoMaker Solo – critérios do SiBCS que se conferem com a foto, as respostas de campo e o laboratório, e a segunda conta da
- * calagem (docs/CRITERIOS_ESPEC.md).
+ * GeoMaker Solo – critérios do SiBCS que se conferem com a foto, as respostas de campo e o laboratório, o laboratório ao lado das
+ * estimativas e a segunda conta da calagem (docs/CRITERIOS_ESPEC.md).
  *
  * Não muda a classificação do motor: compara a amostra com o que o livro exige de cada classe. Os limites, os textos e as páginas
  * estão em dados/criterios_sibcs.json. Só o que foi medido ou visto no campo contradiz uma classe; a cor da foto e a faixa provável
@@ -12,7 +12,7 @@
   else raiz.GeoCriterios = fabrica();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
-  var SIM = "atende", NAO = "nao_atende", INCERTO = "incerto", FALTA = "falta";
+  var SIM = "atende", NAO = "nao_atende", INCERTO = "incerto", FALTA = "falta", FORA = "nao_aplica";
   var PAGINA = { "10R": 0, "2.5YR": 2.5, "5YR": 5, "7.5YR": 7.5, "10YR": 10, "2.5Y": 12.5, "5Y": 15 }, NOME = {}, VALORES = [2.5, 3, 4, 5, 6, 7, 8], CROMAS = [1, 2, 3, 4, 6, 8];
   Object.keys(PAGINA).forEach(function (n) { NOME[PAGINA[n]] = n.replace(".", ","); });
 
@@ -21,6 +21,7 @@
   function perto(lista, x) { return lista.reduce(function (m, y) { return Math.abs(y - x) < Math.abs(m - x) ? y : m; }); }
   function escreve(x, casas) { return x.toFixed(casas).replace(".", ","); }
   function entre(f, un, casas) { return f[0] === f[1] ? escreve(f[0], casas) + un : escreve(f[0], casas) + " a " + escreve(f[1], casas) + un; }
+  function listar(v) { return v.length < 2 ? v.join("") : v.slice(0, -1).join(", ") + " e " + v[v.length - 1]; }
 
   // ------------------------------------------------------------------ cor --
   /* Leitura de carta: página do matiz, valor e croma da ficha; `p` vem de GeoMotor.decompor. */
@@ -55,112 +56,129 @@
   }
 
   // ---------------------------------------------------------- o que se sabe da amostra --
-  /* `analise` é a do laboratório; `pst`, a porcentagem de sódio informada no cartão da água. */
+  /* `analise` traz duas camadas do laboratório: a de 0 a 20 cm (v_pct, ctc_t, m_pct, mo) e a de baixo, do horizonte B (t_b, v_b, m_b). A argila
+   * do B é a do formulário, a mesma que o motor usou; sem ela, vale a faixa provável, se a foto for do B. `pst`: sódio, do cartão da água. */
   function observar(res, analise, pst, TAB) {
     var e = res.entrada, a = analise || {}, B = res.conta.horizonte === "B", L = TAB.limites, f = TAB.aplicativo.folga_t, est = res.composicao.argila;
-    var lab = finito(a.argila) ? a.argila : num(B ? e.argila_b : e.argila_a), v = num(a.v_pct), t = num(a.ctc_t), m = num(a.m_pct), s = v !== null && t !== null ? v * t / 100 : null;
-    var atividade = lab !== null && lab >= L.fina_argila && t !== null ? 100 * t / lab : null;
-    return { B: B, argila: lab !== null ? [lab, lab] : [est.min, est.max], medida: lab !== null, v: v, t: t, m: m, al: s !== null && m !== null && m < 100 ? m * s / (100 - m) : null, mo: num(a.mo), pst: num(pst),
-      atividade: atividade, ctc_argila: atividade === null ? null : [atividade * (1 - f), atividade * (1 + f)], perfil: res.perfil || null, abrupta: e.transicao_abrupta === undefined ? null : e.transicao_abrupta,
-      profundidade: e.profundidade_solo || null, drenagem: e.drenagem || null, estrutura: e.estrutura || null, cerosidade: e.cerosidade || null, matiz: res.grupos ? res.grupos[0].umida.notacao.replace(/\./g, ",") : null };
+    var arg = num(e.argila_b), v = num(a.v_b), t = num(a.t_b), m = num(a.m_b), s = v !== null && t !== null ? v * t / 100 : null;
+    var atividade = arg !== null && arg >= L.fina_argila && t !== null ? 100 * t / arg : null;
+    return { B: B, argila: arg !== null ? [arg, arg] : B ? [est.min, est.max] : null, medida: arg !== null, v: v, t: t, m: m, al: s !== null && m !== null && m < 100 ? m * s / (100 - m) : null,
+      v_cima: num(a.v_pct), mo: num(a.mo), pst: num(pst), atividade: atividade, ctc_argila: atividade === null ? null : [atividade * (1 - f), atividade * (1 + f)], perfil: res.perfil || null,
+      abrupta: e.transicao_abrupta === undefined ? null : e.transicao_abrupta, profundidade: e.profundidade_solo || null, drenagem: e.drenagem || null, estrutura: e.estrutura || null,
+      cerosidade: e.cerosidade || null, matiz: res.grupos ? res.grupos[0].umida.notacao.replace(/\./g, ",") : null };
   }
 
   /* Faixa contra limite: toda de um lado, toda do outro, ou depende. */
   function aoMenos(f, lim) { return f[0] >= lim ? SIM : f[1] < lim ? NAO : INCERTO; }
   function abaixo(f, lim) { return f[1] < lim ? SIM : f[0] >= lim ? NAO : INCERTO; }
   function se(x) { return x ? SIM : NAO; }
+  /* Falta dado: `itens` é o que falta; `op.antes`, o que já se sabe; `op.de`, a camada; `op.olhar`, o que se vê no campo. */
+  function falta(itens, op) {
+    op = op || {};
+    var fim = op.de ? " " + op.de : "";
+    return [FALTA, (op.antes ? op.antes + "; " : "") + "falta " + (op.olhar ? "olhar " : "") + listar(itens) + fim, null, itens.map(function (i) { return i + fim; })];
+  }
+  var DUAS_ARGILAS = ["a argila de cima e a de baixo"], CIMA = "a amostra é do horizonte de cima";
   var TORRAO = { graos_soltos: "grãos soltos", granular: "torrão granular", blocos: "torrão em blocos", prismas: "torrão em prismas", macica: "torrão maciço" };
   var BRILHO = { nao: "sem cerosidade", fraca: "cerosidade fraca", nitida: "cerosidade nítida" };
   var FUNDO = { ate_50: "rocha até 50 cm", "50_a_100": "rocha entre 50 e 100 cm", mais_de_100: "mais de 100 cm até a rocha" };
   var AGUA = { boa: "drenagem boa", moderada: "drenagem moderada", imperfeita: "drenagem imperfeita", ma: "drenagem má" };
-  function argila(o, situacao) { return [situacao, entre(o.argila, "% de argila", 0) + (o.medida ? "" : ", pela faixa provável"), o.medida ? "laboratorio" : "estimativa"]; }
+  function argila(teste) {
+    return function (o, cor, TAB) {
+      return o.argila ? [teste(o.argila, TAB.limites), entre(o.argila, "% de argila", 0) + " no B" + (o.medida ? "" : ", pela faixa provável"), o.medida ? "laboratorio" : "estimativa"] : falta(["a argila"], { de: "do B" });
+    };
+  }
   function relacao(o) { return "argila de " + escreve(o.perfil.argila_a, 0) + "% em cima e " + escreve(o.perfil.argila_b, 0) + "% embaixo, " + escreve(o.perfil.relacao, 2) + " vez"; }
-  function atividade(o) { return "cerca de " + escreve(o.atividade, 0) + " cmolc por kg de argila"; }
-  function semCTC(o, comV) { return [FALTA, !o.B ? "a amostra é do horizonte de cima; falta a análise do B" : comV ? "falta a CTC (T), a argila e o V% do laboratório" : "falta a CTC (T) e a argila do laboratório", null]; }
+  function atividade(o) { return "cerca de " + escreve(o.atividade, 0) + " cmolc por kg de argila no B"; }
+  /* Sem a CTC da argila: solo arenoso, em que ela não se usa, ou o que falta medir no B. */
+  function semCTC(o, TAB, comV) {
+    if (o.medida && o.argila[0] < TAB.limites.fina_argila) return [FORA, escreve(o.argila[0], 0) + "% de argila no B: abaixo de " + TAB.limites.fina_argila + "%, a CTC da argila não se usa", "laboratorio"];
+    return falta([].concat(o.t === null ? ["a CTC (T)"] : [], o.medida ? [] : ["a argila"], comV && o.v === null ? ["o V%"] : []), { de: "do B" });
+  }
   function daCor(id) {
     return function (o, cor, TAB) {
-      if (!o.B && id !== "glei_cor") return [FALTA, "a amostra é do horizonte de cima; falta a cor do B", null];
-      if (!finito(cor[id])) return [FALTA, "falta a cor", null];
+      if (!o.B && id !== "glei_cor") return falta(["a cor"], { antes: CIMA, de: "do B" });
+      if (!finito(cor[id])) return falta(["a cor"]);
       var p = cor[id], q = TAB.aplicativo.chance;
       return [p >= q ? SIM : p <= 1 - q ? NAO : INCERTO, "cor úmida " + o.matiz + "; chance de " + Math.round(100 * p) + "% de atender, com o erro de cor", "foto"];
     };
   }
-  /* Cada teste devolve [situação, o que se viu nesta amostra, de onde veio]. */
+  /* Cada teste devolve [situação, o que se viu nesta amostra, de onde veio, o que falta]. */
   var TESTES = {
     chernozemico_a: function (o, cor, TAB) {
-      if (o.B) return [FALTA, "a amostra é do B; falta a amostra do horizonte de cima", null];
-      var L = TAB.limites, x = o.mo === null ? null : o.mo / TAB.aplicativo.carbono_por_mo;
-      if (o.v !== null && o.v < L.chernozemico_v) return [NAO, "V de " + escreve(o.v, 0) + "%", "laboratorio"];
-      if (x !== null && x < L.chernozemico_carbono) return [NAO, "carbono perto de " + escreve(x, 0) + " g/kg", "laboratorio"];
-      var r = daCor("glei_cor")(o, { glei_cor: cor.chernozemico_a }, TAB);
-      return r[0] === SIM && (o.v === null || x === null) ? [FALTA, r[1] + "; falta " + (o.v === null ? "o V%" : "a matéria orgânica") + " do laboratório", null] : r;
+      var L = TAB.limites, x = o.mo === null ? null : o.mo / TAB.aplicativo.carbono_por_mo, lab = [].concat(o.v_cima === null ? ["o V%"] : [], x === null ? ["a matéria orgânica"] : []), r;
+      if (o.v_cima !== null && o.v_cima < L.chernozemico_v) return [NAO, "V de " + escreve(o.v_cima, 0) + "% de 0 a 20 cm", "laboratorio"];
+      if (x !== null && x < L.chernozemico_carbono) return [NAO, "carbono perto de " + escreve(x, 0) + " g/kg de 0 a 20 cm", "laboratorio"];
+      if (o.B) return falta(["a cor"].concat(lab), { antes: "a amostra é do B", de: "do horizonte de cima" });
+      r = daCor("glei_cor")(o, { glei_cor: cor.chernozemico_a }, TAB);
+      return r[0] === SIM && lab.length ? falta(lab, { antes: r[1], de: "do horizonte de cima" }) : r;
     },
-    b_textural: function (o, cor, TAB) {
+    b_textural: function (o) {
       var firme = (o.estrutura === "blocos" || o.estrutura === "prismas") && o.cerosidade === "nitida";
       if (o.perfil && (o.perfil.atende_b_textural || o.perfil.mudanca_abrupta)) return [SIM, relacao(o), "laboratorio"];
       if (firme) return [SIM, TORRAO[o.estrutura] + " com " + BRILHO.nitida, "campo"];
-      if (!o.perfil) return [FALTA, "falta a argila de cima e a de baixo, ou a cerosidade", null];
+      if (!o.perfil) return falta(["a argila de cima e a de baixo, ou a cerosidade"]);
       return [o.cerosidade === "nao" ? NAO : INCERTO, relacao(o) + (o.cerosidade ? "; " + BRILHO[o.cerosidade] : "; falta olhar a cerosidade"), "laboratorio"];
     },
-    sem_b_textural: function (o) { return o.perfil ? [se(!o.perfil.atende_b_textural && !o.perfil.mudanca_abrupta), relacao(o), "laboratorio"] : [FALTA, "falta a argila de cima e a de baixo", null]; },
+    sem_b_textural: function (o) { return o.perfil ? [se(!o.perfil.atende_b_textural && !o.perfil.mudanca_abrupta), relacao(o), "laboratorio"] : falta(DUAS_ARGILAS); },
     abrupta: function (o) {
-      if (!o.perfil) return [FALTA, "falta a argila de cima e a de baixo", null];
+      if (!o.perfil) return falta(DUAS_ARGILAS);
       if (o.perfil.mudanca_abrupta) return [SIM, relacao(o) + ", em passagem curta", "laboratorio"];
       if (!o.perfil.atende_b_textural || o.abrupta === false) return [NAO, relacao(o) + (o.abrupta === false ? ", em passagem longa" : ""), "laboratorio"];
       return [o.abrupta ? SIM : INCERTO, relacao(o) + (o.abrupta ? ", em passagem curta" : "; falta dizer se a passagem é curta"), "laboratorio"];
     },
-    gradiente_nitico: function (o, cor, TAB) { return o.perfil ? [se(o.perfil.relacao <= TAB.limites.nitico_relacao), relacao(o), "laboratorio"] : [FALTA, "falta a argila de cima e a de baixo", null]; },
-    argila_15: function (o, cor, TAB) { return argila(o, aoMenos(o.argila, TAB.limites.fina_argila) === SIM ? SIM : INCERTO); },
-    argila_35: function (o, cor, TAB) { return argila(o, aoMenos(o.argila, TAB.limites.nitico_argila)); },
-    argila_30: function (o, cor, TAB) { return argila(o, aoMenos(o.argila, TAB.limites.vertico_argila)); },
-    arenosa: function (o, cor, TAB) { return argila(o, o.argila[1] <= TAB.limites.fina_argila ? SIM : o.argila[0] > TAB.limites.fina_argila ? NAO : INCERTO); },
-    ctc_17: function (o, cor, TAB) { return o.B && o.ctc_argila ? [abaixo(o.ctc_argila, TAB.limites.latossolico_ctc), atividade(o), "laboratorio"] : semCTC(o); },
+    gradiente_nitico: function (o, cor, TAB) { return o.perfil ? [se(o.perfil.relacao <= TAB.limites.nitico_relacao), relacao(o), "laboratorio"] : falta(DUAS_ARGILAS); },
+    argila_15: argila(function (f, L) { return aoMenos(f, L.fina_argila) === SIM ? SIM : INCERTO; }),
+    argila_35: argila(function (f, L) { return aoMenos(f, L.nitico_argila); }),
+    argila_30: argila(function (f, L) { return aoMenos(f, L.vertico_argila); }),
+    arenosa: argila(function (f, L) { return f[1] <= L.fina_argila ? SIM : f[0] > L.fina_argila ? NAO : INCERTO; }),
+    ctc_17: function (o, cor, TAB) { return o.ctc_argila ? [abaixo(o.ctc_argila, TAB.limites.latossolico_ctc), atividade(o), "laboratorio"] : semCTC(o, TAB); },
     tb_ou_ta_v: function (o, cor, TAB) {
       var L = TAB.limites, r;
-      if (!o.B || !o.ctc_argila) return semCTC(o);
+      if (!o.ctc_argila) return semCTC(o, TAB);
       r = abaixo(o.ctc_argila, L.atividade_alta);
       if (r === SIM) return [SIM, atividade(o), "laboratorio"];
-      if (o.v === null) return [FALTA, atividade(o) + "; falta o V%", null];
+      if (o.v === null) return falta(["o V%"], { antes: atividade(o), de: "do B" });
       return [o.v < L.v_alta || aluminico(o, L) ? SIM : r === NAO ? NAO : INCERTO, atividade(o) + " e V de " + escreve(o.v, 0) + "%", "laboratorio"];
     },
     tb_ou_aluminico: function (o, cor, TAB) {
       var L = TAB.limites, r;
-      if (!o.B || !o.ctc_argila) return semCTC(o);
+      if (!o.ctc_argila) return semCTC(o, TAB);
       r = abaixo(o.ctc_argila, L.atividade_alta);
       if (r === SIM) return [SIM, atividade(o), "laboratorio"];
-      if (o.al === null) return [FALTA, atividade(o) + "; falta a saturação por alumínio", null];
+      if (o.al === null) return falta(o.v === null ? ["o V%"].concat(o.m === null ? ["a saturação por alumínio"] : []) : ["a saturação por alumínio"], { antes: atividade(o), de: "do B" });
       return [aluminico(o, L) ? SIM : r === NAO ? NAO : INCERTO, atividade(o) + " e alumínio de " + escreve(o.al, 1) + " cmolc/dm³", "laboratorio"];
     },
     ta_v_alta: function (o, cor, TAB) {
       var L = TAB.limites, r;
-      if (o.B && o.v !== null && o.v < L.v_alta) return [NAO, "V de " + escreve(o.v, 0) + "%", "laboratorio"];
-      if (!o.B || !o.ctc_argila) return semCTC(o, o.v === null);
+      if (o.v !== null && o.v < L.v_alta) return [NAO, "V de " + escreve(o.v, 0) + "% no B", "laboratorio"];
+      if (!o.ctc_argila) return semCTC(o, TAB, true);
       r = aoMenos(o.ctc_argila, L.atividade_alta);
-      return r === SIM && o.v === null ? [FALTA, atividade(o) + "; falta o V%", null] : [r, atividade(o) + (o.v === null ? "" : " e V de " + escreve(o.v, 0) + "%"), "laboratorio"];
+      return r === SIM && o.v === null ? falta(["o V%"], { antes: atividade(o), de: "do B" }) : [r, atividade(o) + (o.v === null ? "" : " e V de " + escreve(o.v, 0) + "%"), "laboratorio"];
     },
-    cerosidade_fraca: function (o) { return o.cerosidade ? [se(o.cerosidade !== "nitida"), BRILHO[o.cerosidade], "campo"] : [FALTA, "falta olhar a cerosidade", null]; },
+    cerosidade_fraca: function (o) { return o.cerosidade ? [se(o.cerosidade !== "nitida"), BRILHO[o.cerosidade], "campo"] : falta(["a cerosidade"], { olhar: true }); },
     cerosidade_nitica: function (o) {
-      if (!o.cerosidade || !o.estrutura) return [FALTA, "falta olhar " + (o.estrutura ? "a cerosidade" : o.cerosidade ? "o formato do torrão" : "o torrão e a cerosidade"), null];
+      if (!o.cerosidade || !o.estrutura) return falta([].concat(o.estrutura ? [] : ["o formato do torrão"], o.cerosidade ? [] : ["a cerosidade"]), { olhar: true });
       var blocos = o.estrutura === "blocos" || o.estrutura === "prismas";
       return [!blocos || o.cerosidade === "nao" ? NAO : o.cerosidade === "nitida" ? SIM : INCERTO, TORRAO[o.estrutura] + ", " + BRILHO[o.cerosidade], "campo"];
     },
-    rocha_50: function (o) { return o.profundidade ? [se(o.profundidade === "ate_50"), FUNDO[o.profundidade], "campo"] : [FALTA, "falta a profundidade até a rocha", null]; },
-    sem_rocha_50: function (o) { return o.profundidade ? [se(o.profundidade !== "ate_50"), FUNDO[o.profundidade], "campo"] : [FALTA, "falta a profundidade até a rocha", null]; },
-    agua: function (o) { return o.drenagem ? [o.drenagem === "boa" ? NAO : o.drenagem === "moderada" ? INCERTO : SIM, AGUA[o.drenagem], "campo"] : [FALTA, "falta a drenagem", null]; },
+    rocha_50: function (o) { return o.profundidade ? [se(o.profundidade === "ate_50"), FUNDO[o.profundidade], "campo"] : falta(["a profundidade até a rocha"]); },
+    sem_rocha_50: function (o) { return o.profundidade ? [se(o.profundidade !== "ate_50"), FUNDO[o.profundidade], "campo"] : falta(["a profundidade até a rocha"]); },
+    agua: function (o) { return o.drenagem ? [o.drenagem === "boa" ? NAO : o.drenagem === "moderada" ? INCERTO : SIM, AGUA[o.drenagem], "campo"] : falta(["a drenagem"]); },
     carbono_80: function (o, cor, TAB) {
-      if (o.mo === null) return [FALTA, "falta a matéria orgânica do laboratório", null];
+      if (o.mo === null) return falta(["a matéria orgânica"], { de: "do horizonte de cima" });
       var x = o.mo / TAB.aplicativo.carbono_por_mo;
-      return [aoMenos([x, x / TAB.aplicativo.densidade_organico], TAB.limites.histico_carbono), "matéria orgânica de " + escreve(o.mo, 0) + " g/dm³", "laboratorio"];
+      return [aoMenos([x, x / TAB.aplicativo.densidade_organico], TAB.limites.histico_carbono), "matéria orgânica de " + escreve(o.mo, 0) + " g/dm³ de 0 a 20 cm", "laboratorio"];
     },
-    sodico: function (o, cor, TAB) { return o.pst === null ? [FALTA, "falta a porcentagem de sódio (PST)", null] : [se(o.pst >= TAB.limites.sodico_pst), "PST de " + escreve(o.pst, 0) + "%", "laboratorio"]; },
-    sem_sodico: function (o, cor, TAB) { return o.pst === null ? [FALTA, "falta a porcentagem de sódio (PST)", null] : [se(o.pst < TAB.limites.sodico_pst), "PST de " + escreve(o.pst, 0) + "%", "laboratorio"]; }
+    sodico: function (o, cor, TAB) { return o.pst === null ? falta(["a porcentagem de sódio (PST)"]) : [se(o.pst >= TAB.limites.sodico_pst), "PST de " + escreve(o.pst, 0) + "%", "laboratorio"]; },
+    sem_sodico: function (o, cor, TAB) { return o.pst === null ? falta(["a porcentagem de sódio (PST)"]) : [se(o.pst < TAB.limites.sodico_pst), "PST de " + escreve(o.pst, 0) + "%", "laboratorio"]; }
   };
   ["matiz_vermelho", "matiz_meio", "matiz_amarelo", "matiz_nao_vermelho", "cromico", "glei_cor", "planico_cor", "planico_sodico_cor"].forEach(function (id) { TESTES[id] = daCor(id); });
   function aluminico(o, L) { return o.al !== null && o.al >= L.al_aluminico && o.m >= L.m_aluminico; }
 
   function testar(id, o, cor, TAB) {
     var r = TESTES[id](o, cor, TAB);
-    return { id: id, exige: TAB.criterios[id], situacao: r[0], nesta: r[1], fonte: r[2] };
+    return { id: id, exige: TAB.criterios[id], situacao: r[0], nesta: r[1], fonte: r[2], faltam: r[3] || [] };
   }
 
   /* As 22 classes na ordem da chance, com os seus critérios. "Contradita": algo medido ou visto no campo não atende. */
@@ -176,16 +194,36 @@
       chance_contradita: classes.reduce(function (s, k) { return s + (k.contradita ? k.prob : 0); }, 0) };
   }
 
+  // ------------------------------------------------- laboratório ao lado das estimativas --
+  /* O laboratório de 0 a 20 cm diante da faixa provável do motor, só onde os dois são da mesma camada: pH, V, T e m, que o motor tira do horizonte de
+   * cima, e, com a foto do horizonte de cima, a argila e a matéria orgânica. T e matéria orgânica vêm por dm³ e a faixa é por kg: entra a folga. */
+  function estimativas(res, analise, TAB) {
+    var a = analise || {}, q = res.quimica, c = res.composicao, f = TAB.aplicativo.folga_t, r = {};
+    function junta(id, valor, faixa, folga) {
+      if (!finito(valor)) return;
+      r[id] = { valor: valor, min: faixa.min, max: faixa.max, situacao: valor * (1 + folga) < faixa.min ? "abaixo" : valor * (1 - folga) > faixa.max ? "acima" : "dentro" };
+    }
+    junta("ph", a.ph, q.ph, 0);
+    junta("v_pct", a.v_pct, q.v_pct, 0);
+    junta("ctc_t", a.ctc_t, q.ctc_t, f);
+    junta("m_pct", a.m_pct, q.m_pct, 0);
+    if (res.conta.horizonte === "A") {
+      if (num(res.entrada.argila_a) === null) junta("argila", a.argila, c.argila, 0);
+      junta("mo", finito(a.mo) ? a.mo / 10 : null, c.mo, f);
+    }
+    return r;
+  }
+
   // ------------------------------------------------- segunda conta da calagem --
-  /* Método do alumínio, cálcio e magnésio (Sousa; Lobato, 2004, p. 82-83), com os valores deduzidos de V, T, m e K do laboratório. */
+  /* Método do alumínio, cálcio e magnésio (Sousa; Lobato, 2004, p. 82-83), com os valores deduzidos de V, T, m e K do laboratório, de 0 a 20 cm. */
   function calagem(a, prnt, TAB) {
     var K = TAB.calagem, v = num(a.v_pct), t = num(a.ctc_t), m = num(a.m_pct), arg = num(a.argila);
     if (v === null || t === null || m === null || arg === null || t <= 0 || m >= 100) return null;
     var s = v * t / 100, al = m * s / (100 - m), k = num(a.k), cm = Math.max(0, s - (k === null ? 0 : k * K.k_cmolc_por_mg)), f = 100 / prnt, areia = arg < K.argila;
     var dose = f * (areia ? Math.max(2 * al, K.ca_mg - cm) : 2 * al + Math.max(0, K.ca_mg - cm));
-    return { al: al, ca_mg: cm, sem_k: k === null, dose: dose, regra: areia ? "areia" : cm < K.ca_mg ? "aluminio_ca_mg" : "aluminio", v_final: Math.min(100, v + dose * prnt / t),
+    return { v: v, t: t, m: m, prnt: prnt, alvo: K.ca_mg, al: al, ca_mg: cm, sem_k: k === null, dose: dose, regra: areia ? "areia" : cm < K.ca_mg ? "aluminio_ca_mg" : "aluminio", v_final: Math.min(100, v + dose * prnt / t),
       v_medio: K.v_medio, ctc: t < K.ctc_baixa ? "baixa" : t > K.ctc_alta ? "alta" : null };
   }
 
-  return { CORES: CORES, NOME: NOME, lerCor: lerCor, chancesDaCor: chancesDaCor, observar: observar, testar: testar, conferir: conferir, calagem: calagem };
+  return { CORES: CORES, NOME: NOME, listar: listar, lerCor: lerCor, chancesDaCor: chancesDaCor, observar: observar, testar: testar, conferir: conferir, estimativas: estimativas, calagem: calagem };
 });
