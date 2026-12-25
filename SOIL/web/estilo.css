@@ -213,6 +213,8 @@ details.lab[open] > summary::after { margin-top: 4px; transform: rotate(-135deg)
 .correcao { background: var(--superficie-2); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
 .destaque { font-size: 1.25rem; font-weight: 800; color: var(--acento); }
 .alerta { border-left: 4px solid var(--media); padding: 8px 12px; background: var(--superficie-2); border-radius: 8px; font-size: .9rem; }
+.alerta p { margin: 0; }
+.alerta .acoes { margin-top: 10px; }
 .conjunto { border-left: 4px solid var(--alta, #1f8a4c); padding: 8px 12px; background: var(--superficie-2); border-radius: 8px; margin-top: 12px; font-size: .9rem; }
 .conjunto p { margin: 2px 0; }
 .conjunto.abster { border-left-color: var(--baixa, #b3261e); }

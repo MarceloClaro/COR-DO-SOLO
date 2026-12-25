@@ -76,19 +76,19 @@
   function argila(o, situacao) { return [situacao, entre(o.argila, "% de argila", 0) + (o.medida ? "" : ", pela faixa provável"), o.medida ? "laboratorio" : "estimativa"]; }
   function relacao(o) { return "argila de " + escreve(o.perfil.argila_a, 0) + "% em cima e " + escreve(o.perfil.argila_b, 0) + "% embaixo, " + escreve(o.perfil.relacao, 2) + " vez"; }
   function atividade(o) { return "cerca de " + escreve(o.atividade, 0) + " cmolc por kg de argila"; }
-  function semCTC(o, mais) { return [FALTA, o.B ? "falta a CTC (T) e a argila do laboratório" + (mais || "") : "a amostra é do horizonte de cima; falta a análise do B", null]; }
+  function semCTC(o, comV) { return [FALTA, !o.B ? "a amostra é do horizonte de cima; falta a análise do B" : comV ? "falta a CTC (T), a argila e o V% do laboratório" : "falta a CTC (T) e a argila do laboratório", null]; }
   function daCor(id) {
     return function (o, cor, TAB) {
       if (!o.B && id !== "glei_cor") return [FALTA, "a amostra é do horizonte de cima; falta a cor do B", null];
       if (!finito(cor[id])) return [FALTA, "falta a cor", null];
       var p = cor[id], q = TAB.aplicativo.chance;
-      return [p >= q ? SIM : p <= 1 - q ? NAO : INCERTO, "cor úmida " + o.matiz + "; chance de " + Math.round(100 * p) + "% com o erro de cor", "foto"];
+      return [p >= q ? SIM : p <= 1 - q ? NAO : INCERTO, "cor úmida " + o.matiz + "; chance de " + Math.round(100 * p) + "% de atender, com o erro de cor", "foto"];
     };
   }
   /* Cada teste devolve [situação, o que se viu nesta amostra, de onde veio]. */
   var TESTES = {
     chernozemico_a: function (o, cor, TAB) {
-      if (o.B) return [FALTA, "a amostra é do B; falta a do horizonte de cima", null];
+      if (o.B) return [FALTA, "a amostra é do B; falta a amostra do horizonte de cima", null];
       var L = TAB.limites, x = o.mo === null ? null : o.mo / TAB.aplicativo.carbono_por_mo;
       if (o.v !== null && o.v < L.chernozemico_v) return [NAO, "V de " + escreve(o.v, 0) + "%", "laboratorio"];
       if (x !== null && x < L.chernozemico_carbono) return [NAO, "carbono perto de " + escreve(x, 0) + " g/kg", "laboratorio"];
@@ -134,7 +134,7 @@
     ta_v_alta: function (o, cor, TAB) {
       var L = TAB.limites, r;
       if (o.B && o.v !== null && o.v < L.v_alta) return [NAO, "V de " + escreve(o.v, 0) + "%", "laboratorio"];
-      if (!o.B || !o.ctc_argila) return semCTC(o, o.v === null ? " e o V%" : "");
+      if (!o.B || !o.ctc_argila) return semCTC(o, o.v === null);
       r = aoMenos(o.ctc_argila, L.atividade_alta);
       return r === SIM && o.v === null ? [FALTA, atividade(o) + "; falta o V%", null] : [r, atividade(o) + (o.v === null ? "" : " e V de " + escreve(o.v, 0) + "%"), "laboratorio"];
     },

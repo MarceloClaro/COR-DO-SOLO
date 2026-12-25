@@ -20,10 +20,10 @@
   if (typeof module === "object" && module.exports) {
     module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"), require("./territorio.js"),
       require("./meteorologia.js"), require("./laudo_agua.js"), require("./laudo_solo.js"), require("./laudo_imovel.js"), require("./laudo_cruzamentos.js"), require("./laudo_hortalicas.js"),
-      require("./laudo_memorial.js"));
+      require("./laudo_memorial.js"), require("./laudo_criterios.js"));
   } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua, raiz.GeoLaudoSolo, raiz.GeoLaudoImovel, raiz.GeoLaudoCruzamentos, raiz.GeoLaudoHortalicas,
-    raiz.GeoLaudoMemorial);
-})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo, LaudoImovel, LaudoCruzamentos, LaudoHortalicas, LaudoMemorial) {
+    raiz.GeoLaudoMemorial, raiz.GeoLaudoCriterios);
+})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo, LaudoImovel, LaudoCruzamentos, LaudoHortalicas, LaudoMemorial, LaudoCriterios) {
   "use strict";
 
   var MARCA = [0.604, 0.247, 0.078], TINTA = [0.13, 0.11, 0.1], CINZA = [0.42, 0.4, 0.38], CLARO = [0.96, 0.94, 0.91];
@@ -339,6 +339,7 @@
    * documento, tamanho menor e uniforme (10) em tabelas, legendas, fontes, notas e paginação, e espaço simples entre linhas. */
   var CM = 72 / 2.54;
   var ABNT = { esquerda: 3 * CM, superior: 3 * CM, direita: 2 * CM, inferior: 2 * CM, corpo: 12, menor: 10, entrelinha: 1.2, paragrafo: 1.25 * CM };
+  var VAZIO_MAX = 0.4;   // parte da página que um quadro pode deixar em branco ao mudar inteiro para a seguinte
   var LATIM = /(et al\.|In:)/;
   var FIO = [0.2, 0.18, 0.17], FIO_CLARO = [0.72, 0.69, 0.66];
 
@@ -637,8 +638,10 @@
       });
       var alturas = textos.map(function (t) { return Math.max.apply(null, t.map(function (l) { return l.length; })) * lh + 2 * pad; });
       var hRodape = 3 + linhasRodape() * LHP, hCorpo = hCab + alturas.reduce(function (a, b) { return a + b; }, 0), acima = titulosSoltos();
-      var hLegenda = legenda ? doc.quebrar(legenda, W, P).length * LHP + 3 : 0, inteira = hLegenda + hCorpo + hRodape <= BASE - TOPO - (acima ? acima.fim - acima.inicio : 0);
-      // IBGE: a tabela fica numa só página sempre que couber, com o título da seção que a anuncia; se não couber, começa com pelo menos 4 linhas
+      var hLegenda = legenda ? doc.quebrar(legenda, W, P).length * LHP + 3 : 0, hTotal = hLegenda + hCorpo + hRodape;
+      // IBGE: a tabela fica numa só página sempre que couber, com o título da seção que a anuncia; se não couber, começa com pelo menos 4 linhas.
+      // O quadro, que é texto, também se divide quando mudar de página deixaria quase meia página em branco.
+      var inteira = hTotal <= BASE - TOPO - (acima ? acima.fim - acima.inicio : 0) && !(quadro && hTotal > BASE - self.y && BASE - self.y > VAZIO_MAX * (BASE - TOPO));
       var hInicio = inteira ? hLegenda + hCorpo + hRodape : hLegenda + LHP + hCab + alturas.slice(0, 4).reduce(function (a, b) { return a + b; }, 0);
       if (legenda) self.contagem[tipo] = numero;
       self.garantir(hInicio);
@@ -1234,6 +1237,7 @@
   function correcaoDe(ctx) { return Motor.recomendar(ctx.res, ctx.cultura || ctx.res.culturas[0].nome, ctx.analise || {}, P.numero(ctx.prnt) || 80, 20); }
   var SecaoImovel = LaudoImovel.criar(Object.assign({ agua: SecaoAgua, rgb255: rgb255, nomeComum: nomeComum, norteEEscala: norteEEscala, correcao: correcaoDe }, UTIL));
   var SecaoMemorial = LaudoMemorial.criar(Object.assign({ cruzamentos: SecaoCruza, hortalicas: SecaoHorta, correcao: correcaoDe }, UTIL));
+  var SecaoCriterios = LaudoCriterios.criar(Object.assign({ motor: Motor }, UTIL));
 
   /* Quadro dos oito mapas do território: no laudo ou ausente, com o motivo (docs/AGUA_SOLO_ESPEC.md, M4 e L4).
    * ctx.mapas é a situação calculada pelo app (Territorio.situacaoMapas); sem ela, vale o levantamento que veio no ctx. */
@@ -1437,6 +1441,7 @@
     ], { titulo: "Índices derivados da cor", fonte: doApp() });
 
     SecaoSolo.classificacao(solo);
+    SecaoCriterios.secao(solo);
     SecaoSolo.incerteza(solo);
     SecaoSolo.sensibilidade(solo);
 
@@ -1502,6 +1507,7 @@
       ["Micronutrientes", rec.micronutrientes.join(", ")],
       ["Observação", rec.observacao]
     ], { titulo: "Correção do solo e adubação estimadas para " + nomeComum(cultura), fonte: doApp("com base em " + cit.n("raij") + " e em " + cit.n("sousa")) });
+    SecaoCriterios.paragrafoCalagem(solo, rec);
     if (rec.manejo.length) {
       d.paragrafo("Manejo recomendado:", { depois: 3 });
       d.alineas(rec.manejo);
@@ -1538,6 +1544,7 @@
     d.paragrafo("A triagem indica " + nomeSiBCS(top) + " como a classe mais provável do solo da amostra " + amostra + ", com probabilidade de " + pct(top.prob) +
       " e confiança " + conf + (inc ? "; a classe se manteve em " + pct(inc.estabilidade, 1) + " das simulações de Monte Carlo" : "") + ". " +
       "Para " + nomeComum(cultura) + ", " + (cal.dose_t_ha > 0 ? "a calagem estimada é de " + fmt(cal.dose_t_ha, 1) + " t/ha de calcário." : "não há necessidade estimada de calagem."));
+    d.paragrafo(SecaoCriterios.fraseFinal(ctx));
     d.paragrafo(SecaoAgua.fraseFinal(ctx, temPonto));
     d.paragrafo(SecaoImovel.fraseFinal(ctx, temPonto));
     d.paragrafo(SecaoCruza.fraseFinal(ctx));
@@ -1610,6 +1617,7 @@
     res.classes.slice(0, 3).forEach(function (c, i) { L.push((i + 1) + ". " + nomeSiBCS(c) + " – " + pct(c.prob)); });
     L.push("Confiança: " + res.confianca);
     L.push.apply(L, SecaoSolo.linhasTexto(res));
+    L.push(SecaoCriterios.linhaTexto(ctx));
     if (res.conjunto) L.push(res.conjunto.texto);
     if (res.perfil) L.push(res.perfil.texto);
     if (inc) {
@@ -1908,5 +1916,5 @@
     coordenadasONR: coordenadasONR, coordenadas: coordenadas, resumo: resumo, nomeSiBCS: nomeSiBCS, gKg: gKg,
     codigoLaudo: codigoLaudo, referencias: referencias, ABNT: ABNT, Diagramacao: Diagramacao, Citador: Citador, dataABNT: dataABNT,
     dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES: MESES, MESES_ABNT: MESES_ABNT, agua: SecaoAgua, imovel: SecaoImovel, cruzamentos: SecaoCruza, hortalicas: SecaoHorta,
-    memorial: SecaoMemorial };
+    memorial: SecaoMemorial, criterios: SecaoCriterios };
 });

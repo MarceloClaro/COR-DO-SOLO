@@ -56,6 +56,30 @@ const [base, pasta] = process.argv.slice(2), erros = [], abrir = criar({ base, p
   await contem("L/m² por dia");
   out.reaberto = await cartao();
   out.mes_reaberto = await ler(() => document.querySelector('[data-horta="mes"]').value);
+
+  // o laboratório digitado depois refaz os critérios do SiBCS e a contraprova da calagem (docs/CRITERIOS_ESPEC.md)
+  const criterios = () => ler(() => {
+    const t = (sel) => document.querySelector(sel).textContent.replace(/\s+/g, " ").trim();
+    return { selo: t("#criterios-sibcs .pill"), texto: t("#criterios-sibcs"), classe: t("#sec-classificacao .classe-topo"), correcao: t("#correcao") };
+  });
+  out.criterios = { antes: await criterios() };
+  await ler(() => Object.entries({ "lab-argila": "40", "lab-t": "25", "lab-m": "0", "lab-v": "55" }).forEach(([id, v]) => {
+    const el = document.getElementById(id);
+    el.value = v;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }));
+  out.criterios.depois = await criterios();
+  await ler(() => { document.querySelector("#criterios-sibcs details").open = true; });
+  out.criterios.estouro = await ler(() => [...document.querySelectorAll("#sec-classificacao *, #sec-culturas *")]
+    .filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline" && !el.closest(".rolagem")).map((el) => el.tagName + "." + el.className));
+  await s.capturar("criterios_claro", "#sec-classificacao");
+  await s.capturar("correcao_claro", "#sec-culturas");
+
+  // observação que a meteorologia não sustenta: o laudo não sai, e o aviso diz onde corrigir
+  await ler(() => { const el = document.getElementById("obs"); el.value = "Tornado no talhão."; el.dispatchEvent(new Event("change", { bubbles: true })); });
+  await page.click('#barra-resultado [data-acao="laudo"]');
+  await page.waitForSelector('#meteo [role="alert"]', { timeout: 10000 });
+  out.sem_suporte = await s.texto('#meteo [role="alert"]');
   await browser.close();
   console.log(JSON.stringify(out));
 })().catch((e) => { console.error(e.stack || String(e), erros.join("\n")); process.exit(1); });

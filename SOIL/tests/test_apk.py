@@ -790,8 +790,8 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
         and "rascunho" in out["meteo_rascunho"]
         and "Auditoria" in out["meteo_rascunho"]
     )
-    assert "ainda não foi aprovada" in out["meteo_bloqueio"]
-    assert "Nada desta aba entra no laudo" in out["meteo_agora"]
+    assert "Falta a sua aprovação" in out["meteo_bloqueio"] and "Aprovar e gerar o laudo" in out["meteo_bloqueio"]
+    assert "Nada desta aba entra no laudo" in out["meteo_agora"] and "Falta a sua aprovação" not in out["meteo_agora"]
     assert "aprovada em" in out["meteo_aprovada"] and "Aprovar revisão" not in out["meteo_aprovada"]
     assert "Último laudo emitido" in out["meteo_emitido"]
     assert out["meteo_guardado"] == {"revisoes": 1, "aprovada": True, "emitidos": 1, "origem_hora": "arquivo"}
@@ -1099,7 +1099,8 @@ def test_app_mapas_no_laudo_guardados_e_analise_reaberta(tmp_path):
     # A5: a meteorologia em rascunho bloqueia na hora; com ela aprovada, o laudo espera os mapas que estão chegando
     campo = out["campo"]
     assert campo["espera_meteo"].startswith("Aguardando a meteorologia") and "aprov" in campo["bloqueio"]
-    assert campo["livre_no_bloqueio"]
+    assert campo["livre_no_bloqueio"] and "Falta a sua aprovação" in campo["bloqueio"]
+    assert "Aprovar e gerar o laudo" in campo["bloqueio"] and "aprovada em" in campo["aprovada"]
     assert campo["espera"]["texto"].startswith("Aguardando os mapas") and campo["espera"]["desabilitados"] == 3
     assert campo["espera"]["baixados"] == 0 and campo["botao_depois"] == campo["botao_antes"]
     texto, no_laudo, ausentes = _quadro_dos_mapas(tmp_path / "laudo_espera.pdf")
@@ -1333,6 +1334,16 @@ def test_app_no_navegador_hortalicas(tmp_path):
     assert "A decisão da irrigação" in todas["texto"] and out["contas_estouro"] == []
     for trecho in ("APÊNDICE A – MEMORIAL DE CÁLCULO E VERIFICAÇÃO", "contas, todas conferem", "ET0 de 13/12/2026"):
         assert trecho in laudo, trecho
+
+    # laboratório digitado depois: os critérios do SiBCS e a contraprova da calagem se refazem, e a classe não muda
+    vazio, medido = out["criterios"]["antes"], out["criterios"]["depois"]
+    assert vazio["classe"] == medido["classe"] and out["criterios"]["estouro"] == [], out["criterios"]
+    assert "Contraprova:" not in vazio["correcao"] and "Contraprova: Outro método usa" in medido["correcao"]
+    assert re.fullmatch(r"\d não atendidos?", medido["selo"]) and "e não troca de classe" in medido["texto"]
+
+    # observação de campo que a meteorologia não sustenta: o aviso diz onde corrigir, sem botão de aprovar
+    assert "Afirmação sem suporte (tornado)" in out["sem_suporte"] and "no passo 3 do formulário" in out["sem_suporte"]
+    assert "Aprovar" not in out["sem_suporte"]
 
 
 def _confere_estatistica(out, aud, tab):
@@ -1646,10 +1657,11 @@ def test_paginas_do_app_carregam_os_modulos_novos():
                      "mapa.js", "territorio.js", "estatistica.js", "agro.js", "agua.js", "meteorologia.js",
                      "geociencias.js", "imovel.js", "cruzamentos.js", "hortalicas.js", "preditores.js", "variaveis.js",
                      "pdf.js", "laudo_agua.js", "laudo_solo.js", "laudo_imovel.js", "laudo_cruzamentos.js",
-                     "laudo_hortalicas.js", "verificacao.js", "laudo_memorial.js", "relatorio.js",
+                     "laudo_hortalicas.js", "verificacao.js", "laudo_memorial.js", "criterios.js",
+                     "laudo_criterios.js", "relatorio.js",
                      "dossie.js", "minuta.js", "creditos.js", "coleta.js", "aba_estatistica.js", "aba_credito.js",
                      "tela_calibracao.js", "tela_agua.js", "tela_imovel.js", "tela_cruzamentos.js",
-                     "tela_hortalicas.js", "tela_memorial.js", "guardados.js",
+                     "tela_hortalicas.js", "tela_memorial.js", "tela_criterios.js", "guardados.js",
                      "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq

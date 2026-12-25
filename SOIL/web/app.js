@@ -1339,7 +1339,7 @@
     if (!m || !m.hist || !Meteo || m.situacao === "consultando") return;
     m.modo = modo === "agora" ? "agora" : "coleta";
     if (navigator.onLine === false) { m.situacao = "sem_internet"; atualizarMeteo(); return; }
-    m.situacao = "consultando"; m.erro = null;
+    m.situacao = "consultando"; m.erro = null; m.motivos = null;
     atualizarMeteo();
     var c = m.hist.coleta, registro = [];
     m.promessa = municipioDoPonto(c.lat, c.lon).then(function (mun) {
@@ -1411,6 +1411,21 @@
     if (lim.length) h += '<details class="lab"><summary>Limitações (' + lim.length + ")</summary><ul>" + lim.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul></details>";
     return h;
   }
+  /* O que falta para o laudo sair, com o botão que resolve. */
+  function avisoDeBloqueio(m) {
+    var rv = ultimaRevisao(), aud = (rv && rv.auditoria) || [];
+    function conta(r) { return aud.filter(function (x) { return x.resultado === r; }).length; }
+    if (!m.falta_aprovar) {
+      var obs = m.motivos.some(function (x) { return x.indexOf("Afirmação sem suporte") === 0; });
+      return '<div class="alerta" role="alert"><b>Laudo bloqueado:</b><ul>' + m.motivos.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
+        (obs ? "<p>Corrija as observações de campo, no passo 3 do formulário, e peça o laudo de novo.</p>" : "") +
+        (conta("bloqueio") ? '<div class="acoes"><button class="botao" data-acao="consultar-meteo">Consultar de novo</button></div>' : "") + "</div>";
+    }
+    var na = conta("alerta");
+    return '<div class="alerta" role="alert"><p><b>Falta a sua aprovação.</b> Os dados do tempo só entram no laudo depois que o engenheiro responsável confere. Na revisão ' + rv.numero + ", a auditoria deu " +
+      conta("ok") + " itens certos, " + (na ? na + (na === 1 ? " alerta" : " alertas") : "nenhum alerta") + ' e nenhum bloqueio. Os dados estão logo abaixo.</p><div class="acoes">' +
+      '<button class="botao primario" data-acao="aprovar">Aprovar e ' + (m.pedido === "compartilhar" ? "compartilhar" : "gerar o laudo") + "</button></div></div>";
+  }
   function htmlMeteo() {
     var m = estado.meteo;
     if (!m || !m.hist) return "";
@@ -1419,7 +1434,7 @@
       '<button role="radio" data-meteo-modo="agora" aria-checked="' + (m.modo === "agora") + '">Agora</button></div>';
     h += '<p class="sub">Coleta: <b>' + esc(Meteo.horaLocal(c.data_hora_utc, c.deslocamento_min)) + "</b> · " + esc(Meteo.horaUTC(c.data_hora_utc)) +
       " · hora: " + esc(ROT_ORIGEM_HORA[c.origem_hora] || "—") + "</p>";
-    if (m.motivos && m.motivos.length) h += '<div class="alerta" role="alert"><b>Laudo bloqueado:</b><ul>' + m.motivos.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    if (m.motivos && m.motivos.length && m.modo === "coleta") h += avisoDeBloqueio(m);
     var consultar = function (rot) { return '<div class="acoes"><button class="botao" id="meteo-consultar">' + rot + "</button></div>"; };
     if (m.situacao === "consultando") return h + '<p class="sub" role="status">Consultando NOAA, CPTEC/INPE, INMET, ANA e NASA POWER…</p>';
     if (m.situacao === "sem_internet") h += '<p class="alerta">Sem internet agora. A coleta está guardada; consulte quando houver sinal. O laudo pode sair sem esta seção.</p>';
@@ -1509,7 +1524,7 @@
           '<ul class="motivos">' + c.motivos.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul></div>";
       }).join("") + "</div>" +
       '<p class="dica">Outras possibilidades: ' + r.classes.slice(3, 7).map(function (c) { return esc(c.nome) + " " + pct(c.prob); }).join(" · ") + "</p>" +
-      Telas.ordens(r) + blocoConjunto(r) + Telas.conta(r) + "</section>";
+      Telas.ordens(r) + blocoConjunto(r) + Telas.conta(r) + telaCriterios.bloco() + "</section>";
 
     h += blocoCalibracoes(r);
     h += blocoIndices(r, ix);
@@ -1582,6 +1597,8 @@
     h += '<p class="sub">Calagem (' + esc(cal.origem) + ')</p><p class="destaque">' + (cal.dose_t_ha > 0 ? n1(cal.dose_t_ha) + " t/ha de calcário" : "Não necessária") + "</p>";
     h += '<p class="sub">' + esc(cal.texto) + (cal.faixa_t_ha && cal.dose_t_ha > 0 ? " Faixa provável: " + n1(cal.faixa_t_ha[0]) + "–" + n1(cal.faixa_t_ha[1]) + " t/ha." : "") + "</p>";
     h += '<p class="dica">' + esc(cal.formula) + " · V1 = " + n1(cal.v1, 0) + "%, V2 = " + cal.v2 + "%, T = " + n1(cal.ctc_t) + ", PRNT = " + n1(cal.prnt, 0) + "%</p>";
+    var outra = R.criterios.fraseCalagem({ analise: analiseLab() }, rec);
+    if (outra) h += '<p class="sub"><b>Contraprova:</b> ' + esc(outra) + "</p>";
     if (rec.gessagem) h += '<p class="sub"><b>Gessagem:</b> ' + esc(rec.gessagem.texto) + "</p>";
     h += '<table class="tabela"><tbody><tr><td>pH ideal</td><td>' + n1(rec.ph_ideal[0]) + "–" + n1(rec.ph_ideal[1]) + "</td></tr>" +
       "<tr><td>N (kg/ha)</td><td>" + esc(rec.npk.N) + "</td></tr><tr><td>P₂O₅ (kg/ha)</td><td>" + esc(rec.npk.P2O5) + "</td></tr>" +
@@ -1589,6 +1606,7 @@
     h += '<p class="sub">' + esc(rec.observacao) + "</p><ul class=\"motivos\">" + rec.manejo.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>";
     h += '<p class="dica">' + esc(rec.aviso) + "</p></div>";
     $("correcao").innerHTML = h;
+    telaCriterios.atualizar();
     telaMemorial.atualizar();
   }
 
@@ -1645,9 +1663,15 @@
     if (m && m.situacao === "consultando") return { ok: false, motivos: ["A consulta meteorológica ainda está em andamento. Aguarde o resultado e toque de novo."] };
     return Meteo ? Meteo.podeEmitir(m && m.hist ? m.hist : null, observacaoDaAnalise()) : { ok: true, motivos: [] };
   }
-  /* Bloqueio esperado (não é erro): o motivo aparece no cartão da meteorologia, para onde a tela vai. */
-  function bloquearEmissao(e) {
-    if (estado.meteo && estado.meteo.hist) { estado.meteo.motivos = e.motivos; atualizarMeteo(); irPara("cartao-meteo"); return; }
+  /* Bloqueio esperado (não é erro): o cartão da meteorologia, para onde a tela vai, diz o que falta. `pedido`: "laudo" ou "compartilhar". */
+  function bloquearEmissao(e, pedido) {
+    var m = estado.meteo;
+    if (m && m.hist) {
+      m.modo = "coleta";  // o aviso fala da revisão, que é da coleta
+      m.motivos = e.motivos; m.falta_aprovar = !!e.falta_aprovar; m.pedido = pedido;
+      atualizarMeteo(); irPara("cartao-meteo");
+      return;
+    }
     mostrarErro("O laudo ainda não pode ser emitido: " + e.motivos.join(" "));
     irPara("erro");
   }
@@ -1661,8 +1685,15 @@
   function laudo() { return R.laudoTexto(contextoLaudo()); }
   function compartilharLaudo() {
     var e = conferirEmissao();
-    if (!e.ok) { bloquearEmissao(e); return; }
+    if (!e.ok) { bloquearEmissao(e, "compartilhar"); return; }
     compartilhar("Laudo GeoMaker Solo", laudo());
+  }
+  /* O botão do aviso: aprova a revisão e segue com o que a pessoa tinha pedido. */
+  function aprovarESeguir() {
+    var pedido = estado.meteo ? estado.meteo.pedido : null;
+    aprovarMeteo();
+    if (pedido === "compartilhar") compartilharLaudo();
+    else baixarLaudo(document.querySelector('#barra-resultado [data-acao="laudo"]'));
   }
   /* M3: o laudo espera a meteorologia e os mapas que ainda estão chegando, e o botão diz o que falta. O bloqueio da meteorologia
    * vem antes da espera pelos mapas. A espera termina sem laudo se outra análise entrar na tela. */
@@ -1678,7 +1709,7 @@
     function podeSeguir() {
       if (estado.resultado !== r) return false;
       var e = conferirEmissao();
-      if (!e.ok) bloquearEmissao(e);
+      if (!e.ok) bloquearEmissao(e, "laudo");
       return e.ok;
     }
     emitindo = r;
@@ -2106,6 +2137,8 @@
     var bt = ev.target.closest("[data-acao]"), acao = bt ? bt.getAttribute("data-acao") : "";
     if (acao === "laudo") baixarLaudo(bt);
     if (acao === "compartilhar") compartilharLaudo();
+    if (acao === "aprovar") aprovarESeguir();
+    if (acao === "consultar-meteo") consultarMeteo("coleta");
     if (acao === "secoes") irPara("atalhos");
     if (acao === "nova") { $("resultado").hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); }
     var at = ev.target.closest("[data-ir]");
@@ -2222,8 +2255,9 @@
   var telaIntegrada = GeoTelaCruzamentos.iniciar({ $: $, contexto: contextoIntegrada, citar: citar });
   var telaHorta = GeoTelaHortalicas.iniciar({ $: $, contexto: contextoHorta, citar: citar, aoEscolher: function (escolha) { estado.horta = escolha; guardarResultado(); } });
   var telaMemorial = GeoTelaMemorial.iniciar({ $: $, contexto: function () { return estado.resultado ? contextoLaudo() : null; } });
+  var telaCriterios = GeoTelaCriterios.iniciar({ $: $, contexto: function () { return estado.resultado ? contextoLaudo() : null; } });
   var telaAgua = GeoTelaAgua.iniciar({ $: $, banco: banco, marcarRadio: marcarRadio, contexto: contextoAgua,
-    aoCalcular: function (agua) { telaIntegrada.atualizar(agua); telaHorta.atualizar(agua); telaMemorial.atualizar(); },
+    aoCalcular: function (agua) { telaIntegrada.atualizar(agua); telaHorta.atualizar(agua); telaCriterios.atualizar(); telaMemorial.atualizar(); },
     TABELAS: { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro, ajuste: D.ajuste_et0 } });
   var telaImovel = GeoTelaImovel.iniciar({ $: $, contexto: contextoImovel, baixar: baixarArquivo, levantar: function () { levantarTerritorio(true); } });
   desenharPerguntas();

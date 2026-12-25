@@ -28,11 +28,13 @@ async function campoEReabertura(browser) {
   await page.waitForSelector('#meteo [role="alert"]', { timeout: 30000 });
   campo.bloqueio = await s.texto('#meteo [role="alert"]');
   campo.livre_no_bloqueio = !(await page.isDisabled("#laudo-pdf"));
-  await page.click("#meteo-aprovar");
+  await s.capturar("falta_aprovar", '#meteo [role="alert"]');
   let baixados = 0;
   page.on("download", () => { baixados++; });
   const pronto = page.waitForEvent("download", { timeout: 30000 }), naBarra = '#barra-resultado [data-acao="laudo"]';
-  await page.click(naBarra);
+  // o botão do próprio aviso aprova a revisão e já segue com o laudo
+  await page.click('#meteo [role="alert"] [data-acao="aprovar"]');
+  campo.aprovada = await s.texto("#meteo");
   await s.esperar((sel) => /Aguardando os mapas/.test(document.querySelector(sel).textContent), naBarra);
   await page.waitForTimeout(400);
   campo.espera = { texto: await s.texto(naBarra), baixados, desabilitados: await page.locator('[data-acao="laudo"]:disabled').count() };

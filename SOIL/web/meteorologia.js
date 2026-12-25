@@ -1183,13 +1183,15 @@
     var revs = (h && h.revisoes) || [], ultima = revs[revs.length - 1], motivos = [];
     var produtos = ultima ? ultima.produtos : {};
     var aud = ultima ? auditar(h.coleta, ultima.produtos) : [];
-    if (ultima && !ultima.aprovada_em) motivos.push("A revisão " + ultima.numero + " das condições meteorológicas ainda não foi aprovada pelo engenheiro.");
+    var rascunho = !!ultima && !ultima.aprovada_em;
+    if (rascunho) motivos.push("A revisão " + ultima.numero + " das condições meteorológicas ainda não foi aprovada pelo engenheiro.");
     aud.filter(function (a) { return a.resultado === "bloqueio"; }).forEach(function (a) { motivos.push("Auditoria (" + a.verificacao + "): " + a.mensagem); });
     var val = validarTexto(texto || "", produtos);
     val.filter(function (v) { return v.resultado === "bloqueio"; }).forEach(function (v) {
       motivos.push("Afirmação sem suporte (" + v.afirmacao + "): \"" + v.trecho + "\" – " + v.motivo + ".");
     });
-    return { ok: motivos.length === 0, motivos: motivos, revisao: ultima ? { numero: ultima.numero, resumo: ultima.resumo } : null, auditoria: aud, validacao: val };
+    // falta_aprovar: nada além da aprovação impede o laudo, e a tela pode oferecer o botão que resolve
+    return { ok: motivos.length === 0, falta_aprovar: rascunho && motivos.length === 1, motivos: motivos, revisao: ultima ? { numero: ultima.numero, resumo: ultima.resumo } : null, auditoria: aud, validacao: val };
   }
   function limitacoes(p) {
     var L = [];

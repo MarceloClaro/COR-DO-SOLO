@@ -148,6 +148,8 @@ O laudo pode ser emitido quando valem as três condições:
 
 Uma fonte indisponível não impede a emissão. O laudo segue com a limitação escrita, e só as conclusões que dependiam daquela fonte ficam sem suporte.
 
+Quando só falta a aprovação (`falta_aprovar`), o aviso do cartão diz isso, resume a auditoria e traz o botão "Aprovar e gerar o laudo" (ou "Aprovar e compartilhar"), que aprova a revisão e segue com o que a pessoa pediu. A aprovação continua sendo um ato de quem usa: o app nunca aprova sozinho. Com bloqueio na auditoria, o aviso traz "Consultar de novo".
+
 ## 8. Casos de aceite
 
 | Caso | Teste |

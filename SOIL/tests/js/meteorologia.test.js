@@ -694,9 +694,12 @@ test("aceite 5: coleta offline, consulta posterior e reabertura do laudo emitido
   hist = G.registrarConsulta(hist, p1, "2026-12-12T20:00:00Z");
   assert.equal(hist.revisoes.length, 1);
   assert.equal(G.podeEmitir(hist, "").ok, false, "rascunho precisa da aprovação do engenheiro");
+  // a tela só oferece "Aprovar e gerar o laudo" quando nada mais impede a emissão
+  assert.equal(G.podeEmitir(hist, "").falta_aprovar, true);
+  assert.equal(G.podeEmitir(hist, "Tornado no talhão.").falta_aprovar, false);
   hist = G.aprovar(hist, 1, "2026-12-12T20:05:00Z");
   const em = G.podeEmitir(hist, "");
-  assert.equal(em.ok, true);
+  assert.ok(em.ok === true && em.falta_aprovar === false);
   const emitido = { revisao: em.revisao.numero, resumo: em.revisao.resumo };
   // nova consulta com evidência diferente cria a revisão 2; a 1 continua igual
   const p2 = JSON.parse(JSON.stringify(p1));
@@ -732,7 +735,9 @@ test("revisão aprovada é imutável e a emissão bloqueia afirmações sem supo
   // a auditoria com bloqueio também impede a emissão
   const p = JSON.parse(JSON.stringify(await produtosDaVisita()));
   p.satelite.cena.fim = "2026-12-11T17:09:52.5Z";
-  let h2 = G.aprovar(G.registrarConsulta(G.historico(c), p, "2026-12-12T20:00:00Z"), 1, "2026-12-12T20:01:00Z");
+  let h2 = G.registrarConsulta(G.historico(c), p, "2026-12-12T20:00:00Z");
+  assert.equal(G.podeEmitir(h2, "").falta_aprovar, false, "com bloqueio na auditoria, aprovar não resolve");
+  h2 = G.aprovar(h2, 1, "2026-12-12T20:01:00Z");
   assert.equal(G.podeEmitir(h2, "").ok, false);
 });
 
