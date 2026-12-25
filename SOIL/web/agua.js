@@ -512,25 +512,34 @@
     return r;
   }
 
-  /* C6: ET0 de cada dia da série; dia sem alguma entrada fica sem ET0, com o motivo. */
-  function et0Diaria(s) {
-    var pf = objeto(s.ponto_fonte) ? s.ponto_fonte : {}, V = s.valores, dias = [];
+  /* C6 e C6a: ET0 de cada dia da série. Com o ajuste (Agro.ajusteInmet), a conta usa o vento das estações no mês e multiplica pelo
+   * fator; et0_nasa guarda a ET0 só com a POWER. Dia sem alguma entrada fica sem ET0, com o motivo. */
+  function et0Diaria(s, ajuste) {
+    var pf = objeto(s.ponto_fonte) ? s.ponto_fonte : {}, V = s.valores, dias = [], ventos = [], umidades = [];
     s.datas.forEach(function (data, i) {
       var faltam = [], e = { lat: pf.lat, dia_ano: diaDoAno(data), altitude: finito(pf.alt) ? pf.alt : null, g: 0 };
+      var aj = ajuste ? ajuste.meses[Number(data.slice(5, 7)) - 1] : null;
       ENTRADAS_ET0.forEach(function (x) {
         var v = V[x[0]][i];
         if (v === null) faltam.push(x[0]);
         e[x[1]] = v;
       });
       var tmax = V.T2M_MAX[i], tdew = V.T2MDEW[i];
-      var d = { data: data, chuva: V.PRECTOTCORR[i], et0: null, frac_rad: null, rs_rso: null,
-        rhmin: tmax !== null && tdew !== null ? urMinima(tmax, tdew) : null, u2: V.WS2M[i], motivo: null };
+      ventos.push(V.WS2M[i]);
+      umidades.push(tmax !== null && tdew !== null ? urMinima(tmax, tdew) : null);
+      var d = { data: data, chuva: V.PRECTOTCORR[i], et0: null, et0_nasa: null, fator: aj ? aj.fator : null, frac_rad: null, rs_rso: null,
+        rhmin: aj ? aj.rhmin : umidades[i], u2: aj ? aj.u2 : ventos[i], motivo: null };
       if (faltam.length) d.motivo = "sem " + faltam.join(", ");
       else if (e.tmin > e.tmax) d.motivo = "temperatura mínima maior que a máxima";
       else {
         try {
           var r = Agro.et0Fao56(e);
-          d.et0 = r.et0;
+          d.et0_nasa = d.et0 = r.et0;
+          if (aj) {
+            e.u2 = aj.u2;
+            r = Agro.et0Fao56(e);
+            d.et0 = r.et0 * aj.fator;
+          }
           d.frac_rad = r.et0 > 0 ? 0.408 * r.delta * (r.rn - r.g) / (r.delta + r.gama * (1 + 0.34 * e.u2)) / r.et0 : null;
           d.rs_rso = r.rso > 0 ? e.rs / r.rso : null;
         } catch (err) {
@@ -539,15 +548,21 @@
       }
       dias.push(d);
     });
-    var com = dias.filter(function (d) { return d.et0 !== null; }), et0s = com.map(function (d) { return d.et0; });
+    var com = dias.filter(function (d) { return d.et0 !== null; });
     function de(v, k) { return validos(v.map(function (d) { return d[k]; })); }
+    /* Total, média e máxima da ET0 e médias do vento e da URmín. */
+    function valores(et0s, u2, rhmin) {
+      return { et0_total: et0s.length ? somar(et0s) : null, et0_media: media(et0s), et0_max: et0s.length ? maximo(et0s) : null,
+        u2_media: media(validos(u2)), rhmin_media: media(validos(rhmin)) };
+    }
     var chuvas = de(dias, "chuva");
-    return { dias: dias, resumo: {
+    return { dias: dias, resumo: Object.assign({
       dias: dias.length, com_et0: com.length, lacunas: dias.filter(function (d) { return d.et0 === null; }).map(function (d) { return d.data; }),
-      et0_total: com.length ? somar(et0s) : null, et0_media: media(et0s), et0_max: com.length ? maximo(et0s) : null,
-      frac_rad_media: media(de(com, "frac_rad")), rs_rso_media: media(de(com, "rs_rso")), u2_media: media(de(dias, "u2")),
-      rhmin_media: media(de(dias, "rhmin")), chuva_total: chuvas.length ? somar(chuvas) : null, chuva_dias: chuvas.length,
-      aviso: Agro.AVISO_POWER } };
+      dias_corrigidos: com.filter(function (d) { return d.fator !== null; }).length,
+      frac_rad_media: media(de(com, "frac_rad")), rs_rso_media: media(de(com, "rs_rso")),
+      chuva_total: chuvas.length ? somar(chuvas) : null, chuva_dias: chuvas.length,
+      nasa: valores(de(com, "et0_nasa"), ventos, umidades), aviso: ajuste ? ajuste.aviso : Agro.AVISO_POWER
+    }, valores(de(com, "et0"), de(dias, "u2"), de(dias, "rhmin"))) };
   }
 
   // ------------------------------------------------------- Parte C: balanço --
@@ -840,11 +855,11 @@
     }) };
   }
 
-  /* C12: necessidade mensal de ano seco com as normais (Kc da fase com o clima de cada mês). */
+  /* C12: necessidade mensal de ano seco com as normais (Kc da fase com o clima de cada mês; op.ajuste = estações do INMET, C6a). */
   function planoMensal(normais, param, fase, op) {
-    var et0m = Agro.et0Mensal(normais), anos = Object.keys(normais.chuva_anos).sort(), meses = [];
+    var et0m = Agro.et0Mensal(normais, op.ajuste), anos = Object.keys(normais.chuva_anos).sort(), meses = [];
     for (var i = 0; i < 12; i++) {
-      var m = normais.meses[i], e = et0m.meses[i];
+      var m = normais.meses[i], e = et0m.meses[i], aj = op.ajuste ? op.ajuste.meses[i] : null;
       var p80 = percentilSeco(anos.map(function (a) {
         var v = normais.chuva_anos[a];
         return Array.isArray(v) ? nulo(v[i]) : null;
@@ -853,8 +868,8 @@
         chuva_normal: m && finito(m.chuva_mm) ? m.chuva_mm : null, p80: p80, necessidade: null, lamina: null, intervalo: null,
         lixiviacao_natural: null };
       if (m && e && finito(e.et0_mm_dia)) {
-        var rh = urMinima(m.tmax, m.tdew), k = kcFase(param, fase, m.u2, rh);
-        r.u2 = m.u2;
+        var rh = aj ? aj.rhmin : urMinima(m.tmax, m.tdew), k = kcFase(param, fase, e.u2, rh);
+        r.u2 = e.u2;
         r.rhmin = rh;
         r.kc = k.kc;
         r.et0_mm_dia = e.et0_mm_dia;
@@ -882,17 +897,18 @@
       meses_lixiviacao: meses.filter(function (x) { return x.lixiviacao_natural === true; }).map(function (x) { return x.mes; }) };
   }
 
-  /* C13: Semiárido oficial pelo código IBGE e indicadores das normais. */
-  function contextoClima(normais, cod, bases, TAB) {
+  /* C13: Semiárido oficial pelo código IBGE e indicadores das normais, com a ET0 corrigida pelas estações (ajuste). */
+  function contextoClima(normais, cod, bases, TAB, ajuste) {
     var oficial = null;
     if (!vazio(cod)) {
       var ctx = Agro.contextoMunicipio(cod, bases);
       oficial = { cod_ibge: ctx.cod_ibge, semiarido: ctx.semiarido, fontes: ctx.fontes.semiarido.slice(), base_gerada_em: ctx.base_gerada_em };
     }
-    var e = Agro.et0Mensal(normais), chuva = e.total_chuva_mm, et0 = e.total_et0_mm;
+    var e = Agro.et0Mensal(normais, ajuste), chuva = e.total_chuva_mm, et0 = e.total_et0_mm;
     var indicador = finito(chuva) ? chuva <= TAB.constantes.chuva_semiarido_mm : null;
     var hipotese = oficial ? oficial.semiarido : indicador;
-    return { oficial: oficial, chuva_anual: chuva, et0_anual: et0, razao: finito(chuva) && finito(et0) && et0 > 0 ? chuva / et0 : null,
+    return { oficial: oficial, anos: [e.inicio, e.fim], chuva_anual: chuva, et0_anual: et0, et0_nasa_anual: e.total_et0_nasa_mm, meses: e.meses,
+      razao: finito(chuva) && finito(et0) && et0 > 0 ? chuva / et0 : null,
       rotulo_razao: TAB.textos.rotulo_razao, indicador_800: indicador, rotulo_800: TAB.textos.rotulo_800, hipotese_fao29: hipotese,
       nota: hipotese === false ? TAB.textos.salinidade.clima_umido : null };
   }
@@ -1046,7 +1062,7 @@
     var semParam = !param && TAB.sem_parametro.indexOf(nome) >= 0;
     if (!param && !semParam) erro("cultura sem tabela da água no solo: " + nulo(nome));
     var r = { situacao: null, motivo: null, entrada: eco(e), referencia: param ? { linha: param.linha, condicao: nulo(param.condicao),
-      tabela_kc: param.tabela_kc, tabela_p: param.tabela_p } : null, textura: null, ad: null, zr: null, kc: null, et0: null, etc: null,
+      tabela_kc: param.tabela_kc, tabela_p: param.tabela_p } : null, ajuste: null, textura: null, ad: null, zr: null, kc: null, et0: null, etc: null,
       sequeiro: null, irrigacao_zona: null, manejo: null, evaporacao: null, reanalise: null, concordancia: null, plano: null,
       clima: null, salinidade: null, alertas: [], limitacoes: TAB.textos.limitacoes.slice(), auditoria: [] };
     function fim(situacao, motivo) {
@@ -1067,11 +1083,13 @@
       if (!erroDeEntrada(err)) throw err;
       return fim("entrada_invalida", err.message);
     }
-    var serie = p.diario, et = et0Diaria(serie);
+    // C6a: um só ajuste, no ponto da coleta, vale para a série e para as normais
+    r.ajuste = Agro.ajusteInmet(e.coleta.lat, e.coleta.lon, T.ajuste);
+    var serie = p.diario, et = et0Diaria(serie, r.ajuste);
     r.et0 = Object.assign({}, et.resumo, { serie: et.dias });
     r.textura = base.tex;
     r.ad = base.ad;
-    r.clima = contextoClima(p.normais, e.municipio_ibge, T.bases, TAB);
+    r.clima = contextoClima(p.normais, e.municipio_ibge, T.bases, TAB, r.ajuste);
     r.salinidade = salinidade({ ecw: base.agua.ecw, ras: base.agua.ras, cees: base.quim.cees, pst: base.quim.pst }, param, e.sistema, TAB,
       et.resumo.rhmin_media);
     r.alertas = cruzamentos({ cultura: nome, bioma: e.bioma, classes: e.classes, relevo: e.relevo, campo: e.campo }, T);
@@ -1113,7 +1131,7 @@
         var m = balancoIrrigado(dias, opcoes(zi.taw, { trecho_minimo: C.trecho_minimo }));
         var b = brutos(m.total_liquido, lr, e.sistema, TAB, null);
         r.manejo = Object.assign(m, { lr: lr, total_lr: b.total_lr, nota_lr: notaLr, sistemas: b.sistemas });
-        r.plano = planoMensal(p.normais, param, fase, opcoes(zi.taw, { lr: lr, nota_lr: notaLr,
+        r.plano = planoMensal(p.normais, param, fase, opcoes(zi.taw, { ajuste: r.ajuste, lr: lr, nota_lr: notaLr,
           sistema: e.sistema, TAB: TAB, percentil: C.percentil_seco, m3_por_mm_ha: C.m3_por_mm_ha }));
       }
     } else {

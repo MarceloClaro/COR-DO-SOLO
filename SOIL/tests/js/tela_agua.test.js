@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
 const { iniciar, imagemFicha, WEB } = require("./_iniciar");
-const { LAT, LON, COLETA, TABELAS, produto } = require("./_agua");
+const { LAT, LON, COLETA, TABELAS, SEM_AGOSTO, SEM_ESTACAO, produto } = require("./_agua");
 
 const { D, motor, relatorio: R } = iniciar();
 const G = require(path.join(WEB, "agua.js"));
@@ -119,6 +119,29 @@ test("A37 resultado: decisão, água que resta, zonas, ET0, evaporação, manejo
   assert.ok(texto(T.resultado(rf, fundo)).includes("Na lavoura sem irrigação, com raízes até 1,0 m TAW de " + R.fmt(rf.sequeiro.taw, 0) + " mm"));
 });
 
+test("A64 o cartão mostra a ET0 antes da correção, a conta de cada mês, as estações e o erro medido na região", () => {
+  const c = contexto(), r = avaliar(c), f = R.fmt, h = T.resultado(r, c), t = texto(h), V = D.ajuste_et0.validacao.regioes.NE;
+  assert.ok(t.includes(`Antes da correção pelas estações do INMET ${f(r.et0.nasa.et0_media, 1)} mm/dia, com o vento da NASA (${f(r.et0.nasa.u2_media, 1)} m/s, contra ${f(r.et0.u2_media, 1)} m/s nas estações)`));
+  r.clima.meses.forEach((m, i) => {
+    const k = r.ajuste.meses[i];
+    assert.ok(t.includes(`${R.agua.mes(i + 1)} ${f(m.et0_nasa_mm_dia, 1)} ${f(m.u2_nasa, 1)} → ${f(k.u2, 1)} ${f(k.fator, 2)} ${f(m.et0_mm_dia, 1)}`), R.agua.mes(i + 1));
+  });
+  assert.ok(t.includes("Crateús (CE), a 1 km (" + R.pct(r.ajuste.estacoes[0].peso) + ")"), "a estação de maior peso");
+  assert.ok(t.includes(`o laudo traz as ${r.ajuste.estacoes.length}`));
+  assert.ok(t.includes(`Na região Nordeste, o erro típico da ET0 do mês foi de ${f(V.com.mediano_pct, 1)}% com a correção e de ${f(V.sem.mediano_pct, 1)}% sem ela`));
+  assert.match(t, /a chuva dela não substitui um pluviômetro/);
+  assert.match(h, /<details class="lab"><summary>Como a ET0 foi corrigida<\/summary>/);
+  // mês sem estação: traço no vento e no fator, e a ET0 da NASA
+  const p = G.avaliar(T.entrada(c), SEM_AGOSTO), tp = texto(T.resultado(p, c)), ago = p.clima.meses[7];
+  assert.ok(tp.includes(`agosto ${f(ago.et0_nasa_mm_dia, 1)} ${f(ago.u2_nasa, 1)} – ${f(ago.et0_nasa_mm_dia, 1)}`), "agosto");
+  assert.match(tp, /No mês com traço não há estação por perto: ficou a ET0 da NASA/);
+  // lugar sem estação: só o aviso
+  const s = G.avaliar(T.entrada(c), SEM_ESTACAO), hs = T.resultado(s, c), ts = texto(hs);
+  assert.ok(ts.includes(D.ajuste_et0.textos.sem_estacao));
+  assert.doesNotMatch(ts, /Antes da correção|Como a ET0 foi corrigida/);
+  [h, T.resultado(p, c), hs].forEach(limpo);
+});
+
 test("com o sistema escolhido, só ele; sem dados da água, o cartão pede a medida", () => {
   const c = contexto(null, { sistema: "gotejamento" }), h = T.resultado(avaliar(c), c), t = texto(h);
   assert.equal(contar(h, /<tr><td>[^<]+<\/td><td>\d+%<\/td><td>/g), 1);
@@ -198,6 +221,9 @@ test("A52 o registro da loja agua traz o que foi digitado, a revisão usada e o 
   assert.equal(x.resultado.situacao, "ok");
   assert.deepEqual(x.resultado.decisao, r.irrigacao_zona.decisao);
   assert.deepEqual([x.resultado.taw, x.resultado.et0_media, x.resultado.manejo.lamina_media], [r.irrigacao_zona.taw, r.et0.et0_media, r.manejo.lamina_media]);
+  // para a auditoria: a ET0 só com a NASA, a versão da tabela e as estações que a corrigiram
+  assert.equal(x.resultado.et0_nasa_media, r.et0.nasa.et0_media);
+  assert.deepEqual(x.resultado.ajuste, { versao: D.ajuste_et0.versao, situacao: "ok", estacoes: r.ajuste.estacoes.map((e) => e.codigo) });
   assert.deepEqual(x.resultado.entrada, r.entrada);
   assert.ok(JSON.stringify(x).length < 12000, "sem a série de 120 dias: " + JSON.stringify(x).length);
   assert.doesNotThrow(() => structuredClone(x));

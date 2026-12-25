@@ -14,7 +14,7 @@
    *        lerArquivo, sha256Bytes, diaLocal, aparelho, decodificar } */
   function iniciar(dep) {
     var $ = dep.$, esc = dep.esc, n1 = dep.n1, num = dep.num, banco = dep.banco, Ag = dep.Agro, G = dep.Dossie, Mi = dep.Minuta;
-    var R = dep.R, Territorio = dep.Territorio, Meteo = dep.Meteo, REG = dep.D.agro, BASES = dep.D.bases_agro, APP = dep.A;
+    var R = dep.R, Territorio = dep.Territorio, Meteo = dep.Meteo, REG = dep.D.agro, BASES = dep.D.bases_agro, AJUSTE = dep.D.ajuste_et0, APP = dep.A;
     var st = { d: null, sujo: false, novo: false, av: null, analises: [], dossies: [], analise: null, zarc: null, abertos: {}, ocupado: {}, carDigitado: false };
     var MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
     var CAMPOS_MES = [["et0", "ET0 (mm)"], ["kc", "Kc"], ["chuva", "Chuva efetiva (mm)"], ["solo", "Contribuição do solo (mm)"]];
@@ -562,6 +562,16 @@
         }, "cr-irr-msg");
       } catch (e) { aviso("cr-irr-msg", mensagem(e), "alerta"); }
     }
+    /* ET0 de cada mês no ponto da consulta, corrigida pelas estações do INMET. */
+    function et0DoPonto(res) { return Ag.et0Mensal(res, Ag.ajusteInmet(res.lat, res.lon, AJUSTE)); }
+    function valorDoMes(mm) { return String(Math.round(mm * 10) / 10).replace(".", ","); }
+    function campoEt0(mes) { return document.querySelector('#cr-irr-meses input[data-mes="' + mes + '"][data-campo="et0"]'); }
+    /* Até a versão 1.7.0, os meses eram preenchidos com a ET0 da NASA sem a correção: algum ainda está assim? */
+    function et0SemCorrecao(et0) {
+      return et0.meses.some(function (m) {
+        return m && m.fator !== null && valorDoMes(m.et0_nasa_mm) !== valorDoMes(m.et0_mm) && campoEt0(m.mes).value.trim() === valorDoMes(m.et0_nasa_mm);
+      });
+    }
     function mostrarIrrigacao() {
       var c = st.d.calculos.irrigacao, el = $("cr-irr-resultado"), h = "";
       if (c && c.entrada) {
@@ -579,14 +589,15 @@
       var res = f.resultado || {};
       if (res.situacao !== "ok") { pw.innerHTML = '<p class="alerta">NASA POWER sem resposta útil (' + esc(res.motivo || "sem motivo") + ").</p>"; return; }
       try {
-        var et0 = Ag.et0Mensal(res);
+        var et0 = et0DoPonto(res), corrigida = et0.meses.some(function (m) { return m && m.fator !== null; });
         et0.meses.forEach(function (m, i) {
           var td = document.querySelector('#cr-irr-meses [data-power="' + (i + 1) + '"]');
           if (td) td.textContent = m ? "chuva " + n1(m.chuva_mm, 0) + " mm" : "—";
         });
-        pw.innerHTML = '<p class="sub">ET0 da NASA POWER, médias de ' + et0.inicio + " a " + et0.fim + " (consulta de " + esc(dataHora(f.consultado_em)) +
-          "): " + n1(et0.total_et0_mm, 0) + " mm no ano; chuva " + n1(et0.total_chuva_mm, 0) + ' mm.</p><p class="dica">' + esc(et0.aviso) +
-          " A chuva aparece só como referência: a chuva efetiva é escolha de quem faz o projeto.</p>";
+        pw.innerHTML = (et0SemCorrecao(et0) ? '<p class="alerta">Há mês com a ET0 da NASA POWER sem a correção pelas estações do INMET, que as versões até a 1.7.0 usavam. Preencha de novo e recalcule a demanda.</p>' : "") +
+          '<p class="sub">ET0 média de ' + et0.inicio + " a " + et0.fim + ", com a NASA POWER (consulta de " + esc(dataHora(f.consultado_em)) + ")" + (corrigida ? " e as estações do INMET" : "") + ": " +
+          n1(et0.total_et0_mm, 0) + " mm no ano" + (corrigida ? "; seriam " + n1(et0.total_et0_nasa_mm, 0) + " mm sem a correção pelas estações do INMET" : "") + ". Chuva: " + n1(et0.total_chuva_mm, 0) +
+          ' mm.</p><p class="dica">' + esc(et0.aviso) + " Use o valor como estimativa editável na demanda de irrigação. A chuva aparece só como referência: a chuva efetiva é escolha de quem faz o projeto.</p>";
       } catch (x) { pw.innerHTML = '<p class="alerta">' + esc(mensagem(x)) + "</p>"; }
     }
     function preencherPower() {
@@ -603,14 +614,10 @@
           try { res = Ag.climaPower(JSON.parse(r.texto)); } catch (e) { res = falha("resposta que não se lê"); }
         }
         if (res.situacao === "ok") {
-          var et0 = Ag.et0Mensal(res);
-          et0.meses.forEach(function (m, i) {
-            var inp = document.querySelector('#cr-irr-meses input[data-mes="' + (i + 1) + '"][data-campo="et0"]');
-            if (inp && m) inp.value = String(Math.round(m.et0_mm * 10) / 10).replace(".", ",");
-          });
+          et0DoPonto(res).meses.forEach(function (m) { if (m) campoEt0(m.mes).value = valorDoMes(m.et0_mm); });
         }
         gravarFonte("power", url, agora(), res);
-        aviso(el, res.situacao === "ok" ? "ET0 preenchida com a NASA POWER: os campos continuam editáveis. Recalcule a demanda." :
+        aviso(el, res.situacao === "ok" ? "ET0 preenchida: os campos continuam editáveis. Recalcule a demanda." :
           "A NASA POWER não respondeu: " + res.motivo + ".", res.situacao === "ok" ? "sub" : "alerta");
       });
     }
@@ -794,7 +801,7 @@
     function minuta() {
       return salvar().then(function () {
         var quando = agora(), d = st.d;
-        var bytes = Mi.minutaPDF({ dossie: d, avaliacao: st.av, registro: REG, bases: BASES, app: APP, data: quando });
+        var bytes = Mi.minutaPDF({ dossie: d, avaliacao: st.av, registro: REG, bases: BASES, ajuste: AJUSTE, app: APP, data: quando });
         dep.baixarArquivo(R.nomeArquivo("minuta", G.codigo(d), quando, "pdf"), "application/pdf", bytes);
       }).catch(function (e) { aviso("cr-salvo", "Não foi possível gerar a minuta: " + mensagem(e) + ".", "alerta"); });
     }

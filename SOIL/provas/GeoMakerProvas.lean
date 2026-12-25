@@ -6,5 +6,6 @@ import GeoMakerProvas.Evaporacao
 import GeoMakerProvas.Superficie
 import GeoMakerProvas.Manejo
 import GeoMakerProvas.Laminas
+import GeoMakerProvas.Estacoes
 import GeoMakerProvas.Textura
 import GeoMakerProvas.Estatistica

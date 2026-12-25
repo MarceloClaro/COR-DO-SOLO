@@ -4,7 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { iniciar, WEB } = require("./js/_iniciar");
-const { TABELAS, entrada } = require("./js/_agua");
+const { TABELAS, LAT, LON, entrada } = require("./js/_agua");
 
 const { D, motor } = iniciar();
 const G = require(path.join(WEB, "agua.js"));
@@ -80,6 +80,27 @@ const CONTAS = {
   et0: (c) => {
     const r = Agro.et0Fao56(c.clima);
     return [r.delta, r.gama, r.rn, r.g, r.tmedia, c.clima.u2, r.es, r.ea, r.et0];
+  },
+  // estações do INMET usadas no ponto: em cada mês, a distância e o valor de cada uma, e a média que o app dá
+  estacoes: (c) => {
+    const tab = D.ajuste_et0, a = Agro.ajusteInmet(c.lat, c.lon, tab), porCodigo = new Map(tab.estacoes.map((e) => [e[0], e])), saida = [];
+    a.meses.forEach((m, i) => {
+      if (!m) return;
+      const v = a.estacoes.filter((e) => porCodigo.get(e.codigo)[7][i] !== null).slice(0, tab.metodo.vizinhas);
+      [["fator", 7], ["u2", 8], ["rhmin", 9]].forEach(([k, coluna]) => saida.push([v.map((e) => [e.distancia_km, porCodigo.get(e.codigo)[coluna][i]]), m[k]]));
+    });
+    return saida;
+  },
+  // série de Crateús corrigida: as parcelas da Eq. 6 com o vento das estações, o fator do mês e a ET0 que o app dá
+  corrigida: () => {
+    const s = G.lerPowerDiario(JSON.parse(fs.readFileSync(path.join(__dirname, "agua", "power_diario_2026-08-18_12-15.json"), "utf8"))), V = s.valores;
+    const doDia = (data) => Math.round((Date.parse(data) - Date.parse(data.slice(0, 4) + "-01-01")) / 864e5) + 1;
+    return G.et0Diaria(s, Agro.ajusteInmet(LAT, LON, D.ajuste_et0)).dias.map((d, i) => {
+      if (d.et0 === null) return null;
+      const r = Agro.et0Fao56({ lat: s.ponto_fonte.lat, altitude: s.ponto_fonte.alt, dia_ano: doDia(d.data), g: 0, tmax: V.T2M_MAX[i], tmin: V.T2M_MIN[i],
+        tdew: V.T2MDEW[i], u2: d.u2, rs: V.ALLSKY_SFC_SW_DWN[i], pressao_kpa: V.PS[i] });
+      return [r.delta, r.gama, r.rn, r.g, r.tmedia, d.u2, r.es, r.ea, d.fator, d.et0];
+    }).filter(Boolean);
   },
 };
 

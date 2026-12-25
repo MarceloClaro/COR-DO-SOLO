@@ -39,6 +39,14 @@ const [base, pasta] = process.argv.slice(2), erros = [], abrir = criar({ base, p
   await page.click("#meteo-aprovar");
   await s.esperar(() => /^Calculado/.test(document.getElementById("agua-situacao").textContent));
   out.milho = await cartao();
+  // com todos os quadros abertos (12 sistemas e os 12 meses da ET0), nenhuma tabela pede rolagem para o lado
+  out.sobra = await page.evaluate(() => {
+    const quadros = [...document.querySelectorAll("#agua-resultado details")], antes = quadros.map((d) => d.open);
+    quadros.forEach((d) => { d.open = true; });
+    const r = [...document.querySelectorAll("#agua-resultado .rolagem")].map((el) => el.scrollWidth - el.clientWidth);
+    quadros.forEach((d, i) => { d.open = antes[i]; });
+    return r;
+  });
   await s.capturar("agua_calculado", "#cartao-agua");
   await page.click('[data-cultura="Feijão-caupi"]');
   out.caupi = await cartao();
@@ -49,7 +57,9 @@ const [base, pasta] = process.argv.slice(2), erros = [], abrir = criar({ base, p
   await digitar("ecw", "1,2");
   await digitar("ras", "4");
   await page.selectOption('[data-agua="sistema"]', "gotejamento");
-  out.completo = Object.assign(await cartao(), { linhas: await page.locator("#agua-resultado .grade-tabela tbody tr").count() });
+  out.completo = Object.assign(await cartao(), { linhas: await page.locator("#agua-resultado details", { hasText: "Quanto captar" }).locator("tbody tr").count() });
+  await page.click('#agua-resultado summary:text("Como a ET0 foi corrigida")');
+  out.correcao = await s.texto('#agua-resultado details:has(summary:text("Como a ET0 foi corrigida"))');
   await page.click('#cartao-agua [data-ajuda="ajuda-fase"]');
   out.ajuda = await s.texto("#ajuda-fase");
   out.guardado = await guardado();

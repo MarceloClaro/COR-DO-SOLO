@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
 const { iniciar, imagemFicha, WEB } = require("./_iniciar");
-const { T, LAT, LON, TABELAS, produto, entrada: base } = require("./_agua");
+const { T, LAT, LON, TABELAS, SEM_AGOSTO, SEM_ESTACAO, produto, entrada: base } = require("./_agua");
 
 const { D, motor, pesquisa: P, relatorio: R, territorio: Terr } = iniciar();
 const G = require(path.join(WEB, "agua.js"));
@@ -75,6 +75,59 @@ const SECAO = "ÁGUA NO SOLO, EVAPORAÇÃO E IRRIGAÇÃO";
 const SUBSECOES = ["Condições meteorológicas e ET0 da série", "Água disponível no solo", "Balanço hídrico", "Manejo da irrigação",
   "Evaporação e reanálise", "Planejamento mensal", "Salinidade e sodicidade", "Cruzamentos", "Limitações"];
 
+// ------------------------------------------------------------------------------------------- A64 --
+const CORRECAO = "Correção da ET0 pelas estações do INMET", DEPOIS_DA_CORRECAO = "Água disponível no solo";
+/* As células de uma linha de tabela: o texto da 1ª coluna e as que vêm depois. */
+const linhaDe = (textos, primeira, n) => { const i = textos.indexOf(primeira); return i < 0 ? null : textos.slice(i, i + n); };
+
+test("A64 o laudo explica a correção da ET0: por que, com que estações, mês a mês e com que erro", () => {
+  const ctx = comAgua(), r = ctx.agua.resultado, a = r.ajuste, V = D.ajuste_et0.validacao, f = R.fmt, l = gerar(ctx), t = entre(l, CORRECAO, DEPOIS_DA_CORRECAO);
+  const tem = (x) => assert.ok(t.join("").replace(/\s+/g, "").includes(String(x).replace(/\s+/g, "")), x);
+  assert.equal(a.situacao, "ok");
+  // o motivo, com as fontes
+  ["Rosa, Souza e Santos (2023)", "10 a 30%", "Pereira et al., 2025", "fator de correção"].forEach(tem);
+  // o efeito neste ponto: vento e ET0 antes e depois
+  tem(`de ${f(r.et0.nasa.u2_media, 1)} para ${f(r.et0.u2_media, 1)} m/s`);
+  tem(`de ${f(r.et0.nasa.et0_media, 1)} para ${f(r.et0.et0_media, 1)} mm/dia`);
+  // todas as estações, com a distância e o peso
+  a.estacoes.forEach((e) => assert.deepEqual(linhaDe(t, `${e.nome} (${e.uf})`, 5), [`${e.nome} (${e.uf})`, e.codigo, f(e.distancia_km, 0), R.pct(e.peso, 1), String(e.meses)], e.codigo));
+  // os doze meses: NASA, vento, fator, ET0 corrigida e umidade
+  r.clima.meses.forEach((m, i) => {
+    const k = a.meses[i];
+    assert.deepEqual(linhaDe(t, MESES[i], 7), [MESES[i], f(m.et0_nasa_mm_dia, 1), f(m.u2_nasa, 1), f(k.u2, 1), f(k.fator, 2), f(m.et0_mm_dia, 1), f(k.rhmin, 0)], MESES[i]);
+  });
+  // o erro medido no país, na região do ponto, no ano que ficou de fora e nas estações convencionais
+  const erro = (rotulo, x) => assert.deepEqual(linhaDe(t, rotulo, 6), [rotulo, R.agua.milhar(x.com.n), f(x.sem.vies_pct, 1), f(x.com.vies_pct, 1), f(x.sem.mediano_pct, 1), f(x.com.mediano_pct, 1)], rotulo);
+  assert.equal(a.regiao, "NE");
+  erro("País, 477 estações", V.mes);
+  erro("Nordeste, a região deste ponto", V.regioes.NE);
+  erro("2026, ano fora dos fatores", V.ano_seguinte);
+  erro("Convencionais, 1991 a 2020", V.convencionais);
+  tem(D.ajuste_et0.textos.chuva);
+  // as fontes entram na lista
+  const refs = entre(l, "REFERÊNCIAS", "FORMULÁRIO DE IDENTIFICAÇÃO").join("").replace(/\s+/g, "");
+  ["10.1590/S1678-3921.pab2023.v58.03261", "INMET.", "NASA."].forEach((x) => assert.ok(refs.includes(x), x));
+  // os fatores do local e o plano dizem de onde veio o vento
+  assert.ok(l.tem(`${f(r.et0.u2_media, 1)} m/s nas estações do INMET`));
+  assert.ok(l.tem("com as normais da NASA POWER e as estações do INMET"));
+  limpo(l);
+});
+
+test("A64 mês sem estação e lugar sem estação: o laudo diz o que ficou sem correção", () => {
+  const p = G.avaliar(entrada(), SEM_AGOSTO), lp = gerar(contexto(null, { agua: { resultado: p, revisao: REVISAO } }));
+  assert.equal(p.ajuste.situacao, "parcial");
+  const tp = entre(lp, CORRECAO, DEPOIS_DA_CORRECAO), ago = p.clima.meses[7];
+  assert.deepEqual(linhaDe(tp, "ago.", 7).slice(1), [R.fmt(ago.et0_nasa_mm_dia, 1), R.fmt(ago.u2_nasa, 1), "..", "..", R.fmt(ago.et0_nasa_mm_dia, 1), ".."]);
+  assert.ok(lp.tem("Em agosto não há estação com dado a até 250 km") && lp.tem(".. não se aplica"));
+  limpo(lp, "parcial");
+  const s = G.avaliar(entrada(), SEM_ESTACAO), ls = gerar(contexto(null, { agua: { resultado: s, revisao: REVISAO } }));
+  assert.equal(s.ajuste.situacao, "sem_estacao");
+  assert.ok(!ls.todos.includes(CORRECAO), "sem estação não há o que mostrar mês a mês");
+  assert.ok(ls.tem(D.ajuste_et0.textos.sem_estacao));
+  assert.ok(ls.tem(D.ajuste_et0.textos.chuva) && !ls.tem("nas estações do INMET"));
+  limpo(ls, "sem estação");
+});
+
 // ------------------------------------------------------------------------------------------- A17 --
 test("o laudo diz quando só a argila foi medida", () => {
   const comp = { argila: { min: 15, max: 25, est: 20 }, silte: { min: 35, max: 45, est: 40 }, areia: { min: 30, max: 50, est: 40 } };
@@ -113,7 +166,7 @@ test("A39 laudo com a seção da água: nove subseções, figura do balanço, ta
   ["05/11/2026", "14/12/2026", "15/12/2026"].forEach((d) => tem(d));
   tem(String(Math.round(r.et0.et0_total)).replace(/\B(?=(\d{3})+(?!\d))/g, "."));   // 1.053 mm
   tem("Penman-Monteith");
-  tem("17%");
+  tem("vento das estações automáticas do INMET");
 
   // 2 água disponível: textura, AD, Zr com as duas fontes, TAW e RAW
   tem("1,33 mm/cm");
@@ -129,9 +182,8 @@ test("A39 laudo com a seção da água: nove subseções, figura do balanço, ta
   ["RAW", "TAW", "Chuva (mm/dia)"].forEach((rot) => assert.ok(secao.includes(rot), "legenda da figura: " + rot));
   assert.ok(secao.some((x) => /^Tabela \d+ – Estado da água no solo no dia anterior à coleta/.test(x)));
   tem(TAB.textos.decisao.irrigar);
-  tem("79,1");
-  tem("79,4");
-  tem("20,7");
+  tem("79,0 a 79,2 mm");
+  tem("RAW, de 30,0 mm");
   tem("Eq. 8.7");
   tem("Eq. 8.6");
   tem("99%");   // sem irrigação, a lavoura chegou perto do ponto de murcha
@@ -153,7 +205,7 @@ test("A39 laudo com a seção da água: nove subseções, figura do balanço, ta
   ["MERRA-2", "GEOS-IT", "GWETTOP", "GWETROOT", "GWETPROF", "EVLAND"].forEach((k) => tem(k));
   tem("0,36");
   tem("concordância, não validação");
-  assert.ok(l.brutos.some((x) => /ρ\s=\s0,61/.test(x)), "ρ de Spearman da zona das raízes");
+  assert.ok(l.brutos.some((x) => x.replace(/\s/g, "").includes("ρ=" + R.fmt(r.concordancia.raiz.rho, 2))), "ρ de Spearman da zona das raízes");
 
   // 6 planejamento mensal: 12 meses, mês crítico, normais de 2001 a 2025 e o Semiárido oficial
   assert.ok(secao.some((x) => /^Tabela \d+ – Planejamento mensal da irrigação de milho pelas normais de 2001 a 2025/.test(x)));
@@ -174,9 +226,10 @@ test("A39 laudo com a seção da água: nove subseções, figura do balanço, ta
   // 8 cruzamentos e 9 limitações, com a revisão congelada
   TAB.textos.limitacoes.forEach((x) => tem(x.slice(1, 40)));
   tem("a) a reanálise e a série da POWER");   // as alíneas começam em minúscula, também no artigo de uma letra (NBR 6024)
-  tem("b) a ET0 calculada");
-  tem("h) o Kc é o da fase");
-  tem("k) é uma triagem");
+  tem("b) a ET0 é uma estimativa");
+  tem("c) a chuva vem da NASA POWER, sem correção");
+  tem("i) o Kc é o da fase");
+  tem("l) é uma triagem");
   assert.ok(!/(para|de|do|da) Milho/.test(juntoSecao), "nome comum de cultura em minúscula no meio da frase");
   assert.ok(l.todos.some((x) => x.includes("5d41402abc4b2a76b9719d911017c592".repeat(2))), "SHA-256 inteiro numa linha só, para conferir e copiar");
   tem("revisão 2");
@@ -358,8 +411,8 @@ test("A42 laudo em texto: uma linha com a decisão, a faixa de Dr e a salinidade
   assert.ok(linha, "linha da água");
   assert.match(linha, /revisão 2/);
   assert.match(linha, /irrigar/);
-  assert.match(linha, /79,1 a 79,4 mm/);
-  assert.match(linha, /RAW de 20,7 mm/);
+  assert.match(linha, /79,0 a 79,2 mm/);
+  assert.match(linha, /RAW de 30,0 mm/);
   assert.match(linha, /salinidade da água: leve a moderada/);
   const sem = R.laudoTexto(comAgua({ produto: null, revisao_aprovada: false })).split("\n").find((x) => x.startsWith("*Água no solo*"));
   assert.match(sem, /não calculada/);

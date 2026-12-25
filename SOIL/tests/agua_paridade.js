@@ -1,7 +1,8 @@
 /* Água no solo no app (web/agua.js) sobre os casos do teste Python.
  * Uso: node tests/agua_paridade.js entrada.json   (ver tests/test_agua.py)
  * Cada caso é a lista de argumentos da função e sai como {ok: resultado} ou {erro: mensagem}. As tabelas
- * (dados/agua.json, as classes do SiBCS, as culturas e as bases do crédito rural) entram aqui, como no app.
+ * (dados/agua.json, as classes do SiBCS, as culturas, as bases do crédito rural e as estações do INMET) entram aqui,
+ * como no app.
  */
 const fs = require("fs");
 const path = require("path");
@@ -10,7 +11,7 @@ const { iniciar, WEB } = require("./js/_iniciar");
 const { D } = iniciar();
 const G = require(path.join(WEB, "agua.js"));
 const TAB = D.agua;
-const TABELAS = { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro };
+const TABELAS = { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro, ajuste: D.ajuste_et0 };
 const e = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 
 function rodar(f) {
@@ -46,7 +47,7 @@ const FUNCOES = {
   concordancia: G.concordancia,
   percentil_seco: G.percentilSeco,
   plano_mensal: (normais, param, fase, op) => G.planoMensal(normais, param, fase, Object.assign({}, op, { TAB })),
-  contexto_clima: (normais, cod) => G.contextoClima(normais, cod, D.bases_agro, TAB),
+  contexto_clima: (normais, cod, ajuste) => G.contextoClima(normais, cod, D.bases_agro, TAB, ajuste),
   classes_agua: (a) => G.classesAgua(a, TAB),
   salinidade: (x, cult, sistema, rhmin) => G.salinidade(x, cult, sistema, TAB, rhmin),
   cruzamentos: (x) => G.cruzamentos(x, TABELAS),

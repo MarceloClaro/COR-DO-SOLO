@@ -105,8 +105,48 @@ Model rationale:
 - ruled out: neural nets (small data, 23 classes); random row split (profiles of one survey resemble each other)
 - metric: log-loss primary; top-1, top-3, order and size of the 90% set as support
 
+### Primeira comparação
+
+Horizonte B, erro de cor de 4 unidades, perfis de levantamentos que o modelo não viu. Cada célula traz o log-loss e o acerto da 1ª classe.
+
+| Método | Cor e lugar | Com textura | Todas as respostas |
+|---|---|---|---|
+| Motor atual | 2,224; 29,6% | 2,094; 32,7% | 1,645; 48,5% |
+| Regressão logística | 2,218; 29,4% | 2,089; 33,0% | 1,614; 49,1% |
+| Boosting | 2,245; 29,0% | 2,125; 32,3% | 1,588; 49,3% |
+| Árvores extras | 2,262; 28,9% | 2,173; 32,4% | 1,642; 49,4% |
+| **Motor com boosting** | **2,184; 30,8%** | **2,054; 33,9%** | **1,548; 50,4%** |
+
+O boosting sozinho perde do motor quando há poucas respostas. A média geométrica das duas chances ganha nas três situações, mas o ganho vinha das classes comuns: o Planossolo Nátrico caía de 60% para 48% de acerto.
+
+### Modelo final
+
+Três ajustes, escolhidos nas mesmas dobras:
+- **Um só modelo** para os horizontes A e B e para os cinco erros de cor. O erro de cor entra como variável.
+- **Peso no treino** de cada perfil proporcional a 1/√(perfis da classe). As classes raras deixam de perder.
+- **Classe com menos de 30 perfis fica fora do modelo** (Vertissolo, com 17) e guarda a chance do motor.
+
+Configuração: 110 árvores por classe, até 8 folhas, passo de 0,06, pelo menos 40 perfis por folha. Foram comparadas seis variantes (dois tamanhos e quatro formas de dar peso). O log-loss delas com todas as respostas fica entre 1,557 e 1,568, contra 1,646 do motor: a escolha da variante pesa pouco no resultado.
+
+| Situação (horizonte B, erro de cor 4) | Log-loss | Diferença (95%) | 1ª classe | Ordem | Média entre as classes | Conjunto de 90% |
+|---|---|---|---|---|---|---|
+| Cor e lugar | 2,223 → 2,204 | −0,034 a −0,004 | 29,7 → 30,8% | 40,2 → 40,7% | 21,8 → 25,8% | 9,0 → 8,7 classes |
+| Cor, lugar e textura | 2,094 → 2,075 | −0,034 a −0,002 | 32,7 → 33,3% | 45,0 → 45,2% | 26,9 → 29,4% | 7,8 → 7,4 |
+| Todas as respostas | 1,646 → 1,563 | −0,100 a −0,069 | 48,2 → 49,8% | 60,6 → 62,9% | 45,4 → 47,3% | 5,1 → 4,6 |
+| Todas as respostas, sem o lugar | 1,741 → 1,714 | −0,041 a −0,014 | 44,2 → 45,2% | 57,4 → 58,6% | 37,9 → 39,2% | 5,5 → 5,3 |
+
+O intervalo vem de 1.000 reamostragens de levantamentos inteiros.
+
+**Decisão: o modelo entra no motor, junto com a conta atual.** Ele atende ao critério: log-loss menor nas três situações, com intervalo que não inclui zero, e 2,3 pontos a mais na ordem com todas as respostas.
+
+Limites desse ganho:
+- Só com a cor, ou com cor e textura, o ganho é de cerca de 1 ponto. Com o celular calibrado (erro de cor 2,35), nessas duas situações, não há ganho.
+- O Nitossolo Háplico entra menos vezes no conjunto de 90%: cai de 45% para 37% com todas as respostas. Ele já era a classe com pior cobertura.
+- As seis variantes foram comparadas nas mesmas dobras em que o resultado é medido, sem um conjunto final separado. O ganho publicado pode estar um pouco otimista.
+
 ### Figuras
 - Figure 01_faltantes_solos.png: 5390 perfis de 199 levantamentos. A resposta que mais falta é relevo (21%): o modelo precisa funcionar sem parte das respostas, como no app.
 - Figure 02_classes_solos.png: A classe mais comum (LA) tem 12% dos perfis e a mais rara (VX), 17. Chutar sempre a mais comum acertaria 12%.
 - Figure 02_cor_por_classe.png: As classes se sobrepõem na cor: Latossolos e Argissolos ocupam a mesma faixa de matiz e croma. Só a cor não separa a classe, e as respostas de campo precisam ajudar.
 - Figure 04_limpeza_solos.png: De 8923 perfis, 5390 têm classe e cor úmida lida a 50 cm. Nenhum valor foi preenchido: a informação que falta continua faltando.
+- Figure 12_comparacao_solo.png: Com todas as respostas, o modelo treinado leva a ordem de 60.6% para 62.9% e a 1ª classe de 48.2% para 49.8%, e o conjunto de 90% cai de 5.1 para 4.6 classes. Só com a cor e o lugar, o ganho é menor.

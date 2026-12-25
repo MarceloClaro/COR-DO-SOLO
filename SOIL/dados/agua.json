@@ -243,11 +243,12 @@
       "pst": "PST do solo (%)"
     },
     "rotulo_concordancia": "concordância, não validação",
-    "rotulo_razao": "Penman-Monteith, POWER; não é o índice de Thornthwaite",
+    "rotulo_razao": "Penman-Monteith; não é o índice de Thornthwaite",
     "rotulo_800": "indicador da POWER, não o enquadramento oficial",
     "limitacoes": [
       "A reanálise e a série da POWER descrevem uma célula de 0,5° × 0,625° (cerca de 50 km), não o talhão.",
-      "A ET0 calculada com a POWER ficou cerca de 17% acima da ET0 das normais do INMET em Crateús: trate-a como estimativa.",
+      "A ET0 é uma estimativa: dados da NASA POWER corrigidos com o vento e um fator mensal das estações do INMET, onde há estação com dado a até 250 km. Não é medição no imóvel.",
+      "A chuva vem da NASA POWER, sem correção: um pluviômetro na área corrige o balanço.",
       "A água disponível da IN SPA/MAPA 1/2022 é da camada de 0 a 40 cm; abaixo de 40 cm o app supõe a mesma AD até a Zr.",
       "A chuva entra no começo do dia (hipótese do app).",
       "O escoamento superficial e a ascensão capilar ficam em zero.",

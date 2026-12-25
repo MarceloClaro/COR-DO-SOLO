@@ -18,7 +18,7 @@ import statistics
 import pytest
 
 from geomaker_solo import agro as A
-from geomaker_solo.dados import AGRO as REG, TERRITORIO
+from geomaker_solo.dados import AGRO as REG, AJUSTE_ET0, TERRITORIO
 from test_agro import _arcgis, _car, _comparar_com_js, _dossie, _lev, _req, _wfs, RESP
 
 SOIL = pathlib.Path(__file__).resolve().parents[1]
@@ -216,7 +216,8 @@ def test_et0_mensal_em_crateus():
     # cálculo independente feito na pesquisa das fontes (2001 a 2025): 5,74, 8,83 e cerca de 2.346 mm
     assert abs(jan["et0_mm_dia"] - 5.74) < 0.05 and abs(setembro["et0_mm_dia"] - 8.83) < 0.05
     assert abs(r["total_et0_mm"] / 2346 - 1) < 0.005
-    assert "17%" in r["aviso"] and "50 km" in r["aviso"]
+    assert r["aviso"] == A.AVISO_POWER and "50 km" in r["aviso"] and "sem a correção" in r["aviso"]
+    assert r["total_et0_nasa_mm"] == r["total_et0_mm"]
     # cada mês é o et0_fao56 do dia 15, com a pressão da POWER, a altitude da célula e o G dos meses vizinhos
     t = [(m["tmax"] + m["tmin"]) / 2 for m in c["meses"]]
     for i, mes in enumerate(c["meses"]):
@@ -245,6 +246,24 @@ def test_et0_mensal_com_meses_faltando_e_entradas_invalidas():
             A.et0_mensal(entrada)
     with pytest.raises(ValueError, match="latitude"):
         A.et0_mensal({**c, "lat": None})
+
+
+def test_et0_mensal_corrigida_pelas_estacoes_igual_ao_oraculo():
+    """Regra C6a de docs/AGUA_SOLO_ESPEC.md; os outros casos estão em tests/js/ajuste_et0.test.js."""
+    oraculo = json.loads((SOIL / "tests" / "agua" / "oraculo.json").read_text(encoding="utf-8"))
+    clima = A.clima_power(json.loads((SOIL / "tests" / "agua" / "power_mensal_2001_2025.json").read_text("utf-8")))
+    aj = A.ajuste_inmet(-5.178, -40.678, AJUSTE_ET0)
+    assert (aj["situacao"], aj["regiao"], aj["estacoes"][0]["codigo"]) == ("ok", "NE", "A342")
+    for m, o in zip(aj["meses"], oraculo["ajuste"]["meses"]):
+        assert [m[k] for k in o] == pytest.approx(list(o.values()), rel=1e-12)
+    r = A.et0_mensal(clima, aj)
+    assert r["aviso"] == aj["aviso"] == AJUSTE_ET0["textos"]["corrigida"]
+    for m, o in zip(r["meses"], oraculo["plano"]["meses"]):
+        assert m["et0_mm"] == pytest.approx(o["et0_mm"], rel=1e-12)
+        assert m["et0_nasa_mm"] == pytest.approx(o["et0_nasa_mm"], rel=1e-12)
+    assert r["total_et0_mm"] == pytest.approx(oraculo["plano"]["et0_anual"], rel=1e-12)
+    with pytest.raises(ValueError, match="ajuste_et0.json"):
+        A.ajuste_inmet(-5.178, -40.678, None)
 
 
 # --------------------------------------------------------------- 10.3 SoilGrids --
@@ -436,7 +455,12 @@ def _casos():
                              [-5.26, -40.78, 2001, 2025, "x"], [None, -40.78, 2001, 2025, HOJE],
                              [-5.26, 181, 2001, 2025, HOJE], [-5.26, -40.78, "2001", 2025, HOJE]],
         "clima_power": [power, power83, sem_ps, furado, None, [], {"properties": {"parameter": "x"}}],
-        "et0_mensal": [power, power83, furado, sem_ps],
+        "ajuste_inmet": [[la + 0.31, lo + 0.17] for la in range(-33, 6, 3) for lo in range(-73, -34, 3)] + [
+            [-5.178, -40.678], [None, -40], [-5, "x"], [91, 0], [-5, -40, None], [-5, -40, {}],
+            [-5, -40, {**AJUSTE_ET0, "estacoes": []}],
+            [-5, -40, {**AJUSTE_ET0, "estacoes": AJUSTE_ET0["estacoes"][:3]}]],
+        "et0_mensal": [[c, onde] for c in (power, power83, furado, sem_ps)
+                       for onde in (None, [-5.178, -40.678], [-29.7902, -55.7949], [-3.22727, -64.8007])],
         "url_soilgrids_agua": [[-5.26, -40.78], [0.0078125, 1e-7], [91, 0], [0, "1"]],
         "agua_soilgrids": [[solo, 100], [solo, 50], [solo, 200], [solo, 7.5], [solo, None], [buraco, 100],
                            [buraco, 30], [sem_fator, 100], [solo, 0], [solo, 201], [solo, "100"], ["x", 100],
@@ -464,15 +488,17 @@ def _python(casos):
         except ValueError as e:
             return {"erro": str(e)}
 
-    def et0(resp):
-        return A.et0_mensal(A.clima_power(resp))
+    def et0(resp, onde):
+        return A.et0_mensal(A.clima_power(resp), onde and A.ajuste_inmet(*onde, AJUSTE_ET0))
     return {
         "url_lista_mma": [rodar(A.url_lista_mma, c) for c in casos["url_lista_mma"]],
         "ler_lista_mma": [rodar(A.ler_lista_mma, *c) for c in casos["ler_lista_mma"]],
         "triagem": [rodar(A.triagem, c[0], c[1], c[2], c[3], REG, c[4]) for c in casos["triagem"]],
         "url_power_mensal": [rodar(A.url_power_mensal, *c) for c in casos["url_power_mensal"]],
         "clima_power": [rodar(A.clima_power, c) for c in casos["clima_power"]],
-        "et0_mensal": [rodar(et0, c) for c in casos["et0_mensal"]],
+        "ajuste_inmet": [rodar(A.ajuste_inmet, c[0], c[1], c[2] if len(c) > 2 else AJUSTE_ET0)
+                         for c in casos["ajuste_inmet"]],
+        "et0_mensal": [rodar(et0, *c) for c in casos["et0_mensal"]],
         "url_soilgrids_agua": [rodar(A.url_soilgrids_agua, *c) for c in casos["url_soilgrids_agua"]],
         "agua_soilgrids": [rodar(A.agua_soilgrids, *c) for c in casos["agua_soilgrids"]],
         "url_pam": [rodar(A.url_pam, *c) for c in casos["url_pam"]],

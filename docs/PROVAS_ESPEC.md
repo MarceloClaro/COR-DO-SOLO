@@ -10,7 +10,7 @@ Pedido: "use também caso necessário o Lean 4 e outros para comprovar matematic
 | A. Provas formais | A conta tem as propriedades que o laudo afirma, para **qualquer** solo, clima e cultura? | Teoremas em Lean 4 com a biblioteca Mathlib (`SOIL/provas/`) |
 | B. Conta exata | O programa faz a conta que foi provada? | As mesmas definições dos teoremas, executadas com frações exatas, comparadas com o JavaScript do app |
 | C. Programas independentes | Quem escreveu outro programa para o mesmo método chega ao mesmo número? | ET0 e balanço contra o `pyfao56` (USDA-ARS) e o `RefET` (DRI); estatística contra o SciPy; paridade com o módulo Python |
-| D. Realidade | O método acerta em solos de verdade? | Perfis descritos por pedólogos no BDSolos (Embrapa): classe pela cor, textura, química e água disponível |
+| D. Realidade | O método acerta em solos e climas de verdade? | Perfis descritos por pedólogos no BDSolos (Embrapa): classe pela cor, textura, química e água disponível. Estações do INMET: ET0, vento, umidade e chuva |
 | E. Este laudo | Os números **deste** laudo conferem? | Conferência na emissão, por outro caminho (`web/verificacao.js`), e memorial de cálculo no apêndice |
 
 Provar a conta não valida o modelo: as provas dizem que o cálculo está certo, não que a tabela da FAO, a reanálise da
@@ -32,6 +32,7 @@ dado continua escrita no laudo.
 | `Superficie` | a evaporação do período e a dos últimos 7 dias estão entre os dois totais do laudo para **toda** TEW e REW da textura, qualquer umidade no começo da série e qualquer tempo nos dias sem registro |
 | `Manejo` | a conta da água fecha (chuva + irrigação + falta = consumo + drenagem); a irrigação não passa do consumo; a drenagem vem só da chuva |
 | `Laminas` | lixiviação, lâmina bruta, rendimento com sal, ano seco, calagem e as duas parcelas da ET0 |
+| `Estacoes` | a correção da ET0: o vento, a umidade e o fator usados no ponto ficam entre o menor e o maior das estações, com qualquer número delas e a qualquer distância; quando exatamente mais vento dá mais ET0 (ar seco); e, nesse caso, a ET0 corrigida fica entre a conta com os menores valores das estações e a conta com os maiores |
 | `Textura` | cada composição tem uma classe textural, e só uma; a equação da água disponível vale para todo solo |
 | `Estatistica` | probabilidades somam 1; média ponderada, correlação e índice de concentração da chuva têm os limites usados no laudo |
 
@@ -47,9 +48,10 @@ arquivo de prova e de cada função do app. Se uma função conferida mudar, o t
 - Balanço e manejo: cada cultura do app, na menor e na maior profundidade de raízes das suas fontes, sobre a série real de Crateús; mais solos e séries sorteados com semente fixa, com dias sem dado.
 - Evaporação: as 12 texturas, no ponto médio e na faixa inteira, e 300 faixas sorteadas.
 - ET0: 400 climas sorteados.
+- Correção da ET0: os 117 dias calculados da série de Crateús e as médias das estações em 100 pontos do país, nos 12 meses.
 - Diferença aceita: 10⁻⁹ (só o arredondamento do computador).
 
-Resultado gravado em 25/12/2026: 59 teoremas e 29 lemas; 515.254 casos e 572.844 valores, nenhuma divergência e maior diferença de 4,8 × 10⁻¹³.
+Resultado gravado em 25/12/2026: 63 teoremas e 29 lemas; 516.988 casos e 574.578 valores, nenhuma divergência e maior diferença de 4,8 × 10⁻¹³.
 
 **Defeito achado por esta conferência**: em 6 das 501.501 composições (por exemplo, 878/66/56 g/kg) a soma binária dava
 14,999999999999998 e o app respondia "areia" em vez de "areia franca". Corrigido com teste antes, em JavaScript e Python.

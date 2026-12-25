@@ -39,8 +39,9 @@ ESCALA = 10 ** 30
 FUNCOES = {
     "agua.js": ["limitar", "extremos", "maiorEt0", "propagarFaixa", "fracaoP", "pDoDia", "pDoLimiar",
                 "balancoIntervalo", "decisao", "balancoIrrigado", "evaporacaoIntervalo", "caminhoSuperficie",
-                "evaporacaoFaixa", "classeTextural", "brutos", "percentilSeco", "planoMensal", "salinidade"],
-    "agro.js": ["zarcAD", "et0Fao56"],
+                "evaporacaoFaixa", "classeTextural", "brutos", "percentilSeco", "planoMensal", "salinidade",
+                "et0Diaria"],
+    "agro.js": ["zarcAD", "et0Fao56", "mesDasEstacoes"],
     "motor.js": ["recomendar"],
 }
 
@@ -247,6 +248,10 @@ def casos(serie, tab, limiares):
             "tmin": tmin, "tmax": round(tmin + rng.uniform(2, 18), 1), "tdew": round(tmin - rng.uniform(0, 8), 1),
             "u2": round(rng.uniform(0, 7), 1), "rs": round(rng.uniform(5, 29), 1), "lat": round(rng.uniform(-33, 5), 2),
             "altitude": rng.randint(0, 1200), "dia_ano": rng.randint(1, 365), "g": 0}})
+    # correção da ET0: a série de Crateús e uma grade de pontos do país
+    lista.append({"conta": "corrigida"})
+    lista += [{"conta": "estacoes", "lat": la + 0.31, "lon": lo + 0.17} for la in range(-33, 6, 4)
+              for lo in range(-73, -34, 4)]
     return lista
 
 
@@ -285,6 +290,8 @@ PARES = {
     "plano": _pares_plano,
     "calagem": lambda c, js: [(_linha("calagem", c["t"], c["v1"], js[0], c["prnt"], c["camada"]), [js[1]])],
     "et0": lambda c, js: [(_linha("et0", *js[:8]), [js[8]])],
+    "corrigida": lambda c, js: [(_linha("et0Corrigida", *d[:9]), [d[9]]) for d in js],
+    "estacoes": lambda c, js: [(_linha("mediaEstacoes", 50, _dias(v)), [media]) for v, media in js],
     "ad": lambda c, js: [(_linha("baseAD", c["areia"], c["silte"], c["argila"]), js)],
 }
 

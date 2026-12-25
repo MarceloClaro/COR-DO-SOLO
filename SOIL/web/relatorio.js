@@ -200,6 +200,7 @@
     miranda2013: ["Miranda; Gondim; Oliveira, 2013", "MIRANDA, F. R. de; GONDIM, R. S.; OLIVEIRA, V. H. de. ", "Irrigação em cajueiro-anão-precoce", ". 2. ed. rev. e ampl. Fortaleza: Embrapa Agroindústria Tropical, 2013. (Documentos, 16). Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/981663/1/DOC13006.pdf. Acesso em: {acesso}."],
     pereira2025: ["Pereira et al., 2025", "PEREIRA, L. S. et al. ", "Crop evapotranspiration", ": guidelines for computing crop water requirements. 2. ed. rev. Rome: FAO, 2025. (FAO Irrigation and Drainage Paper, 56 Rev. 1). DOI: 10.4060/cd6621en."],
     raes2026: ["Raes et al., 2026", "RAES, D. et al. ", "AquaCrop version 7.3", ": reference manual. Rome: FAO, 2026. Cap. 2 e 3. Disponível em: https://www.fao.org/docs/devbuildingforwardbetterlibraries/default-document-library/chapter3aquacropv73.pdf. Acesso em: {acesso}."],
+    rosa2023: ["Rosa; Souza; Santos, 2023", "ROSA, S. L. K.; SOUZA, J. L. M. de; SANTOS, A. A. dos. Data from NASA Power and surface weather stations under different climates on reference evapotranspiration estimation. ", "Pesquisa Agropecuária Brasileira", ", Brasília, DF, v. 58, e03261, 2023. DOI: 10.1590/S1678-3921.pab2023.v58.03261."],
     spearman1904: ["Spearman, 1904", "SPEARMAN, C. The proof and measurement of association between two things. ", "The American Journal of Psychology", ", v. 15, n. 1, p. 72-101, 1904."],
     sudene2021: ["SUDENE, 2021", "SUDENE. Conselho Deliberativo. ", "Resolução CONDEL/SUDENE nº 150, de 13 de dezembro de 2021", ". Aprova a Proposição n. 151/2021, que trata do Relatório Técnico que apresenta os resultados da revisão da delimitação do Semiárido 2021, inclusive os critérios técnicos e científicos, a relação de municípios habilitados, e da regra de transição para municípios excluídos. Diário Oficial da União: seção 1, Brasília, DF, n. 246, p. 52, 30 dez. 2021. Disponível em: https://www.in.gov.br/en/web/dou/-/resolucao-condel/sudene-n-150-de-13-de-dezembro-de-2021-370970623. Acesso em: {acesso}."],
     usda2017: ["Soil Science Division Staff, 2017", "SOIL SCIENCE DIVISION STAFF. ", "Soil survey manual", ". Washington, DC: USDA, 2017. (Agriculture Handbook, 18). Cap. 3. Disponível em: https://www.nrcs.usda.gov/sites/default/files/2022-09/SSM-ch3.pdf. Acesso em: {acesso}."],
@@ -211,6 +212,7 @@
     "raij", "santos2015", "santos2025", "sharma", "sousa", "teixeira", "torrent", "wilson", "zaidi2013"];
   var REFS_TERRITORIO = ["anm", "didan", "horn", "ibama", "ibgebdia", "ipcc", "poggio", "running", "sfb", "terrain", "weiss"];
   var REFS_METEO = ["ana", "inmet", "inpe", "noaa"];   // + nasa_power quando a revisão traz a chuva estimada ou a água no solo
+  var REFS_ET0 = ["inmet", "rosa2023"];   // com estação do INMET corrigindo a ET0
   var REFS_AGUA = ["ana_atlas", "bosilovich2016", "embrapa_acai", "fao29", "fao56", "ibge_semiarido", "inglese2017", "mapa2022", "miranda2003", "miranda2013", "nasa_power", "pereira2025",
     "raes2026", "spearman1904", "sudene2021", "usda2017", "zarc"];
   var REFS_GEO = ["ana_bho", "clevers", "emag2v3", "huete1988", "huete2002", "igrf14", "key", "meyer2017", "ornl", "qi", "rouse", "strahler"];
@@ -268,7 +270,8 @@
     o = o || {};
     var mt = o.meteo && o.meteo.revisao && o.meteo.revisao.produtos;
     var ids = REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [],
-      o.meteo ? REFS_METEO : [], mt && (mt.chuva_modelo || mt.agua_solo) ? ["nasa_power"] : [], o.agua && LaudoAgua.calculada(o.agua.resultado) ? REFS_AGUA : []);
+      o.meteo ? REFS_METEO : [], mt && (mt.chuva_modelo || mt.agua_solo) ? ["nasa_power"] : [], o.agua && LaudoAgua.calculada(o.agua.resultado) ? REFS_AGUA : [],
+      o.agua && LaudoAgua.calculada(o.agua.resultado) && LaudoAgua.corrigida(o.agua.resultado) ? REFS_ET0 : []);
     return Citador(o.app, o.data).lista(ids.filter(function (id, i) { return ids.indexOf(id) === i; }));
   }
 

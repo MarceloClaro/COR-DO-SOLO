@@ -3,8 +3,9 @@
 Recalcula, a partir das fixtures da NASA POWER em tests/agua/, os valores que os testes do GeoAgua conferem. Não importa
 geomaker_solo.agua: o balanço em faixa sai por força bruta (grade densa de estados propagada dia a dia, sem as dobras
 que o módulo usa), a correlação sai do scipy.stats.spearmanr e o percentil de ano seco do numpy (método "weibull").
-Usa de geomaker_solo.agro só o que a 1.7.0 já validou contra fontes publicadas: et0_fao56, zarc_ad, clima_power e
-et0_mensal.
+Usa de geomaker_solo.agro só o que a 1.7.0 já validou contra fontes publicadas: et0_fao56, g_mensal, zarc_ad e
+clima_power. A correção da ET0 pelas estações do INMET (regra C6a) é refeita aqui, com a distância pela corda entre os
+dois pontos da esfera, e não pelo haversine do app.
 
 Uso (da pasta SOIL):  python3 -I tests/oraculo_agua.py   →  grava tests/agua/oraculo.json
 """
@@ -32,6 +33,32 @@ KC_MID, H_MILHO, P_MILHO, ZR_MILHO, ZR_FUNDA = 1.20, 3.0, 0.50, (0.60, 0.60), 1.
 GRAN = (40, 40, 20)
 TEW, REW, KCB, KC_MAX, FEW = 19.0, 9.0, 0.15, 1.2, 1.0     # Tabela 7.5, linha Loam (pontos médios), solo exposto
 COD_CRATEUS = 2304103
+VIZINHAS, D0_KM, LIMITE_KM, RAIO_KM = 8, 50, 250, 6371       # regra C6a
+
+
+def ajuste(lat, lon):
+    """Fator, vento e URmín de cada mês (média das 8 estações mais próximas com dado) e as estações usadas."""
+    tab = json.loads((SOIL / "dados" / "ajuste_et0.json").read_text(encoding="utf-8"))["estacoes"]
+
+    def na_esfera(la, lo):
+        la, lo = np.radians(la), np.radians(lo)
+        return np.array([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)])
+    ponto = na_esfera(lat, lon)
+    km = np.array([2 * RAIO_KM * np.arcsin(np.linalg.norm(na_esfera(e[3], e[4]) - ponto) / 2) for e in tab])
+    ordem, meses, pesos = np.argsort(km, kind="stable"), [], np.zeros((12, len(tab)))
+    for i in range(12):
+        perto = [k for k in ordem if tab[k][7][i] is not None][:VIZINHAS]
+        if km[perto[0]] > LIMITE_KM:
+            meses.append(None)
+            continue
+        pesos[i, perto] = (km[perto] + D0_KM) ** -2.0 / ((km[perto] + D0_KM) ** -2.0).sum()
+        meses.append({nome: float(np.dot(pesos[i, perto], [tab[k][coluna][i] for k in perto]))
+                      for nome, coluna in (("fator", 7), ("u2", 8), ("rhmin", 9))})
+    corrigidos = max(1, sum(m is not None for m in meses))
+    usadas = [k for k in ordem if pesos[:, k].any()]
+    return {"meses": meses, "estacoes": [{"codigo": tab[k][0], "distancia_km": float(km[k]),
+                                          "peso": float(pesos[:, k].sum() / corrigidos),
+                                          "meses": int((pesos[:, k] > 0).sum())} for k in usadas]}
 
 
 def e0(t):
@@ -54,21 +81,31 @@ def ler_diario():
             **{k: serie(k) for k in par}}
 
 
-def et0_serie(d):
-    """ET0 FAO-56 de cada dia (None quando falta alguma entrada ou Tmín > Tmáx)."""
+def et0_serie(d, meses):
+    """ET0 FAO-56 de cada dia (None quando falta alguma entrada ou Tmín > Tmáx): só com a POWER (nasa) e com o vento e
+    o fator do mês das estações (et0)."""
     dias = []
     for i, data in enumerate(d["datas"]):
         v = {k: d[k][i] for k in ("T2M_MAX", "T2M_MIN", "T2MDEW", "WS2M", "ALLSKY_SFC_SW_DWN", "PS")}
         if any(x is None for x in v.values()) or v["T2M_MIN"] > v["T2M_MAX"]:
             dias.append(None)
             continue
-        doy = datetime.date.fromisoformat(data).timetuple().tm_yday
-        r = agro.et0_fao56({"tmax": v["T2M_MAX"], "tmin": v["T2M_MIN"], "tdew": v["T2MDEW"], "u2": v["WS2M"],
-                            "rs": v["ALLSKY_SFC_SW_DWN"], "lat": d["lat"], "dia_ano": doy, "altitude": d["alt"],
-                            "pressao_kpa": v["PS"], "g": 0})
-        rad = 0.408 * r["delta"] * (r["rn"] - r["g"]) / (r["delta"] + r["gama"] * (1 + 0.34 * v["WS2M"]))
-        dias.append({"et0": r["et0"], "frac_rad": rad / r["et0"], "rs_rso": v["ALLSKY_SFC_SW_DWN"] / r["rso"]})
+        m, doy = meses[int(data[5:7]) - 1], datetime.date.fromisoformat(data).timetuple().tm_yday
+        clima = {"tmax": v["T2M_MAX"], "tmin": v["T2M_MIN"], "tdew": v["T2MDEW"], "rs": v["ALLSKY_SFC_SW_DWN"],
+                 "lat": d["lat"], "dia_ano": doy, "altitude": d["alt"], "pressao_kpa": v["PS"], "g": 0}
+        r = agro.et0_fao56({**clima, "u2": m["u2"]})
+        rad = 0.408 * r["delta"] * (r["rn"] - r["g"]) / (r["delta"] + r["gama"] * (1 + 0.34 * m["u2"]))
+        dias.append({"et0": r["et0"] * m["fator"], "nasa": agro.et0_fao56({**clima, "u2": v["WS2M"]})["et0"],
+                     "frac_rad": rad / r["et0"], "rs_rso": v["ALLSKY_SFC_SW_DWN"] / r["rso"]})
     return dias
+
+
+def et0_do_mes(clima, i, u2):
+    """ET0 (mm/dia) do mês i das normais com o vento u2 (dia 15, G com os meses vizinhos)."""
+    t, m = [(x["tmax"] + x["tmin"]) / 2 for x in clima["meses"]], clima["meses"][i]
+    return agro.et0_fao56({"tmax": m["tmax"], "tmin": m["tmin"], "tdew": m["tdew"], "u2": u2, "rs": m["rs"],
+                           "lat": clima["lat"], "dia_ano": agro.DIAS_15[i], "altitude": clima["altitude_m"],
+                           "pressao_kpa": m["ps"], "g": agro.g_mensal(t[i - 1], t[i], t[(i + 1) % 12])})["et0"]
 
 
 def media(xs):
@@ -215,25 +252,26 @@ def dias_no_mes(ano, mes):
     return (datetime.date(ano + (mes == 12), mes % 12 + 1, 1) - datetime.date(ano, mes, 1)).days
 
 
-def plano(taw_irr):
-    """Plano mensal de ano seco (percentil 20 de Weibull) com as normais da fixture."""
+def plano(taw_irr, estacoes):
+    """Plano mensal de ano seco (percentil 20 de Weibull) com as normais da fixture e os meses das estações."""
     r = json.loads((FIX / "power_mensal_2001_2025.json").read_text(encoding="utf-8"))
     clima = agro.clima_power(r)
-    et0m = agro.et0_mensal(clima)
     serie = r["properties"]["parameter"]["PRECTOTCORR"]
     anos = sorted({int(k[:4]) for k in serie})
     meses = []
     for i in range(12):
-        m = clima["meses"][i]
-        rh = min(100.0, 100 * e0(m["tdew"]) / e0(m["tmax"]))
-        kc = kc_eq62(KC_MID, H_MILHO, m["u2"], rh)
-        etc_dia = kc * et0m["meses"][i]["et0_mm_dia"]
+        m, aj = clima["meses"][i], estacoes[i]
+        et0_dia = et0_do_mes(clima, i, aj["u2"]) * aj["fator"]
+        kc = kc_eq62(KC_MID, H_MILHO, aj["u2"], aj["rhmin"])
+        etc_dia = kc * et0_dia
         etc_mm = etc_dia * agro.DIAS_MES[i]
         totais = [serie[f"{a}{i + 1:02d}"] * dias_no_mes(a, i + 1) for a in anos]
         p80 = float(np.percentile(totais, 20, method="weibull"))
         nec = max(0.0, etc_mm - p80)
         raw = p_ajustado(P_MILHO, 1.0, etc_dia) * taw_irr
-        meses.append({"mes": i + 1, "kc": kc, "rhmin": rh, "et0_mm": et0m["meses"][i]["et0_mm"], "etc_mm": etc_mm,
+        meses.append({"mes": i + 1, "kc": kc, "u2": aj["u2"], "rhmin": aj["rhmin"],
+                      "et0_mm": et0_dia * agro.DIAS_MES[i],
+                      "et0_nasa_mm": et0_do_mes(clima, i, m["u2"]) * agro.DIAS_MES[i], "etc_mm": etc_mm,
                       "chuva_normal": m["chuva_mm"], "p80": p80, "necessidade": nec,
                       "lamina": raw if nec > 0 else None, "intervalo": raw / etc_dia if nec > 0 else None,
                       "lixiviacao_natural": m["chuva_mm"] > etc_mm})
@@ -241,21 +279,24 @@ def plano(taw_irr):
     return {"anos": [anos[0], anos[-1]], "meses": meses, "mes_critico": critico + 1,
             "total_liquido": sum(m["necessidade"] for m in meses),
             "meses_lixiviacao": [m["mes"] for m in meses if m["lixiviacao_natural"]],
-            "chuva_anual": et0m["total_chuva_mm"], "et0_anual": et0m["total_et0_mm"]}
+            "chuva_anual": sum(m["chuva_normal"] for m in meses), "et0_anual": sum(m["et0_mm"] for m in meses),
+            "et0_nasa_anual": sum(m["et0_nasa_mm"] for m in meses)}
 
 
 def main():
     """Recalcula tudo e grava tests/agua/oraculo.json."""
     d = ler_diario()
     n = len(d["datas"])
-    dias = et0_serie(d)
+    aj = ajuste(d["lat"], d["lon"])
+    dias = et0_serie(d, aj["meses"])
     et0 = [x["et0"] if x else None for x in dias]
+    nasa = [x["nasa"] if x else None for x in dias]
     chuva = d["PRECTOTCORR"]
     et0_max = max(e for e in et0 if e is not None)
-    u2m = media(d["WS2M"])
+    do_mes = [aj["meses"][int(data[5:7]) - 1] for data in d["datas"]]
+    u2m, rhm = media([m["u2"] for m in do_mes]), media([m["rhmin"] for m in do_mes])
     rhs = [min(100.0, 100 * e0(td) / e0(tx)) if tx is not None and td is not None else None
            for tx, td in zip(d["T2M_MAX"], d["T2MDEW"])]
-    rhm = media(rhs)
     kc = kc_eq62(KC_MID, H_MILHO, u2m, rhm)
     ad = agro.zarc_ad(*GRAN)["ad"]
     taw_irr, taw_seq, taw_funda = 100 * ad * ZR_MILHO[0], 100 * ad * ZR_MILHO[1], 100 * ad * ZR_FUNDA
@@ -300,13 +341,17 @@ def main():
         "_sobre": "Gerado por tests/oraculo_agua.py (independente de geomaker_solo.agua). Não edite à mão.",
         "caso": {"cultura": "Milho", "fase": "intermediaria", "granulometria_pct": list(GRAN), "classe": "PV",
                  "ad": ad, "taw_irr": taw_irr, "taw_seq": taw_seq, "taw_funda": taw_funda, "tew": TEW, "rew": REW},
+        "ajuste": aj,
         "et0": {"dias": n, "com_et0": sum(e is not None for e in et0),
                 "lacunas": [d["datas"][i] for i in range(n) if et0[i] is None],
                 "total": sum(e for e in et0 if e is not None), "media": media(et0), "maxima": et0_max,
                 "frac_rad_media": media([x["frac_rad"] if x else None for x in dias]),
                 "rs_rso_media": media([x["rs_rso"] if x else None for x in dias]),
                 "chuva_total": sum(c for c in chuva if c is not None), "u2_media": u2m, "rhmin_media": rhm,
-                "primeiro": et0[0], "ultimo_com_valor": [e for e in et0 if e is not None][-1]},
+                "primeiro": et0[0], "ultimo_com_valor": [e for e in et0 if e is not None][-1],
+                "nasa": {"total": sum(e for e in nasa if e is not None), "media": media(nasa),
+                         "maxima": max(e for e in nasa if e is not None), "u2_media": media(d["WS2M"]),
+                         "rhmin_media": media(rhs), "primeiro": nasa[0]}},
         "kc": kc,
         "sequeiro": {"final": [seq[-1]["lo"], seq[-1]["hi"]], "convergidos": sum(x["convergiu"] for x in seq),
                      "primeiro_convergido": next(d["datas"][i] for i in range(n) if seq[i]["convergiu"]),
@@ -325,7 +370,7 @@ def main():
         "emenda": em,
         "evland": evland,
         "concordancia": {"raiz": raiz, "superficie": topo, "misturado_raiz": misturado},
-        "plano": plano(taw_irr),
+        "plano": plano(taw_irr, aj["meses"]),
         "semiarido_crateus": str(COD_CRATEUS) in bases["semiarido"]["municipios"],
         "salinidade_milho": {"ecw": 1.2, "alvo": alvo, "lr": lr, "aw_800": 800 / (1 - lr)},
     }

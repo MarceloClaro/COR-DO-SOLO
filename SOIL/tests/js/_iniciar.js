@@ -17,7 +17,7 @@ function dados() {
     referencia: ler("referencia_solos.json"), calibracao: ler("calibracao.json"),
     culturas: ler("culturas.json").culturas, biomas: biomas.biomas, fonte_biomas: biomas.fonte,
     territorio: ler("territorio.json"), geociencias: ler("geociencias.json"), agro: ler("agro.json"),
-    bases_agro: ler("bases_agro.json"), agua: ler("agua.json"), imovel: ler("imovel.json"),
+    bases_agro: ler("bases_agro.json"), agua: ler("agua.json"), ajuste_et0: ler("ajuste_et0.json"), imovel: ler("imovel.json"),
     provas: ler("provas.json"),
   };
 }

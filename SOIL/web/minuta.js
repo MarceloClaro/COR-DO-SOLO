@@ -335,6 +335,7 @@
     var data = ctx.data === undefined || ctx.data === null ? new Date().toISOString() : ctx.data;
     if (typeof data !== "string" || !RE_HORA.test(data) || !Agro.dataValida(data.slice(0, 10))) erro("data da minuta: use ISO 8601 com fuso");
     if (!objeto(ctx.registro) || !Array.isArray(ctx.registro.perfis)) erro("registro de normas ausente");
+    if (!objeto(ctx.ajuste)) erro("tabela das estações do INMET ausente");
     var d = Dossie.normalizar(ctx.dossie), registro = ctx.registro, lev = objeto(d.levantamento) ? d.levantamento : null;
     var p = { d: d, av: av, registro: registro, bases: objeto(ctx.bases) ? ctx.bases : null, app: objeto(ctx.app) ? ctx.app : {},
       data: data, ano: data.slice(0, 4), codigo: Dossie.codigo(d), lev: lev, mun: municipioDe(lev), car: lev ? Agro.carDoPonto(lev) : null,
@@ -350,7 +351,10 @@
     p.solo = soloDe(d.calculos.solo);
     p.irr = irrigacaoDe(d.calculos.irrigacao);
     p.viab = viabilidadeDe(d.calculos.viabilidade);
-    p.et0 = ok(p.fontes.power) ? tente(function () { return Agro.et0Mensal(p.fontes.power.resultado); }) : null;
+    p.et0 = ok(p.fontes.power) ? tente(function () {
+      var c = p.fontes.power.resultado;
+      return Agro.et0Mensal(c, Agro.ajusteInmet(c.lat, c.lon, ctx.ajuste));
+    }) : null;
     return p;
   }
 
@@ -775,22 +779,23 @@
     }
     var pw = p.fontes.power;
     if (pw) {
-      d.subsecao("ET0 e chuva da NASA POWER");
+      d.subsecao("ET0 e chuva no ponto");
       if (p.et0) {
-        var e0 = p.et0;
-        d.paragrafo(com(com("A ET0 de referência pode ser preenchida com as médias mensais da NASA POWER no ponto, de " +
-          (finito(e0.inicio) ? e0.inicio : ND) + " a " + (finito(e0.fim) ? e0.fim : ND), cc("web:nasa")) + ", com a ET0 pelo método de " +
-          "Penman-Monteith da FAO-56", cc("min:fao56")) + ": " + (finito(e0.total_et0_mm) ? numero(e0.total_et0_mm, 0) + " mm" : ND) + " de ET0 e " +
-          (finito(e0.total_chuva_mm) ? numero(e0.total_chuva_mm, 0) + " mm" : ND) + " de chuva no ano médio. É reanálise com células de " +
-          "cerca de 50 km, não medição no imóvel: a ET0 entra na calculadora como estimativa editável, e a chuva efetiva é escolha de " +
-          "quem faz o projeto.");
+        var e0 = p.et0, anos = (finito(e0.inicio) ? e0.inicio : ND) + " a " + (finito(e0.fim) ? e0.fim : ND);
+        var corrigida = e0.meses.some(function (m) { return m && m.fator !== null; });   // há estação do INMET a até 250 km em algum mês
+        var emMm = function (x) { return finito(x) ? numero(x, 0) + " mm" : ND; };
+        d.paragrafo(com(com("A ET0 de referência pode ser preenchida com as médias mensais no ponto, de " + anos + ", calculadas com os dados da NASA POWER", cc("web:nasa")) +
+          " pelo método de Penman-Monteith da FAO-56", cc("min:fao56")) + (corrigida ? com(", com o vento e um fator mensal das estações automáticas do INMET mais próximas", cc("inmet")) : "") +
+          ". No ano médio são " + emMm(e0.total_et0_mm) + " de ET0" + (corrigida ? " (seriam " + emMm(e0.total_et0_nasa_mm) + " sem a correção pelas estações)" : "") + " e " + emMm(e0.total_chuva_mm) +
+          " de chuva. " + e0.aviso + " A ET0 entra na calculadora como estimativa editável, e a chuva efetiva é escolha de quem faz o projeto.");
         var lsP = e0.meses.map(function (m, i) {
-          return [MESES[i], m ? numero(m.et0_mm, 1) : ND, m ? numero(m.chuva_mm, 1) : ND];
+          return [MESES[i]].concat(corrigida ? [m ? numero(m.et0_nasa_mm, 1) : ND] : [], [m ? numero(m.et0_mm, 1) : ND, m ? numero(m.chuva_mm, 1) : ND]);
         });
-        lsP.push([{ t: "Ano", negrito: true }, { t: numero(e0.total_et0_mm, 1), negrito: true }, { t: numero(e0.total_chuva_mm, 1), negrito: true }]);
-        tabela([{ t: "Mês", w: 0.34 }, { t: "ET0 (mm)", w: 0.33, a: "d" }, { t: "Chuva (mm)", w: 0.33, a: "d" }], lsP, {
-          titulo: "ET0 e chuva mensais da NASA POWER no ponto, médias de " + (finito(e0.inicio) ? e0.inicio : ND) + " a " + (finito(e0.fim) ? e0.fim : ND),
-          fonte: "NASA POWER, consulta de " + dataHoraUTC(pw.consultado_em) + "; ET0 calculada pelo aplicativo (FAO-56)." });
+        lsP.push([{ t: "Ano", negrito: true }].concat((corrigida ? [e0.total_et0_nasa_mm] : []).concat([e0.total_et0_mm, e0.total_chuva_mm]).map(function (x) { return { t: numero(x, 1), negrito: true }; })));
+        tabela(corrigida ? [{ t: "Mês", w: 0.25 }, { t: "ET0 sem correção (mm)", w: 0.25, a: "d" }, { t: "ET0 corrigida (mm)", w: 0.25, a: "d" }, { t: "Chuva (mm)", w: 0.25, a: "d" }] :
+          [{ t: "Mês", w: 0.34 }, { t: "ET0 (mm)", w: 0.33, a: "d" }, { t: "Chuva (mm)", w: 0.33, a: "d" }], lsP, {
+          titulo: "ET0 e chuva mensais no ponto, médias de " + anos,
+          fonte: "NASA POWER, consulta de " + dataHoraUTC(pw.consultado_em) + (corrigida ? "; INMET, estações automáticas" : "") + "; ET0 calculada pelo aplicativo (FAO-56)." });
       } else d.paragrafo("A consulta à NASA POWER de " + dataHoraUTC(pw.consultado_em) + " não deu a ET0 (" + motivoFalha(pw) + ").");
     }
 

@@ -464,13 +464,13 @@ Regras comuns:
   - cada mês sai como `{ mes, anos, tmax, tmin, tdew, u2, rs, ps, chuva_mm_dia, chuva_mm }`. A chuva em mm/mês é mm/dia × dias do mês, com fevereiro de 28,25 dias;
   - mês sem nenhum ano válido sai nulo;
   - resposta sem os sete parâmetros é falha.
-- `et0Mensal(clima)` aplica `et0Fao56` a cada mês, no dia 15 (`diaDoMes15`), na latitude da consulta:
+- `et0Mensal(clima, ajuste)` aplica `et0Fao56` a cada mês, no dia 15 (`diaDoMes15`), na latitude da consulta. `ajuste` é a saída de `ajusteInmet(lat, lon, tabela)` (docs/AGUA_SOLO_ESPEC.md, C6a): o vento e o fator do mês das estações do INMET mais próximas. Sem ele, ou em mês sem estação, a ET0 fica a da NASA POWER.
   - entradas: a pressão `PS`, a altitude da célula para o Rso, o ponto de orvalho e o G de `gMensal` com a temperatura média dos meses vizinhos (dezembro e janeiro são vizinhos). Sem o mês seguinte, usa só o anterior. Sem o anterior, G = 0, com alerta;
-  - saída: por mês, `{ mes, et0_mm_dia, et0_mm, chuva_mm, alertas }`, ou nulo; e os totais do ano de ET0 e de chuva, nulos se faltar algum mês. `et0_mm` usa os mesmos dias do mês da chuva;
+  - saída: por mês, `{ mes, et0_mm_dia, et0_mm, et0_nasa_mm_dia, et0_nasa_mm, fator, u2, u2_nasa, chuva_mm, alertas }`, ou nulo; e os totais do ano de ET0, de ET0 sem correção e de chuva, nulos se faltar algum mês. `et0_mm` usa os mesmos dias do mês da chuva;
   - um mês que o FAO-56 recusa (por exemplo, mínima maior que a máxima) sai com ET0 nula e a mensagem nos alertas, sem derrubar os outros meses;
   - entrada que não é a saída de `climaPower` (situação ok, 12 meses) é erro.
-  - aviso fixo: os dados são reanálise de cerca de 50 km. Em Crateús, a ET0 assim calculada fica cerca de 17% acima da calculada com as normais do INMET de 1981 a 2010. O valor entra editável na demanda de irrigação (4.6).
-- Com a série de 2001 a 2025 em Crateús: janeiro 5,76 mm/dia, setembro 8,80 e o ano cerca de 2.342 mm, perto do cálculo independente feito na pesquisa das fontes (5,74, 8,83 e cerca de 2.346). Chuva: janeiro 106,2 mm e setembro 1,4 mm.
+  - aviso: o de `ajusteInmet`, que diz se a ET0 foi corrigida nos 12 meses, em parte deles ou em nenhum. O valor entra editável na demanda de irrigação (4.6).
+- Com a série de 2001 a 2025 em Crateús: janeiro 5,76 mm/dia, setembro 8,80 e o ano cerca de 2.342 mm sem a correção, perto do cálculo independente feito na pesquisa das fontes (5,74, 8,83 e cerca de 2.346). Com a correção: janeiro 4,89, setembro 6,33 e o ano 1.844 mm. Chuva: janeiro 106,2 mm e setembro 1,4 mm.
 
 ### 10.3 Água disponível pelo SoilGrids
 
@@ -609,7 +609,8 @@ Toda função que muda o dossiê devolve uma cópia nova, passada por `normaliza
   - a janela do ZARC (4.16), quando o município é de uma UF do snapshot: a cultura da tábua e o solo calculado (tipo ou classe de AD, conforme a cultura). A tábua (`zarc_ce.json`) só é lida nessa hora.
 - **Irrigação:**
   - área (ha), eficiência e os 12 meses (ET0, Kc, chuva efetiva e contribuição do solo, em mm);
-  - "Preencher a ET0 com a NASA POWER" usa os 25 anos completos mais recentes (10.2) e põe a ET0 de cada mês nos campos, que continuam editáveis. A chuva da POWER aparece ao lado como referência: a chuva efetiva é escolha de quem faz o projeto;
+  - "Preencher a ET0 com a NASA POWER e o INMET" usa os 25 anos completos mais recentes (10.2) e põe nos campos, que continuam editáveis, a ET0 de cada mês já corrigida pelas estações. A chuva da POWER aparece ao lado como referência: a chuva efetiva é escolha de quem faz o projeto;
+  - as versões até a 1.7.0 preenchiam a ET0 sem a correção. Quando o dossiê guardado tem mês com esse valor, a tela avisa e pede para preencher de novo e recalcular a demanda;
   - mês sem ET0 ou sem Kc fica fora do cálculo, e a tela lista esses meses. No mês que entra, chuva efetiva ou contribuição vazia vira 0 visível antes do cálculo.
 - **Viabilidade:**
   - a taxa por período (%), de 1 a 30 períodos, com receita, custo, investimento, liberação e serviço da dívida. Célula vazia vira 0 visível antes do cálculo;
@@ -632,7 +633,7 @@ Toda função que muda o dossiê devolve uma cópia nova, passada por `normaliza
 
 ### 11.5 Minuta em PDF
 
-`GeoMinuta.minutaPDF(ctx)`, com `ctx = { dossie, avaliacao, registro, bases, app, data }`, devolve os bytes do PDF. `avaliacao` é a saída de `avaliarDossie`.
+`GeoMinuta.minutaPDF(ctx)`, com `ctx = { dossie, avaliacao, registro, bases, ajuste, app, data }`, devolve os bytes do PDF. `avaliacao` é a saída de `avaliarDossie`; `ajuste` é a tabela das estações do INMET (`dados/ajuste_et0.json`), obrigatória.
 
 - **Diagramação:** a mesma do laudo (ABNT NBR 10719, folha A4, margens de 3 e 2 cm, fonte 12 e 10). Cada página tem "MINUTA" em negrito no alto, ao centro. A folha de rosto traz ainda a palavra MINUTA num quadro.
 - **Folha de rosto:**

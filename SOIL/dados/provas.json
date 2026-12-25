@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-24",
+ "gerado_em": "2026-12-25",
  "lean": "4.37.1",
  "mathlib": "v4.37.1",
  "mathlib_commit": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
@@ -562,6 +562,50 @@
    ]
   },
   {
+   "nome": "perto_pesa_mais",
+   "arquivo": "Estacoes.lean",
+   "titulo": null,
+   "enunciado": "Quanto mais perto está a estação, maior é o peso dela, e nenhuma pesa zero.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "media_das_estacoes_entre",
+   "arquivo": "Estacoes.lean",
+   "titulo": "O valor usado no ponto fica entre o menor e o maior das estações",
+   "enunciado": "O valor usado no ponto fica entre o menor e o maior das estações: vale para o vento, a umidade mínima e o fator, com qualquer número de estações e a qualquer distância.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "et0_e_o_vento",
+   "arquivo": "Estacoes.lean",
+   "titulo": "Quando o vento a mais dá ET0 a mais",
+   "enunciado": "Quando o vento a mais dá ET0 a mais: exatamente quando a parte do ar seco, vezes Δ + γ, alcança a parte da radiação, vezes 0,34 γ. É o caso do ar seco; em ar quase saturado, mais vento baixa a ET0.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "nome": "et0_corrigida_entre",
+   "arquivo": "Estacoes.lean",
+   "titulo": "A ET0 corrigida tem limites que se podem conferir",
+   "enunciado": "A ET0 corrigida tem limites que se podem conferir: em ar seco, fica entre a conta com o menor vento e o menor fator das estações e a conta com os maiores.",
+   "axiomas": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
    "nome": "classe_cumpre_a_regra",
    "arquivo": "Textura.lean",
    "titulo": null,
@@ -652,8 +696,8 @@
  ],
  "lemas": 29,
  "paridade": {
-  "casos": 515254,
-  "valores": 572844,
+  "casos": 516988,
+  "valores": 574578,
   "maior_diferenca": 4.813198450914769e-13,
   "por_conta": [
    {
@@ -706,6 +750,13 @@
     "maior_diferenca": 2.608154685887434e-15
    },
    {
+    "conta": "et0Corrigida",
+    "casos": 117,
+    "valores": 117,
+    "divergencias": 0,
+    "maior_diferenca": 2.0938840710090332e-15
+   },
+   {
     "conta": "evaporacao",
     "casos": 48,
     "valores": 17280,
@@ -739,6 +790,13 @@
     "valores": 610,
     "divergencias": 0,
     "maior_diferenca": 4.813198450914769e-13
+   },
+   {
+    "conta": "mediaEstacoes",
+    "casos": 1617,
+    "valores": 1617,
+    "divergencias": 0,
+    "maior_diferenca": 2.6575739772198048e-14
    },
    {
     "conta": "necessidade",
@@ -779,10 +837,11 @@
   "Superficie.lean": "5d31eff68b95dc4f9ac5d744ef8294a18b53994ec35696b091dcca7fd20fd3b8",
   "Manejo.lean": "fed9998ea14eb5b46d8464df1faed02dec42e21e32ca4031bbf1220bc8c8bd3c",
   "Laminas.lean": "5f9214a5860f0f9acec754442ecf46fe034ea4b2ddada9bc7a12a3575954c1bb",
+  "Estacoes.lean": "a5d675f1ab29d85e6d4c2c2945fa2e8319795cd080b0bed12fd9c9fd39957850",
   "Textura.lean": "2b721486ece6ecde99092b418e5630d8e45c8d00bbae8fd2a29eba1784003d21",
   "Estatistica.lean": "71e10f7ec7519e2b6b14de41f725c7755b7d57fe4c67d2c11b8368c94bd8cfb0",
-  "GeoMakerProvas.lean": "e761def273a7861998c0486a2cf479ae7cf61dfd9a60523bea9ae3f7b745a207",
-  "Paridade.lean": "942481a3addc1674a2d746f5b996aa51bba26e678b0300aa68b8b7a85642e12e",
+  "GeoMakerProvas.lean": "126a59585f531fffd29267a8008484a48312831c94d428901de12b88c932763c",
+  "Paridade.lean": "8e3adb4a6f10ee89f0843967330ca0a9bf3a07d85ace842ca25700930939235b",
   "lakefile.toml": "980090fad4699cde157195656aadf559b30cedc5dfc8f0634056646b8d55270d",
   "lake-manifest.json": "6b599c49cdd711219225cf3498036ee71b8d73549ed691b736885d0065ffb233",
   "lean-toolchain": "8fb7c58358b1b6d48fcc33c9b1346e0b3e1e0fca517e1e3c0f8d36860b75c205"
@@ -805,12 +864,14 @@
    "classeTextural": "53484f7b3242931478f0be99437035d6521c0797eaf131e43dd53adb14b8da9b",
    "brutos": "a69746a28c6a63865e7ffdb3c11d6674c3cf59748e8146517de51c6975e2da04",
    "percentilSeco": "234c9615b965e2e000cb61efde8a75046c5646a80b87d636db116d25d131463e",
-   "planoMensal": "10ec13a65be342228f08a97c2305667eb818e2e6f6dd8984c34451c1d74de463",
-   "salinidade": "0b14a0dd51f7aa08e404f6ecef3aa6c26799ccfbe87a284a6755b5075f36c56c"
+   "planoMensal": "f543db7db7750b1c1b9976e05862a04ce65ef7ec6ad902fa19a8e020ab2a19b0",
+   "salinidade": "0b14a0dd51f7aa08e404f6ecef3aa6c26799ccfbe87a284a6755b5075f36c56c",
+   "et0Diaria": "3c4ac1b8384bc2c74a69b8d416bbabe345e8467ccc69a3dfbb383a181f970f48"
   },
   "agro.js": {
    "zarcAD": "9e94063a59d8bb09cdc450592bc103bf8457ca351088188bd14845a3afb318c6",
-   "et0Fao56": "e7237b6a2c517255c56b89d27a370a0f2a7947c7f8fb21d4c5514c6445d49b25"
+   "et0Fao56": "e7237b6a2c517255c56b89d27a370a0f2a7947c7f8fb21d4c5514c6445d49b25",
+   "mesDasEstacoes": "c7b0c6ff303969a919c00758abef86953dc5a9dfbc1d87bf42d1f6f54cf2f41c"
   },
   "motor.js": {
    "recomendar": "755dd7f9a75654bbf7244b8f9f0aa9aaea8e0921e774dd64773a0aef85da0f77"

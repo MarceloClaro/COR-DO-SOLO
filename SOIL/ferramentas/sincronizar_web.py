@@ -37,6 +37,7 @@ def main():
         "agro": ler("agro.json"),
         "bases_agro": ler("bases_agro.json"),
         "agua": ler("agua.json"),
+        "ajuste_et0": ler("ajuste_et0.json"),
         "imovel": ler("imovel.json"),
         "provas": ler("provas.json"),
     }

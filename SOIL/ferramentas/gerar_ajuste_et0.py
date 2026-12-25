@@ -1,5 +1,8 @@
 """Vento, umidade e fator das estações automáticas do INMET que corrigem a ET0 da NASA POWER (dados/ajuste_et0.json).
 
+Grava também tests/agua/estacoes_2026.json: dias de 2026, ano fora da tabela, com que os testes refazem a correção e o
+erro com a função do app.
+
 Uso (da pasta SOIL):
   python3 -I ferramentas/baixar_estacoes.py PASTA
   python3 ferramentas/gerar_ajuste_et0.py PASTA municipios.csv estados.csv
@@ -38,7 +41,8 @@ from baixar_estacoes import DIARIOS, cabecalho  # noqa: E402  pylint: disable=wr
 from geomaker_solo import agro  # noqa: E402  pylint: disable=wrong-import-position
 
 SAIDA = SOIL / "dados" / "ajuste_et0.json"
-ANOS, ANO_TESTE = range(2020, 2026), 2026
+AMOSTRA = SOIL / "tests" / "agua" / "estacoes_2026.json"
+ANOS, ANO_TESTE, DIAS_DA_AMOSTRA = range(2020, 2026), 2026, 400
 METODO = {"vizinhas": 8, "d0_km": 50, "expoente": 2, "raio_terra_km": 6371, "distancia_maxima_km": 250}
 MIN_ANOS, MIN_DIAS, MIN_DIAS_MES = 2, 40, 15
 VENTO_2M = 4.87 / np.log(67.8 * 10 - 5.42)      # FAO-56, Eq. 47: o anemômetro das estações fica a 10 m
@@ -466,8 +470,45 @@ def linhas_das_estacoes(mensal, estacoes, oficiais):
     return saida
 
 
+def gravar(caminho, saida, lista):
+    """JSON compacto, com uma linha por item da lista final."""
+    texto = json.dumps(saida, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    texto = texto.replace(f',"{lista}":[[', f',\n"{lista}":[\n[').replace('],["', '],\n["')
+    caminho.write_text(texto + "\n", encoding="utf-8")
+
+
+def amostra(dias, estacoes, linhas, pasta):
+    """Dias do ano de teste tirados ao acaso: as entradas da POWER, a ET0 da estação e o erro antes e depois da correção
+    com as linhas da tabela do app, sem a própria estação."""
+    x = dias[dias.ano == ANO_TESTE].reset_index(drop=True)
+    x = x.iloc[np.sort(np.random.default_rng(ANO_TESTE).choice(len(x), DIAS_DA_AMOSTRA, replace=False))]
+    x = x.reset_index(drop=True)
+    x["et_e"] = x.et_e.round(4)
+    for k in ("lat", "lon"):
+        x[k] = x.cod.map(lambda c, k=k: round(estacoes[c][k], 4))
+    base = pd.DataFrame([{"cod": li[0], "lat": li[3], "lon": li[4], "mes": i + 1, "fator": li[7][i], "u2": li[8][i]}
+                         for li in linhas for i in range(12) if li[7][i] is not None])
+    v = pelas_vizinhas(base, x, ["fator", "u2"])
+    perto = v.perto_km <= METODO["distancia_maxima_km"]
+    x, v = x[perto].reset_index(drop=True), v[perto].reset_index(drop=True)
+    saida = []
+    for li in x.itertuples():
+        z = np.load(pasta / "power" / f"{li.cod}.npz")
+        i = pd.to_datetime(z["datas"], format="%Y%m%d").get_loc(li.dia)
+        nasa = dict(zip(DIARIOS, z["valores"][:, i].astype(float)))
+        saida.append([li.cod, li.lat, li.lon, float(z["alt"]), f"{li.dia:%Y-%m-%d}",
+                      *(round(nasa[k], 4) for k in ("T2M_MAX", "T2M_MIN", "T2MDEW", "WS2M", "ALLSKY_SFC_SW_DWN", "PS")),
+                      li.et_e])
+    return {"_sobre": "Gerado por ferramentas/gerar_ajuste_et0.py. Não edite à mão.",
+            "fontes": {"et0_estacao": "calculada com as horas das estações automáticas do INMET",
+                       "power": "NASA POWER, série diária, comunidade AG"},
+            "ano": ANO_TESTE, "erro": comparar(x.et_p, et0(x, v.u2) * v.fator, x.et_e),
+            "colunas": ["codigo", "lat", "lon", "altitude_m", "data", "tmax", "tmin", "tdew", "u2", "rs", "ps",
+                        "et0_estacao"], "dias": saida}
+
+
 def main():
-    """Lê a pasta, mede os erros e grava dados/ajuste_et0.json."""
+    """Lê a pasta, mede os erros e grava dados/ajuste_et0.json e a amostra dos testes."""
     if len(sys.argv) != 4:
         sys.exit(__doc__)
     pasta = Path(sys.argv[1])
@@ -488,11 +529,11 @@ def main():
         "dias_usados": int(dias.ano.isin(ANOS).sum()), "textos": textos(validacao), "validacao": validacao,
         "colunas": ["codigo", "nome", "uf", "lat", "lon", "altitude_m", "dias", "fator", "u2", "rhmin"],
         "estacoes": linhas_das_estacoes(mensal, estacoes, nomes_do_ibge(sys.argv[2], sys.argv[3]))}
-    texto = json.dumps(saida, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    texto = texto.replace(',"estacoes":[[', ',\n"estacoes":[\n[').replace('],["', '],\n["')
-    SAIDA.write_text(texto + "\n", encoding="utf-8")
+    gravar(SAIDA, saida, "estacoes")
+    teste = amostra(dias, estacoes, saida["estacoes"], pasta)
+    gravar(AMOSTRA, teste, "dias")
     print(f"{SAIDA.name}: {len(saida['estacoes'])} estações, {len(mensal)} meses, {SAIDA.stat().st_size} bytes")
-    print(json.dumps(dict(validacao, textos=saida["textos"]), ensure_ascii=False, indent=1))
+    print(json.dumps(dict(validacao, textos=saida["textos"], amostra=teste["erro"]), ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

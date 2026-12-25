@@ -142,6 +142,8 @@ São 481 estações, 4.166 pares de estação e mês e 460.606 dias. Em um ponto
 
 O erro não cresce com a distância até 250 km: o RMSE com a correção vai de 8,3% a 10,3% nas quatro faixas de distância.
 
+**Cobertura.** Das sedes dos 5.571 municípios, 5.414 têm correção nos 12 meses, 129 em parte deles e 28 em nenhum (Amazônia). A estação mais próxima fica a 39 km (mediana).
+
 **O que foi testado e não entrou** (RMSE da ET0 do mês):
 - só o fator, com o vento da POWER na equação: 11,2%;
 - só o vento das estações, sem fator: 10,7%, e a ET0 ainda fica 3,9% acima;
@@ -149,7 +151,8 @@ O erro não cresce com a distância até 250 km: o RMSE com a correção vai de 
 - média dos logaritmos, diferença em mm, mediana ponderada e retirada de estações discrepantes: o mesmo erro da média simples. Ficou a conta mais simples;
 - 5 e 12 vizinhas, no lugar de 8, com outros pesos: de 9,2% a 9,6%;
 - variação do vento de um dia para o outro, da POWER: ganho de 0,2 ponto no erro do dia, dentro do que muda com o método.
-- Aprendizado de máquina não foi testado.
+- aprendizado de máquina: regressão ridge, *boosting*, árvores extremamente aleatórias, krigagem com altitude e a combinação das duas últimas, a melhor, com 8,5% contra 9,3% da média das 8 vizinhas. O critério, fixado antes do treino, pedia ganho de 1 ponto; ficou a média, que qualquer pessoa refaz com as distâncias do laudo (`ml_pipeline/PIPELINE.md`).
+
 **Chuva: sem correção.** Nas normais de 182 estações, a chuva da POWER fica 8,2% abaixo da medida, com RMSE mensal de 20,6%; o fator das vizinhas só o levaria a 17,9%. No dia a dia (422.465 dias), a POWER mostra 20 mm ou mais em só 26% dos dias em que a estação mediu isso, e 40% dos dias em que ela dá 1 mm ou mais são secos na estação. O app não corrige a chuva: diz esse erro e recomenda um pluviômetro na área.
 
 **Limites:**
@@ -157,7 +160,7 @@ O erro não cresce com a distância até 250 km: o RMSE com a correção vai de 
 - Os fatores vêm do MERRA-2; os dias mais recentes da série (GEOS-IT) usam o mesmo fator.
 - As normais do INMET de 1991 a 2020 só serviram para a conferência: a obra permite reprodução com a fonte, sem fim comercial.
 
-**Para refazer** (cerca de 900 MB e 13 minutos):
+**Para refazer** (742 MB de arquivos; a conta leva cerca de 3 minutos com 4 processos, fora o download):
 
 ```
 cd SOIL

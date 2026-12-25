@@ -692,22 +692,37 @@ def kc_fase(param, fase, u2, rhmin):
     return r
 
 
-def _et0_do_dia(e):
-    """ET0 do dia e as frações que o laudo mostra, ou o motivo de não haver ET0."""
+def _et0_do_dia(e, aj):
+    """ET0 do dia, com o vento e o fator das estações (aj) e só com a POWER, e as frações que o laudo mostra; ou o
+    motivo de não haver ET0."""
     try:
         r = A.et0_fao56(e)
+        nasa, u2, fator = r["et0"], e["u2"], 1
+        if aj:
+            u2, fator = aj["u2"], aj["fator"]
+            r = A.et0_fao56({**e, "u2": u2})
     except ValueError as erro:
-        return None, None, None, str(erro)
-    frac = (0.408 * r["delta"] * (r["rn"] - r["g"]) / (r["delta"] + r["gama"] * (1 + 0.34 * e["u2"])) / r["et0"]
+        return {"motivo": str(erro)}
+    frac = (0.408 * r["delta"] * (r["rn"] - r["g"]) / (r["delta"] + r["gama"] * (1 + 0.34 * u2)) / r["et0"]
             if r["et0"] > 0 else None)
-    return r["et0"], frac, e["rs"] / r["rso"] if r["rso"] > 0 else None, None
+    return {"et0": r["et0"] * fator, "et0_nasa": nasa, "frac_rad": frac,
+            "rs_rso": e["rs"] / r["rso"] if r["rso"] > 0 else None}
 
 
-def et0_diaria(s):
-    """C6: ET0 de cada dia da série; dia sem alguma entrada fica sem ET0, com o motivo."""
+def _valores_da_serie(et0s, u2, rhmin):
+    """Total, média e máxima da ET0 e médias do vento e da URmín."""
+    return {"et0_total": _somar(et0s) if et0s else None, "et0_media": _media(et0s),
+            "et0_max": max(et0s) if et0s else None, "u2_media": _media(_validos(u2)),
+            "rhmin_media": _media(_validos(rhmin))}
+
+
+def et0_diaria(s, ajuste=None):
+    """C6 e C6a: ET0 de cada dia da série. Com o ajuste (agro.ajuste_inmet), a conta usa o vento das estações no mês e
+    multiplica pelo fator; et0_nasa guarda a ET0 só com a POWER. Dia sem alguma entrada fica sem ET0, com o motivo."""
     pf, valores, dias = _objeto(s.get("ponto_fonte")), s["valores"], []
+    ventos, umidades = [], []
     for i, data in enumerate(s["datas"]):
-        faltam = []
+        faltam, aj = [], ajuste["meses"][int(data[5:7]) - 1] if ajuste else None
         e = {"lat": pf.get("lat"), "dia_ano": _dia_do_ano(data),
              "altitude": pf["alt"] if _finito(pf.get("alt")) else None, "g": 0}
         for k, campo in _ENTRADAS_ET0:
@@ -716,28 +731,31 @@ def et0_diaria(s):
                 faltam.append(k)
             e[campo] = v
         tmax, tdew = valores["T2M_MAX"][i], valores["T2MDEW"][i]
-        d = {"data": data, "chuva": valores["PRECTOTCORR"][i], "et0": None, "frac_rad": None, "rs_rso": None,
-             "rhmin": ur_minima(tmax, tdew) if tmax is not None and tdew is not None else None,
-             "u2": valores["WS2M"][i], "motivo": None}
+        ventos.append(valores["WS2M"][i])
+        umidades.append(ur_minima(tmax, tdew) if tmax is not None and tdew is not None else None)
+        d = {"data": data, "chuva": valores["PRECTOTCORR"][i], "et0": None, "et0_nasa": None,
+             "fator": aj["fator"] if aj else None, "frac_rad": None, "rs_rso": None,
+             "rhmin": aj["rhmin"] if aj else umidades[i], "u2": aj["u2"] if aj else ventos[i], "motivo": None}
         if faltam:
             d["motivo"] = "sem " + ", ".join(faltam)
         elif e["tmin"] > e["tmax"]:
             d["motivo"] = "temperatura mínima maior que a máxima"
         else:
-            d["et0"], d["frac_rad"], d["rs_rso"], d["motivo"] = _et0_do_dia(e)
+            d.update(_et0_do_dia(e, aj))
         dias.append(d)
     com = [d for d in dias if d["et0"] is not None]
-    et0s = [d["et0"] for d in com]
 
     def de(v, k):
         return _validos([d[k] for d in v])
     chuvas = de(dias, "chuva")
     return {"dias": dias, "resumo": {
         "dias": len(dias), "com_et0": len(com), "lacunas": [d["data"] for d in dias if d["et0"] is None],
-        "et0_total": _somar(et0s) if com else None, "et0_media": _media(et0s), "et0_max": max(et0s) if com else None,
+        "dias_corrigidos": sum(d["fator"] is not None for d in com),
         "frac_rad_media": _media(de(com, "frac_rad")), "rs_rso_media": _media(de(com, "rs_rso")),
-        "u2_media": _media(de(dias, "u2")), "rhmin_media": _media(de(dias, "rhmin")),
-        "chuva_total": _somar(chuvas) if chuvas else None, "chuva_dias": len(chuvas), "aviso": A.AVISO_POWER}}
+        "chuva_total": _somar(chuvas) if chuvas else None, "chuva_dias": len(chuvas),
+        "nasa": _valores_da_serie(de(com, "et0_nasa"), ventos, umidades),
+        "aviso": ajuste["aviso"] if ajuste else A.AVISO_POWER,
+        **_valores_da_serie(de(com, "et0"), de(dias, "u2"), de(dias, "rhmin"))}}
 
 
 # ------------------------------------------------------- Parte C: balanço --
@@ -1147,9 +1165,10 @@ def _mes_do_plano(i, m, e, p80, param, fase, op):
          "etc_mm": None, "chuva_normal": m["chuva_mm"] if isinstance(m, dict) and _finito(m.get("chuva_mm")) else None,
          "p80": p80, "necessidade": None, "lamina": None, "intervalo": None, "lixiviacao_natural": None}
     if isinstance(m, dict) and isinstance(e, dict) and _finito(e.get("et0_mm_dia")):
-        rh = ur_minima(m["tmax"], m["tdew"])
-        k = kc_fase(param, fase, m["u2"], rh)
-        r.update(u2=m["u2"], rhmin=rh, kc=k["kc"], et0_mm_dia=e["et0_mm_dia"], et0_mm=e["et0_mm"],
+        aj = op["ajuste"]["meses"][i] if op.get("ajuste") else None
+        rh = aj["rhmin"] if aj else ur_minima(m["tmax"], m["tdew"])
+        k = kc_fase(param, fase, e["u2"], rh)
+        r.update(u2=e["u2"], rhmin=rh, kc=k["kc"], et0_mm_dia=e["et0_mm_dia"], et0_mm=e["et0_mm"],
                  etc_mm_dia=k["kc"] * e["et0_mm_dia"])
         r["etc_mm"] = r["etc_mm_dia"] * A.DIAS_MES[i]
         if p80 is not None:
@@ -1163,8 +1182,9 @@ def _mes_do_plano(i, m, e, p80, param, fase, op):
 
 
 def plano_mensal(normais, param, fase, op):
-    """C12: necessidade mensal de ano seco com as normais (Kc da fase com o clima de cada mês)."""
-    et0m = A.et0_mensal(normais)
+    """C12: necessidade mensal de ano seco com as normais (Kc da fase com o clima de cada mês; op["ajuste"] = estações
+    do INMET, C6a)."""
+    et0m = A.et0_mensal(normais, op.get("ajuste"))
     anos = sorted(normais["chuva_anos"])
     meses = [_mes_do_plano(i, normais["meses"][i], et0m["meses"][i],
                            percentil_seco([_chuva_do_mes(normais["chuva_anos"][a], i) for a in anos], op["percentil"]),
@@ -1182,18 +1202,20 @@ def plano_mensal(normais, param, fase, op):
             "meses_lixiviacao": [x["mes"] for x in meses if x["lixiviacao_natural"] is True]}
 
 
-def contexto_clima(normais, cod, bases, tab):
-    """C13: Semiárido oficial pelo código IBGE e indicadores das normais."""
+def contexto_clima(normais, cod, bases, tab, ajuste=None):
+    """C13: Semiárido oficial pelo código IBGE e indicadores das normais, com a ET0 corrigida pelas estações
+    (ajuste)."""
     oficial = None
     if cod is not None:
         ctx = A.contexto_municipio(cod, bases)
         oficial = {"cod_ibge": ctx["cod_ibge"], "semiarido": ctx["semiarido"],
                    "fontes": list(ctx["fontes"]["semiarido"]), "base_gerada_em": ctx["base_gerada_em"]}
-    e = A.et0_mensal(normais)
+    e = A.et0_mensal(normais, ajuste)
     chuva, et0 = e["total_chuva_mm"], e["total_et0_mm"]
     indicador = chuva <= tab["constantes"]["chuva_semiarido_mm"] if _finito(chuva) else None
     hipotese = oficial["semiarido"] if oficial else indicador
-    return {"oficial": oficial, "chuva_anual": chuva, "et0_anual": et0,
+    return {"oficial": oficial, "anos": [e["inicio"], e["fim"]], "chuva_anual": chuva, "et0_anual": et0,
+            "et0_nasa_anual": e["total_et0_nasa_mm"], "meses": e["meses"],
             "razao": chuva / et0 if _finito(chuva) and _finito(et0) and et0 > 0 else None,
             "rotulo_razao": tab["textos"]["rotulo_razao"], "indicador_800": indicador,
             "rotulo_800": tab["textos"]["rotulo_800"], "hipotese_fao29": hipotese,
@@ -1415,7 +1437,7 @@ def _cultura(r, e, param, base, dias, fase, lr, nota_lr, normais, tab):
     b = _brutos(m["total_liquido"], lr, e.get("sistema"), tab, None)
     r["manejo"] = dict(m, lr=lr, total_lr=b["total_lr"], nota_lr=nota_lr, sistemas=b["sistemas"])
     r["plano"] = plano_mensal(normais, param, fase,
-                              dict(op, lr=lr, nota_lr=nota_lr, sistema=e.get("sistema"), TAB=tab,
+                              dict(op, ajuste=r["ajuste"], lr=lr, nota_lr=nota_lr, sistema=e.get("sistema"), TAB=tab,
                                    percentil=c["percentil_seco"], m3_por_mm_ha=c["m3_por_mm_ha"]))
     return seq, zs["taw"]
 
@@ -1444,7 +1466,7 @@ def avaliar(e, tabelas):
         raise ValueError("cultura sem tabela da água no solo: " + _texto_js(nome))
     r = {"situacao": None, "motivo": None, "entrada": _eco(e),
          "referencia": {k: param.get(k) for k in ("linha", "condicao", "tabela_kc", "tabela_p")} if param else None,
-         "textura": None, "ad": None, "zr": None, "kc": None,
+         "ajuste": None, "textura": None, "ad": None, "zr": None, "kc": None,
          "et0": None, "etc": None, "sequeiro": None, "irrigacao_zona": None, "manejo": None, "evaporacao": None,
          "reanalise": None, "concordancia": None, "plano": None, "clima": None, "salinidade": None, "alertas": [],
          "limitacoes": list(tab["textos"]["limitacoes"]), "auditoria": []}
@@ -1468,11 +1490,13 @@ def avaliar(e, tabelas):
         base = _entrada_solo(e, fase, param, tabelas)
     except ValueError as erro:
         return fim("entrada_invalida", str(erro))
+    # C6a: um só ajuste, no ponto da coleta, vale para a série e para as normais
+    r["ajuste"] = A.ajuste_inmet(e["coleta"]["lat"], e["coleta"]["lon"], tabelas.get("ajuste"))
     serie = po["diario"]
-    et = et0_diaria(serie)
+    et = et0_diaria(serie, r["ajuste"])
     r["et0"] = dict(et["resumo"], serie=et["dias"])
     r["textura"], r["ad"] = base["tex"], base["ad"]
-    r["clima"] = contexto_clima(po["normais"], e.get("municipio_ibge"), tabelas.get("bases"), tab)
+    r["clima"] = contexto_clima(po["normais"], e.get("municipio_ibge"), tabelas.get("bases"), tab, r["ajuste"])
     sal = salinidade({"ecw": base["agua"].get("ecw"), "ras": base["agua"].get("ras"),
                       "cees": base["quim"].get("cees"), "pst": base["quim"].get("pst")}, param, e.get("sistema"), tab,
                      et["resumo"]["rhmin_media"])

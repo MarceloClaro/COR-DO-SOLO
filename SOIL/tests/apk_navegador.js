@@ -329,6 +329,20 @@ async function baixar(page, seletor, nome) {
   await consultar("#cr-irr-power", "#cr-power-resultado");
   credito.et0 = await page.$$eval('#cr-irr-meses input[data-campo="et0"]', (l) => l.map((i) => i.value));
   credito.power = await cr("#cr-power-resultado");
+  // dossiê preenchido por uma versão até a 1.7.0: a ET0 da NASA sem a correção, com o Kc de um mês, é apontada depois do cálculo
+  const alertaEt0 = () => page.evaluate(() => { const p = document.querySelector("#cr-power-resultado .alerta"); return p ? p.textContent : ""; });
+  credito.et0_antiga = { antes: await alertaEt0() };
+  const crua = JSON.parse(fs.readFileSync(path.join(__dirname, "agro", "online", "power_mensal_2001_2025.json"), "utf8"));
+  const daNasa = await page.evaluate((r) => GeoAgro.et0Mensal(GeoAgro.climaPower(r)).meses.map((m) => String(Math.round(m.et0_mm * 10) / 10).replace(".", ",")), crua);
+  for (let m = 1; m <= 12; m++) await page.fill(`#cr-irr-meses input[data-mes="${m}"][data-campo="et0"]`, daNasa[m - 1]);
+  await page.fill('#cr-irr-meses input[data-mes="7"][data-campo="kc"]', "1,05");
+  await page.click("#cr-irr-calcular");
+  await page.waitForSelector("#cr-power-resultado .alerta", { timeout: 10000 });
+  credito.et0_antiga.aviso = await alertaEt0();
+  await page.click("#cr-irr-power");
+  await page.waitForFunction(() => !document.querySelector("#cr-power-resultado .alerta"), null, { timeout: 20000 });
+  credito.et0_antiga.depois = await alertaEt0();
+  credito.et0_antiga.valores = await page.$$eval('#cr-irr-meses input[data-campo="et0"]', (l) => l.map((i) => i.value));
   for (let m = 7; m <= 12; m++) await page.fill(`#cr-irr-meses input[data-mes="${m}"][data-campo="kc"]`, "1,05");
   await page.click("#cr-irr-calcular");
   await page.waitForFunction(() => document.getElementById("cr-irr-resultado").textContent.trim(), null, { timeout: 10000 });

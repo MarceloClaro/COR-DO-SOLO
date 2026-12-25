@@ -83,6 +83,9 @@ def rodar (c : List String) : String :=
   | ["calagem", t, v1, v2, p, h] => escrever (calagem (ler t) (ler v1) (ler v2) (ler p) (ler h))
   | ["et0", d, g, rn, gs, t, u, es, ea] =>
     escrever (et0 (ler d) (ler g) (ler rn) (ler gs) (ler t) (ler u) (ler es) (ler ea))
+  | ["et0Corrigida", d, g, rn, gs, t, u, es, ea, k] =>
+    escrever (ler k * et0 (ler d) (ler g) (ler rn) (ler gs) (ler t) (ler u) (ler es) (ler ea))
+  | ["mediaEstacoes", d0, v] => escrever (mediaEstacoes (ler d0) ((lista v).map par))
   | ["concentracao", v] =>
     let w := (lista v).map ler
     escrever (concentracao (Finset.range w.length) (fun i => w.getD i 0))

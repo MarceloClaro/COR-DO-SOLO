@@ -2186,7 +2186,7 @@
   var telaCalibracao = GeoTelaCalibracao.iniciar({ $: $, D: D, Motor: GeoMotor, Cal: Calibracao, T: Telas, Meteo: Meteo, banco: banco, lerArquivo: lerArquivo,
     abrirImagem: abrirImagem, grupoRadio: grupoRadio, marcarRadio: marcarRadio, versao: A.versao, luz: function () { return estado.luz; }, aoMudar: atualizarAcerto });
   var telaAgua = GeoTelaAgua.iniciar({ $: $, banco: banco, marcarRadio: marcarRadio, contexto: contextoAgua,
-    TABELAS: { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro } });
+    TABELAS: { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro, ajuste: D.ajuste_et0 } });
   desenharPerguntas();
   atualizarAcerto();
   telaCalibracao.carregar();

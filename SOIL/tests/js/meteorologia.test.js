@@ -1045,7 +1045,7 @@ test("água no solo (P6, A15): produto indisponível ou revisão antiga sem ele 
   // o cálculo da água mostra a mensagem de P6
   const { D } = iniciar();
   const r = GA.avaliar({ produto: null, revisao_aprovada: true, coleta: c, cultura: "Milho", granulometria: { areia: 400, silte: 400, argila: 200 } },
-    { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro });
+    { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro, ajuste: D.ajuste_et0 });
   assert.equal(r.situacao, "sem_produto");
   assert.equal(r.motivo, "A revisão aprovada não traz a série de água no solo; faça nova consulta \"Na coleta\" e aprove-a.");
 });

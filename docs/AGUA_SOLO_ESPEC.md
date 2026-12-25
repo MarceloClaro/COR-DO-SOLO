@@ -313,7 +313,8 @@ A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma
 
 **Correção pelas estações (C6a).** Fontes, dados e erro medido em FONTES, seção 2a.
 - `GeoAgro.ajusteInmet(lat, lon, tabela)` lê `dados/ajuste_et0.json` e devolve, para cada mês, o vento a 2 m, a RHmin e o fator: a média das 8 estações mais próximas com dado naquele mês, com peso 1/(d + 50)². A distância é a de grande círculo (raio de 6.371 km). Empate de distância segue a ordem do código.
-- Sem estação com dado a até 250 km, o mês fica sem correção (`null`). Sem nenhum mês corrigido, a situação é `sem_estacao`.
+- Sem estação com dado a até 250 km, o mês fica sem correção (`null`). As outras vizinhas do mês podem estar mais longe.
+- Situação: `ok` com os 12 meses corrigidos; `parcial` com alguns, e o aviso diz que os outros ficaram com a ET0 da POWER; `sem_estacao` com nenhum.
 - Devolve também as estações usadas, com a distância, o peso médio nos meses corrigidos e em quantos meses cada uma entrou, a região da estação mais próxima, o aviso pronto e o erro medido.
 - Na série, `et0Diaria(serie, ajuste)`:
   - ET0 do dia = Eq. 6 com os dados da POWER e o vento do mês das estações, vezes o fator do mês;
@@ -694,7 +695,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | A60 | A ET0 de cada dia é a Eq. 6 com o vento das estações, vezes o fator do mês; dia sem dado da POWER continua sem ET0; o resumo traz os valores usados e os da POWER |
 | A61 | O Kc da série e o do plano usam o vento e a umidade das estações; sem estação, os da POWER |
 | A62 | O plano, o contexto climático e a aba Crédito rural usam a mesma ET0 corrigida |
-| A63 | A tabela `ajuste_et0.json`: formato, fatores plausíveis e o erro mediano e o do percentil 90 publicados refeitos com a função do app, tirando cada estação da própria média |
+| A63 | A tabela `ajuste_et0.json`: formato e valores plausíveis. Em 400 dias de 2026 tirados ao acaso (ano fora da tabela), a função do app, sem a própria estação, chega ao mesmo erro que o gerador calculou, e ele é menor que o da POWER |
 | A64 | O laudo e o cartão mostram a ET0 da NASA, o fator, as estações e o erro medido |
 
 **Paridade Python.** `geomaker_solo/agua.py` repete as funções de `GeoAgua`. Cada caso roda nos dois lados, e as saídas e as mensagens de erro têm de coincidir:

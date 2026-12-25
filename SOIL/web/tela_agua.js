@@ -117,8 +117,10 @@
         S.entre(s.final.lo, s.final.hi, 1) + " mm"]];
   }
   function linhasClima(r) {
-    var v = r.evaporacao;
+    var v = r.evaporacao, n = r.et0.nasa;
     return [["Evapotranspiração de referência (ET0)", fmt(r.et0.et0_media, 1) + " mm/dia; " + r.et0.com_et0 + " de " + r.et0.dias + " dias com dado"],
+      r.et0.dias_corrigidos ? ["Antes da correção pelas estações do INMET", fmt(n.et0_media, 1) + " mm/dia, com o vento da NASA (" + fmt(n.u2_media, 1) + " m/s, contra " + fmt(r.et0.u2_media, 1) +
+        " m/s nas estações)"] : null,
       r.etc ? ["Consumo da cultura (ETc)", fmt(r.etc.media, 1) + " mm/dia, com Kc de " + fmt(r.kc.kc, 2)] : null,
       ["Evaporação do solo nu", S.entre(v.ultimos7[0], v.ultimos7[1], 1) + " mm em 7 dias; " + S.entre(v.total[0], v.total[1], 0) + " mm na série"]];
   }
@@ -145,6 +147,25 @@
         return "<tr><td>" + esc(s.nome) + "</td><td>" + pct(s.eficiencia) + "</td><td>" + fmt(s.total_bruto / m.n, 1) + "</td><td>" + (ano[s.id] === null ? "–" : S.milhar(ano[s.id])) + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<p class="dica">A lâmina já inclui a perda de cada sistema e a água que lava os sais. O volume do ano supõe a cultura sempre nesta fase, em ano seco: é o teto para o projeto.</p></details>';
+  }
+  /* C6a: o que as estações mudaram em cada mês, quais pesam mais e o erro medido na região. Sem estação, só o aviso. */
+  function correcaoDaEt0(r) {
+    var a = r.ajuste, erro, maiores;
+    if (!S.corrigida(r)) return '<p class="dica">' + esc(a.aviso) + "</p>";
+    erro = S.erroDaRegiao(r);
+    maiores = a.estacoes.slice().sort(function (x, y) { return y.peso - x.peso; }).slice(0, 3);
+    return '<details class="lab"><summary>Como a ET0 foi corrigida</summary>' +
+      '<p class="sub">O vento da NASA deu lugar ao das estações automáticas do INMET mais próximas, e um fator do mês ajustou o resultado. ET0 em mm/dia e vento em m/s.</p>' +
+      '<div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Mês</th><th>ET0 da NASA</th><th>Vento: NASA → estações</th><th>Fator</th><th>ET0 corrigida</th></tr></thead><tbody>' +
+      r.clima.meses.map(function (m, i) {
+        var k = a.meses[i];
+        return "<tr><td>" + S.mes(i + 1) + "</td><td>" + fmt(m.et0_nasa_mm_dia, 1) + "</td><td>" + fmt(m.u2_nasa, 1) + (k ? "\u00a0→\u00a0" + fmt(k.u2, 1) : "") + "</td><td>" + (k ? fmt(k.fator, 2) : "–") + "</td><td>" +
+          fmt(m.et0_mm_dia, 1) + "</td></tr>";
+      }).join("") + "</tbody></table></div>" +
+      '<p class="dica">' + (a.situacao === "parcial" ? "No mês com traço não há estação por perto: ficou a ET0 da NASA. " : "") + (maiores.length > 1 ? "Estações que mais pesam: " : "Estação usada: ") +
+      maiores.map(function (x) { return esc(x.nome) + " (" + x.uf + "), " + S.distancia(x.distancia_km) + " (" + pct(x.peso) + ")"; }).join("; ") +
+      (a.estacoes.length > maiores.length ? "; o laudo traz as " + a.estacoes.length : "") + ". Na região " + erro.nome + ", o erro típico da ET0 do mês foi de " + fmt(erro.com.mediano_pct, 1) +
+      "% com a correção e de " + fmt(erro.sem.mediano_pct, 1) + "% sem ela.</p></details>";
   }
   /* A barra só aparece quando a série já fechou a faixa: com a faixa larga, um número só enganaria. */
   function barraDaAgua(z) {
@@ -174,8 +195,9 @@
   function resultado(r, c, invalido) {
     if (!calculado(r)) return semCalculo(r, r.situacao === "entrada_invalida" ? r.motivo : invalido);
     return decisao(r, c) + Telas.linhasTabela(linhasSolo(r).concat(r.irrigacao_zona ? linhasZonas(r) : [], linhasClima(r), linhasManejo(r), linhasSais(r))) +
-      (r.ad.aviso ? '<p class="dica">' + esc(r.ad.aviso) + "</p>" : "") + alertas(r) + tabelaSistemas(r) +
-      '<p class="dica">Estimativa para planejar, com o clima de uma célula de cerca de 50 km: confira a umidade do solo antes de irrigar. O laudo traz o gráfico do balanço, as contas, as fontes e os limites.</p>';
+      (r.ad.aviso ? '<p class="dica">' + esc(r.ad.aviso) + "</p>" : "") + alertas(r) + tabelaSistemas(r) + correcaoDaEt0(r) +
+      '<p class="dica">Estimativa para planejar, com o clima de uma célula de cerca de 50 km: a chuva dela não substitui um pluviômetro na área, e a umidade do solo deve ser conferida antes de irrigar. ' +
+      "O laudo traz o gráfico do balanço, as contas, as fontes e os limites.</p>";
   }
   /* A frase curta anunciada a cada mudança (role="status"). */
   function situacao(r, c, invalido) {
@@ -194,7 +216,8 @@
       id: c.id, salvo_em: quando, app_versao: c.versao, cultura: c.cultura, campos: Object.assign({}, c.campos), revisao: rv ? { numero: rv.numero, resumo: rv.resumo } : null,
       resultado: {
         situacao: r.situacao, motivo: r.motivo, entrada: r.entrada, decisao: z ? z.decisao : null, taw: z ? z.taw : null, taw_sequeiro: r.sequeiro ? r.sequeiro.taw : null,
-        ad: r.ad ? { ad: r.ad.ad, faixa: r.ad.faixa, origem: r.ad.origem } : null, et0_media: r.et0 ? r.et0.et0_media : null, etc_media: r.etc ? r.etc.media : null,
+        ad: r.ad ? { ad: r.ad.ad, faixa: r.ad.faixa, origem: r.ad.origem } : null, et0_media: r.et0 ? r.et0.et0_media : null, et0_nasa_media: r.et0 ? r.et0.nasa.et0_media : null,
+        ajuste: r.ajuste ? { versao: r.ajuste.versao, situacao: r.ajuste.situacao, estacoes: r.ajuste.estacoes.map(function (x) { return x.codigo; }) } : null, etc_media: r.etc ? r.etc.media : null,
         evaporacao: r.evaporacao ? { total: r.evaporacao.total, ultimos7: r.evaporacao.ultimos7 } : null,
         manejo: m && m.situacao === "ok" ? { inicio: m.inicio, fim: m.fim, n: m.n, lamina_media: m.lamina_media, intervalo_medio: m.intervalo_medio, total_liquido: m.total_liquido, lr: m.lr } : null,
         plano: p ? { mes_critico: p.mes_critico, total_liquido: p.total_liquido, total_lr: p.total_lr } : null, salinidade: r.salinidade, auditoria: r.auditoria

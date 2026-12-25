@@ -1636,9 +1636,9 @@ PARAMETROS_POWER = ["T2M_MAX_AVG", "T2M_MIN_AVG", "T2MDEW", "WS2M", "ALLSKY_SFC_
 _CAMPOS_POWER = ["tmax", "tmin", "tdew", "u2", "rs", "ps", "chuva_mm_dia"]
 DIAS_MES = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 PRIMEIRO_ANO_POWER = 1984
-AVISO_POWER = ("Reanálise da NASA POWER, com células de cerca de 50 km: não é medição no imóvel. Em Crateús, a ET0 "
-               "assim calculada ficou cerca de 17% acima da calculada com as normais do INMET de 1981 a 2010. Use o "
-               "valor como estimativa editável na demanda de irrigação.")
+AVISO_POWER = ("Reanálise da NASA POWER, com células de cerca de 50 km e sem a correção pelas estações do INMET: não é "
+               "medição no imóvel.")
+_ERRO_AJUSTE = "tabela das estações do INMET: use dados/ajuste_et0.json"
 _ERRO_ANOS_POWER = "anos da série: use de 1 a 30 anos completos, de 1984 até o ano passado"
 _ERRO_CLIMA = "clima mensal: use a saída de climaPower (situação ok, 12 meses)"
 
@@ -1700,15 +1700,72 @@ def clima_power(resposta):
             "meses": [_mes_power(series, anos, mes, vazio) for mes in range(1, 13)]}
 
 
+def _grande_circulo(lat1, lon1, lat2, lon2, raio):
+    """Distância de grande círculo (haversine), em km."""
+    r = math.pi / 180
+    a, b = math.sin((lat2 - lat1) * r / 2), math.sin((lon2 - lon1) * r / 2)
+    return 2 * raio * math.asin(math.sqrt(a * a + math.cos(lat1 * r) * math.cos(lat2 * r) * b * b))
+
+
+def _mes_das_estacoes(perto, i, q):
+    """Vento, umidade mínima e fator do mês i: média das estações mais próximas com dado naquele mês, com peso
+    1/(d + d0)^expoente, ou None quando nem a mais próxima está dentro da distância máxima. perto vem em ordem de
+    distância."""
+    v = [e for e in perto if e["fator"][i] is not None][:q["vizinhas"]]
+    if not v or v[0]["distancia_km"] > q["distancia_maxima_km"]:
+        return None
+    pesos = []
+    for e in v:
+        w = 1.0
+        for _ in range(q["expoente"]):
+            w /= e["distancia_km"] + q["d0_km"]
+        pesos.append(w)
+    total = _somar(pesos)
+    for e, w in zip(v, pesos):
+        e["peso"] += w / total
+        e["meses"] += 1
+    r = {k: _somar([w * e[k][i] for e, w in zip(v, pesos)]) / total for k in ("fator", "u2", "rhmin")}
+    return {"mes": i + 1, **r, "estacoes": len(v), "distancia_km": v[0]["distancia_km"]}
+
+
+def ajuste_inmet(lat, lon, tab):
+    """C6a (docs/AGUA_SOLO_ESPEC.md): o que as estações do INMET mais próximas do ponto corrigem na ET0 da POWER, mês a
+    mês. tab = dados/ajuste_et0.json."""
+    _latitude(lat)
+    _longitude(lon)
+    if not isinstance(tab, dict) or not isinstance(tab.get("metodo"), dict) or not (
+            isinstance(tab.get("estacoes"), list) and tab["estacoes"]):
+        raise ValueError(_ERRO_AJUSTE)
+    q, txt = tab["metodo"], tab["textos"]
+    perto = [{"codigo": e[0], "nome": e[1], "uf": e[2], "fator": e[7], "u2": e[8], "rhmin": e[9], "peso": 0.0,
+              "distancia_km": _grande_circulo(lat, lon, e[3], e[4], q["raio_terra_km"]), "meses": 0}
+             for e in tab["estacoes"]]
+    perto.sort(key=lambda e: (e["distancia_km"], e["codigo"]))
+    meses = [_mes_das_estacoes(perto, i, q) for i in range(12)]
+    n = sum(m is not None for m in meses)
+    usadas = [{"codigo": e["codigo"], "nome": e["nome"], "uf": e["uf"], "distancia_km": e["distancia_km"],
+               "peso": e["peso"] / n, "meses": e["meses"]} for e in perto if e["meses"] > 0]
+    regiao = next(r for r, v in tab["validacao"]["regioes"].items() if usadas[0]["uf"] in v["ufs"]) if n else None
+    if n == 12:
+        situacao, aviso = "ok", txt["corrigida"]
+    elif n:
+        situacao, aviso = "parcial", txt["corrigida"] + " " + txt["parcial"]
+    else:
+        situacao, aviso = "sem_estacao", txt["sem_estacao"]
+    return {"situacao": situacao, "aviso": aviso, "versao": tab["versao"], "anos": list(tab["anos"]),
+            "regiao": regiao, "meses": meses, "estacoes": usadas}
+
+
 def _tmedia_mes(m):
     if isinstance(m, dict) and _finito(m.get("tmax")) and _finito(m.get("tmin")):
         return (m["tmax"] + m["tmin"]) / 2
     return None
 
 
-def _et0_do_mes(meses, i, lat, altitude):
-    """ET0 do mês i (0 a 11) no dia 15, com o G dos meses vizinhos; um mês que o FAO-56 recusa sai com ET0 nula."""
-    m, alertas = meses[i], []
+def _et0_do_mes(meses, i, lat, altitude, aj):
+    """ET0 do mês i (0 a 11) no dia 15, com o G dos meses vizinhos: Eq. 6 com o vento das estações, vezes o fator do mês
+    (aj), ou só com a POWER, que sai sempre em et0_nasa. Um mês que o FAO-56 recusa sai com ET0 nula."""
+    m, alertas, et0, nasa = meses[i], [], None, None
     t_ant, t = _tmedia_mes(meses[i - 1]), _tmedia_mes(m)
     if t_ant is None:
         g = 0
@@ -1717,16 +1774,21 @@ def _et0_do_mes(meses, i, lat, altitude):
         g = None
     else:
         g = g_mensal(t_ant, t, _tmedia_mes(meses[(i + 1) % 12]))
+    clima = {"tmax": m.get("tmax"), "tmin": m.get("tmin"), "tdew": m.get("tdew"), "u2": m.get("u2"), "rs": m.get("rs"),
+             "lat": lat, "dia_ano": DIAS_15[i], "altitude": altitude, "pressao_kpa": m.get("ps"), "g": g}
     try:
-        r = et0_fao56({"tmax": m.get("tmax"), "tmin": m.get("tmin"), "tdew": m.get("tdew"), "u2": m.get("u2"),
-                       "rs": m.get("rs"), "lat": lat, "dia_ano": DIAS_15[i], "altitude": altitude,
-                       "pressao_kpa": m.get("ps"), "g": g})
-        et0 = r["et0"]
+        r = et0_fao56(clima)
+        nasa = et0 = r["et0"]
+        if aj:
+            r = et0_fao56({**clima, "u2": aj["u2"]})
+            et0 = r["et0"] * aj["fator"]
         alertas += r["alertas"]
     except ValueError as erro:
-        et0 = None
         alertas.append(str(erro))
+    vento = m["u2"] if _finito(m.get("u2")) else None
     return {"mes": i + 1, "et0_mm_dia": et0, "et0_mm": None if et0 is None else et0 * DIAS_MES[i],
+            "et0_nasa_mm_dia": nasa, "et0_nasa_mm": None if nasa is None else nasa * DIAS_MES[i],
+            "fator": aj["fator"] if aj else None, "u2": aj["u2"] if aj else vento, "u2_nasa": vento,
             "chuva_mm": m["chuva_mm"] if _finito(m.get("chuva_mm")) else None, "alertas": alertas}
 
 
@@ -1735,8 +1797,9 @@ def _total_12(valores):
     return _somar(valores) if all(_finito(v) for v in valores) else None
 
 
-def et0_mensal(clima):
-    """ET0 de cada mês pela FAO-56 (dia 15), com o clima da NASA POWER, e os totais do ano (10.2)."""
+def et0_mensal(clima, ajuste=None):
+    """ET0 de cada mês pela FAO-56 (dia 15), com o clima da NASA POWER, e os totais do ano (10.2). ajuste = saída de
+    ajuste_inmet no ponto; sem ele, a ET0 é a da POWER."""
     meses = clima.get("meses") if isinstance(clima, dict) and clima.get("situacao") == "ok" else None
     if not isinstance(meses, list) or len(meses) != 12 or any(m is not None and not isinstance(m, dict)
                                                               for m in meses):
@@ -1745,11 +1808,16 @@ def et0_mensal(clima):
 
     def numero(k):
         return clima[k] if _finito(clima.get(k)) else None
-    saida = [None if meses[i] is None else _et0_do_mes(meses, i, lat, numero("altitude_m")) for i in range(12)]
+    saida = [None if meses[i] is None else
+             _et0_do_mes(meses, i, lat, numero("altitude_m"), ajuste["meses"][i] if ajuste else None)
+             for i in range(12)]
+
+    def total(k):
+        return _total_12([m[k] if m else None for m in saida])
     return {"situacao": "ok", "lat": lat, "lon": numero("lon"), "altitude_m": numero("altitude_m"),
-            "inicio": numero("inicio"), "fim": numero("fim"), "meses": saida,
-            "total_et0_mm": _total_12([m["et0_mm"] if m else None for m in saida]),
-            "total_chuva_mm": _total_12([m["chuva_mm"] if m else None for m in saida]), "aviso": AVISO_POWER}
+            "inicio": numero("inicio"), "fim": numero("fim"), "meses": saida, "total_et0_mm": total("et0_mm"),
+            "total_et0_nasa_mm": total("et0_nasa_mm"), "total_chuva_mm": total("chuva_mm"),
+            "aviso": ajuste["aviso"] if ajuste else AVISO_POWER}
 
 
 # --------------------------------------------------------------- 10.3 SoilGrids --

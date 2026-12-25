@@ -319,6 +319,7 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 .mapas-territorio figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; }
 #territorio, #agua-resultado { min-width: 0; display: grid; gap: 10px; }
 #agua-resultado .destaque { margin: 0; }
+#agua-resultado .grade-tabela th { white-space: normal; vertical-align: bottom; }
 #cartao-agua details.lab > .rotulo { margin-top: 12px; }
 #territorio td { overflow-wrap: break-word; }
 /* tela estreita: cada camada ocupa a largura toda (nome em cima, resultado embaixo), sem partir palavras */

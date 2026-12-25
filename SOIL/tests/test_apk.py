@@ -34,7 +34,7 @@ from geomaker_solo import analisar_pixels
 from geomaker_solo import laudo as laudo_md
 from geomaker_solo import territorio as T
 from geomaker_solo.cor import ganhos_branco, lab_para_linear, linear_para_srgb, rgb_da_notacao, rgb_para_lab
-from geomaker_solo.dados import AGRO, CALIBRACAO, TERRITORIO
+from geomaker_solo.dados import AGRO, AJUSTE_ET0, CALIBRACAO, TERRITORIO
 from geomaker_solo.imagem import abrir_imagem, reduzir
 from geomaker_solo.pesquisa import CAMPOS, avaliar, registro, sha256
 
@@ -1173,8 +1173,12 @@ def test_app_cartao_agua_no_solo(tmp_path):
     milho, final, completo = out["milho"], out["final"], out["completo"]
     assert milho["situacao"] == "Calculado para Milho com a revisão 1 da consulta." and milho["decisao"] == "Irrigar"
     for trecho in ("Milho, fase intermediária · situação em 15/12/2026", "e 250 g/kg", "argila do laboratório",
-                   "117 de 120 dias com dado", "outubro", "não avaliados: informe a CE da água"):
+                   "117 de 120 dias com dado", "outubro", "não avaliados: informe a CE da água",
+                   "Antes da correção pelas estações do INMET"):
         assert trecho in milho["texto"], trecho
+    assert out["sobra"] == [0, 0], "as tabelas do cartão cabem em 360 px"
+    # a conta da ET0 em cada mês e as estações, no quadro que abre
+    assert "Crateús (CE), a 1 km" in out["correcao"] and out["correcao"].count("→") == 13, out["correcao"]
     assert "Feijão-caupi" in out["caupi"]["situacao"] and out["caupi"]["texto"] != milho["texto"]
     assert final["marcada"] == "final" and "Milho, fase final" in final["texto"] and final["texto"] != milho["texto"]
     assert completo["linhas"] == 1 and "Gotejamento 95%" in completo["texto"]
@@ -1356,10 +1360,15 @@ def _confere_credito(out, aud, versao):
     assert f"Água disponível estimada pelo SoilGrids até 100 cm: {_br(agua['total_mm'])} mm" in c["soilgrids"]
     assert c["zarc"].startswith("Feijão, solo AD5:") and "Confira a portaria vigente" in c["zarc"] and not c["zarc_msg"]
     power = json.loads((online / "power_mensal_2001_2025.json").read_text(encoding="utf-8"))
-    clima = AG.et0_mensal(AG.clima_power(power))
+    clima = AG.clima_power(power)
+    clima = AG.et0_mensal(clima, AG.ajuste_inmet(clima["lat"], clima["lon"], AJUSTE_ET0))
     et0 = [float(x.replace(",", ".")) for x in c["et0"]]
     assert et0 == pytest.approx([m["et0_mm"] for m in clima["meses"]], abs=0.051), "ET0 da POWER nos 12 meses, editável"
     assert f"{_br(clima['total_et0_mm'], 0)} mm no ano" in c["power"] and "não é medição no imóvel" in c["power"]
+    assert f"{_br(clima['total_et0_nasa_mm'], 0)} mm sem a correção pelas estações do INMET" in c["power"]
+    # dossiê preenchido até a 1.7.0: a ET0 da NASA sem a correção é apontada, e preencher de novo resolve
+    assert "sem a correção" not in c["et0_antiga"]["antes"] and "Preencha de novo" in c["et0_antiga"]["aviso"]
+    assert c["et0_antiga"]["depois"] == "" and c["et0_antiga"]["valores"] == c["et0"]
     meses = [{"mes": m, "et0_mm": et0[m - 1], "kc": 1.05, "chuva_efetiva_mm": 0, "contribuicao_solo_mm": 0}
              for m in range(7, 13)]
     irr = AG.irrigacao_mensal(2, 0.85, meses)

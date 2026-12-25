@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
 const { iniciar, WEB } = require("./_iniciar");
-const { T, LAT, LON, COLETA, TABELAS, DIARIO_RESP, MENSAL_RESP, fixture, produto, entrada } = require("./_agua");
+const { T, LAT, LON, COLETA, TABELAS, AJUSTE, DIARIO_RESP, MENSAL_RESP, fixture, produto, entrada } = require("./_agua");
 
 const { D } = iniciar();
 const G = require(path.join(WEB, "agua.js"));
@@ -396,12 +396,12 @@ test("A20 Kc da fase: exemplos do FAO-56, limites e fases", () => {
   assert.equal(G.urMinima(20, 22), 100);
 });
 
-test("A21 ET0 diária da fixture igual ao oráculo", () => {
-  const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP));
-  const r = e.resumo;
+test("A21 e A60 ET0 diária da fixture igual ao oráculo, com a correção e sem ela", () => {
+  const s = G.lerPowerDiario(DIARIO_RESP), e = G.et0Diaria(s, AJUSTE), r = e.resumo;
   assert.equal(e.dias.length, 120);
   assert.equal(r.dias, 120);
   assert.equal(r.com_et0, OR.et0.com_et0);
+  assert.equal(r.dias_corrigidos, OR.et0.com_et0);
   assert.deepEqual(r.lacunas, OR.et0.lacunas);
   relativo(r.et0_total, OR.et0.total, 1e-12, "ET0 total");
   relativo(r.et0_media, OR.et0.media, 1e-12, "ET0 média");
@@ -412,9 +412,26 @@ test("A21 ET0 diária da fixture igual ao oráculo", () => {
   relativo(r.rhmin_media, OR.et0.rhmin_media, 1e-12, "RHmin");
   relativo(r.chuva_total, OR.et0.chuva_total, 1e-12, "chuva");
   relativo(e.dias[0].et0, OR.et0.primeiro, 1e-12, "primeiro dia");
-  assert.equal(e.dias[79].et0, null);
-  assert.match(e.dias[79].motivo, /ALLSKY_SFC_SW_DWN/);
-  assert.equal(r.aviso, Agro.AVISO_POWER);
+  assert.equal(r.aviso, AJUSTE.aviso);
+  // o dia guarda a ET0 só com a POWER, e o dia sem dado da POWER continua sem ET0, com o vento e a umidade das estações
+  relativo(e.dias[0].et0_nasa, OR.et0.nasa.primeiro, 1e-12, "primeiro dia sem correção");
+  const furo = e.dias[79], mes = AJUSTE.meses[Number(furo.data.slice(5, 7)) - 1];
+  assert.deepEqual([furo.et0, furo.et0_nasa, furo.fator, furo.u2, furo.rhmin], [null, null, mes.fator, mes.u2, mes.rhmin]);
+  assert.match(furo.motivo, /ALLSKY_SFC_SW_DWN/);
+  [["et0_total", "total"], ["et0_media", "media"], ["et0_max", "maxima"], ["u2_media", "u2_media"], ["rhmin_media", "rhmin_media"]].forEach(([k, o]) =>
+    relativo(r.nasa[k], OR.et0.nasa[o], 1e-12, "sem correção: " + k));
+  // sem o ajuste, a série é a da POWER
+  const cru = G.et0Diaria(s);
+  assert.equal(cru.resumo.aviso, Agro.AVISO_POWER);
+  assert.equal(cru.resumo.dias_corrigidos, 0);
+  relativo(cru.resumo.et0_total, OR.et0.nasa.total, 1e-12, "série crua");
+  assert.deepEqual(cru.dias.map((d) => d.et0), e.dias.map((d) => d.et0_nasa));
+  ["et0_total", "et0_media", "et0_max", "u2_media", "rhmin_media"].forEach((k) => assert.equal(cru.resumo[k], cru.resumo.nasa[k]));
+  // mês sem correção fica com os valores da POWER
+  const so = Object.assign({}, AJUSTE, { meses: AJUSTE.meses.map((m) => (m.mes === 9 ? null : m)) }), misto = G.et0Diaria(s, so);
+  misto.dias.forEach((d, i) => assert.equal(d.et0, d.data.slice(5, 7) === "09" ? cru.dias[i].et0 : e.dias[i].et0, d.data));
+  assert.equal(misto.resumo.dias_corrigidos, OR.et0.com_et0 - e.dias.filter((d) => d.et0 !== null && d.data.slice(5, 7) === "09").length);
+  // A61: o Kc da série usa o vento e a umidade das estações
   const k = G.kcFase(TAB.culturas.Milho, "intermediaria", r.u2_media, r.rhmin_media);
   relativo(k.kc, OR.kc, 1e-12, "Kc da série");
 });
@@ -433,7 +450,7 @@ test("A22 balanço do exemplo do tomate do FAO-56", () => {
 });
 
 test("A23 balanço em faixa da fixture igual ao oráculo de força bruta", () => {
-  const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP));
+  const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP), AJUSTE);
   const ds = e.dias.map((d) => ({ data: d.data, chuva: d.chuva, et0: d.et0 }));
   const op = { kc: OR.kc, p_tab: 0.5, fator: 1, convergencia: 0.05 };
   [["funda", OR.caso.taw_funda], ["irrigacao", OR.caso.taw_irr]].forEach(([zona, taw]) => {
@@ -496,7 +513,7 @@ test("A24 decisão nas quatro situações", () => {
 });
 
 test("A25 manejo irrigado na fixture igual ao oráculo", () => {
-  const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP));
+  const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP), AJUSTE);
   const ds = e.dias.map((d) => ({ data: d.data, chuva: d.chuva, et0: d.et0 }));
   const m = G.balancoIrrigado(ds, { taw: OR.caso.taw_irr, kc: OR.kc, p_tab: 0.5, fator: 1, trecho_minimo: 7 });
   assert.equal(m.situacao, "ok");
@@ -525,7 +542,7 @@ test("A26 evaporação do solo exposto: Exemplo 7.3 (35 na edição de 1998) e f
     assert.equal(d.lo, d.hi);
     assert.equal(d.hi.toFixed(2), de[i].toFixed(2), "De do dia " + (i + 1));
   });
-  const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP));
+  const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP), AJUSTE);
   const ds = e.dias.map((d) => ({ data: d.data, chuva: d.chuva, et0: d.et0 }));
   const f = G.evaporacaoIntervalo(ds, { tew: OR.caso.tew, rew: OR.caso.rew, kcb: 0.15, kc_max: 1.2, few: 1, convergencia: 0.05 });
   f.dias.forEach((d, i) => {
@@ -553,7 +570,7 @@ function evaporado(ds, tew, rew, de, chuvaSem, et0Sem) {
 }
 
 test("A56 a faixa da evaporação contém todo par REW e TEW da textura, toda umidade inicial e todo valor nos dias sem dado", () => {
-  const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP)), emax = e.resumo.et0_max;
+  const e = G.et0Diaria(G.lerPowerDiario(DIARIO_RESP), AJUSTE), emax = e.resumo.et0_max;
   const seca = e.dias.map((d) => ({ data: d.data, chuva: d.chuva, et0: d.et0 }));
   const chuvosa = seca.map((d, i) => ({ data: d.data, chuva: i % 17 === 5 ? null : i % 9 === 0 ? 4 + (7 * i) % 23 : 0, et0: i % 23 === 7 ? null : 3 + (5 * i) % 4 }));
   const op = { kcb: 0.15, kc_max: 1.2, few: 1 }, grade = (f, n) => Array.from({ length: n }, (_, i) => f[0] + (f[1] - f[0]) * i / (n - 1));
@@ -664,7 +681,7 @@ test("A29 plano mensal com a chuva de ano seco", () => {
   relativo(p.total_liquido, OR.plano.total_liquido, 1e-12);
   p.meses.forEach((m, i) => {
     const o = OR.plano.meses[i];
-    ["kc", "et0_mm", "etc_mm", "chuva_normal", "p80", "necessidade"].forEach((k) => relativo(m[k], o[k], 1e-12, k + " mês " + m.mes));
+    ["kc", "u2", "rhmin", "et0_mm", "etc_mm", "chuva_normal", "p80", "necessidade"].forEach((k) => relativo(m[k], o[k], 1e-12, k + " mês " + m.mes));
     if (o.lamina === null) { assert.equal(m.lamina, null); assert.equal(m.intervalo, null); } else {
       relativo(m.lamina, o.lamina, 1e-12);
       relativo(m.intervalo, o.intervalo, 1e-12);
@@ -675,17 +692,26 @@ test("A29 plano mensal com a chuva de ano seco", () => {
   relativo(gotas.total_bruto, OR.plano.total_liquido / 0.95, 1e-12);
   relativo(gotas.m3_ha, OR.plano.total_liquido / 0.95 * 10, 1e-12);
   assert.equal(p.brutos.length, 12);
+  // A61: no mês sem correção, o vento e a umidade são os da POWER
+  const n = G.lerNormais(MENSAL_RESP), op = { taw: 80, p_tab: 0.5, fator: 1, lr: 0, sistema: null, TAB, percentil: 0.2, m3_por_mm_ha: 10 };
+  const so = Object.assign({}, AJUSTE, { meses: AJUSTE.meses.map((m) => (m.mes === 9 ? null : m)) });
+  const cru = G.planoMensal(n, TAB.culturas.Milho, "intermediaria", op).meses, misto = G.planoMensal(n, TAB.culturas.Milho, "intermediaria", Object.assign({ ajuste: so }, op)).meses;
+  misto.forEach((m, i) => ["kc", "u2", "rhmin", "et0_mm"].forEach((k) => (m.mes === 9 ? assert.equal(m[k], cru[i][k]) : relativo(m[k], OR.plano.meses[i][k], 1e-12, k))));
+  assert.equal(cru[8].u2, n.meses[8].u2);
+  relativo(cru[8].rhmin, G.urMinima(n.meses[8].tmax, n.meses[8].tdew), 1e-12);
 });
 
 test("A30 contexto climático: Semiárido oficial e indicadores", () => {
   const n = G.lerNormais(MENSAL_RESP);
-  const com = G.contextoClima(n, 2304103, D.bases_agro, TAB);
+  const com = G.contextoClima(n, 2304103, D.bases_agro, TAB, AJUSTE);
   assert.equal(com.oficial.semiarido, OR.semiarido_crateus);
   assert.ok(com.oficial.fontes.length > 0);
   relativo(com.chuva_anual, OR.plano.chuva_anual, 1e-12);
   relativo(com.et0_anual, OR.plano.et0_anual, 1e-12);
   relativo(com.razao, OR.plano.chuva_anual / OR.plano.et0_anual, 1e-12);
-  assert.equal(com.rotulo_razao, "Penman-Monteith, POWER; não é o índice de Thornthwaite");
+  relativo(com.et0_nasa_anual, OR.plano.et0_nasa_anual, 1e-12);
+  assert.deepEqual(com.meses, Agro.et0Mensal(n, AJUSTE).meses, "A62: a mesma conta da aba Crédito rural");
+  assert.equal(com.rotulo_razao, "Penman-Monteith; não é o índice de Thornthwaite");
   assert.equal(com.indicador_800, OR.plano.chuva_anual <= 800);
   assert.equal(com.hipotese_fao29, true);
   const sem = G.contextoClima(n, null, D.bases_agro, TAB);
@@ -825,13 +851,18 @@ test("A35 limitações sempre presentes", () => {
     const r = G.avaliar(e, TABELAS);
     assert.deepEqual(r.limitacoes, TAB.textos.limitacoes, r.situacao);
   });
-  assert.equal(TAB.textos.limitacoes.length, 11);
+  assert.equal(TAB.textos.limitacoes.length, 12);
+  assert.ok(TAB.textos.limitacoes.some((x) => /estações do INMET/.test(x)) && TAB.textos.limitacoes.some((x) => /pluviômetro/.test(x)));
+  assert.ok(!/17%/.test(JSON.stringify(TAB)), "o erro da ET0 vem da tabela das estações, e não de um caso só");
 });
 
 test("A36 avaliar de ponta a ponta na fixture", () => {
   const r = G.avaliar(entrada({ municipio_ibge: 2304103, agua: { ecw: 1.2, ras: 4 }, sistema: "gotejamento" }), TABELAS);
   assert.equal(r.situacao, "ok");
   assert.equal(r.motivo, null);
+  assert.deepEqual(r.ajuste, AJUSTE);
+  relativo(r.et0.et0_media, OR.et0.media, 1e-12);
+  relativo(r.clima.et0_anual, OR.plano.et0_anual, 1e-12);
   assert.equal(r.textura.sbcs, "Franca");
   assert.equal(r.ad.ad, OR.caso.ad);
   assert.deepEqual([r.zr.zr_irrigacao, r.zr.zr_sequeiro], [0.6, 0.6]);
@@ -856,10 +887,18 @@ test("A36 avaliar de ponta a ponta na fixture", () => {
   const todos = G.avaliar(entrada(), TABELAS);
   assert.equal(todos.manejo.sistemas.length, 12, "sem sistema, compara todos");
   assert.match(todos.manejo.nota_lr, /lixiviação ficou em zero/);
+  // sem estação perto, valem os dados da POWER, e o resultado diz isso; sem a tabela, o cálculo é recusado
+  const longe = { ...TABELAS, ajuste: { ...D.ajuste_et0, estacoes: D.ajuste_et0.estacoes.filter((e) => e[2] === "RS") } }, so = G.avaliar(entrada(), longe);
+  assert.equal(so.ajuste.situacao, "sem_estacao");
+  assert.equal(so.et0.aviso, D.ajuste_et0.textos.sem_estacao);
+  relativo(so.et0.et0_media, OR.et0.nasa.media, 1e-12);
+  relativo(so.clima.et0_anual, OR.plano.et0_nasa_anual, 1e-12);
+  assert.throws(() => G.avaliar(entrada(), { ...TABELAS, ajuste: undefined }), /dados\/ajuste_et0\.json/);
   const bloq = entrada();
   bloq.produto.diario.unidades.PRECTOTCORR = "mm/hour";
   const b = G.avaliar(bloq, TABELAS);
   assert.equal(b.situacao, "bloqueado");
+  assert.equal(b.ajuste, null);
   assert.match(b.motivo, /unidade|mm\/hour/);
   const inval = G.avaliar(entrada({ granulometria: { areia: 400, silte: 400, argila: 100 } }), TABELAS);
   assert.equal(inval.situacao, "entrada_invalida");
