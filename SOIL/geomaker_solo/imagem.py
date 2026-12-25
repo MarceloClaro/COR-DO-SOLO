@@ -19,11 +19,3 @@ def reduzir(img, lado=LADO_ANALISE):
     p = img.copy()
     p.thumbnail((lado, lado), Image.LANCZOS)
     return np.asarray(p, dtype=np.uint8)
-
-
-def ref_branco_em(rgb, fx, fy, raio=2):
-    """Média RGB de uma janela 5x5 na posição relativa (fx, fy) da imagem reduzida."""
-    h, w = rgb.shape[:2]
-    x, y = round(fx * (w - 1)), round(fy * (h - 1))
-    jan = rgb[max(0, y - raio):y + raio + 1, max(0, x - raio):x + raio + 1].reshape(-1, 3)
-    return jan.astype(float).mean(axis=0).tolist()

@@ -126,7 +126,7 @@ def url_fonte(fonte, lat, lon, uf=None, hoje=None):
             camada = camada.replace("{uf}", str(uf).lower())
         pares = [("service", "WFS"), ("version", "1.0.0"), ("request", "GetFeature"), ("typeName", camada),
                  ("outputFormat", "application/json"), ("srsName", "EPSG:4326"), ("maxFeatures", "20"),
-                 ("propertyName", ",".join(fonte["campos"])),
+                 ("propertyName", ",".join(fonte["campos"] + ([fonte["geometria"]] if fonte.get("poligono") else []))),
                  ("cql_filter", f"INTERSECTS({fonte['geometria']},POINT({x} {y}))")]
         return _montar_url(fonte["url"], pares)
     if tipo == "soilgrids":
@@ -389,9 +389,55 @@ def interpretar(fonte_id, resposta):
             r["dados"] = {"unidade": texto_valor(a.get("nm_unidade")), "regiao": texto_valor(a.get("nm_regiao"))}
     if fonte_id == "car":
         r["dados"] = {"imoveis": imoveis_car(attrs)}
+    if f.get("poligono"):
+        r["dados"] = {**(r.get("dados") or {}), "poligonos": _poligonos_de(fonte_id, feicoes)}
     if f.get("fase"):
         r["dados"] = {"feicoes": _feicoes_com_fase(f, attrs)}
     return r
+
+
+def _geometria_multi(g):
+    """Coordenadas de um Polygon ou MultiPolygon no formato de um MultiPolygon, a 6 casas e com os anéis fechados;
+    None se a geometria não for válida (IMOVEL_USO_ESPEC, P2)."""
+    if not isinstance(g, dict):
+        return None
+    tipo = g.get("type")
+    partes = [g.get("coordinates")] if tipo == "Polygon" else g.get("coordinates") if tipo == "MultiPolygon" else None
+    if not isinstance(partes, list) or not partes:
+        return None
+    out = []
+    for poli in partes:
+        if not isinstance(poli, list) or not poli:
+            return None
+        aneis = []
+        for a in poli:
+            if not isinstance(a, list) or len(a) < 4:
+                return None
+            anel = []
+            for v in a:
+                if not isinstance(v, list) or len(v) < 2 or None in (_numero_ou_nulo(v[0]), _numero_ou_nulo(v[1])):
+                    return None
+                anel.append([arred(v[0] * 1e6) / 1e6, arred(v[1] * 1e6) / 1e6])
+            if anel[-1][0] != anel[0][0] or anel[-1][1] != anel[0][1]:
+                anel.append(list(anel[0]))
+            aneis.append(anel)
+        out.append(aneis)
+    return out
+
+
+def _poligonos_de(fonte_id, feicoes):
+    """Polígonos do CAR e do SIGEF com o código, a situação, a área declarada e os módulos fiscais (só no CAR)."""
+    lista = []
+    for x in feicoes:
+        g = _geometria_multi(x.get("geometry")) if isinstance(x, dict) else None
+        if g is None:
+            continue
+        a, car = x.get("properties") or {}, fonte_id == "car"
+        lista.append({"codigo": _limpo_ou_nulo(a.get("cod_imovel") if car else a.get("parcela_codigo")),
+                      "situacao": _limpo_ou_nulo(a.get("status_imovel") if car else a.get("status")),
+                      "area_declarada_ha": _numero_ou_nulo(a.get("area") if car else a.get("area_hectares")),
+                      "modulos_fiscais": _numero_ou_nulo(a.get("m_fiscal")) if car else None, "geometria": g})
+    return lista
 
 
 def _numero_ou_nulo(v):

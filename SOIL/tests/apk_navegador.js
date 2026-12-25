@@ -8,70 +8,14 @@ const { chromium } = require("playwright");
 
 const [base, pasta] = process.argv.slice(2);
 const JANELA = { width: 400, height: 860 };
-const RAIZ = path.resolve(__dirname, "..");
-const TERRITORIO = JSON.parse(fs.readFileSync(path.join(RAIZ, "dados", "territorio.json"), "utf8"));
-const METEO = require(path.join(RAIZ, "web", "meteorologia.js")).HOSTS;
-const RESPOSTAS = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "respostas.json"), "utf8"));
-// geociências (1.6.0): respostas gravadas da ANA, da NOAA e do ORNL (MODIS por banda) no ponto p1
-const GEO = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "geociencias", "respostas.json"), "utf8"));
-const GEOCFG = JSON.parse(fs.readFileSync(path.join(RAIZ, "dados", "geociencias.json"), "utf8"));
-const BANDAS = Object.fromEntries(Object.entries(GEOCFG.espectral.bandas).map(([k, v]) => [v, k]));
-// fontes online do dossiê (1.7.0): respostas gravadas das APIs oficiais (tests/agro/online/capturas.json diz de onde vieram)
-const ONLINE = path.join(RAIZ, "tests", "agro", "online");
-const CAR_NA_LISTA = "AC-1200013-216D04BF92C04FBEAA086058D52739C6";   // o CAR gravado que consta da lista do MMA
-const externas = [];
+const servicos = require("./servicos_simulados")(pasta), externas = servicos.externas;
 // GEOMAKER_CAPTURAS=pasta grava capturas de tela das telas novas, para revisão visual (o teste não depende delas)
 const CAPTURAS = process.env.GEOMAKER_CAPTURAS;
 const capturar = (page, nome) => (CAPTURAS ? page.screenshot({ path: path.join(CAPTURAS, nome + ".png"), fullPage: true }) : null);
 
-/* Os serviços públicos do levantamento respondem com as respostas gravadas do ponto de teste e com
- * imagens sintéticas (tests/test_apk.py grava mapa.png e tile.png): o teste não depende da internet. */
-async function servicosFalsos(rota) {
-  const url = rota.request().url(), u = new URL(url);
-  externas.push(u.hostname);
-  const json = (id) => rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(RESPOSTAS[id]),
-    headers: { "Access-Control-Allow-Origin": "*" } });
-  const png = (arq) => rota.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync(arq), headers: { "Access-Control-Allow-Origin": "*" } });
-  // fontes online do dossiê, antes do ramo meteorológico: a POWER e o INPE também estão em GeoMeteo.HOSTS, e o SoilGrids do território
-  // usa o mesmo endereço (com outras propriedades)
-  const gravada = (arq, tipo) => rota.fulfill({ status: 200, contentType: tipo || "application/json", body: fs.readFileSync(path.join(ONLINE, arq)),
-    headers: { "Access-Control-Allow-Origin": "*" } });
-  if (u.hostname === "power.larc.nasa.gov" && u.pathname === "/api/temporal/monthly/point") return gravada("power_mensal_2001_2025.json");
-  if (u.hostname === "terrabrasilis.dpi.inpe.br" && u.pathname.endsWith("/mcr/download_txt.php")) {
-    return gravada(u.searchParams.get("car_imovel") === CAR_NA_LISTA ? "lista_mma_consta.txt" : "lista_mma_crateus.txt", "application/octet-stream");
-  }
-  if (u.hostname === "rest.isric.org" && u.searchParams.getAll("property").includes("wv0033")) return gravada("soilgrids_agua.json");
-  if (u.hostname === "servicodados.ibge.gov.br" && u.pathname.includes("/agregados/5457/")) return gravada("pam_crateus.json");
-  const sgs = /\/bcdata\.sgs\.(\d+)\/dados$/.exec(u.pathname);
-  if (u.hostname === "api.bcb.gov.br" && sgs && fs.existsSync(path.join(ONLINE, "sgs_" + sgs[1] + ".json"))) return gravada("sgs_" + sgs[1] + ".json");
-  // fontes meteorológicas sem dados (sem cena, sem estação, feed de avisos vazio, sem edição do Monitor):
-  // o laudo precisa sair com as limitações escritas
-  if (url.indexOf("/noaa-goes19/") >= 0 || (METEO.indexOf(u.hostname) >= 0 && u.hostname !== "s3.amazonaws.com")) {
-    const corpo = url.indexOf("/noaa-goes19/") >= 0 ? "<ListBucketResult></ListBucketResult>" : u.pathname.endsWith("/avisos/rss") ? "<rss><channel></channel></rss>" :
-      u.hostname === "apimsbr.ana.gov.br" ? '{"data":{"list":[]}}' : u.pathname.indexOf("/previsao/") >= 0 ? "{}" : "[]";
-    return rota.fulfill({ status: 200, body: corpo, headers: { "Access-Control-Allow-Origin": "*" } });
-  }
-  if (u.hostname === "s3.amazonaws.com") return png(path.join(pasta, "tile.png"));
-  const corpo = (obj) => rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(obj), headers: { "Access-Control-Allow-Origin": "*" } });
-  if (url.startsWith(GEOCFG.bacia.divisoes.url + "/")) return corpo(GEO.divisoes.p1);
-  if (url.startsWith(GEOCFG.bacia.ottobacia.url + "/")) return corpo(GEO.ottobacia.p1);
-  if (url.startsWith(GEOCFG.bacia.trechos.url + "/")) return corpo(GEO.trechos.p1);
-  if (url.startsWith(GEOCFG.magnetismo.url + "/identify")) return corpo(GEO.magnetismo.p1);
-  if (url.startsWith(GEOCFG.magnetismo.url + "/export")) return png(path.join(pasta, "mapa.png"));
-  if (url.startsWith(GEOCFG.magnetismo.url + "/legend")) return corpo({ layers: [GEO.legenda_magnetica] });
-  // o MOD13Q1 serve o território (NDVI) e as geociências (seis bandas): a resposta vai pela banda pedida
-  if (url.startsWith(GEOCFG.espectral.url) && BANDAS[u.searchParams.get("band")]) return corpo(GEO.modis[BANDAS[u.searchParams.get("band")]]);
-  if (u.searchParams.get("REQUEST") === "GetLegendGraphic") return png(path.join(RAIZ, "tests", "territorio", "legenda_pedologia.png"));
-  if (u.searchParams.get("REQUEST") === "GetMap") return png(path.join(pasta, "mapa.png"));
-  const fonte = TERRITORIO.fontes.find((f) => url.startsWith(f.url) &&
-    (f.tipo !== "wfs" || (u.searchParams.get("typeName") || "").startsWith(f.camada_wfs.replace("{uf}", ""))));
-  if (fonte) return json(fonte.id);
-  return rota.fulfill({ status: 404, body: "" });
-}
-
 async function novaPagina(browser, erros) {
   const ctx = await browser.newContext({ viewport: JANELA, acceptDownloads: true });
-  await ctx.route((u) => u.protocol === "https:", servicosFalsos);
+  await ctx.route((u) => u.protocol === "https:", servicos.responder);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => erros.push("pageerror: " + e));
   page.on("console", (m) => { if (m.type() === "error") erros.push("console: " + m.text()); });
@@ -428,6 +372,7 @@ async function baixar(page, seletor, nome) {
 
   // 6. histórico (só as coletas individuais) com mapa e CSV
   await page.click("#abrir-historico");
+  await page.waitForSelector("#historico[open]");
   out.historico_itens = await page.locator("#lista-historico li").count();
   out.mapa_historico = await page.locator("#historico svg.mapa .ponto").count();
   out["historico.csv"] = await baixar(page, "#exportar-csv", "historico.csv");

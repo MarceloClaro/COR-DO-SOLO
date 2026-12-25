@@ -11,14 +11,14 @@ function ler(nome) {
 
 function dados() {
   const solos = ler("solos_sibcs.json"), biomas = ler("biomas_ibge.json");
-  const prioris = {};
-  Object.keys(solos.prioris_bioma).forEach((k) => { if (!k.startsWith("_")) prioris[k] = solos.prioris_bioma[k]; });
   return {
-    autor: ler("autor.json"), fichas: ler("munsell_fichas.json"), classes: solos.classes, prioris,
-    perfil_textural: solos.perfil_textural, conformal: ler("conformal.json"),
+    autor: ler("autor.json"), fichas: ler("munsell_fichas.json"), classes: solos.classes,
+    perfil_textural: solos.perfil_textural, perguntas: solos.perguntas, conformal: ler("conformal.json"),
+    referencia: ler("referencia_solos.json"), calibracao: ler("calibracao.json"),
     culturas: ler("culturas.json").culturas, biomas: biomas.biomas, fonte_biomas: biomas.fonte,
     territorio: ler("territorio.json"), geociencias: ler("geociencias.json"), agro: ler("agro.json"),
-    bases_agro: ler("bases_agro.json"),
+    bases_agro: ler("bases_agro.json"), agua: ler("agua.json"), imovel: ler("imovel.json"),
+    provas: ler("provas.json"),
   };
 }
 

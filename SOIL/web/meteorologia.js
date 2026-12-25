@@ -8,12 +8,13 @@
  *
  * Só as coordenadas do ponto e a data saem do aparelho. O token do INMET é do engenheiro e nunca vai
  * para o laudo, para os registros nem para o código.
+ * A água no solo (série diária e normais da NASA POWER, docs/AGUA_SOLO_ESPEC.md) é lida e conferida pelo GeoAgua.
  * Autor: Prof. Marcelo Claro.
  */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica();
-  else raiz.GeoMeteo = fabrica();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./agua.js"));
+  else raiz.GeoMeteo = fabrica(raiz.GeoAgua);
+})(typeof self !== "undefined" ? self : this, function (Agua) {
   "use strict";
 
   var HORA = 3600e3, MIN = 60e3, DIA = 24 * HORA;
@@ -134,8 +135,8 @@
       origem_hora: origem
     });
   }
-  /* Data e hora da foto pelo EXIF (DateTimeOriginal e, se houver, OffsetTimeOriginal). Sem EXIF legível: null. */
-  function dataDaFoto(b) {
+  /* EXIF da foto: {tag: valor} do bloco principal e do bloco da câmera (texto, inteiro ou fração). Sem EXIF legível: null. */
+  function tagsExif(b) {
     try {
       if (!b || b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
       var i = 2;
@@ -147,33 +148,43 @@
         }
         i += 2 + tam;
       }
-    } catch (e) { /* EXIF malformado: segue sem a data */ }
+    } catch (e) { /* EXIF malformado: segue sem ele */ }
     return null;
+  }
+  /* Data e hora da foto (DateTimeOriginal e, se houver, OffsetTimeOriginal). Sem EXIF legível: null. */
+  function dataDaFoto(b) {
+    var t = tagsExif(b);
+    return t ? montarData(t[0x9003], t[0x9011]) : null;
   }
   function lerTIFF(b, t0, fim) {
     var le = b[t0] === 0x49;
     if (!le && b[t0] !== 0x4d) return null;
     function u16t(o) { if (t0 + o + 2 > fim) throw new Error("EXIF truncado"); return le ? b[t0 + o] | (b[t0 + o + 1] << 8) : (b[t0 + o] << 8) | b[t0 + o + 1]; }
     function u32t(o) { return le ? u16t(o) + u16t(o + 2) * 65536 : u16t(o) * 65536 + u16t(o + 2); }
-    function entradas(o) {
-      var n = u16t(o), out = {};
-      for (var k = 0; k < n; k++) {
-        var e = o + 2 + 12 * k, cont = u32t(e + 4);
-        out[u16t(e)] = { tipo: u16t(e + 2), cont: cont, valor: cont <= 4 ? e + 8 : u32t(e + 8) };
+    function ascii(o, cont) {
+      var s = "";
+      for (var k = 0; k < cont && t0 + o + k < fim; k++) { var ch = b[t0 + o + k]; if (!ch) break; s += String.fromCharCode(ch); }
+      return s;
+    }
+    /* Valor da entrada: texto (2), inteiro (3 e 4) ou fração (5). O que não cabe em 4 bytes fica fora da entrada. */
+    function valor(e) {
+      var tipo = u16t(e + 2), cont = u32t(e + 4), o = cont * ({ 2: 1, 3: 2, 4: 4, 5: 8 }[tipo] || 1) <= 4 ? e + 8 : u32t(e + 8);
+      if (tipo === 2) return ascii(o, cont);
+      if (tipo === 3) return u16t(o);
+      if (tipo === 4) return u32t(o);
+      return tipo === 5 && u32t(o + 4) ? u32t(o) / u32t(o + 4) : undefined;
+    }
+    function entradas(o, out) {
+      for (var k = 0, n = u16t(o); k < n; k++) {
+        var tag = u16t(o + 2 + 12 * k), v;
+        try { v = valor(o + 2 + 12 * k); } catch (e) { v = undefined; }  // uma entrada ruim não derruba as outras
+        if (v !== undefined) out[tag] = v;
       }
       return out;
     }
-    function ascii(x) {
-      if (!x || x.tipo !== 2) return null;
-      var s = "";
-      for (var k = 0; k < x.cont && t0 + x.valor + k < fim; k++) { var ch = b[t0 + x.valor + k]; if (!ch) break; s += String.fromCharCode(ch); }
-      return s;
-    }
     if (u16t(2) !== 42) return null;
-    var ifd0 = entradas(u32t(4)), ptr = ifd0[0x8769];
-    if (!ptr) return null;
-    var ex = entradas(u32t(ptr.valor));  // o ponteiro (LONG, 1 valor) fica dentro da própria entrada
-    return montarData(ascii(ex[0x9003]), ascii(ex[0x9011]));
+    var tags = entradas(u32t(4), {});
+    return tags[0x8769] === undefined ? null : entradas(tags[0x8769], tags);
   }
   function montarData(dt, fz) {
     var m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(dt || "");
@@ -555,6 +566,41 @@
     return s;
   }
 
+  function textoAguaSolo(r) {
+    if (r.estado !== "ok") return "Série diária da NASA POWER: consulta indisponível (" + (r.motivo || "sem motivo") + ").";
+    function dia(iso) { return dataBR(Date.parse(iso + "T00:00:00Z")); }
+    return "Série diária da NASA POWER de " + dia(r.diario.inicio) + " a " + dia(r.diario.fim) + " (" + r.diario.datas.length + " dias) e normais mensais de " +
+      r.normais.ano_inicio + " a " + r.normais.ano_fim + ", na célula que contém o ponto.";
+  }
+
+  // ---------------------------------------------------------- água no solo --
+  /* Série diária de 120 dias no dia solar local e normais mensais de 25 anos da NASA POWER, comunidade AG
+   * (AGUA_SOLO_ESPEC, P1 a P4). A leitura é a do GeoAgua; falha de rede ou de leitura vira "indisponível" com o motivo,
+   * e os dois endereços pedidos ficam registrados. */
+  function consultarAguaSolo(c, op) {
+    op = op || {};
+    var modo = op.modo === "agora" ? "agora" : "coleta";
+    var T = modo === "agora" ? iso(ms(op.agora)) : c.data_hora_utc, fontes = [];
+    function indisponivel(motivo) { return { estado: "indisponivel", motivo: motivo, modo: modo, T: T, fontes: fontes }; }
+    if (!Agua) return Promise.resolve(indisponivel("o módulo da água no solo (agua.js) não foi carregado"));
+    function pedir(url) {
+      return Promise.resolve(op.buscar(url, { tipo: "texto" })).then(function (r) {
+        if (!r || r.status !== 200 || !r.texto) throw new Error("HTTP " + (r && r.status));
+        return r.texto;
+      });
+    }
+    return Promise.resolve().then(function () {
+      var urlD = Agua.urlPowerDiario(c.lat, c.lon, Agua.janelaDiaria(T, c.lon)), urlN = Agua.urlNormais(c.lat, c.lon, T);
+      fontes = [urlD, urlN];
+      return Promise.all([pedir(urlD), pedir(urlN)]).then(function (t) {
+        return { estado: "ok", modo: modo, T: T, diario: Object.assign({ url: urlD }, Agua.lerPowerDiario(t[0])),
+          normais: Object.assign({ url: urlN }, Agua.lerNormais(t[1])), fontes: fontes };
+      });
+    }).catch(function (e) {
+      return indisponivel("consulta à NASA POWER falhou (" + ((e && e.message) || "erro") + ")");
+    });
+  }
+
   // ---------------------------------------------------------------- avisos --
   function xmlTexto(s) {
     return String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
@@ -873,9 +919,11 @@
     var tarefas = [consultarSatelite(c, op), consultarChuva(c, op), consultarAvisos(c, op), consultarSeca(c, op)];
     // 'Agora' traz a previsão (planejamento); 'Na coleta', a chuva estimada pelo modelo, separada da medida
     tarefas.push(op.modo === "agora" ? consultarPrevisao(c, op) : consultarChuvaModelo(c, op));
+    tarefas.push(consultarAguaSolo(c, op));   // nos dois modos (AGUA_SOLO_ESPEC, parte B)
     return Promise.all(tarefas).then(function (r) {
       var p = { modo: op.modo, T: T, ponto: { lat: c.lat, lon: c.lon }, consultado_em: iso(ms(op.agora)), satelite: r[0], chuva: r[1], avisos: r[2], seca: r[3] };
       if (op.modo === "agora") p.previsao = r[4]; else p.chuva_modelo = r[4];
+      p.agua_solo = r[5];
       return p;
     });
   }
@@ -928,7 +976,8 @@
   function item(lista, verificacao, produto, resultado, mensagem) {
     lista.push({ verificacao: verificacao, produto: produto, resultado: resultado, mensagem: mensagem });
   }
-  var NOMES = { satelite: "Imagem de satélite", chuva: "Chuva", chuva_modelo: "Chuva estimada (NASA POWER)", avisos: "Avisos", seca: "Seca regional" };
+  var NOMES = { satelite: "Imagem de satélite", chuva: "Chuva", chuva_modelo: "Chuva estimada (NASA POWER)", avisos: "Avisos", seca: "Seca regional",
+    agua_solo: "Água no solo (NASA POWER)" };
   function auditar(c, p) {
     var L = [], T = ms(c.data_hora_utc), coletaModo = !p || p.modo !== "agora";
     p = p || {};
@@ -1021,6 +1070,9 @@
       if (k === "seca" && !(x.edicao && x.edicao.id && x.edicao.shapefile)) falta.push("edição e mapa");
       item(L, "procedencia", k, falta.length ? "bloqueio" : "ok", falta.length ? NOMES[k] + " sem " + falta.join(", ") + "." : NOMES[k] + ": fonte e identificadores registrados.");
     });
+    // água no solo: as regras de conferência são as do módulo da água (AGUA_SOLO_ESPEC, P5), sem cópia aqui
+    if (p.agua_solo && Agua) Agua.conferirProduto(p.agua_solo, c).forEach(function (x) { L.push(x); });
+    else if (p.agua_solo) item(L, "procedencia", "agua_solo", "bloqueio", NOMES.agua_solo + ": o módulo de conferência (agua.js) não foi carregado.");
     return L;
   }
 
@@ -1161,6 +1213,13 @@
     if (av && av.estado === "indisponivel") L.push("Avisos do INMET: consulta indisponível (" + av.motivo + "); a ausência de aviso não é afirmada.");
     if (av && av.estado === "historico_nao_verificavel") L.push("Avisos do INMET: histórico não verificável para a data da coleta (" + av.motivo + "); a ausência de aviso não é afirmada.");
     if (se && se.estado !== "ok") L.push("Seca regional: " + (se.estado === "fora_da_area" ? "o ponto fica fora da área monitorada" : "consulta indisponível (" + se.motivo + ")") + ".");
+    var ag = p.agua_solo;
+    if (ag && ag.estado !== "ok") L.push(NOMES.agua_solo + ": consulta indisponível (" + (ag.motivo || "sem motivo") + "); o balanço hídrico não é calculado.");
+    if (ag && ag.estado === "ok") {
+      L.push(NOMES.agua_solo + ": a série diária e as normais descrevem a célula de 0,5° × 0,625° da reanálise que contém o ponto " +
+        "(dezenas de quilômetros de lado), não o talhão.");
+      if (Agua && ag.diario && (ag.diario.fontes_dados || []).indexOf("GEOSIT") >= 0) L.push(NOMES.agua_solo + ": " + Agua.AVISO_GEOSIT);
+    }
     return L;
   }
 
@@ -1332,12 +1391,13 @@
   }
 
   return {
-    HOSTS: HOSTS, PERFIL: PERFIL, ms: ms, horaLocal: horaLocal, horaUTC: horaUTC, coleta: coleta, dataDaFoto: dataDaFoto,
+    HOSTS: HOSTS, PERFIL: PERFIL, ms: ms, horaLocal: horaLocal, horaUTC: horaUTC, coleta: coleta, tagsExif: tagsExif, dataDaFoto: dataDaFoto,
     lerListaGOES: lerListaGOES, selecionarCena: selecionarCena, urlListaGOES: urlListaGOES, urlCPTEC: urlCPTEC,
     pixelCPTEC: pixelCPTEC, recorteCPTEC: recorteCPTEC, consultarSatelite: consultarSatelite, textoSatelite: textoSatelite,
     estacaoMaisProxima: estacaoMaisProxima, janelasChuva: janelasChuva, acumular: acumular, consultarChuva: consultarChuva,
     comRegistro: comRegistro, variaveis: variaveis, variaveisCSV: variaveisCSV, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, sha256Bytes: sha256Bytes,
     textoChuva: textoChuva, origemChuva: origemChuva, consultarChuvaModelo: consultarChuvaModelo, textoChuvaModelo: textoChuvaModelo, lerCSVHistorico: lerCSVHistorico,
+    consultarAguaSolo: consultarAguaSolo, textoAguaSolo: textoAguaSolo, NOMES: NOMES,
     lerRSS: lerRSS, lerCAP: lerCAP, avisoAplicavel: avisoAplicavel, consultarAvisos: consultarAvisos,
     textoAvisos: textoAvisos, edicaoVigente: edicaoVigente, lerEntradasZip: lerEntradasZip, lerShapefile: lerShapefile,
     classeSeca: classeSeca, rotuloSeca: rotuloSeca, consultarSeca: consultarSeca, textoSeca: textoSeca,

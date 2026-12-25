@@ -10,6 +10,11 @@
  *   GEOMAKER_CHAVE=<chave de crédito> [GEOMAKER_TOKEN_INMET=<token do engenheiro>] \
  *     node ferramentas/laudo_visita_passada.js foto.jpg <lat> <lon> <pasta_de_saida> [código_da_amostra]
  * O token do INMET, se houver, fica só no armazenamento da página (como no aparelho) e nunca vai para o laudo.
+ *
+ * Com GEOMAKER_CASO=caso.json, o roteiro preenche o resto do formulário como uma pessoa faria e o laudo sai completo:
+ *   { "amostra", "obs", "folha": "folha.jpg" (ao lado do caso.json), "luz": "ar_livre" | "interior", "umidade": "seco" | "umido",
+ *     "horizonte": "A" | "B", "campos": { "lab-ph": "5,4", ... } (id do campo: valor), "campo": { "estrutura": "blocos", ... } (o que
+ *     se vê no campo), "cultura": "Milho", "fase": "intermediaria", "agua": { "ecw": "1,2", "ras": "4", "sistema": "gotejamento" } }
  * Autor: Prof. Marcelo Claro.
  */
 const fs = require("fs");
@@ -29,6 +34,8 @@ const METEO = require(path.join(WEB, "meteorologia.js")).HOSTS;
 const UA = "GeoMakerSolo/" + AUTOR.versao + " (Android; +" + AUTOR.projeto + ")";
 const APP = "https://appassets.androidplatform.net/";
 const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
+const ARQUIVO_CASO = process.env.GEOMAKER_CASO;
+const CASO = ARQUIVO_CASO ? JSON.parse(fs.readFileSync(ARQUIVO_CASO, "utf8")) : {};
 const registro = [];
 
 /* GET pelo curl (respeita o proxy e o certificado do sistema), com faixa opcional; devolve status e bytes. */
@@ -89,10 +96,25 @@ function curl(url, faixa) {
   await page.fill("#chave", CHAVE);
   await page.click("#resgatar");
   await page.click("#creditos [data-fechar]");
+  const texto = (sel) => page.textContent(sel).then((t) => (t || "").replace(/\s+/g, " ").trim());
+  const feito = {};
+  if (CASO.folha) {
+    await page.setInputFiles("#folha-galeria", path.join(path.dirname(ARQUIVO_CASO), CASO.folha));
+    await page.waitForFunction(() => document.getElementById("folha-medida").textContent.trim());
+    if (CASO.luz) await page.click('#grupo-luz [data-luz="' + CASO.luz + '"]');
+    feito.folha = await texto("#folha-medida");
+  }
   await page.setInputFiles("#entrada-galeria", foto);
   await page.waitForFunction(() => !document.getElementById("analisar").disabled && document.getElementById("hora-coleta").value);
-  await page.fill("#id-amostra", amostra || "VISITA-01");
-  await page.fill("#obs", "Visita de campo; amostra seca ao ar, horizonte A.");
+  await page.fill("#id-amostra", amostra || CASO.amostra || "VISITA-01");
+  await page.fill("#obs", CASO.obs || "Visita de campo; amostra seca ao ar, horizonte A.");
+  if (CASO.umidade) await page.click('#grupo-umidade [data-umidade="' + CASO.umidade + '"]');
+  if (CASO.horizonte) await page.click('#grupo-horizonte [data-horizonte="' + CASO.horizonte + '"]');
+  for (const [campo, nivel] of Object.entries(CASO.campo || {})) await page.click(`button[data-campo="${campo}"][data-nivel="${nivel}"]`);
+  // alguns campos ficam em blocos fechados: o valor entra direto, com o evento que a digitação geraria
+  for (const [id, valor] of Object.entries(CASO.campos || {})) {
+    await page.locator("#" + id).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, valor);
+  }
   await page.fill("#lat", String(lat).replace(".", ","));
   await page.fill("#lon", String(lon).replace(".", ","));
   const hora = { campo: await page.inputValue("#hora-coleta"), origem: await page.textContent("#origem-hora") };
@@ -114,8 +136,20 @@ function curl(url, faixa) {
   await page.locator("#cartao-meteo").screenshot({ path: path.join(saida, "meteo_agora.png") });
   await page.click('#meteo [data-meteo-modo="coleta"]');
 
-  // laudo
+  // mapas prontos, cultura e dados da água
   await page.waitForFunction(() => !document.querySelector("#territorio [role=status]"), null, { timeout: 240000 }).catch(() => {});
+  if (CASO.cultura) await page.click('[data-cultura="' + CASO.cultura + '"]');
+  if (CASO.fase) await page.click('[data-agua-fase="' + CASO.fase + '"]');
+  for (const [campo, valor] of Object.entries(CASO.agua || {})) {
+    const alvo = page.locator('[data-agua="' + campo + '"]');
+    if (campo === "sistema") await alvo.selectOption(valor);
+    else { await alvo.fill(valor); await alvo.blur(); }
+  }
+  feito.agua = await texto("#agua-situacao");
+  feito.classe = await texto("#resultado .classe-principal");
+  for (const cartao of ["cartao-agua", "territorio"]) await page.locator("#" + cartao).screenshot({ path: path.join(saida, cartao + ".png") });
+
+  // laudo
   const [d] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.click("#laudo-pdf")]);
   const pdf = path.join(saida, d.suggestedFilename());
   await d.saveAs(pdf);
@@ -125,6 +159,6 @@ function curl(url, faixa) {
   });
   fs.writeFileSync(path.join(saida, "meteo_historico.json"), JSON.stringify(guardado, (k, v) => (k === "recorte" && v ? v.slice(0, 40) + "…" : v), 2));
   fs.writeFileSync(path.join(saida, "pedidos.json"), JSON.stringify(registro, null, 2));
-  console.log(JSON.stringify({ pdf, hora, rascunho, agora, erros, pedidos: registro.length }, null, 2));
+  console.log(JSON.stringify({ pdf, hora, feito, rascunho, agora, erros, pedidos: registro.length }, null, 2));
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

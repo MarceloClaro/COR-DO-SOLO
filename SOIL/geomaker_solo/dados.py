@@ -14,12 +14,16 @@ AUTOR = _ler("autor.json")
 FICHAS = _ler("munsell_fichas.json")
 _SOLOS = _ler("solos_sibcs.json")
 CLASSES = _SOLOS["classes"]
-PRIORIS = {k: v for k, v in _SOLOS["prioris_bioma"].items() if not k.startswith("_")}
 PERFIL_TEXTURAL = _SOLOS["perfil_textural"]
+PERGUNTAS = _SOLOS["perguntas"]
+REFERENCIA = _ler("referencia_solos.json")
+CALIBRACAO = _ler("calibracao.json")
 CONFORMAL = _ler("conformal.json")
 TERRITORIO = _ler("territorio.json")
 AGRO = _ler("agro.json")
 BASES_AGRO = _ler("bases_agro.json")
+AGUA = _ler("agua.json")
+IMOVEL = _ler("imovel.json")
 # A tábua do ZARC fica em web/ porque o app só a lê quando a calculadora precisa (no APK, entre os arquivos do app)
 ZARC_CE = json.loads((RAIZ / "web" / "zarc_ce.json").read_text(encoding="utf-8"))
 CULTURAS = _ler("culturas.json")["culturas"]

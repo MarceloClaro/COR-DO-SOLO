@@ -7,11 +7,10 @@ const raiz = path.resolve(__dirname, "..");
 const motor = require(path.join(raiz, "web", "motor.js"));
 const ler = (n) => JSON.parse(fs.readFileSync(path.join(raiz, "dados", n), "utf8"));
 const solos = ler("solos_sibcs.json"), biomas = ler("biomas_ibge.json");
-const prioris = {};
-Object.keys(solos.prioris_bioma).forEach((k) => { if (!k.startsWith("_")) prioris[k] = solos.prioris_bioma[k]; });
 motor.iniciar({
-  autor: ler("autor.json"), fichas: ler("munsell_fichas.json"), classes: solos.classes, prioris,
-  perfil_textural: solos.perfil_textural, conformal: ler("conformal.json"),
+  autor: ler("autor.json"), fichas: ler("munsell_fichas.json"), classes: solos.classes,
+  perfil_textural: solos.perfil_textural, perguntas: solos.perguntas, conformal: ler("conformal.json"),
+  referencia: ler("referencia_solos.json"), calibracao: ler("calibracao.json"),
   culturas: ler("culturas.json").culturas, biomas: biomas.biomas, fonte_biomas: biomas.fonte,
 });
 

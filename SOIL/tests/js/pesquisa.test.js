@@ -20,6 +20,23 @@ test("CIEDE2000 bate com os valores de referência de Sharma, Wu e Dalal (2005)"
   }
 });
 
+test("resposta de campo da planilha: vale o código ou o nome, sem diferenciar maiúsculas e acentos", () => {
+  const casos = [
+    ["drenagem", "Boa", "boa"], ["drenagem", " MÁ ", "ma"], ["profundidade_solo", "mais de 100 cm", "mais_de_100"], ["profundidade_solo", "50_a_100", "50_a_100"],
+    ["estrutura", "Prismas ou colunas", "prismas"], ["cerosidade", "Brilho fraco", "fraca"], ["relevo", "forte ondulado", "forte_ondulado"], ["textura", "média", "media"],
+    ["textura", "muito_argilosa", "muito_argilosa"], ["luz", "ao ar livre", "ar_livre"], ["luz", "interior", "interior"], ["drenagem", "", null], ["luz", undefined, null],
+  ];
+  for (const [coluna, texto, esperado] of casos) assert.equal(P.respostaDeCampo(coluna, texto), esperado, `${coluna}: ${texto}`);
+  assert.throws(() => P.respostaDeCampo("drenagem", "ótima"), /drenagem: "ótima" não é uma das respostas \(boa, moderada, imperfeita, ma\)/);
+});
+
+test("CSV com registros de versões anteriores: as colunas novas ficam vazias", () => {
+  const linhas = P.paraCSV([{ amostra: "antiga", classe_1: "LV" }]).trim().split("\r\n");
+  assert.equal(linhas[0], P.CAMPOS.join(","));
+  assert.equal(linhas[1].split(",").length, P.CAMPOS.length);
+  assert.doesNotMatch(linhas[1], /undefined|null|NaN/);
+});
+
 test("intervalo de Wilson e kappa de Cohen", () => {
   const [lo, hi] = P.wilson(5, 10);
   perto(lo, 0.2366, 1e-3);
@@ -101,6 +118,29 @@ test("registro de pesquisa tem as mesmas colunas do app Streamlit, CSV e GeoJSON
   assert.equal(gj.features[0].properties.latitude, undefined);
 });
 
+test("registro guarda as respostas de campo, a luz, o erro de cor e o acerto medido", () => {
+  const res = analisar("2.5YR 4/6", { lat: -15.78, lon: -47.93, umidade: "seco", textura: "argilosa", horizonte: "B", drenagem: "boa",
+    estrutura: "granular", relevo: "plano", profundidade_solo: "mais_de_100", ref_branco: [240, 238, 230], luz: "interior",
+    perfil_cor: { id: "cel-1", A: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], b: [0, 0, 0], sigma: 2.6 } });
+  const r = P.registro(res, {});
+  assert.deepEqual([r.textura_origem, r.profundidade_solo, r.drenagem, r.estrutura, r.cerosidade, r.relevo, r.luz, r.perfil_cor],
+    ["tato", "mais_de_100", "boa", "granular", null, "plano", "interior", "cel-1"]);
+  perto(r.sigma_cor, Math.hypot(2.6, 3), 0.005);
+  perto(r.prob_outras, res.fora_lista, 5e-5);
+  assert.equal(r.ordem_1, res.ordens[0].ordem);
+  perto(r.prob_ordem_1, res.ordens[0].prob, 5e-5);
+  perto(r.acerto_medido, res.desempenho.top1, 5e-4);
+});
+
+test("entropia conta também a chance de ser uma classe fora da lista", () => {
+  const res = analisar("10YR 5/4", { lat: -15.78, lon: -47.93, umidade: "umido", simulacoes: 0 }), ix = P.indices(res);
+  const ps = res.classes.map((c) => c.prob).concat(res.fora_lista), h = -ps.reduce((s, p) => s + (p > 0 ? p * Math.log(p) : 0), 0);
+  perto(ps.reduce((s, p) => s + p, 0), 1, 1e-9);
+  assert.ok(res.fora_lista > 0);
+  perto(ix.entropia, h / Math.log(23), 1e-12);
+  perto(ix.classes_efetivas, Math.exp(h), 1e-9);
+});
+
 test("índices de rigor da classificação", () => {
   const res = analisar("2.5YR 3/6", { lat: -15.78, lon: -47.93, umidade: "umido", textura: "argilosa", simulacoes: 1000 });
   const ix = P.indices(res);
@@ -108,7 +148,7 @@ test("índices de rigor da classificação", () => {
   assert.ok(ix.ic95_estabilidade[0] <= ix.estabilidade && ix.estabilidade <= ix.ic95_estabilidade[1]);
   perto(ix.margem, res.classes[0].prob - res.classes[1].prob, 1e-12);
   assert.ok(ix.entropia >= 0 && ix.entropia <= 1);
-  assert.ok(ix.classes_efetivas >= 1 && ix.classes_efetivas <= res.classes.length);
+  assert.ok(ix.classes_efetivas >= 1 && ix.classes_efetivas <= res.classes.length + 1);
   assert.ok(ix.delta_e2000_ficha >= 0 && ix.delta_e2000_ficha < 15);
   assert.ok(ix.pixels_validos > 0.9);
   assert.equal(ix.semente, 12345);
@@ -120,18 +160,30 @@ test("índices de rigor da classificação", () => {
   assert.ok(sem.entropia >= 0);
 });
 
-test("análise de sensibilidade refaz a classificação com cada textura e com k = 3, 4 e 5", () => {
+test("análise de sensibilidade tira ou troca uma informação por vez", () => {
   const img = imagemFicha(D, "2.5YR 3/6");
   const op = { larg: img.larg, alt: img.alt, canais: 4, lat: -15.78, lon: -47.93, umidade: "umido", textura: "argilosa", k: 4 };
   const base = motor.analisarPixels(img.rgb, Object.assign({}, op, { simulacoes: 0 }));
   const s = P.sensibilidade(img.rgb, op, base.classes[0].codigo);
   assert.deepEqual(s.cenarios.map((c) => c.cenario), ["Textura arenosa", "Textura média", "Textura argilosa", "Textura muito argilosa",
-    "3 cores (k-means)", "4 cores (k-means)", "5 cores (k-means)"]);
+    "3 cores (k-means)", "4 cores (k-means)", "5 cores (k-means)", "Sem o lugar"]);
   s.cenarios.forEach((c) => { assert.ok(c.codigo && c.nome && c.prob > 0 && c.prob <= 1); assert.equal(typeof c.igual, "boolean"); });
   const arg = s.cenarios.find((c) => c.cenario === "Textura argilosa");
   assert.equal(arg.codigo, base.classes[0].codigo);
   assert.equal(arg.igual, true);
   perto(s.concordancia, s.cenarios.filter((c) => c.igual).length / s.cenarios.length, 1e-12);
+
+  // sem lugar, sem folha, com a outra luz, sem a calibração e sem cada resposta de campo
+  const cheio = Object.assign({}, op, { ref_branco: [240, 238, 230], luz: "ar_livre", drenagem: "ma", estrutura: "macica", argila_a: 20, argila_b: 45,
+    perfil_cor: { id: "x", A: [[1, 0, 0], [0, 1.1, 0], [0, 0, 1]], b: [0, 0, 0], sigma: 3 } });
+  const t = P.sensibilidade(img.rgb, cheio, "GX"), por = Object.fromEntries(t.cenarios.map((c) => [c.cenario, c]));
+  assert.deepEqual(t.cenarios.slice(7).map((c) => c.cenario), ["Sem o lugar", "Sem a folha branca", "Folha em local fechado",
+    "Sem a calibração do celular", "Sem a resposta de estrutura do torrão", "Sem a resposta de drenagem", "Sem a argila das duas camadas"]);
+  assert.deepEqual([...new Set(t.cenarios.map((c) => c.grupo))], ["textura", "cores", "lugar", "luz", "campo"]);
+  const semDrenagem = motor.analisarPixels(img.rgb, Object.assign({}, cheio, { drenagem: null, simulacoes: 0 })).classes[0];
+  perto(por["Sem a resposta de drenagem"].prob, semDrenagem.prob, 1e-12);
+  const outraLuz = motor.analisarPixels(img.rgb, Object.assign({}, cheio, { luz: "interior", simulacoes: 0 })).classes[0];
+  perto(por["Folha em local fechado"].prob, outraLuz.prob, 1e-12);
 });
 
 test("validação: acurácia, Wilson, kappa, matriz e métricas por classe", () => {

@@ -27,7 +27,9 @@
     "umida_h_p05", "umida_h_p95", "umida_v_p05", "umida_v_p95", "umida_c_p05", "umida_c_p95",
     "argila_est", "silte_est", "areia_est", "mo_min", "mo_max", "ph_min", "ph_max",
     "v_pct_est", "ctc_t_est", "pixels_validos", "pixels_total",
-    "argila_a", "argila_b", "relacao_textural", "conjunto", "conjunto_tipo", "abstencao"
+    "argila_a", "argila_b", "relacao_textural", "conjunto", "conjunto_tipo", "abstencao",
+    "textura_origem", "profundidade_solo", "drenagem", "estrutura", "cerosidade", "relevo", "luz", "perfil_cor", "sigma_cor",
+    "ordem_1", "prob_ordem_1", "prob_outras", "acerto_medido"
   ];
   var ROTULO_TEXTURA = { arenosa: "arenosa", media: "média", argilosa: "argilosa", muito_argilosa: "muito argilosa" };
 
@@ -313,7 +315,11 @@
     Object.assign(L, {
       argila_a: e.argila_a === undefined ? null : e.argila_a, argila_b: e.argila_b === undefined ? null : e.argila_b,
       relacao_textural: perfil ? r(perfil.relacao, 3) : null,
-      conjunto: conj ? conj.classes.join("|") : null, conjunto_tipo: conj ? conj.tipo : null, abstencao: conj ? conj.abster : null
+      conjunto: conj ? conj.classes.join("|") : null, conjunto_tipo: conj ? conj.tipo : null, abstencao: conj ? conj.abster : null,
+      textura_origem: e.textura_origem, profundidade_solo: e.profundidade_solo, drenagem: e.drenagem, estrutura: e.estrutura,
+      cerosidade: e.cerosidade, relevo: e.relevo, luz: e.luz, perfil_cor: e.perfil_cor ? e.perfil_cor.id : null,
+      sigma_cor: r(res.erro_cor.total, 2), ordem_1: res.ordens[0].ordem, prob_ordem_1: r(res.ordens[0].prob),
+      prob_outras: r(res.fora_lista), acerto_medido: r(res.desempenho.top1, 3)
     });
     var o = {};
     CAMPOS.forEach(function (c) { o[c] = L[c] === undefined ? null : L[c]; });
@@ -365,7 +371,8 @@
   /* Índices que sustentam (ou enfraquecem) a classificação de uma amostra. */
   function indices(res) {
     var inc = res.incerteza, probs = res.classes.map(function (c) { return c.prob; }), h = 0;
-    probs.forEach(function (p) { if (p > 0) h -= p * Math.log(p); });
+    var todas = probs.concat(res.fora_lista || 0);   // a chance de ser uma classe fora da lista também é dúvida
+    todas.forEach(function (p) { if (p > 0) h -= p * Math.log(p); });
     var dom = res.grupos[0], ficha = M.rgbParaLab(dom.medida.rgb[0], dom.medida.rgb[1], dom.medida.rgb[2]);
     var D = M.dados(), n = inc ? inc.n : 0;
     return {
@@ -378,7 +385,7 @@
         return { codigo: f.codigo, nome: D.classes[f.codigo].nome, freq: f.freq };
       }) : [],
       margem: probs[0] - probs[1],
-      entropia: h / Math.log(probs.length),
+      entropia: h / Math.log(todas.length),
       classes_efetivas: Math.exp(h),
       delta_e2000_ficha: deltaE2000(dom.lab, ficha),
       pixels_validos: res.pixels.validos / res.pixels.total,
@@ -387,15 +394,29 @@
     };
   }
 
-  /* Refaz a classificação com cada textura e com k = 3, 4 e 5 cores: a classe resiste? */
+  /* Refaz a classificação trocando ou tirando uma informação por vez: a classe resiste? */
   function sensibilidade(rgb, op, codigoBase) {
-    var cenarios = [];
-    function rodar(nome, extra) {
+    var cenarios = [], D = M.dados(), tem = function (v) { return v !== null && v !== undefined && v !== ""; };
+    function rodar(grupo, nome, extra) {
       var res = M.analisarPixels(rgb, Object.assign({}, op, extra, { simulacoes: 0 })), top = res.classes[0];
-      cenarios.push({ cenario: nome, codigo: top.codigo, nome: top.nome, prob: top.prob, igual: top.codigo === codigoBase });
+      cenarios.push({ grupo: grupo, cenario: nome, codigo: top.codigo, nome: top.nome, prob: top.prob, igual: top.codigo === codigoBase });
     }
-    M.TEXTURAS.forEach(function (t) { rodar("Textura " + ROTULO_TEXTURA[t], { textura: t }); });
-    [3, 4, 5].forEach(function (k) { rodar(k + " cores (k-means)", { k: k }); });
+    M.TEXTURAS.forEach(function (t) { rodar("textura", "Textura " + ROTULO_TEXTURA[t], { textura: t }); });
+    [3, 4, 5].forEach(function (k) { rodar("cores", k + " cores (k-means)", { k: k }); });
+    if (tem(op.lat) || tem(op.bioma)) rodar("lugar", "Sem o lugar", { lat: null, lon: null, bioma: null });
+    if (op.ref_branco) {
+      var outra = M.luzValida(op.luz) === "interior" ? "ar_livre" : "interior";
+      rodar("luz", "Sem a folha branca", { ref_branco: null });
+      rodar("luz", "Folha " + D.calibracao.folha[outra].rotulo, { luz: outra });
+      if (op.perfil_cor) rodar("luz", "Sem a calibração do celular", { perfil_cor: null });
+    }
+    D.perguntas.forEach(function (p) {
+      var campo = p.id === "profundidade" ? "profundidade_solo" : p.id, sem = {};
+      if (p.id === "textura" || p.id === "gradiente" || !tem(op[campo])) return;
+      sem[campo] = null;
+      rodar("campo", "Sem a resposta de " + p.rotulo.toLowerCase(), sem);
+    });
+    if (tem(op.argila_a) && tem(op.argila_b)) rodar("campo", "Sem a argila das duas camadas", { argila_a: null, argila_b: null, transicao_abrupta: false });
     var iguais = cenarios.filter(function (c) { return c.igual; }).length;
     return { base: codigoBase, cenarios: cenarios, concordancia: iguais / cenarios.length };
   }
@@ -493,8 +514,22 @@
     return out;
   }
 
+  function chaveDe(s) {
+    return String(s === null || s === undefined ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  /* Resposta de campo de uma planilha (código ou rótulo) → código do motor; vazio dá null e resposta desconhecida dá erro. */
+  function respostaDeCampo(coluna, texto) {
+    var t = chaveDe(texto), D = M.dados(), alvo = coluna === "profundidade_solo" ? "profundidade" : coluna, niveis, achado;
+    if (!t) return null;
+    niveis = coluna === "luz" ? ["ar_livre", "interior"].map(function (id) { return { id: id, rotulo: D.calibracao.folha[id].rotulo }; }) :
+      D.perguntas.filter(function (q) { return q.id === alvo; })[0].niveis;
+    achado = niveis.filter(function (n) { return chaveDe(n.id) === t || chaveDe(n.rotulo) === t; })[0];
+    if (!achado) throw new Error(coluna + ': "' + texto + '" não é uma das respostas (' + niveis.map(function (n) { return n.id; }).join(", ") + ")");
+    return achado.id;
+  }
+
   return {
-    CAMPOS: CAMPOS, ROTULO_TEXTURA: ROTULO_TEXTURA, numero: numero, wilson: wilson, kappaCohen: kappaCohen,
+    CAMPOS: CAMPOS, ROTULO_TEXTURA: ROTULO_TEXTURA, respostaDeCampo: respostaDeCampo, numero: numero, wilson: wilson, kappaCohen: kappaCohen,
     similaridade: similaridade, kappaPonderado: kappaPonderado, calibracao: calibracao,
     deltaE2000: deltaE2000, matizNumerico: matizNumerico, lerMunsell: lerMunsell, sha256: sha256,
     linhasCSV: linhasCSV, registro: registro, paraCSV: paraCSV, paraGeoJSON: paraGeoJSON,

@@ -594,7 +594,16 @@ def test_laudo_markdown_identifica_o_autor_e_segue_embrapa_ibge_e_abnt():
         r"- Silte: \d+ g/kg · Areia: \d+ g/kg", md
     )
     assert re.search(r"- Matéria orgânica: \d+–\d+ g/kg", md)
-    assert "(Santos *et al.*, 2018)" in md and "(Teixeira *et al.*, 2017)" in md
+    assert "(Santos *et al.*, 2025)" in md and "(Teixeira *et al.*, 2017)" in md
+    # o que a chance quer dizer: ordem, acerto medido nos perfis de teste e o que mais ajudaria
+    des, ordem = res["desempenho"], res["ordens"][0]
+    assert f"- Ordem (1º nível): {ordem['ordem']} – {100 * ordem['prob']:.0f}%" in md
+    assert f"acertou a classe em {100 * des['top1']:.0f}% e a ordem em {100 * des['ordem']:.0f}%" in md
+    assert "(Embrapa Solos, 2026)" in md and "a estrutura do torrão" in md
+    assert "- Não respondido no campo: profundidade até a rocha, drenagem, " in md
+    assert ("- Cor do celular: sem folha branca na foto; erro considerado de 7,5 por canal CIELAB "
+            "(Li *et al.*, 2025)") in md
+    assert "faixas típicas" not in md.lower()
     assert "Projeto independente, sem vínculo com a Embrapa." in md
     # IBGE: coordenadas em graus decimais e em graus, minutos e segundos, com hemisfério e sistema geodésico
     assert "- Coordenadas: -5,26000°, -40,78000° (5°15'36,0\" S, 40°46'48,0\" W; WGS 84" in md
@@ -605,8 +614,9 @@ def test_laudo_markdown_identifica_o_autor_e_segue_embrapa_ibge_e_abnt():
     refs = md.split("## Referências\n")[1].split("\n---")[0].strip().split("\n\n")
     assert refs == sorted(refs, key=lambda r: r.replace("*", "").upper()) and len(refs) >= 5
     assert (
-        "SANTOS, H. G. dos *et al.* **Sistema Brasileiro de Classificação de Solos**. 5. ed. rev. e ampl. Brasília, "
-        "DF: Embrapa, 2018."
+        "SANTOS, H. G. dos *et al.* **Sistema brasileiro de classificação de solos**. 6. ed. rev. e ampl. Brasília, "
+        "DF: Embrapa, 2025. Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/handle/doc/1176834. "
+        "Acesso em: 11 dez. 2026."
         in refs
     )
     assert any(

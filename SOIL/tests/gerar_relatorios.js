@@ -4,9 +4,10 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { iniciar } = require("./js/_iniciar");
+const { iniciar, WEB } = require("./js/_iniciar");
 
 const { D, motor, pesquisa: P, relatorio: R } = iniciar();
+const Calibracao = require(path.join(WEB, "calibracao.js"));
 const e = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const saida = e.saida;
 const DATA = "2026-12-11T10:00:00Z";
@@ -19,6 +20,7 @@ e.casos.forEach((c, i) => {
     precisao_gps_m: c.precisao_gps_m, extra: Object.assign({ observacao: c.observacao }, c.extra || {}) });
   registros.push(reg);
   if (i > 0) return;  // laudo completo só da primeira amostra (a foto real)
+  res.calibracao = Calibracao.relatorio(res, {});
   const ctx = {
     res, cultura: c.cultura || res.culturas[0].nome, analise: c.analise || {}, prnt: 80,
     amostra: c.amostra, observacao: c.observacao, data: DATA, sha256: c.sha256, precisao_gps_m: c.precisao_gps_m,

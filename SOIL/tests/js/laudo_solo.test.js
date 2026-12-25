@@ -1,0 +1,163 @@
+/* Laudo 1.8.0: como o solo foi classificado, com a conta aberta, o acerto medido em perfis reais e as calibrações da cor feitas
+ * por causa do celular (docs/CLASSIFICACAO_ESPEC.md e docs/CALIBRACAO_ESPEC.md, seção 5). O texto é lido do PDF. */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("path");
+const { iniciar, imagemFicha, WEB } = require("./_iniciar");
+
+const { D, motor, pesquisa: P, relatorio: R } = iniciar();
+const C = require(path.join(WEB, "calibracao.js"));
+const GeoPDF = require(path.join(WEB, "pdf.js"));
+const LAT = -5.178, LON = -40.678, IDENTIDADE = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+
+function contexto(opcoes, extra) {
+  const im = imagemFicha(D, "5YR 4/6", 120, 90, 3);
+  const op = Object.assign({ larg: im.larg, alt: im.alt, canais: 4, lat: LAT, lon: LON, umidade: "seco", textura: "media",
+    horizonte: "B", profundidade_cm: 60, simulacoes: 200, drenagem: "boa", estrutura: "blocos" }, opcoes || {});
+  const res = motor.analisarPixels(im.rgb, op);
+  const sem = op.ref_branco ? motor.analisarPixels(im.rgb, Object.assign({}, op, { ref_branco: null, luz: null, perfil_cor: null, simulacoes: 0 })) : null;
+  res.calibracao = C.relatorio(res, { sem_correcao: sem });
+  return Object.assign({ res, amostra: "CRA-01", data: "2026-12-16T18:00:00Z", sha256: "ab12cd34".repeat(8), app: D.autor, prnt: 80,
+    sensibilidade: P.sensibilidade(im.rgb, op, res.classes[0].codigo), cultura: "Milho" }, extra || {});
+}
+
+/* Páginas do PDF e os textos de cada uma, decodificados do WinAnsi. */
+function paginas(bytes) {
+  const s = new TextDecoder("windows-1252").decode(bytes), out = [];
+  s.replace(/<< \/Length \d+ >>\nstream\n([\s\S]*?)\nendstream/g, (_, c) => {
+    out.push((c.match(/\((?:[^()\\]|\\.)*\) Tj/g) || []).map((t) => t.slice(1, -4).replace(/\\([()\\])/g, "$1")));
+    return "";
+  });
+  return out;
+}
+function gerar(ctx) {
+  const brutos = [], original = GeoPDF.documento;
+  GeoPDF.documento = function (o) {
+    const doc = original(o), texto = doc.texto;
+    doc.texto = function (x, y, s, op) { brutos.push(String(s)); return texto.call(doc, x, y, s, op); };
+    return doc;
+  };
+  let bytes;
+  try { bytes = R.laudoPDF(ctx); } finally { GeoPDF.documento = original; }
+  const todos = [].concat(...paginas(bytes)), junto = todos.join(" ");
+  return { todos, junto, semEspaco: todos.join("").replace(/\s+/g, ""), brutos,
+    tem(f) { assert.ok(this.semEspaco.includes(String(f).replace(/\s+/g, "")), String(f)); },
+    naoTem(f) { assert.ok(!this.semEspaco.includes(String(f).replace(/\s+/g, "")), "não devia ter: " + f); } };
+}
+function entre(l, de, ate) {
+  const i = l.todos.lastIndexOf(de), j = l.todos.indexOf(ate, i + 1);
+  assert.ok(i >= 0, "falta " + de);
+  assert.ok(j > i, "falta " + ate + " depois de " + de);
+  return l.todos.slice(i, j);
+}
+function limpo(l, msg) {
+  assert.ok(!/undefined|NaN|null|\?\?|\[object|Infinity/.test(l.junto), "nada por preencher " + (msg || ""));
+  assert.deepEqual(GeoPDF.naoRepresentaveis(l.brutos.join("")), [], "todo caractere existe nas fontes do PDF " + (msg || ""));
+}
+const num = (s) => Number(String(s).replace(/\./g, "").replace(",", "."));
+
+test("classes, ordens e chance fora da lista somam 100% no laudo", () => {
+  const ctx = contexto(), l = gerar(ctx), res = ctx.res;
+  const classes = entre(l, "Classificação provável (SiBCS)", "Ordem (1º nível)"), ordens = entre(l, "Ordem (1º nível)", "Informação da amostra");
+  // seis primeiras classes, as demais somadas e a chance de outra classe
+  const probs = (bloco) => bloco.filter((x) => /^\d{1,3},\d$/.test(x)).map(num);
+  const pc = probs(classes), po = probs(ordens);
+  assert.equal(pc.length, 8);
+  assert.ok(Math.abs(pc.reduce((a, b) => a + b, 0) - 100) < 0.45, "classes: " + pc);
+  assert.ok(Math.abs(po.reduce((a, b) => a + b, 0) - 100) < 0.45, "ordens: " + po);
+  assert.ok(classes.includes("Outra classe, fora da lista") && ordens.includes("Outra classe, fora da lista"));
+  l.tem(res.ordens[0].ordem);
+  limpo(l);
+});
+
+test("a conta impressa refaz a chance das três primeiras classes", () => {
+  const ctx = contexto(), l = gerar(ctx), res = ctx.res, bloco = entre(l, "Informação da amostra", "Incerteza e índices estatísticos (Monte Carlo)");
+  // cada linha traz o peso e as porcentagens das três classes; a linha final, a chance
+  const f = res.conta.fatores;
+  const linhas = bloco.join("|");
+  f.forEach((x) => assert.ok(linhas.includes(x.peso.toFixed(2).replace(".", ",")), x.id));
+  ["Cor úmida", "Lugar", "Textura: Média", "Estrutura do torrão: Blocos", "Drenagem: Boa"].forEach((r) =>
+    assert.ok(bloco.some((x) => x.replace(/\s/g, " ").startsWith(r)), r));
+  // pelos números arredondados do laudo, a razão entre as chances das classes se repete
+  const cods = res.classes.slice(0, 3).map((c) => c.codigo);
+  const produto = (c) => f.reduce((s, x) => s * Math.pow(Number((100 * x.valores[c]).toFixed(1)) / 100, Number(x.peso.toFixed(2))), 1);
+  const razao = produto(cods[1]) / produto(cods[0]), real = res.classes[1].prob / res.classes[0].prob;
+  assert.ok(Math.abs(razao - real) < 0.06, razao + " contra " + real);
+  l.tem("produto dos números da coluna");
+});
+
+test("acerto medido, vizinhança e a pergunta que mais ajuda aparecem com os números do motor", () => {
+  const ctx = contexto(), l = gerar(ctx), d = ctx.res.desempenho, pct = (x) => (100 * x).toFixed(1).replace(".", ",") + "%";
+  l.tem("acertou a classe em " + pct(d.top1));
+  l.tem("a ordem em " + pct(d.ordem));
+  l.tem("3.021 perfis");
+  l.tem("Embrapa Solos, 2026");
+  l.tem("Zaidi");
+  l.tem("45 perfis de referência");
+  l.tem("profundidade até a rocha");
+  // a estabilidade não é confundida com a chance da classe
+  l.tem("A estabilidade mede só o efeito do erro da cor");
+  l.naoTem("identificação firme");
+  l.naoTem("faixas típicas");
+});
+
+test("calibrações por causa do celular: as dez, com fórmula, conta, contraprova e fonte", () => {
+  for (const op of [{}, { ref_branco: [214, 212, 205], luz: "ar_livre" }, { ref_branco: [214, 212, 205], luz: "interior", umidade: "umido" },
+    { ref_branco: [214, 212, 205], perfil_cor: { id: "cel", modelo: "reta", A: IDENTIDADE, b: [1, 0, -1], sigma: 2.6, erro_antes: 4.4, erro_depois: 2.6, n: 12 } }]) {
+    const ctx = contexto(op), l = gerar(ctx);
+    // o texto antes da codificação: o PDF escreve o sinal de menos com outra fonte
+    entre(l, "Calibração da cor do celular", "CARACTERIZAÇÃO DO LOCAL");
+    const bloco = l.brutos.slice(l.brutos.indexOf("Calibração da cor do celular")).join("").replace(/\s+/g, "");
+    assert.equal(ctx.res.calibracao.length, 10);
+    ctx.res.calibracao.forEach((i) => ["titulo", "formula", "conta", "resultado", "contraprova"].forEach((k) =>
+      assert.ok(bloco.includes(i[k].replace(/\s+/g, "")), i.id + "." + k + ": " + i[k])));
+    l.tem("Bundesverband Druck und Medien, 2018");
+    limpo(l, JSON.stringify(op));
+  }
+  // sem a folha, o laudo diz quanto ela melhoraria o acerto; com a folha, não repete o conselho
+  gerar(contexto()).tem("Com a folha branca na foto");
+  gerar(contexto({ ref_branco: [214, 212, 205], luz: "ar_livre" })).naoTem("Com a folha branca na foto");
+});
+
+test("laudo sem lugar, sem respostas, no horizonte A e sem simulação continua completo", () => {
+  const vazio = { textura: null, drenagem: null, estrutura: null, horizonte: null, profundidade_cm: null };
+  const casos = [Object.assign({ lat: null, lon: null }, vazio), Object.assign({ simulacoes: 0 }, vazio), { horizonte: "A" },
+    { argila_a: 18, argila_b: 42, transicao_abrupta: true, cerosidade: "nitida", relevo: "ondulado", profundidade_solo: "mais_de_100" }];
+  casos.forEach((op) => {
+    const ctx = contexto(op), l = gerar(ctx);
+    limpo(l, JSON.stringify(op));
+    l.tem("Classificação provável (SiBCS)");
+    if (op.lat === null) l.tem("sem coordenadas");
+    if (op.simulacoes === 0) l.tem("não há índices de incerteza");
+    if (op.relevo) l.tem("Todas as perguntas de campo foram respondidas");
+  });
+});
+
+test("identificação da amostra traz as respostas de campo e o que faltou responder", () => {
+  const l = gerar(contexto()), q = entre(l, "Amostra e proveniência", "Procedimento de análise").join(" ").replace(/\s+/g, " ");
+  assert.match(q, /Estrutura do torrão Blocos/);
+  assert.match(q, /Drenagem Boa/);
+  assert.match(q, /Não respondido no campo .*cerosidade/i);
+  assert.match(q, /Correção de cor não \(sem folha branca na fotografia\)/);
+  const m = gerar(contexto({ ref_branco: [214, 212, 205], luz: "ar_livre" }));
+  m.tem("sim, pela folha branca da fotografia (ao ar livre)");
+});
+
+test("toda citação do laudo tem a referência e a edição vigente do SiBCS é a de 2025", () => {
+  const l = gerar(contexto({ ref_branco: [214, 212, 205], luz: "ar_livre" }));
+  l.tem("Santos et al., 2025");
+  l.naoTem("Santos et al., 2018");
+  l.tem("6. ed. rev. e ampl. Brasília, DF: Embrapa, 2025");
+  ["EMBRAPA SOLOS. ", "LI, S. ", "ZAIDI, N. A. ", "GÓMEZ-ROBLEDO, L. ", "NODI, S. S. ", "INTERNATIONAL ELECTROTECHNICAL COMMISSION. ",
+    "COMMISSION INTERNATIONALE DE L'ÉCLAIRAGE. ", "BUNDESVERBAND DRUCK UND MEDIEN. "].forEach((x) => assert.ok(l.todos.some((y) => y.startsWith(x)), x));
+});
+
+test("laudo em texto: acerto medido, ordem, cor corrigida ou não e nenhuma certeza", () => {
+  const ctx = contexto(), t = R.laudoTexto(ctx), d = ctx.res.desempenho;
+  assert.match(t, new RegExp("Ordem \\(1º nível\\): " + ctx.res.ordens[0].ordem));
+  assert.match(t, new RegExp("acerta a classe em " + Math.round(100 * d.top1) + "%"));
+  assert.match(t, /Cor do celular: sem folha branca na foto/);
+  assert.doesNotMatch(t, /undefined|NaN|faixas típicas/);
+  const b = R.laudoTexto(contexto({ ref_branco: [214, 212, 205], luz: "ar_livre" }));
+  assert.match(b, /Cor do celular: corrigida pela folha branca \(ao ar livre\)/);
+});

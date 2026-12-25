@@ -24,6 +24,7 @@ TEXTURAS = {
     "Muito argilosa": "muito_argilosa",
 }
 HORIZONTES = {"Não sei": None, "A": "A", "B": "B"}
+LUZES = {"Ao ar livre": "ar_livre", "Local fechado": "interior"}
 PALETA = ["#9a3f14", "#2e7d32", "#0e7490", "#d4a017", "#5c6bc0", "#c2703d", "#6d4c41", "#ad1457", "#00838f", "#558b2f"]
 
 
@@ -41,9 +42,10 @@ def pagina():
         st.subheader("2. Metadados (opcional)")
         meta = st.file_uploader("Planilha CSV, uma linha por foto", type=["csv", "txt"])
         st.download_button("Baixar modelo de planilha", MODELO_CSV.encode("utf-8"), "metadados_modelo.csv", "text/csv")
-        st.caption("Colunas: arquivo, amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, "
-                   "ref_branco_x, ref_branco_y, classe_ref, munsell_umida_ref, munsell_seca_ref. "
-                   "Só `arquivo` é obrigatória.")
+        st.caption("Colunas: arquivo, amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, argila_a, "
+                   "argila_b, estrutura, cerosidade, profundidade_solo, drenagem, relevo, ref_branco_x, ref_branco_y, "
+                   "luz, classe_ref, munsell_umida_ref, munsell_seca_ref. Só `arquivo` é obrigatória; as respostas de "
+                   "campo aumentam o acerto da classe.")
         st.subheader("3. Valores padrão")
         st.caption("Usados quando a planilha não informa o valor.")
         c1, c2 = st.columns(2)
@@ -52,13 +54,17 @@ def pagina():
         umidade = "umido" if st.radio("Amostras", ["Secas", "Úmidas"], horizontal=True) == "Úmidas" else "seco"
         textura = TEXTURAS[st.selectbox("Textura ao tato", list(TEXTURAS))]
         horizonte = HORIZONTES[st.radio("Horizonte", list(HORIZONTES), horizontal=True)]
+        procurar = st.checkbox("Procurar a folha branca em cada foto",
+                               help="Marque só se todas as fotos têm a folha de sulfite ao lado do solo. Sem isso, "
+                                    "vale a posição informada na planilha (ref_branco_x e ref_branco_y, de 0 a 1).")
+        luz = LUZES[st.radio("Luz das fotos com a folha", list(LUZES), horizontal=True)]
         area = st.slider("Área central analisada (%)", 30, 100, 70, 5) / 100
         k = st.slider("Cores agrupadas (k-means)", 2, 6, 4)
         rodar = st.button("Processar lote", type="primary", width="stretch", disabled=not fotos)
 
     st.title("GeoMaker Solo · lote e validação")
     st.caption("Processamento em série para levantamentos de campo e pesquisa: registro com proveniência "
-               "(versão do motor, parâmetros, hash SHA-256 da foto), incerteza por Monte Carlo, exportação para "
+               "(versão do motor, parâmetros, hash SHA-256 da foto), acerto medido em perfis reais, exportação para "
                "planilha/R/QGIS e validação contra a classificação de referência.")
 
     if rodar:
@@ -77,7 +83,8 @@ def pagina():
         for m in linhas:
             m["_bytes"] = por_nome[m["arquivo"]]
         barra = st.progress(0.0, text="Analisando…")
-        padrao = {"lat": lat, "lon": lon, "umidade": umidade, "textura": textura, "horizonte": horizonte}
+        padrao = {"lat": lat, "lon": lon, "umidade": umidade, "textura": textura, "horizonte": horizonte,
+                  "procurar_folha": procurar, "luz": luz}
         registros, erros = cli.processar(None, linhas, padrao, area, k,
                                          lambda i, n: barra.progress(i / n, text=f"{i}/{n} fotos"))
         barra.empty()

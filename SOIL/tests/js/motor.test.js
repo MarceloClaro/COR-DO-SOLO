@@ -1,4 +1,4 @@
-/* Perfil com dois horizontes e conjunto de predição no motor do app offline (paridade com geomaker_solo/motor.py). */
+/* Perfil com dois horizontes no motor do app offline (paridade com geomaker_solo/motor.py). */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { iniciar, imagemFicha } = require("./_iniciar");
@@ -21,7 +21,7 @@ test("relação textural B/A pelos limites do SiBCS", () => {
   assert.equal(motor.relacaoTextural(10, 19, true).mudanca_abrupta, false);
   assert.equal(motor.relacaoTextural(25, 45, true).mudanca_abrupta, true);
   assert.equal(motor.relacaoTextural(25, 44, true).mudanca_abrupta, false);
-  assert.ok(motor.relacaoTextural(10, 20, true).fatores.SX > motor.relacaoTextural(10, 20).fatores.SX);
+  assert.match(motor.relacaoTextural(10, 20, true).texto, /mudança textural abrupta, comum em Planossolos/);
   for (const [a, b] of [[null, 30], [20, null], [0, 30], ["", 30], ["x", 30], [20, 120], [undefined, 30]]) {
     assert.equal(motor.relacaoTextural(a, b), null, `${a}, ${b}`);
   }
@@ -41,56 +41,10 @@ test("o gradiente textural desloca a probabilidade entre Argissolos e Latossolos
   assert.ok(p(comBt, arg) > p(base, arg) && p(base, arg) > p(semBt, arg));
   assert.ok(p(comBt, lat) < p(base, lat) && p(base, lat) < p(semBt, lat));
   assert.equal(comBt.entrada.argila_a, 18);
-  assert.ok(comBt.classes.slice(0, 3).some((c) => c.motivos.some((m) => /Relação textural/.test(m))));
-});
-
-const CLASSES = [["LV", 0.55], ["PV", 0.42], ["CX", 0.02], ["RQ", 0.01]].map(([codigo, prob]) => ({ codigo, prob }));
-const SEM = { alfa: 0.1, qhat: null, n_calibracao: 0 };
-const inc = (...f) => ({ frequencia: f.map(([codigo, freq]) => ({ codigo, freq })) });
-
-test("conjunto Monte Carlo (não calibrado) e abstenção", () => {
-  let c = motor.conjuntoPredicao(CLASSES, inc(["LV", 0.7], ["LVA", 0.25], ["PV", 0.05]), SEM);
-  assert.equal(c.tipo, "monte_carlo");
-  assert.equal(c.cobertura_alvo, 0.9);
-  assert.deepEqual(c.classes, ["LV", "LVA"]);
-  assert.equal(c.ordem_comum, "Latossolos");
-  assert.equal(c.abster, false);
-  assert.match(c.texto, /não calibrado/);
-  c = motor.conjuntoPredicao(CLASSES, inc(["LV", 0.6], ["LVA", 0.3], ["PV", 0.1]), SEM);
-  assert.deepEqual(c.classes, ["LV", "LVA"]);
-  c = motor.conjuntoPredicao(CLASSES, inc(["LV", 0.5], ["LVA", 0.3], ["LA", 0.15], ["PV", 0.05]), SEM);
-  assert.deepEqual(c.classes, ["LV", "LVA", "LA"]);
-  assert.equal(c.abster, false);
-  c = motor.conjuntoPredicao(CLASSES, inc(["LV", 0.6], ["LVA", 0.25], ["PV", 0.1], ["RQ", 0.05]), SEM);
-  assert.deepEqual(c.classes, ["LV", "LVA", "PV"]);
-  assert.equal(c.ordem_comum, null);
-  assert.equal(c.abster, true);
-  assert.match(c.texto, /descreva o perfil/);
-  assert.equal(motor.conjuntoPredicao(CLASSES, null, SEM), null);
-});
-
-test("conjunto conformal calibrado", () => {
-  const cal = { alfa: 0.1, qhat: 0.6, n_calibracao: 120 };
-  const c = motor.conjuntoPredicao(CLASSES, null, cal);
-  assert.equal(c.tipo, "conformal");
-  perto(c.cobertura_alvo, 0.9);
-  assert.deepEqual(c.classes, ["LV", "PV"]);
-  assert.equal(c.abster, false);
-  assert.match(c.texto, /n = 120/);
-  const tudo = motor.conjuntoPredicao(CLASSES, null, Object.assign({}, cal, { qhat: 1 }));
-  assert.deepEqual(tudo.classes, ["LV", "PV", "CX", "RQ"]);
-  assert.equal(tudo.abster, true);
-  const vazio = motor.conjuntoPredicao(CLASSES, null, Object.assign({}, cal, { qhat: 0.2 }));
-  assert.deepEqual(vazio.classes, []);
-  assert.equal(vazio.abster, true);
-  assert.match(vazio.motivo, /atípica/);
-});
-
-test("a análise traz o conjunto de predição (dados/conformal.json ainda sem calibração)", () => {
-  const img = imagemFicha(D, "2.5YR 3/6");
-  const op = { larg: img.larg, alt: img.alt, canais: 4, lat: -15.8, lon: -47.9, umidade: "umido", simulacoes: 50 };
-  const r = motor.analisarPixels(img.rgb, op);
-  assert.equal(r.conjunto.tipo, "monte_carlo");
-  assert.equal(r.conjunto.classes[0], r.incerteza.frequencia[0].codigo);
-  assert.equal(motor.analisarPixels(img.rgb, Object.assign({}, op, { simulacoes: 0 })).conjunto, null);
+  assert.ok(comBt.classes.slice(0, 3).some((c) => c.motivos.some((m) => /Argila de baixo ÷ argila de cima \(2,33\)/.test(m))));
+  // sem a textura ao tato, a argila informada do horizonte da amostra vale como textura e como composição
+  const soArgila = motor.analisarPixels(img.rgb, Object.assign({}, op, { textura: null, argila_a: 18, argila_b: 42 }));
+  assert.equal(soArgila.entrada.textura, "argilosa"); assert.equal(soArgila.entrada.textura_origem, "argila");
+  assert.deepEqual(soArgila.composicao.argila, { min: 42, max: 42, est: 42 });
+  assert.equal(motor.analisarPixels(img.rgb, Object.assign({}, op, { textura: null, horizonte: "A", argila_a: 18, argila_b: 42 })).entrada.textura, "media");
 });

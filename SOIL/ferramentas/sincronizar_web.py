@@ -24,8 +24,10 @@ def main():
         "autor": ler("autor.json"),
         "fichas": ler("munsell_fichas.json"),
         "classes": solos["classes"],
-        "prioris": {k: v for k, v in solos["prioris_bioma"].items() if not k.startswith("_")},
         "perfil_textural": solos["perfil_textural"],
+        "perguntas": solos["perguntas"],
+        "referencia": ler("referencia_solos.json"),
+        "calibracao": ler("calibracao.json"),
         "conformal": ler("conformal.json"),
         "culturas": ler("culturas.json")["culturas"],
         "biomas": biomas["biomas"],
@@ -34,6 +36,9 @@ def main():
         "geociencias": ler("geociencias.json"),
         "agro": ler("agro.json"),
         "bases_agro": ler("bases_agro.json"),
+        "agua": ler("agua.json"),
+        "imovel": ler("imovel.json"),
+        "provas": ler("provas.json"),
     }
     txt = json.dumps(pacote, ensure_ascii=False, separators=(",", ":"))
     (WEB / "dados.js").write_text("/* Gerado por ferramentas/sincronizar_web.py – não editar */\n"

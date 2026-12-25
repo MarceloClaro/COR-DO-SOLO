@@ -20,6 +20,11 @@
   var MAX_ITENS = 5, RAD = Math.PI / 180, GRAU = 180 / Math.PI;
   var LUZ = [-0.5, 0.5, 0.7071067811865476];
   var SETORES = ["norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"];
+  /* Os oito mapas do laudo, na ordem das figuras (docs/AGUA_SOLO_ESPEC.md, seção 3). Os títulos do WMS vêm de territorio.json. */
+  var ORDEM_MAPAS = ["pedologia", "geologia", "topografia", "declive", "drenagem", "vegetacao", "ndvi", "magnetismo"];
+  var TITULOS_MAPAS = { topografia: "Mapa topográfico", declive: "Mapa de declive", drenagem: "Mapa de drenagem",
+    magnetismo: "Anomalia magnética a 4 km de altitude (EMAG2v3)" };
+  var MAX_MAPAS = 30;
 
   function iniciar(dados, motor) {
     T = dados.territorio;
@@ -28,6 +33,7 @@
     POR_ID = {};
     FONTES.forEach(function (f) { POR_ID[f.id] = f; });
     MAPAS = T.mapas;
+    MAPAS.wms.forEach(function (m) { TITULOS_MAPAS[m.id] = m.titulo; });
     MINERALOGIA = T.mineralogia;
     BIOMASSA = T.biomassa;
     relacaoTextural = motor && motor.relacaoTextural;
@@ -108,7 +114,7 @@
       }
       pares = [["service", "WFS"], ["version", "1.0.0"], ["request", "GetFeature"], ["typeName", camada],
         ["outputFormat", "application/json"], ["srsName", "EPSG:4326"], ["maxFeatures", "20"],
-        ["propertyName", fonte.campos.join(",")],
+        ["propertyName", fonte.campos.concat(fonte.poligono ? [fonte.geometria] : []).join(",")],
         ["cql_filter", "INTERSECTS(" + fonte.geometria + ",POINT(" + x + " " + y + "))"]];
       return montarURL(fonte.url, pares);
     }
@@ -317,8 +323,49 @@
       else if (id === "geomorfologia") r.dados = { unidade: textoValor(a.nm_unidade), regiao: textoValor(a.nm_regiao) };
     }
     if (id === "car") r.dados = { imoveis: imoveisCar(attrs) };
+    if (f.poligono) r.dados = Object.assign(r.dados || {}, { poligonos: poligonosDe(id, feicoes) });
     if (f.fase) r.dados = { feicoes: feicoesComFase(f, attrs) };
     return r;
+  }
+
+  /* Coordenadas de um Polygon ou MultiPolygon do GeoJSON no formato de um MultiPolygon, a 6 casas e com os anéis
+   * fechados; null se a geometria não for válida (IMOVEL_USO_ESPEC, P2). */
+  function geometriaMulti(g) {
+    if (!g || typeof g !== "object") return null;
+    var partes = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : null;
+    if (!Array.isArray(partes) || !partes.length) return null;
+    var out = [];
+    for (var p = 0; p < partes.length; p++) {
+      if (!Array.isArray(partes[p]) || !partes[p].length) return null;
+      var aneis = [];
+      for (var k = 0; k < partes[p].length; k++) {
+        var a = partes[p][k], anel = [];
+        if (!Array.isArray(a) || a.length < 4) return null;
+        for (var i = 0; i < a.length; i++) {
+          var v = a[i];
+          if (!Array.isArray(v) || v.length < 2 || numeroOuNulo(v[0]) === null || numeroOuNulo(v[1]) === null) return null;
+          anel.push([arred(v[0] * 1e6) / 1e6, arred(v[1] * 1e6) / 1e6]);
+        }
+        var u = anel[anel.length - 1];
+        if (u[0] !== anel[0][0] || u[1] !== anel[0][1]) anel.push(anel[0].slice());
+        aneis.push(anel);
+      }
+      out.push(aneis);
+    }
+    return out;
+  }
+
+  /* Polígonos do CAR e do SIGEF com o código, a situação, a área declarada e os módulos fiscais (só no CAR). */
+  function poligonosDe(id, feicoes) {
+    var lista = [];
+    feicoes.forEach(function (x) {
+      var g = x && typeof x === "object" ? geometriaMulti(x.geometry) : null;
+      if (!g) return;
+      var a = x.properties || {}, car = id === "car";
+      lista.push({ codigo: limpoOuNulo(car ? a.cod_imovel : a.parcela_codigo), situacao: limpoOuNulo(car ? a.status_imovel : a.status),
+        area_declarada_ha: numeroOuNulo(car ? a.area : a.area_hectares), modulos_fiscais: car ? numeroOuNulo(a.m_fiscal) : null, geometria: g });
+    });
+    return lista;
   }
 
   /* Texto sem espaços repetidos, ou nulo. (numeroOuNulo fica na seção das variáveis, mais abaixo.) */
@@ -651,9 +698,11 @@
     var relevo = gradeDoPonto(geo, img).then(function (grade) {
       if (!grade) return;
       resultado.terreno = terreno(grade, geo);
-      [["topografia", "Mapa topográfico"], ["declive", "Mapa de declive"]].forEach(function (p) {
-        imagens[p[0]] = { titulo: p[1], fonte: MAPAS.terreno.fonte, legenda: null, marcador: "cruz",
-          mapa: { largura: geo.lado, altura: geo.lado, pixels: imagemTerreno(grade, geo, p[0]) } };
+      // a grade de altitudes vai para a divisão do imóvel (web/imovel.js); não vai para o banco
+      resultado.grade = { geo: { z: geo.z, mpp: geo.mpp, x0: geo.x0, y0: geo.y0, lado: geo.lado }, alturas: grade };
+      ["topografia", "declive"].forEach(function (k) {
+        imagens[k] = { titulo: TITULOS_MAPAS[k], fonte: MAPAS.terreno.fonte, legenda: null, marcador: "cruz",
+          mapa: { largura: geo.lado, altura: geo.lado, pixels: imagemTerreno(grade, geo, k) } };
       });
     }).catch(function () { /* sem relevo */ });
     return Promise.all(wms.concat([relevo])).then(function () { return resultado; });
@@ -673,6 +722,132 @@
     var baixar = op.baixar || function (url) { return comTempo(url, 40, "blob"); }, geo = tilesTerreno(lat, lon);
     function img(url) { return Promise.resolve().then(function () { return baixar(url); }).then(op.decodificar); }
     return gradeDoPonto(geo, img).then(function (grade) { return grade ? terreno(grade, geo) : null; }, function () { return null; });
+  }
+
+  // ---------------------------------------------------- mapas guardados (1.8.0) --
+  /* Os mapas do levantamento ficam no aparelho para o laudo emitido sem internet (M1 a M6). Funções puras: o app injeta o
+   * SHA-256, a data, a versão e o base64, e grava o resultado na loja "mapas" do banco. */
+  function temBytes(x) { return !!x && !!x.jpeg && typeof x.jpeg.length === "number" && x.jpeg.length > 0; }
+  function instanteMs(iso) { var t = Date.parse(iso); return isFinite(t) ? t : -Infinity; }
+  /* Ordem de gravação: salvo_em e, no empate, o id (o resultado não depende da ordem do banco). */
+  function ordemGravacao(a, b) {
+    var ta = instanteMs(a.salvo_em), tb = instanteMs(b.salvo_em);
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    var ia = String(a.id), ib = String(b.id);
+    return ia < ib ? -1 : ia > ib ? 1 : 0;
+  }
+  function chavesMapas(ims) {
+    return ORDEM_MAPAS.filter(function (k) { return tem(ims, k); })
+      .concat(Object.keys(ims).filter(function (k) { return ORDEM_MAPAS.indexOf(k) < 0; }));
+  }
+  function tem(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  /* Copia uma imagem sem o endereço data: e com os campos opcionais só quando existem. extra(im) acrescenta campos. */
+  function copiaImagem(im, extra) {
+    var r = { titulo: im.titulo, fonte: im.fonte, jpeg: im.jpeg, largura: im.largura, altura: im.altura };
+    Object.assign(r, extra(im));
+    r.legenda = temBytes(im.legenda) ? Object.assign({ jpeg: im.legenda.jpeg, largura: im.legenda.largura, altura: im.legenda.altura },
+      extra(im.legenda)) : null;
+    if (im.largura_m !== undefined && im.largura_m !== null) r.largura_m = im.largura_m;
+    if (im.nota) r.nota = im.nota;
+    if (im.consulta_em) r.consulta_em = im.consulta_em;
+    return r;
+  }
+
+  /* M7: a consulta nova não perde mapa. A imagem que ela não trouxe continua sendo a da consulta anterior, com a data dela. */
+  function completarMapas(novo, anterior) {
+    var ims = Object.assign({}, novo.imagens), antes = (anterior && anterior.imagens) || {};
+    chavesMapas(antes).forEach(function (k) {
+      if (tem(ims, k) || !temBytes(antes[k])) return;
+      ims[k] = Object.assign({}, antes[k], { consulta_em: antes[k].consulta_em || (anterior.lev && anterior.lev.quando) || anterior.salvo_em || null });
+    });
+    return ims;
+  }
+
+  /* M1: registro da loja "mapas" para um levantamento "pronto". op = { sha256(bytes) → hex, salvo_em, app_versao }. */
+  function registroMapas(atual, op) {
+    if (!atual || atual.situacao !== "pronto" || !atual.chave) return null;
+    var ims = atual.imagens || {}, imagens = {};
+    chavesMapas(ims).forEach(function (k) {
+      if (temBytes(ims[k])) imagens[k] = copiaImagem(ims[k], function (x) { return { sha256: op.sha256(x.jpeg) }; });
+    });
+    return { id: atual.chave, ponto: atual.ponto, lat: atual.lat, lon: atual.lon, ref: atual.ref || null, salvo_em: op.salvo_em,
+      app_versao: op.app_versao, lev: atual.lev || null, terreno: atual.terreno || null, geo: atual.geo || null, imagens: imagens };
+  }
+
+  /* Retenção: os ids que saem, ficando os `limite` registros mais recentes (30 por padrão). */
+  function excedentesMapas(registros, limite) {
+    var n = typeof limite === "number" && limite >= 0 ? limite : MAX_MAPAS;
+    return (registros || []).filter(function (r) { return r && r.id; }).slice()
+      .sort(function (a, b) { return ordemGravacao(b, a); })
+      .slice(n).map(function (r) { return r.id; });
+  }
+
+  /* M2: o levantamento de volta, em "pronto" e com origem "salvo"; os endereços data: são refeitos dos bytes. op = { base64(bytes) }. */
+  function restaurarMapas(registro, op) {
+    if (!registro || !registro.id) return null;
+    var ims = registro.imagens || {}, imagens = {};
+    chavesMapas(ims).forEach(function (k) {
+      if (!temBytes(ims[k])) return;
+      imagens[k] = copiaImagem(ims[k], function (x) { return { sha256: x.sha256 || null, url: "data:image/jpeg;base64," + op.base64(x.jpeg) }; });
+    });
+    return { chave: registro.id, ponto: registro.ponto, lat: registro.lat, lon: registro.lon, ref: registro.ref || null,
+      situacao: "pronto", origem: "salvo", salvo_em: registro.salvo_em || null, lev: registro.lev || null,
+      terreno: registro.terreno || null, geo: registro.geo || null, analises: [], imagens: imagens };
+  }
+
+  /* M3: o que a emissão faz com os mapas. A primeira linha da tabela que se aplica decide. */
+  function proximoPassoMapas(o) {
+    o = o || {};
+    if (!o.coordenadas) return "sem_coordenadas";
+    var s = o.atual ? o.atual.situacao : null;
+    if (s === "pronto") return "usar";
+    if (s === "consultando" || s === "mapas") return "aguardar";
+    if (o.salvo) return "restaurar";
+    if (s === "falhou") return "usar";
+    if (!s && !o.automatico) return "nao_levantado";
+    return o.online ? "levantar" : "sem_internet";
+  }
+
+  /* M4: mapas presentes e ausentes, com o motivo de cada ausência, para o quadro "Mapas do território".
+   * contexto = { coordenadas, online, automatico }. */
+  function situacaoMapas(atual, contexto) {
+    var c = contexto || {}, s = atual ? atual.situacao : null, ims = atual && atual.imagens ? atual.imagens : {};
+    function saida(estado, presentes, motivo, comOrigem) {
+      var salvo = !!comOrigem && atual.origem === "salvo";
+      return {
+        estado: estado, presentes: presentes,
+        faltam: ORDEM_MAPAS.filter(function (k) { return presentes.indexOf(k) < 0; }).map(function (k) {
+          return { chave: k, titulo: TITULOS_MAPAS[k] || k, motivo: typeof motivo === "function" ? motivo(k) : motivo };
+        }),
+        origem: comOrigem ? (salvo ? "salvo" : "consulta") : null, salvo_em: salvo ? atual.salvo_em || null : null
+      };
+    }
+    if (!c.coordenadas) return saida("sem_coordenadas", [], "análise sem coordenadas", false);
+    var presentes = ORDEM_MAPAS.filter(function (k) { return tem(ims, k) && !!ims[k]; });
+    if (s === "pronto") {
+      return saida(presentes.length === ORDEM_MAPAS.length ? "ok" : "parcial", presentes, function (k) {
+        return k === "drenagem" && presentes.indexOf("topografia") < 0 ? "depende do mapa topográfico" : "o serviço não respondeu";
+      }, true);
+    }
+    // a emissão só encontra o levantamento em andamento depois de esperar os 120 s
+    if (s === "consultando" || s === "mapas") return saida("tempo_esgotado", presentes, "tempo esgotado", true);
+    if (s === "falhou") return saida("falhou", [], "o serviço não respondeu", false);
+    if (s === "sem_internet" || (c.automatico && !c.online)) return saida("sem_internet", [], "sem internet", false);
+    return saida("nao_levantado", [], c.automatico ? "levantamento não feito" : "consulta automática desligada", false);
+  }
+
+  /* B3: a lista dos mapas na exportação para auditoria, sem os bytes (só o SHA-256 e o tamanho de cada imagem). */
+  function metadadosMapas(registros) {
+    function meta(x) { return { largura: x.largura, altura: x.altura, sha256: x.sha256 || null, bytes: temBytes(x) ? x.jpeg.length : 0 }; }
+    return (registros || []).filter(function (r) { return r && r.id; }).slice().sort(ordemGravacao).map(function (r) {
+      var imagens = {}, ims = r.imagens || {};
+      chavesMapas(ims).forEach(function (k) {
+        var im = ims[k];
+        imagens[k] = Object.assign({ titulo: im.titulo, fonte: im.fonte }, meta(im), { legenda: im.legenda ? meta(im.legenda) : null },
+          im.consulta_em ? { consulta_em: im.consulta_em } : {});
+      });
+      return { id: r.id, ponto: r.ponto, salvo_em: r.salvo_em || null, app_versao: r.app_versao || null, imagens: imagens };
+    });
   }
 
   // ---------------------------------------------------------------- estatística --
@@ -757,6 +932,9 @@
     inicioUltimaSecao: inicioUltimaSecao, larguraUtil: larguraUtil, tilesTerreno: tilesTerreno, gradeTerreno: gradeTerreno,
     terreno: terreno, classeRelevo: classeRelevo, intervaloCurvas: intervaloCurvas, imagemTerreno: imagemTerreno,
     levantar: levantar, mapas: mapas, relevo: relevo, hosts: hosts,
+    ORDEM_MAPAS: ORDEM_MAPAS, TITULOS_MAPAS: TITULOS_MAPAS, MAX_MAPAS: MAX_MAPAS, registroMapas: registroMapas, completarMapas: completarMapas,
+    excedentesMapas: excedentesMapas, restaurarMapas: restaurarMapas, proximoPassoMapas: proximoPassoMapas,
+    situacaoMapas: situacaoMapas, metadadosMapas: metadadosMapas,
     FONTES_VARIAVEIS: FONTES_VARIAVEIS, VARIAVEIS: VARIAVEIS, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, variaveis: variaveis,
     fontes: function () { return FONTES; }, config: function () { return T; }
   };

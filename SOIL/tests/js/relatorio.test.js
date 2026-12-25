@@ -33,6 +33,26 @@ test("resumo em um parágrafo de 150 a 500 palavras, com palavras-chave (NBR 602
   });
 });
 
+test("resumo: o dia da fotografia é o da coleta, e o da análise só aparece quando é outro", () => {
+  const ctx = contexto(), coleta = { lat: -15.78, lon: -47.93, data_hora_utc: "2026-12-10T01:30:00Z", deslocamento_min: -180, origem_hora: "exif" };
+  const outro = R.resumo(Object.assign({}, ctx, { coleta, data: "2026-12-11T12:00:00Z" })).texto;
+  assert.ok(outro.includes("fotografada em 9 de dezembro de 2026 e analisada em 11 de dezembro de 2026"), "vale o dia no fuso da coleta");
+  const mesmo = R.resumo(Object.assign({}, ctx, { coleta: Object.assign({}, coleta, { data_hora_utc: "2026-12-11T11:00:00Z" }), data: "2026-12-11T12:00:00Z" })).texto;
+  assert.ok(mesmo.includes("fotografada em 11 de dezembro de 2026, nas coordenadas") && !mesmo.includes("analisada em"));
+  assert.ok(R.resumo(ctx).texto.includes("analisada em 11 de dezembro de 2026"), "sem a data da coleta, só a da análise");
+  assert.ok(!R.resumo(ctx).texto.includes("fotografada"));
+});
+
+test("a tabela da cor não repete a cor medida, e toda notação usa vírgula", () => {
+  assert.equal(motor.formatarMunsell("7.5YR 2.5/1"), "7,5YR 2,5/1");
+  assert.equal(motor.formatarMunsell("N2.5"), "N 2,5/");
+  [["umido", ["Medida (úmida)", "Seca (estimada)"], ["Úmida (estimada)", "Úmida"]], ["seco", ["Medida (seca)", "Úmida (estimada)"], ["Seca (estimada)", "Seca"]]].forEach(([umidade, sim, nao]) => {
+    const t = latin1(R.laudoPDF(contexto({ umidade }))), tem = (s) => t.includes(`(${s.replace(/[()]/g, "\\$&")}) Tj`);
+    sim.forEach((s) => assert.ok(tem(s), umidade + ": " + s));
+    nao.forEach((s) => assert.ok(!tem(s), umidade + ": repete " + s));
+  });
+});
+
 test("classes na grafia do SiBCS: 1º e 2º níveis em maiúsculas, com o símbolo", () => {
   assert.equal(R.nomeSiBCS({ nome: "Neossolo Litólico", codigo: "RL" }), "NEOSSOLO LITÓLICO (RL)");
   assert.equal(R.nomeSiBCS({ nome: "Latossolo Vermelho-Amarelo", codigo: "LVA" }), "LATOSSOLO VERMELHO-AMARELO (LVA)");
@@ -79,14 +99,14 @@ test("referências no formato da NBR 6023, em ordem alfabética, com o aplicativ
   tem(/^ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS\. ABNT NBR 6023: /);
   tem(/^IBGE\. Normas de apresentação tabular\. 3\. ed\. Rio de Janeiro: IBGE, 1993\.$/);
   tem(/^IBGE\. Manual técnico de pedologia\. 3\. ed\./);
-  tem(/^SANTOS, H\. G\. dos et al\. Sistema Brasileiro de Classificação de Solos\. 5\. ed\. rev\. e ampl\. Brasília, DF: Embrapa, 2018\.$/);
+  tem(/^SANTOS, H\. G\. dos et al\. Sistema brasileiro de classificação de solos\. 6\. ed\. rev\. e ampl\. Brasília, DF: Embrapa, 2025\. Disponível em: https:\/\/www\.infoteca\.cnptia\.embrapa\.br\/infoteca\/handle\/doc\/1176834\. Acesso em: \d{1,2}º? \S+ \d{4}\.$/);
   tem(/^TEIXEIRA, P\. C\. et al\. \(ed\.\)\. Manual de métodos de análise de solo\. 3\. ed\./);
   tem(/^POGGIO, L\. et al\. SoilGrids 2\.0/);
   const sem = R.referencias({ app: D.autor, data: "2026-12-11T10:00:00Z", territorio: false }).map((r) => r.chave);
-  assert.ok(!sem.includes("Poggio et al., 2021") && sem.includes("Santos et al., 2018"), "sem levantamento, saem as fontes do levantamento");
+  assert.ok(!sem.includes("Poggio et al., 2021") && sem.includes("Santos et al., 2025"), "sem levantamento, saem as fontes do levantamento");
   // o título é o elemento em destaque
-  const sibcs = refs.find((r) => r.chave === "Santos et al., 2018");
-  assert.equal(sibcs.partes[1], "Sistema Brasileiro de Classificação de Solos");
+  const sibcs = refs.find((r) => r.chave === "Santos et al., 2025");
+  assert.equal(sibcs.partes[1], "Sistema brasileiro de classificação de solos");
 });
 
 test("laudo em PDF: margens de 3 e 2 cm, corpo 12 com tamanho menor uniforme e autoria nos metadados (NBR 10719)", () => {

@@ -2,20 +2,24 @@
 
     cd SOIL && python -m pytest -q
 """
+import importlib.util
 import json
+import math
 import os
 import pathlib
 import shutil
 import subprocess
+import types
 
 import numpy as np
 import pytest
 
-from geomaker_solo import analisar_pixels, detectar_bioma, recomendar
+from geomaker_solo import analisar_pixels, classificacao, detectar_bioma, recomendar
 from geomaker_solo.motor import Aleatorio, conjunto_predicao, relacao_textural
 from geomaker_solo.caracteristicas import extrair_caracteristicas, prever_mlp
-from geomaker_solo.cor import munsell_de_lab, rgb_da_notacao, rgb_para_lab
-from geomaker_solo.dados import CLASSES, CULTURAS, FICHAS
+from geomaker_solo.cor import (alvo_folha, converter_umidade, ganhos_branco, lab_para_rgb, munsell_de_lab,
+                               rgb_da_notacao, rgb_para_lab)
+from geomaker_solo.dados import CALIBRACAO, CLASSES, CULTURAS, FICHAS, PERGUNTAS, REFERENCIA, TERRITORIO
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 
@@ -56,18 +60,106 @@ def test_fora_do_brasil():
     assert detectar_bioma(40.4, -3.7)["nome"] is None  # Madri
 
 
-@pytest.mark.parametrize("notacao,umidade,lat,lon,textura,esperado", [
-    ("2.5YR 3/6", "umido", -15.8, -47.9, None, "LV"),         # vermelho, Cerrado
-    ("5YR 4/6", "umido", -15.8, -47.9, None, "LVA"),          # vermelho-amarelo, Cerrado
-    ("10YR 5/6", "umido", -3.1, -60.0, None, "LA"),           # amarelo, Amazônia
-    ("10YR 7/3", "seco", -15.8, -47.9, "arenosa", "RQ"),      # areia clara, Cerrado
-    ("10YR 2/1", "umido", -31.3, -54.1, "argilosa", "M"),     # preto, Pampa
-    ("5GY 5/1", "umido", -19.0, -57.6, None, "GX"),           # gleizado, Pantanal
+@pytest.mark.parametrize("notacao,opcoes,esperado", [
+    ("2.5YR 3/6", {"textura": "argilosa", "lat": -17.8, "lon": -51}, "LV"),
+    ("10YR 5/6", {"textura": "argilosa", "lat": -3.1, "lon": -60}, "LA"),
+    ("10YR 7/3", {"textura": "arenosa", "lat": -12, "lon": -45.5}, "RQ"),
+    ("5GY 5/1", {"drenagem": "ma", "relevo": "plano", "lat": -30, "lon": -52}, "GX"),
+    ("10YR 4/3", {"profundidade_solo": "ate_50", "relevo": "forte_ondulado", "lat": -5.18, "lon": -40.68}, "RL"),
 ])
-def test_classificacao_casos_tipicos(notacao, umidade, lat, lon, textura, esperado):
-    r = analisar_pixels(imagem_ficha(notacao), lat=lat, lon=lon, umidade=umidade, textura=textura)
+def test_classificacao_casos_tipicos(notacao, opcoes, esperado):
+    r = analisar_pixels(imagem_ficha(notacao), umidade="umido", simulacoes=0, **opcoes)
     assert r["classes"][0]["codigo"] == esperado
-    assert abs(sum(c["prob"] for c in r["classes"]) - 1) < 1e-9
+    assert abs(sum(c["prob"] for c in r["classes"]) + r["fora_lista"] - 1) < 1e-9
+    motivos = " ".join(r["classes"][0]["motivos"])
+    assert "vezes mais comum nesta classe" in motivos and "Critério do SiBCS" in motivos
+
+
+def _gerador():
+    """ferramentas/gerar_referencia_solos.py: a conta que ajustou os pesos e mediu o acerto."""
+    pytest.importorskip("scipy")
+    caminho = RAIZ / "ferramentas" / "gerar_referencia_solos.py"
+    spec = importlib.util.spec_from_file_location("gerar_referencia_solos", caminho)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def _perfis_das_tabelas(horizonte):
+    """Desfaz as contagens do JSON: uma linha por perfil, com cor e classe; e uma por perfil, com lugar e classe."""
+    cores = [(li[:3], k) for li in REFERENCIA["cores"][horizonte] for k, n in zip(li[3::2], li[4::2]) for _ in range(n)]
+    celulas = [(li[0], li[1], k) for li in REFERENCIA["celulas"] for k, n in zip(li[2::2], li[3::2]) for _ in range(n)]
+    return cores, celulas
+
+
+@pytest.mark.parametrize("horizonte", ["A", "B"])
+def test_conta_do_app_repete_a_que_mediu_o_acerto(horizonte):
+    g = _gerador()
+    cores, celulas = _perfis_das_tabelas(horizonte)
+    consulta = np.array([[2.5, 3, 6], [10, 6.4, 3.2], [12.5, 5, 0], [7.1, 4.4, 1.3]])
+    esperado = g.verossimilhanca_cor(np.array([c for c, _ in cores], float), np.array([k for _, k in cores]), consulta)
+    for q, linha in zip(consulta, esperado):
+        obtido, _ = classificacao.densidade_cor(horizonte, [(1.0, {"h": q[0], "v": q[1], "c": q[2], "gley": False})])
+        assert np.allclose(obtido, linha, rtol=1e-12, atol=0)
+    # lugar: o gerador recebe perfis; aqui, um por contagem, cada um no canto da sua célula
+    biomas, k = list(REFERENCIA["biomas"]), len(REFERENCIA["classes"])
+    pontos = [(-15.8, -47.9, "Cerrado"), (-5.18, -40.68, "Caatinga"), (math.nan, math.nan, None)]
+    de_bioma = [(j, c) for j, b in enumerate(biomas) for c, n in enumerate(REFERENCIA["biomas"][b]) for _ in range(n)]
+    pais = [c for c, n in enumerate(REFERENCIA["n"]["B"]) for _ in range(n)]
+    assert len(pais) == len(cores) if horizonte == "B" else len(pais) < len(cores)
+    for lat, lon, bioma in pontos:
+        base = types.SimpleNamespace(biomas=biomas, classe=np.array(pais), bioma=np.full(len(pais), -1),
+                                     lat=np.full(len(pais), 95.0), lon=np.full(len(pais), 0.0))
+        teste = types.SimpleNamespace(lat=np.array([lat]), lon=np.array([lon]), bioma=np.array([-1]))
+        so_pais = g.priori_local(base, np.arange(len(pais)), teste, np.array([0]))[0]
+        valores, geral = classificacao.frequencia_local(None, None, None)
+        assert np.allclose(valores, so_pais, rtol=1e-12) and np.allclose(geral, so_pais, rtol=1e-12)
+        if bioma:                       # célula a célula: soma dos pesos de cada perfil, suavizada pelo bioma
+            nb = np.bincount([c for j, c in de_bioma if biomas[j] == bioma], minlength=k)
+            a, b = REFERENCIA["parametros"]["suavizacao_bioma"], REFERENCIA["parametros"]["suavizacao_local"]
+            do_bioma, w = (nb + a * geral) / (nb.sum() + a), np.zeros(k)
+            for y, x, c in celulas:
+                d2 = (lat - y - .5) ** 2 + ((lon - x - .5) * math.cos(math.radians(lat))) ** 2
+                w[c] += math.exp(-d2 / (2 * REFERENCIA["parametros"]["raio_graus"] ** 2))
+            assert np.allclose(classificacao.frequencia_local(lat, lon, bioma)[0], (w + b * do_bioma) / (w.sum() + b),
+                               rtol=1e-12)
+    for nome in ("textura", "textura_a", "relevo", "mosqueado"):
+        tabela = g.tabela_evidencia(np.array(REFERENCIA["contagens"][nome], float))
+        for nivel in range(tabela.shape[1]):
+            assert np.allclose(classificacao.tabela_evidencia(nome, nivel)[0], tabela[:, nivel], rtol=1e-12)
+
+
+def test_umidade_e_faixas_repetem_o_gerador():
+    g = _gerador()
+    for f in FICHAS[::7]:
+        m = {"notacao": f["n"], "h": f["h"] or 0, "v": f["v"], "c": f["c"], "gley": f["pg"] == "GLEY"}
+        for para in ("umido", "seco"):
+            for i, textura in enumerate([None, *REFERENCIA["niveis"]["textura"]]):
+                esperado = g.aplicar_umidade(REFERENCIA["umidade"], m, para, i - 1 if i else None)
+                obtido = converter_umidade(m, para, textura)
+                assert obtido["v"] == pytest.approx(esperado["v"], abs=1e-12)
+                assert obtido["c"] == pytest.approx(esperado["c"], abs=1e-12)
+    quantis = [REFERENCIA["faixas"]["B"][c]["argila"]["q"] for c in ("LV", "PA", "RQ")]
+    for u in (.05, .1, .5, .9):
+        pesos = [.5, .3, .2]
+        assert classificacao.quantil_da_mistura(pesos, quantis, u) == g.quantil_da_mistura(pesos, quantis, u)
+
+
+def test_leitura_munsell_exata_nos_limites():
+    """Se as 4 fichas vizinhas têm o mesmo valor (ou croma, ou matiz), a leitura é esse número, sem resto binário."""
+    fichas = [f for f in FICHAS if f["pg"] != "GLEY"]
+    lab = rgb_para_lab(np.array([f["rgb"] for f in fichas], float))
+    iguais = 0
+    for a in range(0, len(fichas), 3):
+        for b in range(a + 1, len(fichas), 5):
+            ponto = (lab[a] + lab[b]) / 2
+            perto = [fichas[i] for i in np.argsort(np.linalg.norm(lab - ponto, axis=1), kind="stable")[:4]]
+            m = munsell_de_lab(ponto)
+            for canal in "hvc":
+                if len({f[canal] for f in perto}) == 1:
+                    iguais += 1
+                    assert m[canal] == perto[0][canal]
+    assert iguais > 100
 
 
 def test_amostra_seca_vira_umida_mais_escura():
@@ -83,10 +175,14 @@ def test_fundo_branco_e_descartado():
     assert all(g["medida"]["c"] >= 3 for g in r["grupos"] if g["prop"] > 0.05)
 
 
-def test_mosqueado_favorece_plintossolo():
-    r = analisar_pixels(imagem_mosqueada(), lat=-18.0, lon=-56.5, umidade="umido")
+def test_mosqueado_pesa_como_medido():
+    r = analisar_pixels(imagem_mosqueada(), lat=-18.0, lon=-56.5, umidade="umido", simulacoes=0)
     assert r["mosqueado"]
-    assert "FF" in [c["codigo"] for c in r["classes"][:2]]
+    fator = next(f for f in r["conta"]["fatores"] if f["id"] == "mosqueado")
+    # nos perfis medidos, o mosqueado é mais comum em Plintossolos, Gleissolos e Planossolos que em Latossolos
+    encharcados, bem_drenados = ("FF", "GX", "SX"), ("LV", "LVA", "NV")
+    assert min(fator["valores"][c] for c in encharcados) > 2 * max(fator["valores"][c] for c in bem_drenados)
+    assert any("Mosqueado na foto" in m for m in r["classes"][0]["motivos"])
 
 
 def test_pouco_solo_gera_erro():
@@ -122,31 +218,62 @@ def test_incerteza_monte_carlo():
     assert inc == r2["incerteza"]  # reproduzível (semente fixa)
     assert inc["n"] == 100 and 0 <= inc["estabilidade"] <= 1
     assert abs(sum(f["freq"] for f in inc["frequencia"]) - 1) < 1e-9
+    assert all(f["codigo"] in CLASSES for f in inc["frequencia"])
     h0, h1 = inc["munsell_umida"]["h"]
     assert h0 <= r1["grupos"][0]["umida"]["h"] + 1.0 and h1 >= r1["grupos"][0]["umida"]["h"] - 1.0
-    # cor bem dentro da classe: estável
-    assert inc["estabilidade"] >= 0.8 and inc["frequencia"][0]["codigo"] == "LV"
+    assert inc["sigma_lab"] == CALIBRACAO["erro"]["sem_papel"] and inc["conversao"] is False
+    teorico = inc["sigma_lab"] * math.sqrt(8 / math.pi)               # ΔE médio de um erro gaussiano nos 3 canais
+    assert abs(inc["delta_e_medio"] - teorico) < 4 * 0.6734 * inc["sigma_lab"] / math.sqrt(inc["n"])
     assert analisar_pixels(img, lat=-15.8, lon=-47.9, umidade="umido", simulacoes=0)["incerteza"] is None
 
 
-def test_horizonte_a_reduz_peso_da_cor():
+def test_horizonte_a_usa_a_tabela_do_horizonte_a():
     img = imagem_ficha("5YR 3/3", semente=2)
-    rb = analisar_pixels(img, lat=-15.8, lon=-47.9, umidade="umido", horizonte="B")
-    ra = analisar_pixels(img, lat=-15.8, lon=-47.9, umidade="umido", horizonte="A", profundidade_cm=10)
+    op = {"lat": -15.8, "lon": -47.9, "umidade": "umido", "textura": "media", "simulacoes": 0}
+    rb = analisar_pixels(img, horizonte="B", **op)
+    ra = analisar_pixels(img, horizonte="A", profundidade_cm=10, **op)
     assert ra["entrada"]["horizonte"] == "A" and ra["entrada"]["profundidade_cm"] == 10
     assert any("horizonte A" in a for a in ra["alertas"])
+    cor_a, cor_b = ra["conta"]["fatores"][0], rb["conta"]["fatores"][0]
+    assert cor_a["peso"] < cor_b["peso"] and cor_a["valores"] != cor_b["valores"]
+    assert ra["desempenho"]["top1"] < rb["desempenho"]["top1"]
 
-    def ent(r):
-        return -sum(c["prob"] * np.log(c["prob"]) for c in r["classes"])
 
-    # com a cor menos decisiva, a distribuição fica mais espalhada (entropia maior)
-    assert ent(ra) > ent(rb)
+def test_folha_branca_tem_cor_conhecida():
+    for luz, alvo in (("ar_livre", (.828, .846, 1.018)), ("interior", (.865, .877, .908))):
+        assert np.allclose(alvo_folha(luz), alvo, atol=6e-4)
+        ref = np.array([230.0, 222, 205])
+        linear = np.where(ref / 255 <= .04045, ref / 255 / 12.92, ((ref / 255 + .055) / 1.055) ** 2.4)
+        assert np.allclose(linear * ganhos_branco(ref, luz), alvo_folha(luz), atol=1e-12)
+    assert np.array_equal(alvo_folha(None), alvo_folha("ar_livre"))
+    fichas = np.array([f["rgb"] for f in FICHAS], float)
+    assert np.allclose(lab_para_rgb(rgb_para_lab(fichas)), fichas, atol=1e-6)
+
+
+def test_perfil_do_aparelho_so_vale_com_a_folha():
+    img = imagem_ficha("5YR 4/6")
+    perfil = {"id": "p1", "A": [[.9, 0, 0], [0, 1.1, 0], [0, 0, 1]], "b": [3, 0, -1], "sigma": 3}
+    op = {"lat": -15.8, "lon": -47.9, "umidade": "umido", "simulacoes": 0}
+    com = analisar_pixels(img, ref_branco=[235, 235, 235], luz="interior", perfil_cor=perfil, **op)
+    sem = analisar_pixels(img, ref_branco=[235, 235, 235], luz="interior", **op)
+    media = [np.sum([g["prop"] * np.array(g["lab"]) for g in r["grupos"]], axis=0) for r in (com, sem)]
+    assert np.allclose(media[0], np.array([.9, 1.1, 1]) * media[1] + [3, 0, -1], atol=1e-9)
+    assert com["erro_cor"]["total"] == 3 and sem["erro_cor"]["total"] == 4
+    fora = analisar_pixels(img, perfil_cor=perfil, **op)
+    assert fora["entrada"]["perfil_cor"] is None and fora["erro_cor"]["camera"] == 7.5
+    assert any("calibração do aparelho" in a for a in fora["alertas"])
 
 
 def test_dados_consistentes():
+    assert list(CLASSES) == REFERENCIA["classes"][:-1] and len(CLASSES) == 22
     for cod, c in CLASSES.items():
-        for chave in ("cor", "textura", "composicao", "quimica", "atributos", "manejo"):
-            assert chave in c, (cod, chave)
+        for chave in ("nome", "ordem", "descricao", "criterio_cor", "atributos", "manejo"):
+            assert c[chave], (cod, chave)
+        assert REFERENCIA["ordens"][cod] == c["ordem"]
+        assert TERRITORIO["mineralogia"]["classes"][cod]
+    for q in PERGUNTAS:
+        assert [n["id"] for n in q["niveis"]] == ([] if q["id"] == "gradiente" else REFERENCIA["niveis"][q["id"]])
+    assert sorted(q["id"] for q in PERGUNTAS) == sorted(REFERENCIA["evidencias"])
     for nome, c in CULTURAS.items():
         assert set(c["clima"]) == {"Amazônia", "Cerrado", "Caatinga", "Mata Atlântica", "Pampa", "Pantanal"}, nome
 
@@ -208,6 +335,9 @@ def _casos():
                 "area": 0.8,
                 "k": 4,
                 "ref_branco": [230, 222, 205],
+                "luz": "interior",
+                "relevo": "suave_ondulado",
+                "estrutura": "graos_soltos",
             },
             "cultura": "Caju",
             "analise": {"v_pct": 35, "ctc_t": 3.5, "ph": 5.2, "argila": 9},
@@ -243,6 +373,11 @@ def _casos():
                 "horizonte": "B",
                 "profundidade_cm": 80,
                 "ref_branco": [240, 236, 228],
+                "perfil_cor": {"id": "x", "A": [[1.05, 0.01, 0], [0, 0.94, 0.02], [0.01, 0, 1.1]],
+                               "b": [-1.5, 0.4, 0.8], "sigma": 2.9},
+                "drenagem": "moderada",
+                "cerosidade": "nitida",
+                "profundidade_solo": "50_a_100",
             },
             "cultura": "Soja",
         },
@@ -291,7 +426,7 @@ def test_paridade_python_javascript(tmp_path, usar_tf):
         op = c["opcoes"]
         res = analisar_pixels(c["img"], **op)
         rec = recomendar(res, c["cultura"], c.get("analise"))
-        x = extrair_caracteristicas(c["img"], op["area"], op.get("ref_branco"), op["umidade"])
+        x = extrair_caracteristicas(c["img"], op["area"], op.get("ref_branco"), op["umidade"], op.get("luz"))
         esperados.append((res, rec, x, prever_mlp(modelo, x)))
         alt, larg = c["img"].shape[:2]
         casos.append({"rgb": c["img"].reshape(-1).tolist(), "larg": larg, "alt": alt, "opcoes": op,
@@ -301,38 +436,34 @@ def test_paridade_python_javascript(tmp_path, usar_tf):
     cmd = ["node", str(RAIZ / "tests" / "paridade.js"), str(arq)] + ([tfjs] if usar_tf else [])
     saida = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
     tol = 2e-3 if usar_tf else 1e-6  # TensorFlow.js usa float32
-    for (res, rec, x, mlp), js in zip(esperados, saida):
-        assert [c["codigo"] for c in res["classes"][:3]] == [c["codigo"] for c in js["res"]["classes"][:3]]
-        for cp, cj in zip(res["classes"], js["res"]["classes"]):
-            assert cp["prob"] == pytest.approx(cj["prob"], abs=tol)
-        assert res["grupos"][0]["medida"]["notacao"] == js["res"]["grupos"][0]["medida"]["notacao"]
-        assert res["grupos"][0]["umida"]["notacao"] == js["res"]["grupos"][0]["umida"]["notacao"]
-        assert res["bioma"]["nome"] == js["res"]["bioma"]["nome"]
-        assert res["confianca"] == js["res"]["confianca"]
-        assert res["entrada"]["horizonte"] == js["res"]["entrada"]["horizonte"]
-        ip, ij = res["incerteza"], js["res"]["incerteza"]
-        assert ip["estabilidade"] == pytest.approx(ij["estabilidade"], abs=0.02)
-        assert ip["frequencia"][0]["codigo"] == ij["frequencia"][0]["codigo"]
-        for ch in ("h", "v", "c"):
-            assert ip["munsell_umida"][ch] == pytest.approx(ij["munsell_umida"][ch], abs=1e-6 if not usar_tf else 0.05)
-        assert ip["prob_intervalo"] == pytest.approx(ij["prob_intervalo"], abs=tol * 10)
-        assert [c["nome"] for c in res["culturas"]] == [c["nome"] for c in js["res"]["culturas"]]
-        assert res["composicao"]["argila"]["est"] == pytest.approx(
-            js["res"]["composicao"]["argila"]["est"], abs=tol * 100
-        )
-        assert res["pixels"] == js["res"]["pixels"]
-        assert (res["perfil"] is None) == (js["res"]["perfil"] is None)
-        if res["perfil"]:
-            for ch in ("relacao", "limite", "atende_b_textural", "mudanca_abrupta", "fatores"):
-                assert res["perfil"][ch] == pytest.approx(js["res"]["perfil"][ch]), ch
-        cp_, cj_ = res["conjunto"], js["res"]["conjunto"]
-        for ch in ("tipo", "classes", "ordem_comum", "abster"):
-            assert cp_[ch] == cj_[ch], ch
-        assert rec["calagem"]["dose_t_ha"] == pytest.approx(js["rec"]["calagem"]["dose_t_ha"], abs=tol * 10)
-        assert (rec["gessagem"] is None) == (js["rec"]["gessagem"] is None)
+    for n, ((res, rec, x, mlp), js) in enumerate(zip(esperados, saida)):
+        if usar_tf:                  # com float32, compara o que decide o resultado
+            assert [c["codigo"] for c in res["classes"][:3]] == [c["codigo"] for c in js["res"]["classes"][:3]]
+            for cp, cj in zip(res["classes"], js["res"]["classes"]):
+                assert cp["prob"] == pytest.approx(cj["prob"], abs=tol)
+            assert res["pixels"] == js["res"]["pixels"]
+        else:                        # sem TensorFlow, o resultado inteiro tem de ser o mesmo, campo a campo
+            _comparar(res, js["res"], f"caso {n}", tol)
+            _comparar(rec, js["rec"], f"recomendação {n}", tol)
         assert np.allclose(x, js["caracteristicas"], atol=1e-6)
-        for cls, p in mlp.items():
-            assert p == pytest.approx(js["mlp"][cls], abs=1e-4)
+        for codigo, p in mlp.items():
+            assert p == pytest.approx(js["mlp"][codigo], abs=1e-4)
+
+
+def _comparar(py, js, onde, tol):
+    """Compara duas estruturas: números com tolerância, o resto igual."""
+    if isinstance(py, dict):
+        assert isinstance(js, dict) and set(py) == set(js), (onde, set(py) ^ set(js or {}))
+        for chave in py:
+            _comparar(py[chave], js[chave], f"{onde}.{chave}", tol)
+    elif isinstance(py, (list, tuple)):
+        assert isinstance(js, list) and len(py) == len(js), (onde, py, js)
+        for i, (a, b) in enumerate(zip(py, js)):
+            _comparar(a, b, f"{onde}[{i}]", tol)
+    elif py is None or isinstance(py, (bool, str)):
+        assert py == js and type(py) is type(js), (onde, py, js)
+    else:
+        assert py == pytest.approx(js, abs=tol, rel=tol), (onde, py, js)
 
 
 # --------------------------------------------------- perfil com dois horizontes --
@@ -360,7 +491,7 @@ def test_mudanca_textural_abrupta_e_entradas_invalidas():
     assert relacao_textural(10, 19, True)["mudanca_abrupta"] is False
     assert relacao_textural(25, 45, True)["mudanca_abrupta"] is True    # A ≥ 20%: +20 pontos
     assert relacao_textural(25, 44, True)["mudanca_abrupta"] is False
-    assert relacao_textural(10, 20, True)["fatores"]["SX"] > relacao_textural(10, 20)["fatores"]["SX"]
+    assert "mudança textural abrupta, comum em Planossolos" in relacao_textural(10, 20, True)["texto"]
     for a, b in ((None, 30), (20, None), (0, 30), ("", 30), ("x", 30), (20, 120)):
         assert relacao_textural(a, b) is None
 
@@ -381,52 +512,50 @@ def test_gradiente_textural_muda_a_classificacao():
     assert p(com_bt, arg) > p(base, arg) > p(sem_bt, arg)
     assert p(com_bt, lat) < p(base, lat) < p(sem_bt, lat)
     assert com_bt["entrada"]["argila_a"] == 18 and com_bt["entrada"]["argila_b"] == 42
-    assert any("Relação textural" in m for c in com_bt["classes"][:3] for m in c["motivos"])
+    assert any("Argila de baixo ÷ argila de cima (2,33)" in m for c in com_bt["classes"][:3] for m in c["motivos"])
 
 
 # ------------------------------------------- conjunto de predição e abstenção --
 CLASSES_TESTE = [{"codigo": c, "prob": p} for c, p in
-                 (("LV", 0.55), ("PV", 0.42), ("CX", 0.02), ("RQ", 0.01))]
+                 (("LV", 0.55), ("PV", 0.32), ("CX", 0.02), ("RQ", 0.01))]
 SEM_CALIBRACAO = {"alfa": 0.1, "qhat": None, "n_calibracao": 0}
 
 
-def _inc(*freqs):
-    return {"frequencia": [{"codigo": c, "freq": f} for c, f in freqs]}
+def _medido(corte):
+    return {"corte": corte, "n": 3021, "proximas": [{"evidencia": "estrutura", "top1": 0.4}]}
 
 
-def test_conjunto_monte_carlo_quando_nao_calibrado():
-    c = conjunto_predicao(CLASSES_TESTE, _inc(("LV", 0.7), ("LVA", 0.25), ("PV", 0.05)), SEM_CALIBRACAO)
-    assert c["tipo"] == "monte_carlo" and c["cobertura_alvo"] == 0.9
-    assert c["classes"] == ["LV", "LVA"] and c["ordem_comum"] == "Latossolos" and not c["abster"]
-    assert "não calibrado" in c["texto"]
-    # três classes da mesma ordem: a ordem está definida, não há abstenção
-    c = conjunto_predicao(CLASSES_TESTE, _inc(("LV", 0.5), ("LVA", 0.3), ("LA", 0.15), ("PV", 0.05)), SEM_CALIBRACAO)
-    assert c["classes"] == ["LV", "LVA", "LA"] and c["ordem_comum"] == "Latossolos" and not c["abster"]
-    # 0,6 + 0,3 = 0,8999… em ponto flutuante: conta como 90%, o conjunto fecha em duas classes
-    c = conjunto_predicao(CLASSES_TESTE, _inc(("LV", 0.6), ("LVA", 0.3), ("PV", 0.1)), SEM_CALIBRACAO)
-    assert c["classes"] == ["LV", "LVA"]
-    # 0,6 + 0,25 < 0,9: entra a 3ª classe, de outra ordem → abstenção
-    c = conjunto_predicao(CLASSES_TESTE, _inc(("LV", 0.6), ("LVA", 0.25), ("PV", 0.1), ("RQ", 0.05)), SEM_CALIBRACAO)
-    assert c["classes"] == ["LV", "LVA", "PV"] and c["ordem_comum"] is None and c["abster"]
-    assert "descreva o perfil" in c["texto"]
+def test_conjunto_pelo_corte_medido():
+    c = conjunto_predicao(CLASSES_TESTE, _medido(0.4), SEM_CALIBRACAO, 0.1)
+    assert c["tipo"] == "perfis" and c["cobertura_alvo"] == pytest.approx(0.9) and c["n_calibracao"] == 3021
+    assert c["classes"] == ["LV"] and not c["abster"] and "confirme no campo" in c["texto"]
+    irmas = [{"codigo": k, "prob": p} for k, p in (("LV", 0.5), ("LVA", 0.3), ("LA", 0.1))]
+    c = conjunto_predicao(irmas, _medido(0.05), SEM_CALIBRACAO, 0.02)
+    assert c["ordem_comum"] == "Latossolos" and not c["abster"] and "Todas são Latossolos" in c["texto"]
+    c = conjunto_predicao(CLASSES_TESTE, _medido(0.1), SEM_CALIBRACAO, 0.05)
+    assert c["classes"] == ["LV", "PV"] and not c["abster"] and "Duas classes possíveis" in c["texto"]
+    c = conjunto_predicao(CLASSES_TESTE, _medido(0.02), SEM_CALIBRACAO, 0.1)
+    assert c["classes"] == ["LV", "PV", "CX"] and c["abster"] and c["outras"]
+    assert "estrutura do torrão" in c["texto"] and "classe que o app não traz" in c["texto"]
     assert conjunto_predicao(CLASSES_TESTE, None, SEM_CALIBRACAO) is None
 
 
 def test_conjunto_conformal_calibrado():
-    cal = {"alfa": 0.1, "qhat": 0.6, "n_calibracao": 120}
-    c = conjunto_predicao(CLASSES_TESTE, None, cal)
+    cal = {"alfa": 0.1, "qhat": 0.7, "n_calibracao": 120}
+    c = conjunto_predicao(CLASSES_TESTE, _medido(0.02), cal, 0.1)
     assert c["tipo"] == "conformal" and c["cobertura_alvo"] == pytest.approx(0.9)
     assert c["classes"] == ["LV", "PV"] and not c["abster"] and c["n_calibracao"] == 120
     assert "n = 120" in c["texto"]
-    tudo = conjunto_predicao(CLASSES_TESTE, None, dict(cal, qhat=1.0))       # limiar 0: todas as classes
+    tudo = conjunto_predicao(CLASSES_TESTE, None, dict(cal, qhat=1.0))       # corte 0: todas as classes
     assert tudo["classes"] == ["LV", "PV", "CX", "RQ"] and tudo["abster"]
     vazio = conjunto_predicao(CLASSES_TESTE, None, dict(cal, qhat=0.2))      # ninguém chega a 0,8
     assert vazio["classes"] == [] and vazio["abster"] and "atípica" in vazio["motivo"]
 
 
-def test_analise_traz_conjunto_de_predicao():
-    res = analisar_pixels(imagem_ficha("2.5YR 3/6", semente=1), lat=-15.8, lon=-47.9, umidade="umido", simulacoes=50)
-    c = res["conjunto"]
-    assert c["tipo"] == "monte_carlo"            # dados/conformal.json ainda sem calibração
-    assert c["classes"][0] == res["incerteza"]["frequencia"][0]["codigo"]
-    assert analisar_pixels(imagem_ficha("2.5YR 3/6", semente=1), simulacoes=0)["conjunto"] is None
+def test_analise_traz_conjunto_e_desempenho_medidos():
+    res = analisar_pixels(imagem_ficha("2.5YR 3/6", semente=1), lat=-15.8, lon=-47.9, umidade="umido", simulacoes=0,
+                          ref_branco=[240, 240, 240])
+    c, d = res["conjunto"], res["desempenho"]
+    assert c["tipo"] == "perfis" and c["classes"] == [k["codigo"] for k in res["classes"] if k["prob"] >= d["corte"]]
+    assert d["top1"] == REFERENCIA["desempenho"]["B"]["com_local"][1][0][0] / 1000
+    assert [x["top1"] for x in d["proximas"]] == sorted((x["top1"] for x in d["proximas"]), reverse=True)

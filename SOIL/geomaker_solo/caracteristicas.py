@@ -26,9 +26,9 @@ def _percentil(ordenado, q):
     return float(ordenado[i] * (1 - f) + ordenado[i + 1] * f) if i + 1 < n else float(ordenado[i])
 
 
-def extrair_caracteristicas(rgb, area=0.7, ref_branco=None, umidade="seco"):
+def extrair_caracteristicas(rgb, area=0.7, ref_branco=None, umidade="seco", luz=None):
     """Vetor das 23 características (NOMES) do solo na foto; ValueError se houver pouco solo visível."""
-    px, cw, ch = preparar_pixels(rgb, area, ref_branco)
+    px, cw, ch = preparar_pixels(rgb, area, ref_branco, luz)
     lab = cor.rgb_para_lab(px)
     ok = mascara_solo(lab) == 0
     if ok.sum() < 200:

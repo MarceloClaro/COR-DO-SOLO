@@ -1257,6 +1257,11 @@ def _pressao_vapor(t):
     return 0.6108 * math.exp(17.27 * t / (t + 237.3))
 
 
+def pressao_vapor(t):
+    """Pressão de vapor de saturação (kPa) à temperatura t (°C), eq. 11 do FAO-56."""
+    return _pressao_vapor(t)
+
+
 def _umidade(e, es):
     """Pressão de vapor real: do ponto de orvalho, da umidade relativa média ou informada, nessa ordem."""
     if e.get("tdew") is not None:

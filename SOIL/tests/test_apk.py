@@ -7,6 +7,7 @@ executados, e o resultado do app é conferido contra o motor Python e por leitor
 PDF independentes (pypdf e pdftotext).
 """
 import base64
+import contextlib
 import csv
 import datetime
 import functools
@@ -25,13 +26,15 @@ import zipfile
 import numpy as np
 import pytest
 from PIL import Image
+from PIL.TiffImagePlugin import IFDRational
 
+from avaliar import linhas_csv, processar
 from geomaker_solo import agro as AG
 from geomaker_solo import analisar_pixels
 from geomaker_solo import laudo as laudo_md
 from geomaker_solo import territorio as T
-from geomaker_solo.cor import rgb_da_notacao
-from geomaker_solo.dados import AGRO, TERRITORIO
+from geomaker_solo.cor import ganhos_branco, lab_para_linear, linear_para_srgb, rgb_da_notacao, rgb_para_lab
+from geomaker_solo.dados import AGRO, CALIBRACAO, TERRITORIO
 from geomaker_solo.imagem import abrir_imagem, reduzir
 from geomaker_solo.pesquisa import CAMPOS, avaliar, registro, sha256
 
@@ -89,10 +92,26 @@ def _texto_pdf(caminho):
     return leitor, _corrido("\n".join(paginas)), pdftotext
 
 
-def _citacoes(texto):
+def _texto_por_celula(caminho):
+    """Texto do PDF na ordem em que foi escrito: a citação quebrada dentro da célula de um quadro continua inteira."""
+    if not shutil.which("pdftotext"):
+        return _texto_pdf(caminho)[1]
+    texto = _corrido(subprocess.run(["pdftotext", "-raw", str(caminho), "-"], capture_output=True, text=True,
+                                    check=True).stdout)
+    # cabeçalho e pé de página cortariam a referência que passa de uma página para a outra
+    return re.sub(r"GeoMaker Solo · Laudo \S+(?: \d+)? Prof\. Marcelo Claro · ORCID \S+ · GeoMaker Solo \S+ ?", "",
+                  texto)
+
+
+def _citacoes(texto, chaves_conhecidas=()):
     """Chaves "Autor, ano" citadas num texto pelo sistema autor-data da ABNT NBR 10520:
     (Autor, 2018), (Autor, 2012a, 2012b; Outro; Mais, 2005) e Autor (2018), Um e Outro (2004)."""
     ano, chaves = r"\d{4}[a-z]?", set()
+    for chave in chaves_conhecidas:   # entidade de nome composto na frase: "Embrapa Solos (2026)"
+        nome, a = chave.rsplit(", ", 1)
+        if " " in nome and "et al." not in nome and ";" not in nome and f"{nome} ({a})" in texto:
+            texto = texto.replace(f"{nome} ({a})", " ")
+            chaves.add(chave)
     for grupo in re.findall(r"\(([^()]*?\d{4}[a-z]?)\)", texto):
         autores = []   # "Sharma; Wu; Dalal, 2005": os autores de uma obra também são separados por ponto e vírgula
         for parte in grupo.split("; "):
@@ -208,10 +227,11 @@ def test_validacao_e_registro_iguais_ao_app_streamlit(tmp_path):
     for rj, rp in zip(js["registros_js"], registros):
         for k in ("classe_1", "classe_2", "classe_3", "munsell_medida", "munsell_umida", "munsell_seca", "bioma",
                   "confianca", "horizonte", "pixels_validos", "pixels_total", "sha256", "amostra", "classe_ref",
-                  "argila_a", "argila_b", "conjunto_tipo"):
+                  "argila_a", "argila_b", "conjunto_tipo", "textura_origem", "profundidade_solo", "drenagem",
+                  "estrutura", "cerosidade", "relevo", "luz", "perfil_cor", "ordem_1"):
             assert rj[k] == rp[k], k
         for k in ("prob_1", "prob_2", "umida_h", "umida_v", "umida_c", "L", "a", "b", "argila_est", "v_pct_est",
-                  "relacao_textural"):
+                  "relacao_textural", "sigma_cor", "prob_outras", "prob_ordem_1", "acerto_medido"):
             assert rj[k] == pytest.approx(rp[k], abs=1e-3), k
         assert rj["estabilidade"] == pytest.approx(rp["estabilidade"], abs=0.02)
 
@@ -297,7 +317,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     assert laudo["classe"] == "Neossolo Litólico" and laudo["classe_sibcs"] == "NEOSSOLO LITÓLICO (RL)"
     assert re.fullmatch(r"GMS-LT-20261211-[0-9A-F]{8}", laudo["codigo"])
     leitor, txt, txt2 = _texto_pdf(tmp_path / "laudo_0.pdf")
-    assert 15 <= len(leitor.pages) <= 24
+    assert 18 <= len(leitor.pages) <= 30
     info = leitor.metadata
     assert "Laudo" in info.title and info.author == "Prof. Marcelo Claro" and "SiBCS" in info["/Keywords"]
     for trecho in (
@@ -311,7 +331,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
         "Cor Munsell",
         "NEOSSOLO LITÓLICO (RL)",
         "Monte Carlo",
-        "1000 simulações",
+        "1.000 simulações",
         "IC 95%",
         "Entropia",
         "Sensibilidade",
@@ -335,7 +355,15 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
         "REFERÊNCIAS",
         "0000-0001-8996-2887",
         "Conjunto de predição",
-        "Monte Carlo (não calibrado)",
+        # a chance, a conta aberta e o acerto medido em perfis reais; as calibrações por causa do celular
+        "Ordem (1º nível)",
+        "Outra classe, fora da lista",
+        "O que esperar desta resposta",
+        "3.021 perfis",
+        "Conta da classificação das três classes mais prováveis",
+        "Calibração da cor do celular",
+        "Contraprova",
+        "Com a folha branca na foto",
         "relação textural",
         "não atende",
         "Mapa do Registro de Imóveis",
@@ -380,7 +408,8 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
         assert trecho in txt, trecho
     assert "Página 1 de" not in txt, "a paginação é a da ABNT: número no alto, à direita"
     assert "Mineralogia provável" in txt and "difratometria" in txt, "mineralogia sai mesmo sem internet"
-    assert "Levantamento automático das camadas e mapas" in txt and "não feito" in txt
+    assert "das camadas e dos mapas do território não foi feito" in txt, "sem internet, o laudo diz que não levantou"
+    assert "Mapas do território no laudo e motivo de cada ausência" in txt and txt.count("levantamento não feito") == 8
     assert laudo["bytes"] < 1_500_000
 
     # página a página (pdftotext): pré-textuais contadas e não numeradas; a numeração começa na introdução
@@ -417,9 +446,10 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     def confere_citacoes(texto):
         """NBR 10520 e 6023: toda citação tem a sua referência, e a lista só traz o que foi citado."""
         corpo = texto[:texto.rindex(" REFERÊNCIAS ")]
-        lista = texto[texto.rindex(" REFERÊNCIAS "):].split("FORMULÁRIO DE IDENTIFICAÇÃO")[0]
-        citadas = _citacoes(corpo)
-        conhecidas = {r["chave"]: _corrido(r["texto"]) for r in resumo["referencias"]}
+        # sem espaços nem hífens: um endereço longo quebra a linha no meio, e o pdftotext junta a palavra hifenizada
+        lista = re.sub(r"[\s-]", "", texto[texto.rindex(" REFERÊNCIAS "):].split("FORMULÁRIO DE IDENTIFICAÇÃO")[0])
+        conhecidas = {r["chave"]: re.sub(r"[\s-]", "", r["texto"]) for r in resumo["referencias"]}
+        citadas = _citacoes(corpo, conhecidas)
         assert citadas <= set(conhecidas), f"citação sem referência: {citadas - set(conhecidas)}"
         for chave, ref in conhecidas.items():
             assert (ref in lista) == (chave in citadas), f"{chave}: citada={chave in citadas}, na lista={ref in lista}"
@@ -428,7 +458,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
         assert posicoes == sorted(posicoes) and len(posicoes) >= 20
         return citadas
 
-    citadas = confere_citacoes(_corrido(txt2))
+    citadas = confere_citacoes(_texto_por_celula(tmp_path / "laudo_0.pdf"))
     # o laudo em Markdown do app Streamlit usa as mesmas referências, letra por letra
     no_pdf = {r["texto"] for r in resumo["referencias"]}
     em_md = laudo_md.referencias(
@@ -437,13 +467,15 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     assert len(em_md) >= 6
     for ref in em_md:
         assert ref.replace("*", "") in no_pdf, ref
-    assert {"Santos et al., 2018", "IBGE, 1993", "Claro, 2026", "Teixeira et al., 2017", "Wilson, 1927",
+    assert {"Santos et al., 2025", "Embrapa Solos, 2026", "Zaidi et al., 2013", "Li et al., 2025",
+            "Bundesverband Druck und Medien, 2018", "IBGE, 1993", "Claro, 2026", "Teixeira et al., 2017",
+            "Wilson, 1927",
             "Associação Brasileira de Normas Técnicas, 2025a"} <= citadas
     assert "Poggio et al., 2021" not in citadas, "sem levantamento, as fontes do levantamento não entram"
 
     # o mesmo laudo com o levantamento automático do ponto e os mapas do meio físico
     leitor, txt, txt2 = _texto_pdf(tmp_path / "laudo_0_territorio.pdf")
-    assert 20 <= len(leitor.pages) <= 30
+    assert 24 <= len(leitor.pages) <= 37
     for trecho in (
         "Levantamento automático das camadas no ponto",
         "Crateús – CE (IBGE 2304103)",
@@ -483,7 +515,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
         assert trecho in txt, trecho
     assert "Levantamento automático" in txt2
     assert {"Poggio et al., 2021", "Horn, 1981", "IPCC, 2006", "Weiss, 2001", "Didan, 2021"} <= confere_citacoes(
-        _corrido(txt2)
+        _texto_por_celula(tmp_path / "laudo_0_territorio.pdf")
     )
     assert (tmp_path / "laudo_0_territorio.pdf").read_bytes().count(b"/Subtype /Image") == 1 + 4 + 3 + 2, \
         "foto, 4 mapas WMS, 3 legendas e 2 mapas de relevo"
@@ -580,6 +612,35 @@ def _tem_playwright():
     return r.returncode == 0
 
 
+class _Arquivos(http.server.SimpleHTTPRequestHandler):
+    """Servidor de arquivos sem uma linha de registro por pedido."""
+
+    def log_message(self, *_args):
+        """Não escreve nada."""
+
+
+@contextlib.contextmanager
+def _servidor(pasta):
+    """Serve a pasta por HTTP numa porta livre e devolve o endereço."""
+    manipulador = functools.partial(_Arquivos, directory=str(pasta))
+    servidor = http.server.ThreadingHTTPServer(("127.0.0.1", 0), manipulador)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{servidor.server_address[1]}/"
+    finally:
+        servidor.shutdown()
+
+
+def _imagens_dos_servicos(pasta):
+    """Imagens dos serviços simulados do levantamento: mapa WMS e tile de relevo (plano que sobe 3 m por pixel para
+    leste)."""
+    Image.new("RGB", (512, 512), (240, 128, 128)).save(pasta / "mapa.png")
+    alt = np.zeros((256, 256, 3), np.uint8)
+    e = 32768 + 300 + 3 * np.arange(256)[None, :].repeat(256, 0)
+    alt[..., 0], alt[..., 1] = e // 256, e % 256
+    Image.fromarray(alt).save(pasta / "tile.png")
+
+
 @pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
 def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     pasta = tmp_path / "entrada"
@@ -603,26 +664,13 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     (pasta / "laboratorio.csv").write_text(
         "amostra;lab_ph;lab_argila;lab_p\nla1;6,0;;12\nlv2;;55;\nxx9;5,0;;\nlv1;abc;;\n", encoding="utf-8"
     )
-    # imagens dos serviços simulados do levantamento: mapa WMS e tile de relevo
-    # (plano que sobe 3 m por pixel para leste)
-    Image.new("RGB", (512, 512), (240, 128, 128)).save(pasta / "mapa.png")
-    alt = np.zeros((256, 256, 3), np.uint8)
-    e = 32768 + 300 + 3 * np.arange(256)[None, :].repeat(256, 0)
-    alt[..., 0], alt[..., 1] = e // 256, e % 256
-    Image.fromarray(alt).save(pasta / "tile.png")
+    _imagens_dos_servicos(pasta)
     pequena = _png(_foto("5YR 4/6", forma=(60, 80)))
     for i in range(16):
         (pasta / "muitas" / f"m{i:02d}.png").write_bytes(pequena)
 
-    manipulador = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB))
-    manipulador.log_message = lambda *a: None
-    servidor = http.server.ThreadingHTTPServer(("127.0.0.1", 0), manipulador)
-    threading.Thread(target=servidor.serve_forever, daemon=True).start()
-    try:
-        base = f"http://127.0.0.1:{servidor.server_address[1]}/"
+    with _servidor(WEB) as base:
         out = json.loads(_node(SOIL / "tests" / "apk_navegador.js", base, pasta, timeout=300))
-    finally:
-        servidor.shutdown()
 
     assert out["erros"] == [], out["erros"]
     # autoria na tela principal: nome no cabeçalho fixo (inteiro, em uma linha) e ORCID logo abaixo e no rodapé
@@ -640,11 +688,13 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert 0 <= out["ux_resultado"]["folga"] <= 24, out["ux_resultado"]
     assert out["atalhos"] == [
         "Classificação",
+        "Cor do celular",
         "Estatística",
         "Sensibilidade",
         "Mapa",
         "ONR e território",
         "Meteorologia",
+        "Água",
         "Composição",
         "Culturas",
     ]
@@ -690,7 +740,8 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
         "Mapa",
         "Cerrado",
         "Conjunto de predição",
-        "Monte Carlo (não calibrado)",
+        "Como a chance foi calculada",
+        "Cor do celular",
         "Mapa do Registro de Imóveis (ONR)",
         "Reserva Legal",
         "Sítios arqueológicos",
@@ -701,7 +752,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert "Relação textural B/A = 2,36" in out["resultado_texto"]
     assert out["registro_perfil"]["argila_a"] == 18 and out["registro_perfil"]["argila_b"] == 42.5
     assert out["registro_perfil"]["relacao_textural"] == pytest.approx(42.5 / 18, abs=1e-3)
-    assert out["registro_perfil"]["conjunto_tipo"] == "monte_carlo"
+    assert out["registro_perfil"]["conjunto_tipo"] == "perfis"
     assert out["mudar_cultura_nao_cobra"] == 14
     # laboratório da amostra (1.6.0): gravado com a análise; "<1" recusado com o motivo; a correção vira nova versão
     assert "Não gravado com a análise" in out["lab_aviso"] and "Potássio “<1”: não é número" in out["lab_aviso"]
@@ -835,12 +886,14 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     ), "o nome leva o início do SHA-256 do conteúdo"
     aud = json.loads(arq.read_text(encoding="utf-8"))
     assert (
-        aud["esquema"] == "geomaker-auditoria-3"
+        aud["esquema"] == "geomaker-auditoria-4"
         and aud["app_versao"] == versao
         and aud["aparelho"] == banco[0]["aparelho"]
     )
     assert len(aud["analises"]) == 4 and len(aud["meteo"]) == 1 and len(aud["consultas"]) == bm["consultas"]
     assert all("pedidos" in c and "resumo" in c for c in aud["consultas"])
+    amostra = next(a["id"] for a in aud["analises"] if a["origem"] == "amostra")
+    assert [(c["tipo"], c["id"], len(c["itens"])) for c in aud["calibracoes"]] == [("analise", amostra, 10)]
     var = {v["amostra"]: v for v in aud["variaveis"]}
     assert len(aud["variaveis"]) == 4 and set(var) == {"P01-Bw", "lv1", "lv2", "la1"}
     assert var["P01-Bw"]["meteo_aprovada"] is True and var["P01-Bw"]["coleta_utc"] and var["P01-Bw"]["meteo_resumo"]
@@ -862,6 +915,291 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     assert p01["meteo_aprovada"] == "1" and p01["chuva_24h_mm"] == "" and p01["classe_1"]
     _confere_estatistica(out, aud, tab)
     _confere_credito(out, aud, versao)
+
+
+# --------------------------------------------------------------- cor no app --
+SAMSUNG, XIAOMI = ("samsung", "SM-G991B"), ("Xiaomi", "2306EPN60G")
+FICHAS_DA_CARTA = ["2.5YR 3/4", "2.5YR 4/6", "5YR 5/6", "7.5YR 5/6", "10YR 6/4", "10YR 8/2", "5YR 3/3", "10YR 3/2",
+                   "10R 4/6", "2.5Y 7/4", "7.5YR 8/3", "5YR 7/6"]
+FOLHA_NA_FOTO = np.array([226, 229, 240.0])
+
+
+def _camera(lab):
+    """Pixel sRGB que o celular grava para uma cor: jeito próprio de ler as cores e branco errado (o da folha)."""
+    lido = np.asarray(lab, float) * [0.86, 0.9, 0.88] + [9, 2.5, -2]
+    return np.clip(255 * linear_para_srgb(lab_para_linear(lido) / ganhos_branco(FOLHA_NA_FOTO, "ar_livre")), 0, 255)
+
+
+def _foto_de_celular(cena, celular=None, exposicao=(1, 1000), iso=50, quando="2026:12:20 10:00:00"):
+    """JPEG da cena (alt x larg x 3, em sRGB) com ruído e, se dado, o EXIF do celular (marca, modelo, exposição e
+    hora local da foto)."""
+    rgb = np.clip(cena + np.random.default_rng(3).normal(0, 1, cena.shape), 0, 255).astype(np.uint8)
+    exif = Image.Exif()
+    if celular:
+        exif[0x010F], exif[0x0110] = celular
+        ifd = exif.get_ifd(0x8769)
+        ifd[0x829A], ifd[0x829D], ifd[0x8827] = IFDRational(*exposicao), IFDRational(18, 10), iso
+        ifd[0x9003] = quando
+    buf = io.BytesIO()
+    Image.fromarray(rgb).save(buf, "JPEG", quality=95, exif=exif)
+    return buf.getvalue()
+
+
+def _cenas_da_cor(pasta):
+    """Fotos do teste da cor no navegador e cena.json com os pontos a tocar."""
+    alt, larg = 480, 640
+    folha = np.empty((alt, larg, 3))
+    folha[:] = FOLHA_NA_FOTO
+    solo = folha.copy()
+    solo[60:420, 190:590] = _camera(rgb_para_lab(rgb_da_notacao("2.5YR 4/6")))
+    solo[430:, :] = 255                                             # beira da folha estourada pelo sol
+    carta = np.full((alt, larg, 3), 74.0)
+    carta[:, :150] = FOLHA_NA_FOTO
+    fichas = []
+    for i, n in enumerate(FICHAS_DA_CARTA):
+        x, y = 200 + 110 * (i % 4), 30 + 150 * (i // 4)
+        carta[y:y + 110, x:x + 80] = _camera(rgb_para_lab(rgb_da_notacao(n)))
+        fichas.append({"notacao": n, "x": (x + 40) / larg, "y": (y + 55) / alt})
+    cartela = folha.copy()
+    for k, c in enumerate(CALIBRACAO["cartela24"]["cores"]):
+        x, y = int(150 + 70 * (k % 6)), int(130 + 75 * (k // 6))
+        cartela[y:y + 60, x:x + 55] = _camera(c["lab"])
+    cantos = [[(150 + 27 + 350 * i) / larg, (130 + 30 + 225 * j) / alt] for i, j in ((0, 0), (1, 0), (1, 1), (0, 1))]
+    for nome, foto, celular in (("folha", folha, SAMSUNG), ("solo", solo, SAMSUNG), ("solo_sem_modelo", solo, None),
+                                ("outro_celular", solo, XIAOMI), ("carta", carta, SAMSUNG),
+                                ("cartela", cartela, SAMSUNG)):
+        (pasta / f"{nome}.jpg").write_bytes(_foto_de_celular(foto, celular))
+    cena = {"folha": [0.1, 0.4], "solo": [0.6, 0.5], "estourado": [0.5, 0.96], "carta": fichas, "cartela": cantos}
+    (pasta / "cena.json").write_text(json.dumps(cena), encoding="utf-8")
+    # lote: folha à direita; numa linha a planilha diz onde ela está, na outra não
+    for nome in ("lote_direita", "lote_sem_posicao"):
+        rgb = _foto("5YR 4/6", 5, (120, 160))
+        rgb[:, 128:] = np.clip(np.array([150, 160, 190]) + np.random.default_rng(1).normal(0, 1, (120, 32, 3)), 0, 255)
+        (pasta / f"{nome}.png").write_bytes(_png(rgb))
+    (pasta / "lote.csv").write_text(
+        "arquivo;umidade;textura;horizonte;drenagem;luz;ref_branco_x;ref_branco_y\n"
+        "lote_direita.png;seco;media;B;boa;interior;0,9;0,5\nlote_sem_posicao.png;seco;media;B;boa;;;\n",
+        encoding="utf-8")
+
+
+@pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
+def test_app_folha_branca_respostas_de_campo_e_calibracao_do_celular(tmp_path):
+    """Seção 7 de docs/CALIBRACAO_ESPEC.md, no navegador."""
+    _cenas_da_cor(tmp_path)
+    with _servidor(WEB) as base:
+        out = json.loads(_node(SOIL / "tests" / "cor_navegador.js", base, tmp_path, timeout=180))
+    assert out["erros"] == [], out["erros"]
+    assert out["topo_cortado"] == 0
+    assert "não foi calibrado" in out["aparelho_inicial"] and "folha branca na foto também" in out["esperado_inicial"]
+    # folha sozinha: luz sugerida pela exposição e próximo passo
+    assert "Luz pareja" in out["folha"] and "fotografe o solo sobre esta folha" in out["folha"]
+    assert "ar livre" in out["luz_sugerida"] and out["luz_marcada"] == "ar_livre"
+    # folha achada na foto do solo; ponto estourado e ponto escuro recusados (critério 3)
+    achada = out["achada"]
+    assert achada["ligada"] and achada["dica"].startswith("Folha encontrada") and achada["ponto"][0] < 0.3
+    assert not out["estourada"]["ligada"] and "clara demais neste ponto" in out["estourada"]["dica"]
+    assert "escuro demais" in out["no_solo"]
+    assert out["tocada"]["ligada"] and not out["tocada"]["erro"]
+    # acerto esperado no formulário = o do resultado (critério 1)
+    d = out["analise"]["desempenho"]
+    assert out["perguntas"] == 5 and out["ajuda_visivel"]
+    assert out["esperado"] != out["esperado_sem_respostas"]
+    for trecho in (*(f"{math.floor(100 * d[k] + 0.5)}%" for k in ("top1", "ordem")), f"{d['n']:,}".replace(",", ".")):
+        assert trecho in out["esperado"] and trecho in out["acerto_medido"], trecho
+    # a análise usa folha, luz e respostas, e a tela mostra as calibrações (critério 2)
+    e = out["analise"]["entrada"]
+    assert (e["luz"], e["estrutura"], e["cerosidade"], e["drenagem"], e["relevo"], e["textura"]) == (
+        "ar_livre", "blocos", "nao", "boa", "ondulado", "media")
+    assert e["ref_branco"] == pytest.approx(FOLHA_NA_FOTO.tolist(), abs=1.5) and out["analise"]["erro"]["camera"] == 4
+    situacao = {i["id"]: i["situacao"] for i in out["analise"]["itens"]}
+    assert out["cartao"]["titulo"] == "Cor do celular" and out["cartao"]["itens"] == len(situacao) == 10
+    assert situacao["branco"] == "ok" and situacao["aparelho"] == "nao_usada"
+    for i in out["analise"]["itens"]:
+        assert i["titulo"] in out["cartao"]["texto"] and _corrido(i["contraprova"]) in out["cartao"]["texto"], i["id"]
+    assert "Estrutura do torrão: Blocos" in out["conta"] and "Chance da classe" in out["conta"]
+    # respostas da amostra anterior: aviso e limpeza (critério 4)
+    limpas = out["depois_de_limpar"]
+    assert out["aviso_campo"] and not limpas["aviso"] and set(limpas["campo"].values()) == {""}
+    assert limpas["marcadas"] == [""] * 6
+    # calibração do aparelho: erro menor em cores deixadas de fora; foto de outro celular recusada
+    assert out["cores"] == len(FICHAS_DA_CARTA) and "outro celular" in out["outro_na_calibracao"]
+    antes, depois = (float(x.replace(",", ".")) for x in
+                     re.search(r"Erro antes: ([\d,]+)\. Erro depois: ([\d,]+)\.", out["ajuste"]).groups())
+    assert depois < 1 < 2.35 < antes, (antes, depois)
+    assert "SM-G991B" in out["guardada"] and "em uso" in out["guardada"]
+    assert out["largura_dialogo"][0] <= out["largura_dialogo"][1]
+    # foto sem o modelo: a pessoa confirma (critério 5)
+    sem = out["sem_modelo"]
+    assert sem["pergunta"] and "confirme" in sem["estado"] and "SM-G991B" in sem["rotulo"]
+    assert "mas não nesta foto" not in out["confirmada"]
+    # mesmo celular: calibração usada e erro no piso; outro celular: fica de fora, com o motivo
+    mesmo, outro = out["mesmo_celular"], out["outro_celular"]
+    assert not mesmo["pergunta"] and mesmo["analise"]["entrada"]["perfil_cor"]["modelo"] in ("reta", "afim")
+    assert mesmo["analise"]["erro"]["camera"] == 2.35
+    assert outro["analise"]["entrada"]["perfil_cor"] is None and outro["analise"]["erro"]["camera"] == 4
+    item = next(i for i in outro["analise"]["itens"] if i["id"] == "aparelho")
+    assert item["situacao"] == "atencao" and "mas não nesta foto" in outro["estado"], item
+    # o laudo e a tela dizem o mesmo (critério 2)
+    texto = _texto_por_celula(out["laudo"])
+    for i in outro["analise"]["itens"]:
+        assert i["titulo"] in texto, i["id"]
+    # cartela de 24 cores: quatro toques bastam
+    assert "Cartela lida: 13 cores" in out["cartela"]["passo"] and not out["cartela"]["erro"], out["cartela"]
+    assert "com 13 cores conhecidas" in out["cartela"]["ajuste"]
+    # lote: folha lida no ponto da planilha; sem posição, sem correção. O registro é o mesmo do Python
+    linhas = linhas_csv((tmp_path / "lote.csv").read_text(encoding="utf-8"))
+    regs, falhas = processar(tmp_path, linhas, {}, 0.7, 4)
+    assert not falhas and "Fotos com a cor corrigida pela folha 1" in out["lote_resumo"]
+    for js, py in zip(out["lote"], regs):
+        assert (js["arquivo"], js["luz"], js["sigma_cor"]) == (py["arquivo"], py["luz"], py["sigma_cor"])
+        assert (js["classe_1"], js["munsell_medida"]) == (py["classe_1"], py["munsell_medida"])
+    assert [r["luz"] for r in out["lote"]] == ["interior", None]
+    # banco v5: a calibração do aparelho e o relatório de cada análise
+    tipos = [c["tipo"] for c in out["banco"]]
+    assert tipos.count("aparelho") == 1 and tipos.count("analise") == 3
+    aparelho = next(c for c in out["banco"] if c["tipo"] == "aparelho")
+    assert aparelho["ativa"] and aparelho["pares"] == len(FICHAS_DA_CARTA) and aparelho["camera"] == "SM-G991B"
+    assert all(c["itens"] == 10 and c["luz"] == "ar_livre" for c in out["banco"] if c["tipo"] == "analise")
+    assert sum(1 for c in out["banco"] if c["tipo"] == "analise" and c["aparelho"]) == 1
+    assert out["larguras"][0] <= out["larguras"][1]
+
+
+MAPAS_DO_LAUDO = ["pedologia", "geologia", "topografia", "declive", "drenagem", "vegetacao", "ndvi", "magnetismo"]
+
+
+def _quadro_dos_mapas(caminho):
+    """Texto do laudo e quantas vezes cada situação aparece no quadro "Mapas do território"."""
+    texto = _texto_por_celula(caminho)
+    ini = texto.rindex("Mapas do território no laudo e motivo de cada ausência")
+    quadro = texto[ini:texto.index("Fonte:", ini)]
+    return texto, quadro.count("no laudo –"), quadro.count("ausente")
+
+
+@pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
+def test_app_mapas_no_laudo_guardados_e_analise_reaberta(tmp_path):
+    """Seções 3 e 7 de docs/AGUA_SOLO_ESPEC.md no navegador: A5, A6, A8, A9, A43, A46, A48 e A49."""
+    _imagens_dos_servicos(tmp_path)
+    for nome, cor in (("campo", "2.5YR 4/6"), ("outra", "10YR 6/4")):
+        cena = np.empty((360, 480, 3))
+        cena[:] = _camera(rgb_para_lab(rgb_da_notacao(cor)))
+        foto = _foto_de_celular(cena, SAMSUNG, quando="2026:12:16 10:00:00")
+        (tmp_path / f"{nome}.jpg").write_bytes(foto)
+    sha = {n: hashlib.sha256((tmp_path / f"{n}.jpg").read_bytes()).hexdigest() for n in ("campo", "outra")}
+    with _servidor(WEB) as base:
+        out = json.loads(_node(SOIL / "tests" / "mapas_navegador.js", base, tmp_path, timeout=180))
+    assert out["erros"] == [], out["erros"]
+
+    # A5: a meteorologia em rascunho bloqueia na hora; com ela aprovada, o laudo espera os mapas que estão chegando
+    campo = out["campo"]
+    assert campo["espera_meteo"].startswith("Aguardando a meteorologia") and "aprov" in campo["bloqueio"]
+    assert campo["livre_no_bloqueio"]
+    assert campo["espera"]["texto"].startswith("Aguardando os mapas") and campo["espera"]["desabilitados"] == 3
+    assert campo["espera"]["baixados"] == 0 and campo["botao_depois"] == campo["botao_antes"]
+    texto, no_laudo, ausentes = _quadro_dos_mapas(tmp_path / "laudo_espera.pdf")
+    assert (no_laudo, ausentes) == (8, 0) and "Os oito mapas do território estão neste laudo" in texto
+    assert sha["campo"] in texto.replace(" ", "") and campo["barra_estourada"] == 0
+    assert "ficaram guardados neste aparelho" in campo["cartao"]
+
+    # A46: consulta que falhou, parcial ou sem internet não apaga o que já estava na tela
+    assert campo["falhou"]["figuras"] == 8 and "Nenhum serviço respondeu agora" in campo["falhou"]["cartao"]
+    assert campo["parcial"]["figuras"] == 8 and sorted(campo["parcial"]["antigos"]) == ["geologia", "ndvi", "pedologia",
+                                                                                      "vegetacao"]
+    assert "a consulta seguinte não trouxe este mapa" in _texto_por_celula(tmp_path / "laudo_parcial.pdf")
+
+    # A48: outra foto escolhida depois da análise não entra no laudo da análise mostrada
+    texto = _texto_por_celula(tmp_path / "laudo_outra_foto.pdf").replace(" ", "")
+    assert campo["sha_formulario"] == sha["outra"] and sha["campo"] in texto and sha["outra"] not in texto
+
+    # A9: a exportação leva os mapas só como metadados
+    aud = json.loads((tmp_path / "auditoria.json").read_text(encoding="utf-8"))
+    assert aud["esquema"] == "geomaker-auditoria-4" and "agua" in aud and "resultados" not in aud
+    assert len(aud["mapas"]) == 1 and list(aud["mapas"][0]["imagens"]) == MAPAS_DO_LAUDO
+    for im in aud["mapas"][0]["imagens"].values():
+        assert re.fullmatch(r"[0-9a-f]{64}", im["sha256"]) and im["bytes"] > 500 and "jpeg" not in im
+
+    # A49: página recarregada e celular sem internet; a análise reabre inteira, sem crédito e sem pedido à rede
+    re_ = out["reaberta"]
+    assert re_["botoes"] == 1 and re_["saldo"][0] == re_["saldo"][1] and re_["pedidos"] == 0
+    assert re_["figuras"] == 8 and "Mapas salvos em 16/12/2026" in re_["cartao"]
+    assert re_["campos"] == {"lab-ph": "5,4", "prnt": "90", "obs": "Barranco de estrada"}
+    assert re_["cultura"] == "Milho" and "aprovada" in re_["meteo"]
+    texto, no_laudo, ausentes = _quadro_dos_mapas(tmp_path / "laudo_reaberto.pdf")
+    assert (no_laudo, ausentes) == (8, 0) and "restaurados do banco do aparelho" in texto
+    assert sha["campo"] in texto.replace(" ", "") and "Barranco de estrada" in texto
+    assert re_["sem_internet"]["figuras"] == 8 and "Sem internet agora" in re_["sem_internet"]["cartao"]
+    # análise nova no mesmo ponto: usa o mesmo levantamento, ligado às duas
+    assert re_["nova"]["figuras"] == 8 and re_["nova"]["analises"] == [2, 2]
+    # outra versão do motor não reabre, e a pessoa sabe por quê
+    assert "motor 1.2.0" in re_["motor_antigo"] and re_["depois_de_apagar"] == [0, 0]
+
+    # A8: análise feita sem internet; quando o sinal volta, os mapas e a meteorologia vêm sozinhos
+    volta = out["volta"]
+    assert "Sem internet agora" in volta["cartao_antes"]
+    texto, no_laudo, ausentes = _quadro_dos_mapas(tmp_path / "laudo_sem_internet.pdf")
+    assert (no_laudo, ausentes) == (0, 8) and "sem internet" in texto
+    assert volta["figuras"] == 8 and "rascunho" in volta["meteo"]
+
+    # A6: esgotados os 120 s, o laudo sai com o que chegou
+    texto, no_laudo, ausentes = _quadro_dos_mapas(tmp_path / "laudo_limite.pdf")
+    assert (no_laudo, ausentes) == (1, 7) and texto.count("tempo esgotado") >= 7
+
+    # A43: o banco v4 passa a v5 com os dados
+    mig = out["migracao"]
+    assert mig["versao"] == 5 and {"mapas", "agua", "calibracoes", "resultados"} <= set(mig["lojas"])
+    assert mig["analises"] == ["v4-1"] and mig["dossies"] == 1 and len(mig["lojas"]) == 11
+
+
+@pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
+def test_app_cartao_agua_no_solo(tmp_path):
+    """Cartão "Água no solo e irrigação" no navegador (docs/AGUA_SOLO_ESPEC.md, 6.1): A37 e A38."""
+    _imagens_dos_servicos(tmp_path)
+    cena = np.empty((360, 480, 3))
+    cena[:] = _camera(rgb_para_lab(rgb_da_notacao("2.5YR 4/6")))
+    (tmp_path / "campo.jpg").write_bytes(_foto_de_celular(cena, SAMSUNG, quando="2026:12:16 10:00:00"))
+    with _servidor(WEB) as base:
+        out = json.loads(_node(SOIL / "tests" / "agua_navegador.js", base, tmp_path, timeout=120))
+    assert out["erros"] == [] and out["estouro"] == [], (out["erros"], out["estouro"])
+    assert max(out["largura"]) <= 360, out["largura"]
+
+    # A38: em rascunho, o cartão diz o que falta; a argila do laboratório (25%) já está no campo, em g/kg
+    assert out["rascunho"]["situacao"] == "Ainda não calculado: falta a revisão aprovada."
+    assert 'Faça a consulta "Na coleta" e aprove a revisão' in out["rascunho"]["texto"]
+    assert out["rascunho"]["argila"] == "250" and out["aberto"]
+    assert out["invalido"]["situacao"] == "Corrija o dado para calcular." and "PST" in out["invalido"]["erro"]
+    assert out["guardado_vazio"] is None and out["guardado_sem_calculo"]["campos"]["pst"] == "", "o dado apagado some"
+    assert "Série diária da NASA POWER de 18/08/2026 a 15/12/2026 (120 dias)" in out["lista_meteo"]
+
+    # A37: o cálculo acompanha a cultura, a fase e cada campo
+    milho, final, completo = out["milho"], out["final"], out["completo"]
+    assert milho["situacao"] == "Calculado para Milho com a revisão 1 da consulta." and milho["decisao"] == "Irrigar"
+    for trecho in ("Milho, fase intermediária · situação em 15/12/2026", "e 250 g/kg", "argila do laboratório",
+                   "117 de 120 dias com dado", "outubro", "não avaliados: informe a CE da água"):
+        assert trecho in milho["texto"], trecho
+    assert "Feijão-caupi" in out["caupi"]["situacao"] and out["caupi"]["texto"] != milho["texto"]
+    assert final["marcada"] == "final" and "Milho, fase final" in final["texto"] and final["texto"] != milho["texto"]
+    assert completo["linhas"] == 1 and "Gotejamento 95%" in completo["texto"]
+    assert "leve a moderada" in completo["texto"] and "lava os sais" in completo["texto"]
+    assert "10% do chão" in out["ajuda"]
+
+    # a loja agua traz o que foi digitado, a revisão usada e o resumo do resultado
+    reg = out["guardado"]
+    assert reg["cultura"] == "Milho" and reg["revisao"]["numero"] == 1 and reg["resultado"]["situacao"] == "ok"
+    assert reg["campos"] == {"areia": "", "silte": "", "argila": "", "fase": "intermediaria", "sistema": "gotejamento",
+                             "ecw": "1,2", "ras": "4", "cees": "", "pst": "", "zr": ""}
+
+    # o laudo traz a mesma decisão e os mesmos números do cartão
+    laudo = _texto_por_celula(tmp_path / "laudo_agua.pdf")
+    frase = re.search(r"Toda a faixa provável.*?de ([\d,]+) a ([\d,]+) mm e a RAW, de ([\d,]+) mm", completo["texto"])
+    assert frase and all(n in laudo for n in frase.groups()), completo["texto"][:400]
+    assert "argila do laboratório e silte estimado pela imagem" in laudo
+
+    # reaberto sem internet, o cartão volta como estava; a análise nova começa vazia
+    volta = out["reaberto"]
+    assert volta["texto"] == completo["texto"] and volta["pedidos"] == 0 and volta["mesmo_registro"]
+    digitado = {k: volta["campos"][k] for k in ("ecw", "sistema", "argila")}
+    assert digitado == {"ecw": "1,2", "sistema": "gotejamento", "argila": "250"}
+    assert set(out["nova"]["campos"].values()) == {""} and out["nova"]["fase"] == "intermediaria"
+    assert out["nova"]["situacao"].startswith("Ainda não calculado")
 
 
 def _confere_estatistica(out, aud, tab):
@@ -1165,10 +1503,12 @@ def test_apk_publicado_declara_as_permissoes_do_manifesto():
 def test_paginas_do_app_carregam_os_modulos_novos():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     ordem = [m.group(1) for m in re.finditer(r'<script src="([^"]+)"', html)]
-    assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "mapa.js", "territorio.js",
-                     "meteorologia.js", "geociencias.js", "estatistica.js", "preditores.js", "variaveis.js", "pdf.js",
-                     "relatorio.js", "agro.js", "dossie.js", "minuta.js", "creditos.js", "coleta.js",
-                     "aba_estatistica.js", "aba_credito.js", "app.js"]
+    # estatistica.js, agro.js e agua.js antes de meteorologia.js, que usa GeoAgua; laudo_*.js antes de relatorio.js
+    assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "calibracao.js", "telas.js",
+                     "mapa.js", "territorio.js", "estatistica.js", "agro.js", "agua.js", "meteorologia.js",
+                     "geociencias.js", "preditores.js", "variaveis.js", "pdf.js", "laudo_agua.js", "laudo_solo.js",
+                     "relatorio.js", "dossie.js", "minuta.js", "creditos.js", "coleta.js", "aba_estatistica.js",
+                     "aba_credito.js", "tela_calibracao.js", "tela_agua.js", "guardados.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro
@@ -1234,6 +1574,23 @@ def test_queda_do_webview_reabre_o_app_em_modo_seguro():
     assert "public void modoSeguro(boolean" in java
     app = (WEB / "app.js").read_text(encoding="utf-8")
     assert "seguro" in app and "GeoAndroid.modoSeguro" in app
+
+
+def test_o_app_conta_a_pagina_se_ha_internet():
+    """navigator.onLine e os eventos online/offline da página vêm de WebView.setNetworkAvailable (documentação do
+    Android). Sem isso o app não sabe quando usar os mapas salvos nem quando retomar a consulta com a volta do sinal."""
+    java = (ANDROID / "java" / "org" / "geomaker" / "solo" / "MainActivity.java").read_text(encoding="utf-8")
+    assert "observarRede()" in _corpo_do_metodo(java, "protected void onCreate")
+    observar = _corpo_do_metodo(java, "private void observarRede")
+    assert "getActiveNetwork()" in observar and "registerDefaultNetworkCallback(" in observar
+    assert "catch (RuntimeException" in observar, "sem o aviso do sistema o app continua, como se houvesse rede"
+    assert "avisarRede(true)" in _corpo_do_metodo(java, "public void onAvailable")
+    assert "avisarRede(false)" in _corpo_do_metodo(java, "public void onLost")
+    assert "setNetworkAvailable(" in _corpo_do_metodo(java, "private void avisarRede")
+    # página nova (abertura ou WebView trocada depois de uma queda) começa com o estado certo
+    assert "setNetworkAvailable(" in _corpo_do_metodo(java, "public void onPageFinished")
+    assert "unregisterNetworkCallback(" in _corpo_do_metodo(java, "protected void onDestroy")
+    assert "android.permission.ACCESS_NETWORK_STATE" in _permissoes_do_manifesto()
 
 
 def test_meteorologia_pela_ponte_nativa_so_nos_hosts_permitidos():

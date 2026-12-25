@@ -97,3 +97,32 @@ test("escreve itálico, texto justificado e palavras-chave nos metadados", () =>
   assert.match(s, /\/Keywords <FEFF/);
   assert.equal(d.largura("et al.", 12), GeoPDF.larguraTexto("et al.", 12), "o itálico tem as mesmas larguras");
 });
+
+test("símbolos da seção da água (θ, ρ, Na⁺, Cl⁻) saem pela fonte Symbol, e o resto que faltar é apontado", () => {
+  assert.deepEqual(GeoPDF.naoRepresentaveis("θcc = 0,30; ρ = 0,88; Na⁺ e Cl⁻; ΔDr ≥ 0; ET₀; 25 °C; 1·10⁴"), []);
+  assert.deepEqual(GeoPDF.naoRepresentaveis("ŋ e ∂ e ŋ"), ["ŋ", "∂"], "cada caractere uma vez, na ordem");
+  assert.deepEqual(GeoPDF.naoRepresentaveis(null), []);
+  const d = GeoPDF.documento();
+  d.pagina();
+  d.texto(85, 100, "ρ = 0,9 e θ", { tam: 10 });
+  d.texto(85, 120, "Na⁺ e P₂O₅", { tam: 10 });
+  const s = latin1(d.bytes());
+  assert.match(s, /\/F3 10 Tf \(r\) Tj/, "ρ é o r da Symbol");
+  assert.match(s, /\/F3 10 Tf \(q\) Tj/, "θ é o q da Symbol");
+  assert.match(s, /\(Na\) Tj \/F1 6\.5 Tf 3\.3 Ts \(\+\) Tj 0 Ts \/F1 10 Tf \( e P\) Tj/, "sobrescrito: corpo menor, acima da linha, e o texto volta ao normal");
+  assert.match(s, /\/F1 6\.5 Tf -1\.5 Ts \(2\) Tj 0 Ts \/F1 10 Tf \(O\) Tj \/F1 6\.5 Tf -1\.5 Ts \(5\) Tj 0 Ts/, "subscrito: corpo menor, abaixo da linha");
+  assert.ok(Math.abs(GeoPDF.larguraTexto("O₂", 10) - (7.78 + 0.65 * 5.56)) < 1e-9, "a largura conta o corpo menor");
+  assert.ok(!/\(\?\)/.test(s));
+  assert.ok(Math.abs(GeoPDF.larguraTexto("θ", 10) - 5.21) < 1e-9);
+});
+
+test("espaço fixo na linha justificada: sai como o código 160, que não recebe o espaço extra e não empurra a linha para fora da margem", () => {
+  const d = GeoPDF.documento();
+  d.pagina();
+  d.texto(85, 100, "ρ\u00a0=\u00a00,46, com 103", { tam: 12, entrePalavras: 3 });
+  d.texto(85, 120, "10\u202f000 kg", { tam: 12 });   // espaço fino também é fixo
+  const s = latin1(d.bytes());
+  assert.match(s, /\(\\?\xa0=\\?\xa00,46, com 103\) Tj|\(\\240=\\2400,46, com 103\) Tj/);
+  assert.match(s, /\(10(\xa0|\\240)000 kg\) Tj/);
+  assert.equal(GeoPDF.larguraTexto("a\u00a0b", 12), GeoPDF.larguraTexto("a b", 12), "mesma largura do espaço comum");
+});

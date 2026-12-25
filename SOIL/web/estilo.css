@@ -138,8 +138,12 @@ input[type=range] { width: 100%; accent-color: var(--acento); min-height: 32px; 
 }
 .fichas button[aria-checked=true] { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); font-weight: 700; }
 .ajuda { font-size: .85rem; background: var(--superficie-2); border-radius: 10px; padding: 10px 12px; }
+details.lab { min-width: 0; }
 details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
 .erro { margin: 0; color: var(--baixa); font-weight: 600; }
+
+.pergunta, #perguntas-campo, #area-calibracao { display: grid; gap: 12px; min-width: 0; }
+#cores-calibracao { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 
 /* ---------- resultado ---------- */
 /* bloco (e não grade) para a barra de ações poder ficar presa ao pé da tela (position: sticky) */
@@ -164,8 +168,9 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--linha);
 }
-.barra-resultado .botao { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 10px; font-size: .92rem; }
-.barra-resultado .botao.primario { flex: 1.3 1 0; }
+/* cada botão do tamanho do seu texto; só o do laudo encolhe e quebra linha, quando diz o que está esperando */
+.barra-resultado .botao { flex: 1 0 auto; min-height: 44px; padding: 8px 10px; font-size: .92rem; }
+.barra-resultado .botao.primario { flex: 2 1 auto; min-width: 0; }
 .resumo { border-color: var(--acento); }
 .classe-principal { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .sub { color: var(--suave); font-size: .9rem; margin: 0; }
@@ -181,6 +186,7 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
 .cor { display: grid; gap: 6px; font-size: .8rem; color: var(--suave); text-align: center; }
 .cor .amostra { height: 56px; border-radius: 10px; border: 1px solid var(--linha); }
 .cor b { color: var(--tinta); font-size: .95rem; }
+.cores.duas { grid-template-columns: 1fr 1fr; }
 .barra-cores { display: flex; height: 22px; border-radius: 8px; overflow: hidden; border: 1px solid var(--linha); }
 .classes { display: grid; gap: 10px; }
 .classe { display: grid; gap: 6px; }
@@ -222,8 +228,12 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .lista-historico { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .lista-historico li { padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; font-size: .9rem; }
 .lista-historico small { color: var(--suave); display: block; }
+.lista-historico .acoes { margin-top: 10px; }
 
 @media (max-width: 380px) {
+  /* o nome do app e o do autor cabem inteiros ao lado dos três botões */
+  .topo { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .logo { width: 28px; height: 28px; }
   .botoes-foto, .linha { grid-template-columns: 1fr; }
   .cores { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 }
@@ -274,6 +284,7 @@ svg.mapa .ponto { stroke: #fff; stroke-width: .15; }
 .grade-tabela th, .matriz th { text-align: left; font-size: .78rem; color: var(--suave); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--linha); white-space: nowrap; }
 .grade-tabela td { padding: 7px 6px 7px 0; font-size: .85rem; }
 .grade-tabela td:last-child { text-align: left; }
+.numeros td, .numeros td:last-child { font-weight: 400; font-variant-numeric: tabular-nums; }
 .tabela td.sim { color: var(--alta); font-weight: 700; }
 .tabela td.nao { color: var(--baixa); font-weight: 700; }
 .matriz td, .matriz th { text-align: center; padding: 6px 4px; min-width: 38px; }
@@ -288,6 +299,13 @@ svg.mapa .ponto { stroke: #fff; stroke-width: .15; }
 #mapa-historico:empty { display: none; }
 .consentimento { border-color: var(--alta); background: color-mix(in srgb, var(--alta) 7%, var(--superficie)); }
 
+/* calibrações da cor do celular: cada item abre com a fórmula, a conta e a contraprova */
+.nome-calibracao { flex: 1; min-width: 0; margin-right: 8px; }
+#sec-calibracao details.lab + details.lab { border-top: 1px solid var(--linha); }
+.conta { margin: 0; display: grid; gap: 2px; font-size: .85rem; overflow-wrap: anywhere; }
+.conta dt { font-weight: 700; margin-top: 6px; }
+.conta dd { margin: 0; color: var(--suave); }
+
 /* levantamento automático do território */
 .interruptor { display: flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 600; }
 .interruptor input { width: 20px; height: 20px; accent-color: var(--acento); }
@@ -299,7 +317,9 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 .mapas-territorio img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--linha); }
 .mapas-territorio img.legenda { width: auto; max-width: 100%; border: 0; border-radius: 0; margin-top: 4px; background: #fff; }
 .mapas-territorio figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; }
-#territorio { min-width: 0; display: grid; gap: 10px; }
+#territorio, #agua-resultado { min-width: 0; display: grid; gap: 10px; }
+#agua-resultado .destaque { margin: 0; }
+#cartao-agua details.lab > .rotulo { margin-top: 12px; }
 #territorio td { overflow-wrap: break-word; }
 /* tela estreita: cada camada ocupa a largura toda (nome em cima, resultado embaixo), sem partir palavras */
 @media (max-width: 560px) {

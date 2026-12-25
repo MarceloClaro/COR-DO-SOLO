@@ -1,0 +1,74 @@
+{
+  "_sobre": "Imóvel, mapa síntese e divisão da área por melhor uso (docs/IMOVEL_USO_ESPEC.md). Regras da Lei nº 12.651/2012 (arts. 3º, 4º, 11, 12, 14, 15, 61-A e 67) e classes de declive de Lepsch et al. (2015). Divisão técnica de triagem: não é desmembramento, loteamento nem georreferenciamento. Autor: Prof. Marcelo Claro.",
+  "versao": "2026-12-19",
+  "elipsoide": { "nome": "GRS80 (SIRGAS 2000)", "a": 6378137, "inverso_achatamento": 298.257222101 },
+  "janela_m": 1000,
+  "celula_min_m": 10,
+  "max_celulas": 160000,
+  "max_vertices": 20000,
+  "max_area_ha": 25000,
+  "tolerancia_area": 0.05,
+  "app_hidrica_m": 30,
+  "declive_app_pct": 100,
+  "declive_restrito_pct": 46.63076581549986,
+  "prioridade": { "car": { "AT": 0, "PE": 1, "SU": 2 }, "car_outros": 4, "sigef": 3, "excluir": ["CA"] },
+  "classes": [
+    { "codigo": 1, "nome": "APP de curso d'água", "artigo": "art. 4º, I", "cor": [70, 130, 200],
+      "uso": "Preservação permanente: manter ou recompor a vegetação nativa na faixa marginal." },
+    { "codigo": 2, "nome": "APP de declividade", "artigo": "art. 4º, V", "cor": [120, 60, 140],
+      "uso": "Preservação permanente das encostas com declive acima de 100% (45°)." },
+    { "codigo": 3, "nome": "Uso restrito", "artigo": "art. 11", "cor": [200, 70, 50],
+      "uso": "Manejo florestal sustentável e atividades agrossilvipastoris, com boas práticas agronômicas; vedada a conversão de novas áreas." },
+    { "codigo": 4, "nome": "Pastagem, silvicultura e sistemas agroflorestais", "artigo": "declive E (grupo B)", "cor": [240, 160, 60],
+      "uso": "Pastagem, reflorestamento e sistemas agroflorestais; lavoura só em casos especiais, com culturas permanentes protetoras do solo." },
+    { "codigo": 5, "nome": "Lavouras com práticas conservacionistas", "artigo": "declive C e D (classes III e IV)", "cor": [242, 214, 99],
+      "uso": "Lavouras com práticas conservacionistas complexas (plantio e cordões em nível, terraços, rotação e cobertura do solo), culturas perenes e fruticultura." },
+    { "codigo": 6, "nome": "Lavouras anuais e perenes", "artigo": "declive A e B (classes I e II)", "cor": [168, 210, 120],
+      "uso": "Lavouras anuais e perenes, mecanizáveis, com práticas simples de conservação." },
+    { "codigo": 7, "nome": "Reserva Legal sugerida", "artigo": "arts. 12 e 14", "cor": [34, 110, 60],
+      "uso": "Reserva Legal: manter a vegetação nativa; a localização definitiva depende do órgão ambiental estadual (art. 14, § 1º)." },
+    { "codigo": 8, "nome": "Sem relevo", "artigo": "", "cor": [200, 200, 200],
+      "uso": "Fora da janela do modelo de elevação: classe não definida." }
+  ],
+  "fragilidade": [3, 4, 5, 6],
+  "consolidada": [
+    { "ate_mf": 1, "faixa_m": 5, "texto": "5 m (até 1 módulo fiscal, art. 61-A, § 1º)" },
+    { "ate_mf": 2, "faixa_m": 8, "texto": "8 m (de 1 a 2 módulos fiscais, art. 61-A, § 2º)" },
+    { "ate_mf": 4, "faixa_m": 15, "texto": "15 m (de 2 a 4 módulos fiscais, art. 61-A, § 3º)" },
+    { "ate_mf": null, "faixa_m": null, "texto": "de 20 a 100 m conforme o PRA (mais de 4 módulos fiscais, art. 61-A, § 4º)" }
+  ],
+  "amazonia_legal": { "ufs": ["AC", "PA", "AM", "RR", "RO", "AP", "MT"], "ao_norte_de_13s": ["TO", "GO"], "a_oeste_de_44w": ["MA"] },
+  "reserva_legal": {
+    "fora": { "percentual": 20, "base": "art. 12, II" },
+    "dentro": [
+      { "padrao": "floresta", "percentual": 80, "base": "art. 12, I, a (floresta, inferido da vegetação do IBGE no ponto; confirmar)" },
+      { "padrao": "savana-est[eé]pica|estepe|campinarana|campo", "percentual": 20, "base": "art. 12, I, c (campos gerais, inferido da vegetação do IBGE no ponto; confirmar)" },
+      { "padrao": "savana|cerrado", "percentual": 35, "base": "art. 12, I, b (cerrado, inferido da vegetação do IBGE no ponto; confirmar)" }
+    ],
+    "art67_mf": 4
+  },
+  "textos": {
+    "semiarido": " No semiárido, a lavoura de sequeiro depende de culturas e cultivares adaptadas e da semeadura no calendário do balanço hídrico; a irrigação segue a seção da água do laudo (qualidade da água, lâmina e fração de lixiviação).",
+    "motivo_sem_resposta": "sem resposta do serviço",
+    "motivo_nao_consultado": "não consultado",
+    "motivo_nenhum": "nenhum imóvel no ponto",
+    "motivo_sem_geometria": "a resposta não trouxe a geometria",
+    "motivo_fora": "nenhum polígono contém o ponto",
+    "motivo_uf": "UF do ponto desconhecida",
+    "motivo_cancelado": "cadastro cancelado",
+    "motivo_grande": "polígono acima do limite da divisão (25.000 ha ou 20.000 vértices)",
+    "sem_vegetacao": "na Amazônia Legal o percentual depende da vegetação (80%, 35% ou 20%, art. 12, I), que não foi identificada",
+    "art67": "Imóvel com até 4 módulos fiscais: se em 22/07/2008 a vegetação nativa estava abaixo do percentual do art. 12, a Reserva Legal é a vegetação nativa existente naquela data, vedadas novas conversões (art. 67).",
+    "art15": "Se as condições do art. 15 forem atendidas (sem nova conversão de vegetação nativa, APP conservada ou em recuperação e imóvel inscrito no CAR), a APP entra no cômputo da Reserva Legal.",
+    "limitacoes": {
+      "cadastro": "O polígono vem do cadastro declarado (CAR) ou certificado (SIGEF) e não substitui a planta e o memorial descritivo do imóvel.",
+      "janela": "Sem polígono oficial que contenha o ponto, a análise usou uma janela de 1.000 m × 1.000 m centrada nele, que não é o imóvel.",
+      "relevo": "O declive vem de um modelo de elevação com pixel de cerca de 38 m: rampas curtas, ravinas e voçorocas não aparecem e os limites das classes devem ser conferidos no campo.",
+      "drenagem": "A rede de drenagem da BHO (1:25.000 a 1:50.000) não distingue cursos perenes, intermitentes e efêmeros nem traz a largura; a faixa de 30 m é a mínima do art. 4º, I, medida aqui a partir do eixo do curso d'água e não da borda da calha; nascentes, olhos d'água, veredas, lagos e reservatórios não foram mapeados.",
+      "sem_drenagem": "A rede de drenagem da BHO não respondeu: a APP de curso d'água não foi calculada.",
+      "classes": "As classes pelo declive são o limite de uso imposto pelo relevo; profundidade, pedregosidade, drenagem, erosão, salinidade e clima podem rebaixá-las, e só o levantamento de campo as define.",
+      "reserva": "A Reserva Legal sugerida é só uma proposta de localização pelos critérios do art. 14; deve recair de preferência sobre a vegetação nativa remanescente, que o app não mapeia, e a localização definitiva depende da análise do órgão ambiental estadual (art. 14, § 1º).",
+      "parcelamento": "Esta divisão é técnica e de triagem: não é desmembramento, loteamento nem georreferenciamento, que exigem profissional habilitado, ART e os procedimentos do INCRA e do cartório."
+    }
+  }
+}

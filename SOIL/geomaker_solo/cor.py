@@ -7,20 +7,19 @@ import math
 
 import numpy as np
 
-from .dados import FICHAS
+from .dados import CALIBRACAO, FICHAS, REFERENCIA
 
 _M = np.array([[0.4124564, 0.3575761, 0.1804375],
                [0.2126729, 0.7151522, 0.0721750],
                [0.0193339, 0.1191920, 0.9503041]])
+_M_INVERSA = np.linalg.inv(_M)
 _BRANCO_D65 = np.array([0.95047, 1.0, 1.08883])
 
 PAGINAS = [(0.0, "10R"), (2.5, "2.5YR"), (5.0, "5YR"), (7.5, "7.5YR"),
            (10.0, "10YR"), (12.5, "2.5Y"), (15.0, "5Y")]
 VALORES = [2, 2.5, 3, 4, 5, 6, 7, 8]
 CROMAS = [1, 2, 3, 4, 6, 8]
-# Quanto o valor Munsell muda entre seco e úmido, conforme a textura (tipicamente 1 a 2 unidades)
-DELTA_VALOR = {"arenosa": 2.0, "media": 1.5, "argilosa": 1.0, "muito_argilosa": 1.0}
-DELTA_CROMA = 0.5
+TEXTURAS = ("arenosa", "media", "argilosa", "muito_argilosa")
 
 
 def srgb_para_linear(c):
@@ -37,8 +36,12 @@ def linear_para_srgb(c):
 
 def rgb_para_lab(rgb):
     """RGB 0-255 (..., 3) -> CIELAB D65 (..., 3)."""
-    lin = srgb_para_linear(np.asarray(rgb, dtype=float) / 255.0)
-    xyz = lin @ _M.T / _BRANCO_D65
+    return linear_para_lab(srgb_para_linear(np.asarray(rgb, dtype=float) / 255.0))
+
+
+def linear_para_lab(lin):
+    """RGB linear -> CIELAB D65, sem corte em 1: a folha ao ar livre reflete mais azul do que o sRGB representa."""
+    xyz = np.asarray(lin, dtype=float) @ _M.T / _BRANCO_D65
     eps, kappa = 216 / 24389, 24389 / 27
     f = np.where(xyz > eps, np.cbrt(xyz), (kappa * xyz + 16) / 116)
     return np.stack([116 * f[..., 1] - 16,
@@ -46,12 +49,42 @@ def rgb_para_lab(rgb):
                      200 * (f[..., 1] - f[..., 2])], axis=-1)
 
 
-def balancear_branco(rgb, ref_rgb, alvo=0.85):
-    """Corrige a iluminação usando um papel branco fotografado junto da amostra."""
-    ref = srgb_para_linear(np.asarray(ref_rgb, dtype=float) / 255.0)
-    ganho = np.clip(alvo / np.maximum(ref, 1e-4), 0.5, 3.0)
+def lab_para_linear(lab):
+    """CIELAB D65 -> RGB linear (sem cortar em 0-1)."""
+    lab = np.asarray(lab, dtype=float)
+    fy = (lab[..., 0] + 16) / 116
+    f = np.stack([fy + lab[..., 1] / 500, fy, fy - lab[..., 2] / 200], axis=-1)
+    eps, kappa, cubo = 216 / 24389, 24389 / 27, f * f * f
+    return (np.where(cubo > eps, cubo, (116 * f - 16) / kappa) * _BRANCO_D65) @ _M_INVERSA.T
+
+
+def lab_para_rgb(lab):
+    """CIELAB D65 -> RGB 0-255."""
+    return linear_para_srgb(lab_para_linear(lab)) * 255.0
+
+
+def luz_valida(luz):
+    """Condição de luz da folha branca; sem informação, a padrão (ao ar livre)."""
+    folha = CALIBRACAO["folha"]
+    return luz if isinstance(folha.get(luz), dict) else folha["padrao"]
+
+
+def alvo_folha(luz=None):
+    """RGB linear conhecido da folha branca. O papel não é cinza neutro: o branqueador o deixa azulado ao ar livre
+    (docs/CALIBRACAO_ESPEC.md)."""
+    return lab_para_linear(CALIBRACAO["folha"][luz_valida(luz)]["lab"])
+
+
+def ganhos_branco(ref_rgb, luz=None):
+    """Ganho de cada canal que leva a folha branca da foto à cor conhecida dela."""
+    ref, g = srgb_para_linear(np.asarray(ref_rgb, dtype=float)[:3] / 255.0), CALIBRACAO["ganho"]
+    return np.clip(alvo_folha(luz) / np.maximum(ref, 1e-4), g["min"], g["max"])
+
+
+def balancear_branco(rgb, ref_rgb, luz=None):
+    """Corrige a iluminação usando uma folha branca fotografada junto da amostra."""
     lin = srgb_para_linear(np.asarray(rgb, dtype=float) / 255.0)
-    return linear_para_srgb(lin * ganho) * 255.0
+    return linear_para_srgb(lin * ganhos_branco(ref_rgb, luz)) * 255.0
 
 
 _FICHAS_LAB = rgb_para_lab(np.array([f["rgb"] for f in FICHAS], dtype=float))
@@ -67,6 +100,11 @@ def _fmt(x):
     return str(int(x)) if float(x).is_integer() else str(x)
 
 
+def nove_casas(x):
+    """Arredonda para 9 casas como o Math.round do app: quatro fichas de valor 3 dão 3, não 3,0000000000000004."""
+    return math.floor(x * 1e9 + 0.5) / 1e9
+
+
 def munsell_de_lab(lab):
     """Estima a cor Munsell (contínua) de uma cor CIELAB.
 
@@ -78,9 +116,7 @@ def munsell_de_lab(lab):
     i_min = int(np.argmin(d))
     ordem = _IDX_CROMATICAS[np.argsort(d[_IDX_CROMATICAS], kind="stable")[:4]]
     w = 1.0 / (d[ordem] + 0.5) ** 2
-    h = float(sum(w[j] * FICHAS[i]["h"] for j, i in enumerate(ordem)) / w.sum())
-    v = float(sum(w[j] * FICHAS[i]["v"] for j, i in enumerate(ordem)) / w.sum())
-    c = float(sum(w[j] * FICHAS[i]["c"] for j, i in enumerate(ordem)) / w.sum())
+    h, v, c = (nove_casas(sum(w[j] * FICHAS[i][canal] for j, i in enumerate(ordem)) / w.sum()) for canal in "hvc")
     ficha = FICHAS[i_min]
     return {"notacao": ficha["n"], "h": h, "v": v, "c": c,
             "gley": ficha["pg"] == "GLEY", "delta_e": float(d[i_min]), "rgb": ficha["rgb"]}
@@ -124,18 +160,23 @@ def rgb_da_notacao(notacao):
     return melhor["rgb"]
 
 
+def mudar_umidade(m, para, textura=None):
+    """Valor e croma no outro estado de umidade, pela regressão medida em horizontes com as duas leituras na carta.
+
+    O matiz não muda; umedecer nunca clareia e secar nunca escurece.
+    """
+    i = TEXTURAS.index(textura) if textura in TEXTURAS else None
+    w = REFERENCIA["umidade"][para]["sem_textura" if i is None else "com_textura"]
+    v, c = (w[canal][i or 0] + w[canal][-2] * m["v"] + w[canal][-1] * m["c"] for canal in ("v", "c"))
+    return {"h": m["h"], "v": min(max(v, 1.5), m["v"]) if para == "umido" else max(min(v, 9.0), m["v"]),
+            "c": m["c"] if m["gley"] else max(c, 0.0)}
+
+
 def converter_umidade(m, para, textura=None):
-    """Estima a cor no outro estado de umidade ('umido' ou 'seco')."""
-    dv = DELTA_VALOR.get(textura, 1.5)
-    if para == "umido":
-        v = max(1.5, m["v"] - dv)
-        c = m["c"] + DELTA_CROMA if m["c"] >= 1 else m["c"]
-    else:
-        v = min(9.0, m["v"] + dv)
-        c = max(0.0, m["c"] - DELTA_CROMA)
-    notacao = notacao_munsell(m["h"], v, c, m["notacao"] if m["gley"] else None)
-    return {"notacao": notacao, "h": m["h"], "v": v, "c": c, "gley": m["gley"],
-            "rgb": rgb_da_notacao(notacao)}
+    """Estima a cor no outro estado de umidade ('umido' ou 'seco'), com a notação da carta."""
+    u = mudar_umidade(m, para, textura)
+    notacao = notacao_munsell(u["h"], u["v"], u["c"], m["notacao"] if m["gley"] else None)
+    return {"notacao": notacao, **u, "gley": m["gley"], "rgb": rgb_da_notacao(notacao)}
 
 
 def formatar_munsell(notacao):

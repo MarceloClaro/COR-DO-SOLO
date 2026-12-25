@@ -14,13 +14,17 @@ from avaliar import linhas_csv, processar
 from geomaker_solo import analisar_pixels
 from geomaker_solo.cor import rgb_da_notacao
 from geomaker_solo.pesquisa import (CAMPOS, avaliar, delta_e2000, kappa_cohen, kappa_ponderado, ler_munsell, para_csv,
-                                    para_geojson, registro, relatorio_markdown, sha256, similaridade, wilson)
+                                    para_geojson, registro, relatorio_markdown, resposta_de_campo, sha256,
+                                    similaridade, wilson)
 
 
-def foto(notacao, semente=0, forma=(90, 120)):
-    """Bytes de um PNG sintético da cor de uma ficha Munsell, com ruído."""
+def foto(notacao, semente=0, forma=(90, 120), folha=None):
+    """Bytes de um PNG sintético da cor de uma ficha Munsell, com ruído; `folha`: cor da faixa de papel à direita."""
     rng = np.random.default_rng(semente)
     img = np.array(rgb_da_notacao(notacao), float) + rng.normal(0, 5, forma + (3,))
+    if folha is not None:
+        x = int(0.8 * forma[1])
+        img[:, x:] = np.array(folha, float) + rng.normal(0, 1, (forma[0], forma[1] - x, 3))
     buf = io.BytesIO()
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(buf, "PNG")
     return buf.getvalue()
@@ -106,6 +110,47 @@ def test_lote_e_validacao_ponta_a_ponta():
     assert m["cor"]["umida"]["n"] == 3 and m["cor"]["umida"]["delta_e2000_mediano"] < 10
     rel = relatorio_markdown(m)
     assert "Acurácia" in rel or "acurácia" in rel
+
+
+@pytest.mark.parametrize("coluna, texto, esperado", [
+    ("drenagem", "Boa", "boa"), ("drenagem", " MÁ ", "ma"), ("profundidade_solo", "mais de 100 cm", "mais_de_100"),
+    ("profundidade_solo", "50_a_100", "50_a_100"), ("estrutura", "Prismas ou colunas", "prismas"),
+    ("cerosidade", "Brilho fraco", "fraca"), ("relevo", "forte ondulado", "forte_ondulado"),
+    ("textura", "média", "media"), ("textura", "muito_argilosa", "muito_argilosa"),
+    ("luz", "ao ar livre", "ar_livre"), ("luz", "interior", "interior"), ("drenagem", "", None), ("luz", None, None),
+])
+def test_resposta_de_campo_da_planilha(coluna, texto, esperado):
+    assert resposta_de_campo(coluna, texto) == esperado
+
+
+def test_lote_usa_as_respostas_de_campo_e_aponta_a_invalida():
+    dados = foto("5YR 4/6", 4, folha=(210, 214, 220))
+    linhas = linhas_csv(
+        "arquivo,textura,estrutura,cerosidade,profundidade_solo,drenagem,relevo,luz,ref_branco_x,ref_branco_y\n"
+        "a.png,Média,Blocos,Brilho nítido,mais_de_100,Boa,plano,interior,0.9,0.5\nb.png,media,,,,ótima,,,,\n"
+    )
+    for m in linhas:
+        m["_bytes"] = dados
+    registros, erros = processar(None, linhas, {}, 0.7, 4)
+    assert len(registros) == 1 and len(erros) == 1
+    r = registros[0]
+    assert [r[c] for c in ("textura", "estrutura", "cerosidade", "profundidade_solo", "drenagem", "relevo", "luz")] == [
+        "media", "blocos", "nitida", "mais_de_100", "boa", "plano", "interior"]
+    assert erros[0][0] == "b.png" and "drenagem" in erros[0][1] and "boa, moderada, imperfeita, ma" in erros[0][1]
+
+
+def test_lote_le_a_folha_no_ponto_da_planilha_ou_procura():
+    """A posição vai de 0 a 1: com a folha à direita, o ponto (0,9; 0,5) está nela e o (0,5; 0,5) está no solo."""
+    papel = (150, 160, 190)
+    linhas = linhas_csv("arquivo,ref_branco_x,ref_branco_y\na.png,\"0,9\",\"0,5\"\nb.png,0.5,0.5\nc.png,,\nd.png,9,5\n")
+    for m in linhas:
+        m["_bytes"] = foto("5YR 3/4", 6, folha=papel)
+    registros, erros = processar(None, linhas, {}, 0.6, 4)
+    # erro da câmera e da conversão seco -> úmido: raiz de 4² + 3² com a folha, de 7,5² + 3² sem ela
+    assert {r["arquivo"]: r["sigma_cor"] for r in registros} == {"a.png": 5.0, "c.png": 8.08}
+    assert [a for a, _ in erros] == ["b.png", "d.png"] and "escuro demais" in erros[0][1] and "de 0 a 1" in erros[1][1]
+    procurando, _ = processar(None, [linhas[2]], {"procurar_folha": True, "luz": "interior"}, 0.6, 4)
+    assert procurando[0]["luz"] == "interior" and procurando[0]["sigma_cor"] == 5.0
 
 
 def test_lote_registra_erro_de_foto_invalida():

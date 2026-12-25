@@ -1,1 +1,3 @@
 _site/
+# projeto Lean compilado (as provas ficam em SOIL/provas; o Mathlib é baixado pelo lake)
+SOIL/provas/.lake
