@@ -18,7 +18,7 @@ function dados() {
     culturas: ler("culturas.json").culturas, biomas: biomas.biomas, fonte_biomas: biomas.fonte,
     territorio: ler("territorio.json"), geociencias: ler("geociencias.json"), agro: ler("agro.json"),
     bases_agro: ler("bases_agro.json"), agua: ler("agua.json"), ajuste_et0: ler("ajuste_et0.json"), imovel: ler("imovel.json"),
-    cruzamentos: ler("cruzamentos.json"), provas: ler("provas.json"),
+    cruzamentos: ler("cruzamentos.json"), hortalicas: ler("hortalicas.json"), provas: ler("provas.json"),
   };
 }
 

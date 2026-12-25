@@ -1311,7 +1311,7 @@
     }
     return { mes: i + 1, et0_mm_dia: et0, et0_mm: et0 === null ? null : et0 * DIAS_MES[i], et0_nasa_mm_dia: nasa,
       et0_nasa_mm: nasa === null ? null : nasa * DIAS_MES[i], fator: aj ? aj.fator : null, u2: aj ? aj.u2 : vento, u2_nasa: vento,
-      chuva_mm: finito(m.chuva_mm) ? m.chuva_mm : null, alertas: alertas };
+      tmed: t, tmin: finito(m.tmin) ? m.tmin : null, chuva_mm: finito(m.chuva_mm) ? m.chuva_mm : null, alertas: alertas };
   }
 
   /* Soma dos 12 meses, ou null se faltar algum. */

@@ -1214,8 +1214,8 @@ def contexto_clima(normais, cod, bases, tab, ajuste=None):
     chuva, et0 = e["total_chuva_mm"], e["total_et0_mm"]
     indicador = chuva <= tab["constantes"]["chuva_semiarido_mm"] if _finito(chuva) else None
     hipotese = oficial["semiarido"] if oficial else indicador
-    return {"oficial": oficial, "anos": [e["inicio"], e["fim"]], "chuva_anual": chuva, "et0_anual": et0,
-            "et0_nasa_anual": e["total_et0_nasa_mm"], "meses": e["meses"],
+    return {"oficial": oficial, "anos": [e["inicio"], e["fim"]], "altitude_m": e["altitude_m"], "chuva_anual": chuva,
+            "et0_anual": et0, "et0_nasa_anual": e["total_et0_nasa_mm"], "meses": e["meses"],
             "razao": chuva / et0 if _finito(chuva) and _finito(et0) and et0 > 0 else None,
             "rotulo_razao": tab["textos"]["rotulo_razao"], "indicador_800": indicador,
             "rotulo_800": tab["textos"]["rotulo_800"], "hipotese_fao29": hipotese,

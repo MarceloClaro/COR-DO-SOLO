@@ -1789,6 +1789,7 @@ def _et0_do_mes(meses, i, lat, altitude, aj):
     return {"mes": i + 1, "et0_mm_dia": et0, "et0_mm": None if et0 is None else et0 * DIAS_MES[i],
             "et0_nasa_mm_dia": nasa, "et0_nasa_mm": None if nasa is None else nasa * DIAS_MES[i],
             "fator": aj["fator"] if aj else None, "u2": aj["u2"] if aj else vento, "u2_nasa": vento,
+            "tmed": t, "tmin": m["tmin"] if _finito(m.get("tmin")) else None,
             "chuva_mm": m["chuva_mm"] if _finito(m.get("chuva_mm")) else None, "alertas": alertas}
 
 

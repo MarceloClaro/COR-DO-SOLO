@@ -907,7 +907,7 @@
     var e = Agro.et0Mensal(normais, ajuste), chuva = e.total_chuva_mm, et0 = e.total_et0_mm;
     var indicador = finito(chuva) ? chuva <= TAB.constantes.chuva_semiarido_mm : null;
     var hipotese = oficial ? oficial.semiarido : indicador;
-    return { oficial: oficial, anos: [e.inicio, e.fim], chuva_anual: chuva, et0_anual: et0, et0_nasa_anual: e.total_et0_nasa_mm, meses: e.meses,
+    return { oficial: oficial, anos: [e.inicio, e.fim], altitude_m: e.altitude_m, chuva_anual: chuva, et0_anual: et0, et0_nasa_anual: e.total_et0_nasa_mm, meses: e.meses,
       razao: finito(chuva) && finito(et0) && et0 > 0 ? chuva / et0 : null,
       rotulo_razao: TAB.textos.rotulo_razao, indicador_800: indicador, rotulo_800: TAB.textos.rotulo_800, hipotese_fao29: hipotese,
       nota: hipotese === false ? TAB.textos.salinidade.clima_umido : null };

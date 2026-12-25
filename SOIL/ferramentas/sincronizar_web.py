@@ -41,6 +41,7 @@ def main():
         "ajuste_et0": ler("ajuste_et0.json"),
         "imovel": ler("imovel.json"),
         "cruzamentos": ler("cruzamentos.json"),
+        "hortalicas": ler("hortalicas.json"),
         "provas": ler("provas.json"),
     }
     txt = json.dumps(pacote, ensure_ascii=False, separators=(",", ":"))

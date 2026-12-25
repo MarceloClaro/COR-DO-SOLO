@@ -27,6 +27,7 @@ AGUA = _ler("agua.json")
 AJUSTE_ET0 = _ler("ajuste_et0.json")
 IMOVEL = _ler("imovel.json")
 CRUZAMENTOS = _ler("cruzamentos.json")
+HORTALICAS = _ler("hortalicas.json")
 # A tábua do ZARC fica em web/ porque o app só a lê quando a calculadora precisa (no APK, entre os arquivos do app)
 ZARC_CE = json.loads((RAIZ / "web" / "zarc_ce.json").read_text(encoding="utf-8"))
 CULTURAS = _ler("culturas.json")["culturas"]
