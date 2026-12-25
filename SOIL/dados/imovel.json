@@ -26,7 +26,7 @@
     { "codigo": 6, "nome": "Lavouras anuais e perenes", "artigo": "declive A e B (classes I e II)", "cor": [168, 210, 120],
       "uso": "Lavouras anuais e perenes, mecanizáveis, com práticas simples de conservação." },
     { "codigo": 7, "nome": "Reserva Legal sugerida", "artigo": "arts. 12 e 14", "cor": [34, 110, 60],
-      "uso": "Reserva Legal: manter a vegetação nativa; a localização definitiva depende do órgão ambiental estadual (art. 14, § 1º)." },
+      "uso": "Manter a vegetação nativa; a localização definitiva depende do órgão ambiental estadual (art. 14, § 1º)." },
     { "codigo": 8, "nome": "Sem relevo", "artigo": "", "cor": [200, 200, 200],
       "uso": "Fora da janela do modelo de elevação: classe não definida." }
   ],

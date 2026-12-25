@@ -646,6 +646,10 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
       <p>O app refaz a classificação de 100 a 2000 vezes (padrão: 1000) com o erro de cor da câmera. A <b>estabilidade</b> é a fração das vezes em que a mesma classe fica em primeiro lugar, com intervalo de confiança de 95% (Wilson). Ela mede só o efeito da cor. A análise de sensibilidade refaz a conta com outra textura, outro número de cores, outra luz, sem o lugar e sem as respostas de campo.</p>
       <p>O <b>laudo em PDF</b> segue a estrutura de relatório técnico da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, referências e formulário de identificação), as normas de apresentação tabular do IBGE (tabelas, quadros, fontes e sinais convencionais) e a nomenclatura do SiBCS (Embrapa). Reúne foto, mapas, calibrações da cor com a contraprova, classificação com a conta aberta, acerto medido, sensibilidade, composição provável, aptidão de 22 culturas, correção do solo (calagem, gessagem, NPK e micronutrientes) e água no solo. O modo <b>Lote e validação</b> processa várias fotos com uma planilha de referência e calcula acurácia, kappa de Cohen, matriz de confusão, precisão, revocação e F1.</p>
       <p>A análise funciona sem internet. O levantamento do território, as geociências (bacia hidrográfica, anomalia magnética e índices espectrais do MODIS) e as condições meteorológicas usam a internet quando houver; sem ela, o laudo diz o que não foi consultado.</p>
+      <h3>Água no solo e irrigação</h3>
+      <p>Com a revisão das condições meteorológicas aprovada, o app calcula quanta água resta na zona das raízes, quanto o solo evapora e se já é hora de irrigar. Usa o método do Boletim 56 da FAO com o solo da análise, a cultura, a fase e a série diária da NASA POWER, com a evapotranspiração corrigida pelas estações do INMET. A qualidade da água entra pelo Boletim 29 da FAO: a lâmina já inclui a parte que lava os sais. A umidade deve ser conferida no campo antes de irrigar.</p>
+      <h3>Imóvel e melhor uso da área</h3>
+      <p>O app procura no CAR e no SIGEF o polígono do imóvel que contém o ponto; se não achar, usa 1 km × 1 km em volta da amostra. Cruza o polígono com o relevo e com os cursos d'água da ANA, separa o que a Lei nº 12.651/2012 reserva, indica o uso que o declive permite em cada parte e numera as glebas, cada uma com o ponto para a próxima amostra. O mapa sai no laudo e num arquivo GeoJSON. É uma divisão de triagem: não é desmembramento, loteamento nem georreferenciamento.</p>
       <h3>Estatística no aparelho</h3>
       <p>A aba <b>Estatística</b> cruza as variáveis guardadas no banco do aparelho: correlações de Spearman, Pearson e Kendall com intervalo de confiança e p ajustado por Benjamini-Hochberg, comparação entre grupos (Kruskal-Wallis), componentes principais, I de Moran e semivariograma, e a busca de preditores para resultados de laboratório e produtividade (regressão ridge e floresta aleatória, com validação cruzada em blocos espaciais, importância por permutação e intervalo de predição). Associação não é causa, e a estimativa de um modelo não é análise de laboratório.</p>
       <h3>Crédito rural</h3>
@@ -710,11 +714,13 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
   <script src="agua.js"></script>
   <script src="meteorologia.js"></script>
   <script src="geociencias.js"></script>
+  <script src="imovel.js"></script>
   <script src="preditores.js"></script>
   <script src="variaveis.js"></script>
   <script src="pdf.js"></script>
   <script src="laudo_agua.js"></script>
   <script src="laudo_solo.js"></script>
+  <script src="laudo_imovel.js"></script>
   <script src="relatorio.js"></script>
   <script src="dossie.js"></script>
   <script src="minuta.js"></script>
@@ -724,6 +730,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
   <script src="aba_credito.js"></script>
   <script src="tela_calibracao.js"></script>
   <script src="tela_agua.js"></script>
+  <script src="tela_imovel.js"></script>
   <script src="guardados.js"></script>
   <script src="app.js"></script>
 </body>

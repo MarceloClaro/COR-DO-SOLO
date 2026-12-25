@@ -411,7 +411,8 @@
     }
 
     // o cartão do app usa as mesmas frases e os mesmos formatos
-    return { secao: secao, fraseFinal: fraseFinal, fraseResumo: fraseResumo, linhaTexto: linhaTexto, semDivisao: semDivisao, nome: nome, situacao: situacao, ha: ha, parte: parte, ondeEsta: ondeEsta };
+    return { secao: secao, fraseFinal: fraseFinal, fraseResumo: fraseResumo, linhaTexto: linhaTexto, semDivisao: semDivisao, situacao: situacao, ha: ha, parte: parte, metros: metros, ondeEsta: ondeEsta,
+      regras: function () { return u.dados().imovel.glebas; } };
   }
 
   return { criar: criar, dividida: dividida };

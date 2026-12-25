@@ -6,7 +6,7 @@
   var P = window.GeoPesquisa, R = window.GeoRelatorio, C = window.GeoCreditos, Mapa = window.GeoMapa, Coleta = window.GeoColeta;
   var Territorio = window.GeoTerritorio, Meteo = window.GeoMeteo, Geo = window.GeoCiencias, Var = window.GeoVariaveis;
   var Agro = window.GeoAgro, Dossie = window.GeoDossie, Minuta = window.GeoMinuta, Calibracao = window.GeoCalibracao, Telas = window.GeoTelas;
-  var Guardados = window.GeoGuardados;
+  var Guardados = window.GeoGuardados, Imovel = window.GeoImovel;
   GeoMotor.iniciar(D);
   Mapa.iniciar(D);
   Territorio.iniciar(D, GeoMotor);
@@ -954,7 +954,8 @@
       '<h3>Levantamento automático das camadas (internet)</h3>' +
       '<label class="interruptor"><input type="checkbox" id="territorio-auto"' + (territorioAuto() ? " checked" : "") + "> Consultar sozinho quando houver internet</label>" +
       '<p class="dica">Só as coordenadas e a data da coleta saem do aparelho, para serviços públicos (ANM, SICAR, IBAMA, IBGE, ISRIC, ANA, NOAA, NASA e AWS). ' +
-      "O resultado e os mapas de solos, geologia, relevo, declive, drenagem, anomalia magnética e vegetação entram no laudo e no banco do aparelho.</p>" +
+      "O resultado e os mapas de solos, geologia, relevo, declive, drenagem, anomalia magnética e vegetação entram no laudo e no banco do aparelho. " +
+      "O polígono do imóvel e a divisão por uso saem do mesmo levantamento, no cartão seguinte.</p>" +
       '<div id="territorio">' + htmlTerritorio() + "</div></section>";
   }
 
@@ -1060,7 +1061,7 @@
     if (respondeu(t.lev) || t.terreno) {
       regs.push({ id: "territorio|" + t.ponto + "|" + t.lev.quando, tipo: "territorio", ponto: t.ponto, lat: t.lat, lon: t.lon,
         analises: t.analises.slice(), data_referencia: null, origem_data: null, consultado_em: t.lev.quando, app_versao: A.versao,
-        resultado: Object.assign({}, t.lev, { terreno: t.terreno || null }) });
+        resultado: Object.assign({}, t.lev, { terreno: t.terreno || null, imovel: t.imovel || null }) });
     }
     if (respondeu(t.geo)) {
       regs.push({ id: "geociencias|" + t.ponto + "|" + t.ref.data + "|" + t.geo.quando, tipo: "geociencias", ponto: t.ponto, lat: t.lat, lon: t.lon,
@@ -1104,6 +1105,14 @@
     });
   }
 
+  /* O polígono do imóvel, a divisão por uso e as glebas, com as camadas, o relevo e a drenagem desta consulta (docs/IMOVEL_USO_ESPEC.md,
+   * A1). Se a conta falhar, o levantamento continua e o motivo aparece no cartão e no laudo. */
+  function dividirArea(t, anterior) {
+    var m = t.lev ? t.lev.municipio : null, seco = m && /^\d{7}$/.test(m.ibge || "") ? Agro.contextoMunicipio(m.ibge, D.bases_agro).semiarido : null, z;
+    try { z = Imovel.analisar(t, { semiarido: seco }, D.imovel); } catch (e) { z = { situacao: "falhou", motivo: e.message }; }
+    return Imovel.preferir(z, anterior ? anterior.imovel : null, D.imovel);
+  }
+
   /* Território (camadas, relevo e mapas) e geociências (bacia, magnetismo, campo e índices espectrais) do ponto, juntos.
    * Só as coordenadas e a data de referência saem do aparelho. Consulta nova não apaga o que a anterior trouxe (M7). */
   function levantarTerritorio(manual) {
@@ -1142,6 +1151,7 @@
       if (!vale()) return;
       atual.terreno = m.terreno;
       atual.topoBruto = m.imagens.topografia ? m.imagens.topografia.mapa : null;
+      atual.grade = m.grade || null;
       Object.assign(atual.imagens, prepararImagens(m));
     });
     var geo = Geo.levantar(e.lat, e.lon, { data: ref.data }).then(function (g) {
@@ -1166,6 +1176,8 @@
         if (!respondeu(atual.geo)) atual.geo = anterior.geo;
         if (!respondeu(atual.lev)) atual.lev = anterior.lev;
       }
+      atual.imovel = dividirArea(atual, anterior);
+      atual.grade = null;  // as altitudes só servem à divisão: não vão para o banco
       atual.situacao = "pronto";
       gravarLevantamentos(atual);
       guardarMapas(atual);
@@ -1220,10 +1232,11 @@
     });
   }
 
-  /* O município, o mapa de solos e o relevo do levantamento também entram no cartão da água. */
+  /* O município, o mapa de solos e o relevo do levantamento também entram no cartão da água; o polígono e a divisão, no do imóvel. */
   function atualizarTerritorio() {
     var el = $("territorio");
     if (el) el.innerHTML = htmlTerritorio();
+    telaImovel.atualizar();
     telaAgua.atualizar();
   }
   function dataHora(iso) { return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); }
@@ -1502,6 +1515,7 @@
     h += blocoSensibilidade(estado.sensibilidade, top);
     h += blocoMapa(r);
     h += blocoONR(r);
+    h += telaImovel.bloco();
     h += blocoMeteo(r);
     h += telaAgua.bloco();
 
@@ -1575,7 +1589,8 @@
   }
 
   var ATALHOS = [["sec-classificacao", "Classificação"], ["sec-calibracao", "Cor do celular"], ["sec-indices", "Estatística"], ["sec-sensibilidade", "Sensibilidade"],
-    ["sec-mapa", "Mapa"], ["cartao-onr", "ONR e território"], ["cartao-meteo", "Meteorologia"], ["cartao-agua", "Água"], ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
+    ["sec-mapa", "Mapa"], ["cartao-onr", "ONR e território"], ["cartao-imovel", "Imóvel"], ["cartao-meteo", "Meteorologia"], ["cartao-agua", "Água"],
+    ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
   function irPara(id) {
     var alvo = $(id);
     if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1592,6 +1607,11 @@
       mapas: Territorio.situacaoMapas(t && !comCamadas ? Object.assign({}, t, { imagens: {} }) : t,
         { coordenadas: e.lat !== null && e.lon !== null, online: navigator.onLine !== false, automatico: territorioAuto() }),
       coleta: estado.coleta, meteo: meteoDoLaudo(), agua: telaAgua.doLaudo() };
+  }
+  /* O que o cartão do imóvel usa da análise mostrada (docs/IMOVEL_USO_ESPEC.md, A2). */
+  function contextoImovel() {
+    var r = estado.resultado, e = r ? r.entrada : null;
+    return r ? { temPonto: e.lat !== null && e.lon !== null, territorio: territorioAtual(), amostra: estado.amostra, data: estado.dataAnalise, app: A } : null;
   }
   /* O que o cartão da água usa da análise mostrada (docs/AGUA_SOLO_ESPEC.md, 6.1). */
   function contextoAgua() {
@@ -2187,6 +2207,7 @@
     abrirImagem: abrirImagem, grupoRadio: grupoRadio, marcarRadio: marcarRadio, versao: A.versao, luz: function () { return estado.luz; }, aoMudar: atualizarAcerto });
   var telaAgua = GeoTelaAgua.iniciar({ $: $, banco: banco, marcarRadio: marcarRadio, contexto: contextoAgua,
     TABELAS: { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro, ajuste: D.ajuste_et0 } });
+  var telaImovel = GeoTelaImovel.iniciar({ $: $, contexto: contextoImovel, baixar: baixarArquivo, levantar: function () { levantarTerritorio(true); } });
   desenharPerguntas();
   atualizarAcerto();
   telaCalibracao.carregar();

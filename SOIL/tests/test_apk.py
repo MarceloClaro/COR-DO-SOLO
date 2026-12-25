@@ -693,6 +693,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
         "Sensibilidade",
         "Mapa",
         "ONR e território",
+        "Imóvel",
         "Meteorologia",
         "Água",
         "Composição",
@@ -1206,6 +1207,53 @@ def test_app_cartao_agua_no_solo(tmp_path):
     assert out["nova"]["situacao"].startswith("Ainda não calculado")
 
 
+@pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
+def test_app_no_navegador_imovel_no_app(tmp_path):
+    """Cartão "Imóvel e melhor uso da área" no navegador (docs/IMOVEL_USO_ESPEC.md): I22."""
+    _imagens_dos_servicos(tmp_path)
+    cena = np.empty((360, 480, 3))
+    cena[:] = _camera(rgb_para_lab(rgb_da_notacao("2.5YR 4/6")))
+    (tmp_path / "campo.jpg").write_bytes(_foto_de_celular(cena, SAMSUNG, quando="2026:12:16 10:00:00"))
+    with _servidor(WEB) as base:
+        out = json.loads(_node(SOIL / "tests" / "imovel_navegador.js", base, tmp_path, timeout=120))
+    assert out["erros"] == [] and out["estouro"] == [], (out["erros"], out["estouro"])
+    assert max(out["largura"]) <= 360 and out["sobra"] == [0], (out["largura"], out["sobra"])
+    assert out["esperando"].startswith("Esperando as camadas, o relevo e a drenagem")
+
+    # o cartão: polígono do CAR, mapa, legenda e os quadros fechados
+    cartao, texto = out["cartao"], out["cartao"]["texto"]
+    codigo = "CE-2304103-E3D86FADDA3F40E49546F0A108BBC5A2"
+    assert texto.startswith("Imóvel do Cadastro Ambiental Rural (CAR) que contém a amostra") and codigo in texto
+    assert "A área calculada" in texto and "difere da declarada (163,9 ha)" in texto
+    assert cartao["mapa"].startswith("Mapa síntese do imóvel: classes de uso") and cartao["partes"] >= 1
+    assert cartao["legenda"] >= 2 and cartao["abertos"] == 0
+
+    # o arquivo tem o imóvel, uma feição por gleba e um ponto por gleba, com as áreas do cartão
+    assert re.fullmatch(r"imovel_CRA-IMOVEL_2026-12-16_\d{4}\.geojson", out["arquivo"])
+    mapa = json.loads((tmp_path / "imovel.geojson").read_text(encoding="utf-8"))["features"]
+    tipos = {t: [f["properties"] for f in mapa if f["properties"]["tipo"] == t]
+             for t in ("imovel", "gleba", "ponto_de_referencia", "amostra")}
+    glebas = tipos["gleba"]
+    assert len(tipos["imovel"]) == len(tipos["amostra"]) == 1 and tipos["imovel"][0]["codigo"] == codigo
+    assert len(glebas) == len(tipos["ponto_de_referencia"]) == out["guardado"]["mapas"] >= 1
+    assert out["guardado"]["levantamento"] == len(glebas) and not out["guardado"]["grade"]
+    assert f"Glebas e pontos para as próximas amostras ({len(glebas)})" in texto
+    maior = f"{glebas[0]['area_ha']:.1f}".replace(".", ",") + " ha"
+    assert glebas[0]["uso"] in out["aberto"] and maior in out["aberto"]
+
+    # o laudo traz a mesma divisão, os vértices e o aviso
+    laudo = _corrido(_texto_pdf(tmp_path / "laudo_imovel.pdf")[1])
+    for trecho in ("7.1 Polígono analisado", "7.2 Mapa síntese", "Vértices do polígono", codigo, maior,
+                   "desmembramento, loteamento nem georreferenciamento"):
+        assert trecho in laudo, trecho
+
+    # sem internet volta igual; sem o SICAR, fica o polígono de antes; mapas antigos pedem a consulta e ela refaz tudo
+    assert out["reaberto"] == {"texto": texto, "pedidos": 0}
+    assert out["sem_sicar"] == {"texto": texto, "car": "falhou"}
+    assert "versão anterior do aplicativo" in out["antigo"] and out["antigo"].endswith("Consultar de novo")
+    assert out["refeito"] == texto
+
+
 def _confere_estatistica(out, aud, tab):
     """Aba Estatística (1.6.0): levantamentos completados, laboratório importado e cálculos gravados no banco."""
     assert "Análises no aparelho 4" in out["est_resumo_antes"] and "Com território 1" in out["est_resumo_antes"]
@@ -1515,9 +1563,10 @@ def test_paginas_do_app_carregam_os_modulos_novos():
     # estatistica.js, agro.js e agua.js antes de meteorologia.js, que usa GeoAgua; laudo_*.js antes de relatorio.js
     assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "calibracao.js", "telas.js",
                      "mapa.js", "territorio.js", "estatistica.js", "agro.js", "agua.js", "meteorologia.js",
-                     "geociencias.js", "preditores.js", "variaveis.js", "pdf.js", "laudo_agua.js", "laudo_solo.js",
-                     "relatorio.js", "dossie.js", "minuta.js", "creditos.js", "coleta.js", "aba_estatistica.js",
-                     "aba_credito.js", "tela_calibracao.js", "tela_agua.js", "guardados.js", "app.js"]
+                     "geociencias.js", "imovel.js", "preditores.js", "variaveis.js", "pdf.js", "laudo_agua.js",
+                     "laudo_solo.js", "laudo_imovel.js", "relatorio.js", "dossie.js", "minuta.js", "creditos.js",
+                     "coleta.js", "aba_estatistica.js", "aba_credito.js", "tela_calibracao.js", "tela_agua.js",
+                     "tela_imovel.js", "guardados.js", "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq
     # o TensorFlow.js (1,4 MB) é carregado pelo app depois que a tela está pronta, e não no modo seguro

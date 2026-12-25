@@ -139,7 +139,10 @@ input[type=range] { width: 100%; accent-color: var(--acento); min-height: 32px; 
 .fichas button[aria-checked=true] { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); font-weight: 700; }
 .ajuda { font-size: .85rem; background: var(--superficie-2); border-radius: 10px; padding: 10px 12px; }
 details.lab { min-width: 0; }
-details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; gap: 10px; }
+/* a seta mostra que o quadro abre: o display flex tira o marcador do navegador */
+details.lab summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--suave); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+details.lab[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
 .erro { margin: 0; color: var(--baixa); font-weight: 600; }
 
 .pergunta, #perguntas-campo, #area-calibracao { display: grid; gap: 12px; min-width: 0; }
@@ -317,10 +320,14 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 .mapas-territorio img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--linha); }
 .mapas-territorio img.legenda { width: auto; max-width: 100%; border: 0; border-radius: 0; margin-top: 4px; background: #fff; }
 .mapas-territorio figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; }
-#territorio, #agua-resultado { min-width: 0; display: grid; gap: 10px; }
+#territorio, #agua-resultado, #imovel-resultado { min-width: 0; display: grid; gap: 10px; }
 #agua-resultado .destaque { margin: 0; }
 #agua-resultado .grade-tabela th { white-space: normal; vertical-align: bottom; }
 #cartao-agua details.lab > .rotulo { margin-top: 12px; }
+/* o mapa síntese é uma folha: as cores das classes são as do laudo, nos dois temas */
+#cartao-imovel svg.mapa { background: #fff; }
+#cartao-imovel .grade-tabela th { white-space: normal; vertical-align: bottom; }
+#cartao-imovel .tabela:not(.grade-tabela) td { overflow-wrap: anywhere; }
 #territorio td { overflow-wrap: break-word; }
 /* tela estreita: cada camada ocupa a largura toda (nome em cima, resultado embaixo), sem partir palavras */
 @media (max-width: 560px) {

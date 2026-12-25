@@ -771,7 +771,7 @@
       if (temBytes(ims[k])) imagens[k] = copiaImagem(ims[k], function (x) { return { sha256: op.sha256(x.jpeg) }; });
     });
     return { id: atual.chave, ponto: atual.ponto, lat: atual.lat, lon: atual.lon, ref: atual.ref || null, salvo_em: op.salvo_em,
-      app_versao: op.app_versao, lev: atual.lev || null, terreno: atual.terreno || null, geo: atual.geo || null, imagens: imagens };
+      app_versao: op.app_versao, lev: atual.lev || null, terreno: atual.terreno || null, geo: atual.geo || null, imovel: atual.imovel || null, imagens: imagens };
   }
 
   /* Retenção: os ids que saem, ficando os `limite` registros mais recentes (30 por padrão). */
@@ -792,7 +792,7 @@
     });
     return { chave: registro.id, ponto: registro.ponto, lat: registro.lat, lon: registro.lon, ref: registro.ref || null,
       situacao: "pronto", origem: "salvo", salvo_em: registro.salvo_em || null, lev: registro.lev || null,
-      terreno: registro.terreno || null, geo: registro.geo || null, analises: [], imagens: imagens };
+      terreno: registro.terreno || null, geo: registro.geo || null, imovel: registro.imovel || null, analises: [], imagens: imagens };
   }
 
   /* M3: o que a emissão faz com os mapas. A primeira linha da tabela que se aplica decide. */

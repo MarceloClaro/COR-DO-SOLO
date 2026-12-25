@@ -384,6 +384,25 @@ test("I17: imóvel pequeno baixa o mínimo para 10% da área; sem relevo não h�
   assert.equal(tres.glebas.demais.n, todas.glebas.demais.n + todas.glebas.lista.length - 3);
 });
 
+test("I23: a consulta nova só perde para a anterior quando um serviço não respondeu", () => {
+  const nova = (op) => Object.assign({ situacao: "ok", fonte: "car", imovel: { motivos: { car: null, sigef: TAB.textos.motivo_nenhum } }, declive: { medio_pct: 5 }, drenagem_disponivel: true }, op);
+  const anterior = nova({ marca: "anterior" }), fica = (n, a = anterior) => I.preferir(n, a, TAB) === a, SEM = TAB.textos.motivo_sem_resposta;
+  const janelaPor = (motivo) => nova({ fonte: "janela", imovel: { motivos: { car: motivo, sigef: TAB.textos.motivo_nenhum } } });
+  // sem perda, ou sem anterior que sirva, vale a nova
+  assert.ok(!fica(nova()));
+  for (const a of [null, undefined, { situacao: "falhou" }, { situacao: "sem_celulas" }]) assert.notEqual(I.preferir(janelaPor(SEM), a, TAB), a);
+  // o SICAR respondeu que não há polígono: a mudança é do cadastro, e não uma falha
+  assert.ok(!fica(janelaPor(TAB.textos.motivo_nenhum)));
+  assert.ok(fica(janelaPor(SEM)));
+  assert.ok(fica(nova({ fonte: "sigef", imovel: { motivos: { car: SEM, sigef: null } } })), "o CAR vem antes do SIGEF e não respondeu");
+  assert.ok(!fica(nova({ fonte: "sigef", imovel: { motivos: { car: TAB.textos.motivo_fora, sigef: null } } })));
+  assert.ok(fica(nova({ declive: null })));
+  assert.ok(fica(nova({ drenagem_disponivel: false })));
+  assert.ok(fica({ situacao: "falhou", motivo: "x" }));
+  assert.ok(!fica(nova({ declive: null }), nova({ declive: null })), "a anterior também não tinha relevo");
+  assert.ok(!fica({ situacao: "sem_celulas" }), "polígono novo menor que uma célula é resposta do cadastro");
+});
+
 /* Área com sinal de um anel em graus (positiva no sentido anti-horário, com o norte para cima). */
 const sinal = (a) => a.slice(1).reduce((s, p, i) => s + a[i][0] * p[1] - p[0] * a[i][1], 0) / 2;
 
@@ -397,6 +416,9 @@ test("I18: GeoJSON do imóvel, das glebas, dos fragmentos e dos pontos, com a á
   assert.equal(tipo("curso_dagua").length, 1);
   assert.equal(tipo("amostra").length, 1);
   assert.deepEqual(tipo("amostra")[0].geometry.coordinates, [PLON, PLAT]);
+  // o QGIS mostra o campo "name" como título de cada feição
+  j.features.forEach((f) => assert.ok(typeof f.properties.name === "string" && f.properties.name.length > 3, f.properties.tipo));
+  assert.equal(tipo("gleba")[0].properties.name, "Gleba 1: " + classe(z, z.glebas.lista[0].codigo).nome);
   assert.match(j.nota, /não é desmembramento, loteamento nem georreferenciamento/);
   let soma = 0;
   tipo("gleba").forEach((f, k) => {

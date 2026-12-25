@@ -38,7 +38,7 @@ function atualPronto(chaves) {
     ref: { data: "2026-12-16", origem: "exif" }, situacao: "pronto", inicio: 1, analises: ["a1", "a2"],
     lev: { quando: "2026-12-16T15:00:00Z", resultados: [{ id: "municipio", situacao: "ok" }], falhas: 0 },
     terreno: { altitude_m: 301, texto: "Relevo suave ondulado." }, geo: { quando: "2026-12-16T15:01:00Z", resultados: [] },
-    imagens, registros: [{ id: "territorio|x" }], promessa: Promise.resolve(),
+    imovel: { situacao: "ok", fonte: "janela", area_ha: 100 }, imagens, registros: [{ id: "territorio|x" }], promessa: Promise.resolve(),
   };
 }
 const OP = { sha256: sha, salvo_em: SALVO, app_versao: "1.8.0" };
@@ -48,7 +48,7 @@ test("A1: o registro dos mapas tem o SHA-256 de cada JPEG e da legenda, sem ende
   const atual = atualPronto();
   const reg = T.registroMapas(atual, OP);
   assert.deepEqual(Object.keys(reg).sort(),
-    ["app_versao", "geo", "id", "imagens", "lat", "lev", "lon", "ponto", "ref", "salvo_em", "terreno"]);
+    ["app_versao", "geo", "id", "imagens", "imovel", "lat", "lev", "lon", "ponto", "ref", "salvo_em", "terreno"]);
   assert.equal(reg.id, atual.chave);
   assert.equal(reg.ponto, atual.ponto);
   assert.equal(reg.lat, -5.178);
@@ -59,6 +59,7 @@ test("A1: o registro dos mapas tem o SHA-256 de cada JPEG e da legenda, sem ende
   assert.deepEqual(reg.lev, atual.lev);
   assert.deepEqual(reg.terreno, atual.terreno);
   assert.deepEqual(reg.geo, atual.geo);
+  assert.deepEqual(reg.imovel, atual.imovel);
   assert.deepEqual(Object.keys(reg.imagens), ORDEM, "na ordem do laudo");
   ORDEM.forEach((k) => {
     const im = reg.imagens[k], orig = atual.imagens[k];
@@ -127,6 +128,11 @@ test("A3: a restauração refaz os endereços data: e marca a origem 'salvo'", (
   assert.deepEqual(t.lev, atual.lev);
   assert.deepEqual(t.terreno, atual.terreno);
   assert.deepEqual(t.geo, atual.geo);
+  assert.deepEqual(t.imovel, atual.imovel);
+  // registro gravado antes da divisão do imóvel (docs/IMOVEL_USO_ESPEC.md, A5)
+  const antigo = T.registroMapas(atual, OP);
+  delete antigo.imovel;
+  assert.equal(T.restaurarMapas(antigo, { base64: b64 }).imovel, null);
   assert.deepEqual(t.analises, []);
   assert.deepEqual(Object.keys(t.imagens), ORDEM);
   ORDEM.forEach((k) => {

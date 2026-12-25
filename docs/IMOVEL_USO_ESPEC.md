@@ -169,14 +169,31 @@ parcelas reais do SIGEF perto de Crateús, que o INCRA calcula no Sistema Geodé
 - **A1.** No fim do levantamento do território, com as camadas, o relevo e a bacia, o app chama
   `GeoImovel.analisar` (escolha, zoneamento, glebas e curvas) e guarda o resultado no registro do território
   (`resultado.imovel`) e no registro dos mapas (`imovel`), para o laudo sair sem internet. Se a conta falhar, o
-  levantamento continua e o motivo aparece no cartão e no laudo.
-- **A2.** Cartão próprio "Imóvel e melhor uso da área" (`web/tela_imovel.js`), com atalho "Imóvel": fonte, código, área, o
-  desenho (`GeoImovel.svg`), a tabela de áreas por classe, as glebas e os alertas.
+  levantamento continua e o motivo aparece no cartão e no laudo. Consultar de novo não pode piorar o que já existe:
+  `GeoImovel.preferir` fica com a divisão anterior, inteira, quando a nova falhou ou perdeu o polígono, o relevo ou a
+  drenagem porque um serviço não respondeu; se o serviço respondeu que o ponto não está em nenhum polígono, vale a nova.
+- **A2.** Cartão próprio "Imóvel e melhor uso da área" (`web/tela_imovel.js`), depois do cartão do território e com atalho
+  "Imóvel". Funções puras devolvem o HTML; `iniciar` liga o cartão à página. Com a divisão: de onde veio o polígono e a
+  área; o desenho (`GeoImovel.svg`, com `role="img"` e um rótulo que diz o que ele mostra); a tabela de áreas por classe,
+  que é também a legenda das cores; código, área do cadastro, lugar da amostra, Reserva Legal, cursos d'água, relevo e
+  número de amostras; os alertas; as glebas com o ponto de referência, num quadro que abre e fecha; o botão do GeoJSON; e
+  o aviso de que não é desmembramento, loteamento nem georreferenciamento. Sem a divisão, o cartão diz o motivo e oferece
+  o botão que resolve:
+
+  | Situação | O que o cartão mostra |
+  | --- | --- |
+  | sem coordenadas | que falta a posição, sem botão |
+  | levantamento não feito, sem internet ou sem resposta | o motivo e "Ir para o levantamento" |
+  | consultando | uma linha com `role="status"` |
+  | levantamento de versão anterior, conta que falhou ou polígono menor que uma célula | o motivo do laudo e "Consultar de novo" |
+  | janela de 1 km | um alerta com o motivo do CAR e o do SIGEF antes do desenho |
+
+  Todo texto que vem do cadastro (código, situação, motivos e alertas) passa por escape.
 - **A3.** `Territorio.mapas` devolve também a grade de altitudes (`grade: {geo, alturas}`) para o zoneamento; ela
   não vai para o banco (só o resultado do zoneamento).
 - **A4.** Botão "Baixar o mapa (GeoJSON)": polígono do imóvel, glebas (contorno das células, regra da mão direita da
-  RFC 7946), fragmentos, pontos de referência, trechos da BHO e ponto da amostra, com 6 casas, para o QGIS ou o Google
-  Earth.
+  RFC 7946), fragmentos, pontos de referência, trechos da BHO, curvas de nível e ponto da amostra, com 7 casas, para o
+  QGIS ou o Google Earth.
 - **A5.** Mapas salvos antes desta versão não têm a divisão: o cartão pede para consultar de novo.
 
 ## 6. Testes (I1 a I22)
@@ -203,5 +220,6 @@ parcelas reais do SIGEF perto de Crateús, que o INCRA calcula no Sistema Geodé
 | I18 | GeoJSON: válido, anéis fechados e na regra da mão direita, área de cada gleba pelo elipsoide igual à da tabela (0,1%) e ponto de referência dentro do contorno |
 | I19 | `analisar`: monta a entrada do levantamento (UF, vegetação original, trechos só quando a BHO respondeu, semiárido) e avisa do raio da BHO |
 | I20 | curvas de nível: plano inclinado dá retas na posição exata; cone dá anéis fechados na altitude certa |
-| I21 | cartão do app: estados sem coordenadas, consultando, sem divisão, janela e cadastro; nenhum texto das fontes sem escape |
-| I22 | no navegador: levantamento com o CAR gravado, cartão com o desenho e as glebas, GeoJSON baixado, laudo com a seção e reabertura sem internet |
+| I21 | cartão do app: cada situação da tabela de A2, polígono do CAR, do SIGEF e janela; legenda que soma a área; nenhum texto das fontes sem escape; só reescreve o que mudou |
+| I22 | no navegador: levantamento com um polígono do CAR, cartão com o desenho e as glebas em 360 px, GeoJSON baixado, laudo com a seção, reabertura sem internet e consulta nova sem o SICAR, que mantém a divisão |
+| I23 | `preferir`: a divisão anterior só fica quando a nova falhou ou perdeu polígono, relevo ou drenagem por falta de resposta |

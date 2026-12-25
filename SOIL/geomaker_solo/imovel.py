@@ -8,6 +8,7 @@ Autor: Prof. Marcelo Claro.
 """
 import math
 import re
+from collections import deque
 
 from .dados import IMOVEL
 
@@ -356,20 +357,23 @@ def _mais_longe(geometria, lat, lon, kx, ky):
 
 
 def _manchas(cod, nx, ny):
-    """Z9: manchas de células da mesma classe (1 a 7) ligadas pelos lados, na ordem da grade, e o rótulo de cada célula."""
+    """Z9: manchas de células da mesma classe (1 a 7) ligadas pelos lados e o rótulo de cada célula."""
     rotulo, lista = [-1] * (nx * ny), []
     for k, c in enumerate(cod):
         if rotulo[k] >= 0 or not 1 <= c <= 7:
             continue
-        cel, r = [k], len(lista)
+        fila, cel, r = deque([k]), [], len(lista)
         rotulo[k] = r
-        for a in cel:   # a lista cresce durante a busca
+        while fila:
+            a = fila.popleft()
+            cel.append(a)
             i, j = divmod(a, nx)
             for b in ((a - nx) if i else -1, (a + nx) if i < ny - 1 else -1, (a - 1) if j else -1,
                       (a + 1) if j < nx - 1 else -1):
-                if b >= 0 and rotulo[b] < 0 and cod[b] == c:
-                    rotulo[b] = r
-                    cel.append(b)
+                if b < 0 or rotulo[b] >= 0 or cod[b] != c:
+                    continue
+                rotulo[b] = r
+                fila.append(b)
         lista.append({"codigo": c, "celulas": sorted(cel)})
     return rotulo, lista
 
@@ -382,8 +386,9 @@ def _profundidade(rotulo, nx, ny):
             for b in (j - 1, j, j + 1):
                 yield a * nx + b if 0 <= a < ny and 0 <= b < nx else -1
     d = [1 if r >= 0 and any(v < 0 or rotulo[v] != r for v in vizinhos(k)) else 0 for k, r in enumerate(rotulo)]
-    fila = [k for k, v in enumerate(d) if v]
-    for k in fila:
+    fila = deque(k for k, v in enumerate(d) if v)
+    while fila:
+        k = fila.popleft()
         for v in vizinhos(k):
             if v >= 0 and not d[v] and rotulo[v] == rotulo[k]:
                 d[v] = d[k] + 1

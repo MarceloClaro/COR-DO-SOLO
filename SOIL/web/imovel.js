@@ -545,6 +545,15 @@
     return z;
   }
 
+  /* A1: a divisão que fica depois de uma consulta nova. A anterior volta, inteira, quando a nova falhou ou perdeu o polígono, o relevo ou
+   * a drenagem porque um serviço não respondeu; o que o cadastro respondeu de diferente vale. */
+  function preferir(nova, anterior, TAB) {
+    if (!anterior || anterior.situacao !== "ok") return nova;
+    if (nova.situacao !== "ok") return nova.situacao === "falhou" ? anterior : nova;
+    var poligono = nova.fonte !== anterior.fonte && nova.imovel.motivos[anterior.fonte] === TAB.textos.motivo_sem_resposta;
+    return poligono || (anterior.declive && !nova.declive) || (anterior.drenagem_disponivel && !nova.drenagem_disponivel) ? anterior : nova;
+  }
+
   // ------------------------------------------------------------- curvas de nível (Z10) --
   /* Quadrados marchantes entre os centros dos pixels do relevo que cobrem a caixa [oeste, sul, leste, norte]. */
   function curvas(terreno, cx, TAB) {
@@ -667,32 +676,32 @@
     var g = z.grade, por = {}, f = [], im = z.imovel;
     z.classes.forEach(function (c) { por[c.codigo] = c; });
     function lonlat(p) { return [sete(g.lon0 + p[0] * g.dlon), sete(g.lat0 - p[1] * g.dlat)]; }
-    function feicao(tipo, geometria, coordenadas, extra) {
-      f.push({ type: "Feature", properties: Object.assign({ tipo: tipo }, extra || {}), geometry: { type: geometria, coordinates: coordenadas } });
+    function feicao(tipo, nome, geometria, coordenadas, extra) {
+      f.push({ type: "Feature", properties: Object.assign({ name: nome, tipo: tipo }, extra || {}), geometry: { type: geometria, coordinates: coordenadas } });
     }
     function sentido(anel, i) {   // regra da mão direita nos anéis que vêm do cadastro
       var s = 0;
       for (var k = 1; k < anel.length; k++) s += anel[k - 1][0] * anel[k][1] - anel[k][0] * anel[k - 1][1];
       return (i === 0) === (s > 0) ? anel : anel.slice().reverse();
     }
-    feicao("imovel", "MultiPolygon", z.geometria.map(function (poli) { return poli.map(sentido); }),
+    feicao("imovel", im.fonte === "janela" ? "Janela de 1 km em volta da amostra" : rotulo(im.fonte, im.codigo), "MultiPolygon", z.geometria.map(function (poli) { return poli.map(sentido); }),
       { fonte: im.fonte === "janela" ? "janela em volta do ponto (não é o imóvel)" : ROTULO[im.fonte], codigo: im.codigo, situacao: im.situacao_cadastro,
         area_declarada_ha: im.area_declarada_ha, area_calculada_ha: duas(im.area_ha), modulos_fiscais: im.modulos_fiscais });
     var C = contornos(g.linhas, g.nx, g.ny), n = z.glebas.lista.length, resto = {};
     C.forEach(function (c, k) {
       var aneis = c.aneis.map(function (a) { return a.map(lonlat); }), x = z.glebas.lista[k], cl = por[c.codigo];
       if (k >= n) { (resto[c.codigo] = resto[c.codigo] || { aneis: [], celulas: 0 }).aneis.push(aneis); resto[c.codigo].celulas += c.celulas; return; }
-      feicao("gleba", "Polygon", aneis, { n: x.n, classe: x.codigo, uso: cl.nome, uso_indicado: cl.uso, base: cl.artigo, area_ha: duas(x.ha), parte_pct: duas(x.pct),
+      feicao("gleba", "Gleba " + x.n + ": " + cl.nome, "Polygon", aneis, { n: x.n, classe: x.codigo, uso: cl.nome, uso_indicado: cl.uso, base: cl.artigo, area_ha: duas(x.ha), parte_pct: duas(x.pct),
         declive_medio_pct: duas(x.declive_medio_pct), amostras_compostas: x.amostras, com_a_amostra_do_laudo: x.com_ponto, fill: hex(cl.cor), "fill-opacity": 0.6, stroke: "#333333" });
     });
     Object.keys(resto).forEach(function (c) {
-      feicao("fragmentos", "MultiPolygon", resto[c].aneis, { classe: Number(c), uso: por[c].nome, area_ha: duas(resto[c].celulas * z.celula_m * z.celula_m / 1e4),
+      feicao("fragmentos", "Fragmentos: " + por[c].nome, "MultiPolygon", resto[c].aneis, { classe: Number(c), uso: por[c].nome, area_ha: duas(resto[c].celulas * z.celula_m * z.celula_m / 1e4),
         fill: hex(por[c].cor), "fill-opacity": 0.6, stroke: "#333333" });
     });
-    z.glebas.lista.forEach(function (x) { feicao("ponto_de_referencia", "Point", [x.lon, x.lat], { gleba: x.n, folga_m: x.folga_m }); });
-    z.trechos_desenho.forEach(function (c) { if (c.length > 1) feicao("curso_dagua", "LineString", c, { fonte: "ANA, BHO 2017 5k", stroke: "#1e5ac8" }); });
-    (z.curvas ? z.curvas.linhas : []).forEach(function (l) { feicao("curva_de_nivel", "LineString", l.pontos, { altitude_m: l.altitude_m, stroke: "#8c5a2b" }); });
-    feicao("amostra", "Point", z.ponto.slice(), {});
+    z.glebas.lista.forEach(function (x) { feicao("ponto_de_referencia", "Ponto da gleba " + x.n, "Point", [x.lon, x.lat], { gleba: x.n, folga_m: x.folga_m, amostras_compostas: x.amostras }); });
+    z.trechos_desenho.forEach(function (c) { if (c.length > 1) feicao("curso_dagua", "Curso d'água", "LineString", c, { fonte: "ANA, BHO 2017 5k", stroke: "#1e5ac8" }); });
+    (z.curvas ? z.curvas.linhas : []).forEach(function (l) { feicao("curva_de_nivel", "Curva de " + fmt(l.altitude_m, 0) + " m", "LineString", l.pontos, { altitude_m: l.altitude_m, stroke: "#8c5a2b" }); });
+    feicao("amostra", "Amostra do laudo", "Point", z.ponto.slice(), {});
     return { type: "FeatureCollection", nota: "Divisão técnica de triagem: não é desmembramento, loteamento nem georreferenciamento. Coordenadas em graus, WGS 84 (compatível com o SIRGAS 2000).",
       criado_em: op && op.criado_em ? op.criado_em : null, app: op && op.app ? op.app : null, features: f };
   }
@@ -774,6 +783,6 @@
   }
 
   return { contem: contem, areaHa: areaHa, janela: janela, escolher: escolher, amazoniaLegal: amazoniaLegal,
-    reservaLegal: reservaLegal, zonear: zonear, analisar: analisar, curvas: curvas, contornos: contornos, geojson: geojson, recortar: recortar,
+    reservaLegal: reservaLegal, zonear: zonear, analisar: analisar, preferir: preferir, curvas: curvas, contornos: contornos, geojson: geojson, recortar: recortar,
     desenho: desenho, svg: svg, fmt: fmt, arred: arred };
 });
