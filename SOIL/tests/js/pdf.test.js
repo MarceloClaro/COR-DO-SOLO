@@ -126,3 +126,47 @@ test("espaço fixo na linha justificada: sai como o código 160, que não recebe
   assert.match(s, /\(10(\xa0|\\240)000 kg\) Tj/);
   assert.equal(GeoPDF.larguraTexto("a\u00a0b", 12), GeoPDF.larguraTexto("a b", 12), "mesma largura do espaço comum");
 });
+
+test("imagem indexada: grade de células exata, comprimida por corridas e com o fundo transparente", () => {
+  const d = GeoPDF.documento();
+  d.pagina();
+  // 5 × 3 células; o código 0 é o fundo
+  const linhas = [[[0, 2], [1, 3]], [[2, 1], [1, 4]], [[0, 5]]], paleta = [[255, 255, 255], [168, 210, 120], [70, 130, 200]];
+  d.imagemIndexada(linhas, paleta, 100, 200, 50, 30);
+  const s = latin1(d.bytes()), obj = /<< \/Type \/XObject \/Subtype \/Image \/Width (\d+) \/Height (\d+) ([^\n]*)>>\nstream\n([\s\S]*?)\nendstream/.exec(s);
+  assert.ok(obj, "um XObject de imagem");
+  const [, w, h, resto, fluxo] = obj, f = Number(w) / 5;
+  assert.ok(Number.isInteger(f) && f >= 1 && Number(h) === 3 * f, "cada célula vira um quadrado de " + f + " pixels");
+  assert.ok(Number(w) >= 600, "ampliada antes, para o leitor não borrar a borda das células");
+  assert.match(resto, /\/ColorSpace \[\/Indexed \/DeviceRGB 2 <FFFFFFA8D2784682C8>\]/);
+  assert.match(resto, /\/BitsPerComponent 8 \/Mask \[0 0\] \/Filter \/RunLengthDecode/);
+  assert.equal(Number(/\/Length (\d+)/.exec(resto)[1]), fluxo.length);
+  // decodifica o RunLengthDecode e compara com a grade
+  const pixels = [];
+  let i = 0;
+  while (fluxo.charCodeAt(i) !== 128) {
+    const n = fluxo.charCodeAt(i++);
+    if (n < 128) for (let k = 0; k <= n; k++) pixels.push(fluxo.charCodeAt(i++));
+    else { const v = fluxo.charCodeAt(i++); for (let k = 0; k < 257 - n; k++) pixels.push(v); }
+  }
+  assert.equal(i, fluxo.length - 1, "termina no marcador de fim");
+  assert.equal(pixels.length, w * h);
+  const grade = linhas.map((l) => [].concat(...l.map(([c, n]) => Array(n).fill(c))));
+  for (let y = 0; y < h; y += Math.max(1, f - 1)) for (let x = 0; x < w; x++) assert.equal(pixels[y * w + x], grade[Math.floor(y / f)][Math.floor(x / f)]);
+  assert.match(s, /q 50 0 0 30 100 [\d.]+ cm \/Im1 Do Q/);
+  assert.ok(fluxo.length < 40000, "leve: " + fluxo.length);
+  // junto com um JPEG, cada imagem continua com o seu dicionário
+  d.imagemJPEG(new Uint8Array(fs.readFileSync(path.join(RAIZ, "..", "imagens", "solo1.jpg"))), 40, 300, 60, 80);
+  const s2 = latin1(d.bytes());
+  assert.match(s2, /\/XObject << \/Im1 \d+ 0 R \/Im2 \d+ 0 R >>/);
+  assert.match(s2, /\/Filter \/DCTDecode/);
+  assert.throws(() => d.imagemIndexada([[[0, 2]], [[1, 3]]], paleta, 0, 0, 1, 1), /linhas de tamanhos diferentes/);
+});
+
+test("linha com vários pontos num traço só", () => {
+  const d = GeoPDF.documento();
+  d.pagina();
+  d.poligonal([[10, 10], [20, 30], [40, 15]], { cor: [0, 0, 1], espessura: 1.2 });
+  const s = latin1(d.bytes());
+  assert.match(s, /q 0 0 1 RG 1\.2 w 1 J 1 j 10 [\d.]+ m 20 [\d.]+ l 40 [\d.]+ l S Q/);
+});

@@ -63,7 +63,7 @@
         " para o espaço CIELAB " + cit.c("cie2018") + ", em que distâncias iguais são diferenças de cor parecidas para o olho, e foram reunidas em " + res.grupos.length +
         " grupos pelo algoritmo k-médias. As correções feitas por causa do celular estão na subseção seguinte.");
       d.paragrafo("A cor de cada grupo foi lida na carta de cores de Munsell para solos " + cit.c("munsell") + ", com as coordenadas da renotação Munsell " + cit.c("newhall") +
-        ": a notação é a da ficha mais próxima, e a diferença até ela é conferida pelo ΔE2000 " + cit.c("sharma") + ". O SiBCS trabalha com as cores úmidas dos horizontes de baixo " +
+        ": a notação é a da ficha mais próxima, e a diferença até ela é conferida pela fórmula CIEDE2000 " + cit.c("sharma") + ". O SiBCS trabalha com as cores úmidas dos horizontes de baixo " +
         cit.c("santos2025") + ". " + (e.umidade === "umido" ? "A amostra foi fotografada úmida, e por isso a cor medida já é a cor úmida." :
           "Como a amostra estava seca, a cor úmida foi estimada por uma regressão medida em " + inteiro(U.n) + " horizontes lidos seco e úmido " + cit.c("bdsolos") +
           ", que erra em média " + fmt(U.umido.erro_medio.v, 1) + " de valor e " + fmt(U.umido.erro_medio.c, 1) + " de croma.") +

@@ -344,6 +344,86 @@ def _extensao_drenagem(trechos, geom, cx, kx, ky, lado):
     return total
 
 
+def _mais_longe(geometria, lat, lon, kx, ky):
+    """Distância (m), no plano local, do ponto ao vértice mais afastado do polígono."""
+    m = 0
+    for poli in geometria:
+        for anel in poli:
+            for v in anel:
+                x, y = (v[0] - lon) * kx, (v[1] - lat) * ky
+                m = max(m, math.sqrt(x * x + y * y))
+    return m
+
+
+def _manchas(cod, nx, ny):
+    """Z9: manchas de células da mesma classe (1 a 7) ligadas pelos lados, na ordem da grade, e o rótulo de cada célula."""
+    rotulo, lista = [-1] * (nx * ny), []
+    for k, c in enumerate(cod):
+        if rotulo[k] >= 0 or not 1 <= c <= 7:
+            continue
+        cel, r = [k], len(lista)
+        rotulo[k] = r
+        for a in cel:   # a lista cresce durante a busca
+            i, j = divmod(a, nx)
+            for b in ((a - nx) if i else -1, (a + nx) if i < ny - 1 else -1, (a - 1) if j else -1,
+                      (a + 1) if j < nx - 1 else -1):
+                if b >= 0 and rotulo[b] < 0 and cod[b] == c:
+                    rotulo[b] = r
+                    cel.append(b)
+        lista.append({"codigo": c, "celulas": sorted(cel)})
+    return rotulo, lista
+
+
+def _profundidade(rotulo, nx, ny):
+    """Distância de Chebyshev (em células) até a primeira célula que não é da mesma mancha, por busca em largura."""
+    def vizinhos(k):
+        i, j = divmod(k, nx)
+        for a in (i - 1, i, i + 1):
+            for b in (j - 1, j, j + 1):
+                yield a * nx + b if 0 <= a < ny and 0 <= b < nx else -1
+    d = [1 if r >= 0 and any(v < 0 or rotulo[v] != r for v in vizinhos(k)) else 0 for k, r in enumerate(rotulo)]
+    fila = [k for k, v in enumerate(d) if v]
+    for k in fila:
+        for v in vizinhos(k):
+            if v >= 0 and not d[v] and rotulo[v] == rotulo[k]:
+                d[v] = d[k] + 1
+                fila.append(v)
+    return d
+
+
+def _glebas(cod, nx, ny, g, decl, tab):  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    """Z9. g = {lado, lon0, lat0, dlon, dlat, total (células do imóvel), ponto (célula da amostra ou -1)}."""
+    regra, cel_ha = tab["glebas"], g["lado"] * g["lado"] / 1e4
+    rotulo, manchas = _manchas(cod, nx, ny)
+    fundos = _profundidade(rotulo, nx, ny)
+    minimo = min(regra["minimo_ha"], regra["minimo_fracao"] * g["total"] * cel_ha)
+    lista, demais, celulas = [], 0, 0
+    for m in sorted(manchas, key=lambda m: (-len(m["celulas"]), m["celulas"][0])):
+        cel = m["celulas"]
+        n = len(cel)
+        ha = n * cel_ha
+        if ha < minimo - 1e-9 or len(lista) >= regra["maximo"]:
+            demais, celulas = demais + 1, celulas + n
+            continue
+        ci, cj = sum(k // nx for k in cel) / n, sum(k % nx for k in cel) / n
+        soma, com = 0, 0
+        for k in cel:
+            if decl[k] is not None:
+                soma, com = soma + decl[k], com + 1
+        fundo = max(fundos[k] for k in cel)
+        # a célula mais interna; no empate, a mais perto do centroide e depois a primeira da grade
+        melhor = min((k for k in cel if fundos[k] == fundo),
+                     key=lambda k, a=ci, b=cj: ((k // nx - a) * (k // nx - a) + (k % nx - b) * (k % nx - b), k))
+        lista.append({
+            "n": len(lista) + 1, "codigo": m["codigo"], "celulas": n, "ha": ha, "pct": 100 * n / g["total"],
+            "lat": _seis(g["lat0"] - (melhor // nx + 0.5) * g["dlat"]),
+            "lon": _seis(g["lon0"] + (melhor % nx + 0.5) * g["dlon"]),
+            "folga_m": (fundo - 0.5) * g["lado"], "declive_medio_pct": soma / com if com else None,
+            "amostras": math.ceil(ha / regra["amostra_max_ha"] - 1e-9) if m["codigo"] in regra["amostrar"] else None,
+            "com_ponto": g["ponto"] >= 0 and rotulo[g["ponto"]] == rotulo[cel[0]]})
+    return {"minimo_ha": minimo, "lista": lista, "demais": {"n": demais, "ha": celulas * cel_ha}}
+
+
 def _corridas(cod, nx, ny):
     linhas = []
     for i in range(ny):
@@ -435,8 +515,8 @@ def _consolidada(im, trechos, dentro, dist, cel_ha, tab):
 
 
 def zonear(e, tab=None):  # pylint: disable=too-many-locals,too-many-statements
-    """Z1 a Z8. e = {imovel (resultado de escolher), lat, lon, terreno: {geo, alturas} ou None, trechos ou None, uf,
-    semiarido, vegetacao}."""
+    """Z1 a Z9. e = {imovel (resultado de escolher), lat, lon, terreno: {geo, alturas} ou None, trechos ou None,
+    raio_drenagem_m, uf, semiarido, vegetacao}."""
     tab = tab or IMOVEL
     im, t = e["imovel"], tab["textos"]
     lim, el, geom = t["limitacoes"], Elipsoide(tab["elipsoide"]), im["geometria"]
@@ -455,7 +535,7 @@ def zonear(e, tab=None):  # pylint: disable=too-many-locals,too-many-statements
                 "alertas": list(im["alertas"]), "limitacoes": [lim["parcelamento"]]}
     relevo, trechos = _Relevo(e.get("terreno")), e.get("trechos")
     segs, desenho_tr = _segmentos(trechos, cx, kx, ky, largura, altura) if trechos else ([], [])
-    dist = [None] * (nx * ny)
+    dist, decl = [None] * (nx * ny), [None] * (nx * ny)
     com_relevo, soma_d, max_d, min_a, max_a = 0, 0, None, None, None
     for k in dentro:
         ii, jj = k // nx, k % nx
@@ -472,6 +552,7 @@ def zonear(e, tab=None):  # pylint: disable=too-many-locals,too-many-statements
             alt = relevo.altitude(q)
             min_a = alt if min_a is None or alt < min_a else min_a
             max_a = alt if max_a is None or alt > max_a else max_a
+        decl[k] = s
         cod[k] = _classe(d, s, tab)
     rl = reserva_legal(e.get("uf"), e.get("lat"), e.get("lon"), e.get("vegetacao"), tab)
     app_ha = sum(1 for k in dentro if cod[k] in (1, 2)) * cel_ha
@@ -498,6 +579,13 @@ def zonear(e, tab=None):  # pylint: disable=too-many-locals,too-many-statements
     if cobertura < 100:
         alertas.append(f"O modelo de elevação cobre {fmt(cobertura, 0)}% da área; as células fora dele ficaram sem "
                        "classe de declive.")
+    raio = e.get("raio_drenagem_m")
+    if trechos is not None and _finito(raio) and _mais_longe(geom, e["lat"], e["lon"], kx, ky) > raio:
+        alertas.append(f"A drenagem foi consultada num raio de {fmt(raio / 1000, 1)} km do ponto; a parte do imóvel "
+                       "além dele pode ter cursos d'água que não estão no mapa.")
+    # célula do ponto da amostra (a do centro fora do polígono não tem classe)
+    jp, ip = math.floor((e["lon"] - cx[0]) / dlon), math.floor((cx[3] - e["lat"]) / dlat)
+    kp = ip * nx + jp if 0 <= jp < nx and 0 <= ip < ny else -1
     limitacoes = [lim["janela"] if im["fonte"] == "janela" else lim["cadastro"], lim["relevo"],
                   lim["drenagem"] if trechos is not None else lim["sem_drenagem"], lim["classes"]]
     if exigida is not None:
@@ -512,7 +600,10 @@ def zonear(e, tab=None):  # pylint: disable=too-many-locals,too-many-statements
         "geometria": geom, "ponto": [e.get("lon"), e.get("lat")], "celula_m": lado,
         "grade": {"nx": nx, "ny": ny, "lon0": cx[0], "lat0": cx[3], "dlon": dlon, "dlat": dlat,
                   "linhas": _corridas(cod, nx, ny)},
-        "classes": classes, "area_ha": area, "area_celulas_ha": total * cel_ha, "cobertura_relevo_pct": cobertura,
+        "classes": classes, "ponto_classe": cod[kp] if kp >= 0 and cod[kp] else None,
+        "glebas": _glebas(cod, nx, ny, {"lado": lado, "lon0": cx[0], "lat0": cx[3], "dlon": dlon, "dlat": dlat,
+                                        "total": total, "ponto": kp}, decl, tab),
+        "area_ha": area, "area_celulas_ha": total * cel_ha, "cobertura_relevo_pct": cobertura,
         "drenagem_disponivel": trechos is not None,
         "drenagem_m": _extensao_drenagem(trechos, geom, cx, kx, ky, lado) if trechos is not None else None,
         "trechos_desenho": desenho_tr,

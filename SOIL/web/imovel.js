@@ -237,6 +237,99 @@
   }
 
   function seis(x) { return arred(x * 1e6) / 1e6; }
+  function sete(x) { return arred(x * 1e7) / 1e7; }
+
+  /* Distância (m), no plano local, do ponto ao vértice mais afastado do polígono. */
+  function maisLonge(geometria, lat, lon, kx, ky) {
+    var m = 0;
+    geometria.forEach(function (poli) {
+      poli.forEach(function (anel) {
+        anel.forEach(function (v) {
+          var x = (v[0] - lon) * kx, y = (v[1] - lat) * ky, d = Math.sqrt(x * x + y * y);
+          if (d > m) m = d;
+        });
+      });
+    });
+    return m;
+  }
+
+  // ---------------------------------------------------------------------- glebas (Z9) --
+  /* Manchas de células da mesma classe (1 a 7) ligadas pelos lados: { rotulo por célula, lista na ordem da grade }. */
+  function manchas(cod, nx, ny) {
+    var n = nx * ny, rotulo = new Array(n), lista = [], k, p, q;
+    for (k = 0; k < n; k++) rotulo[k] = -1;
+    for (k = 0; k < n; k++) {
+      if (rotulo[k] >= 0 || cod[k] < 1 || cod[k] > 7) continue;
+      var cel = [k], r = lista.length;
+      rotulo[k] = r;
+      for (p = 0; p < cel.length; p++) {
+        var a = cel[p], j = a % nx, viz = [a - nx, a + nx, j ? a - 1 : -1, j < nx - 1 ? a + 1 : -1];
+        for (q = 0; q < 4; q++) {
+          var b = viz[q];
+          if (b >= 0 && b < n && rotulo[b] < 0 && cod[b] === cod[k]) { rotulo[b] = r; cel.push(b); }
+        }
+      }
+      cel.sort(function (x, y) { return x - y; });
+      lista.push({ codigo: cod[k], celulas: cel });
+    }
+    return { rotulo: rotulo, lista: lista };
+  }
+  /* Da maior para a menor; no empate, a que começa antes na grade. */
+  function maiorAntes(a, b) { return b.celulas.length - a.celulas.length || a.celulas[0] - b.celulas[0]; }
+
+  /* Distância de Chebyshev (em células) até a primeira célula que não é da mesma mancha, por busca em largura: com
+   * distância d, o quadrado de 2d − 1 células de lado em volta cabe na mancha. */
+  function profundidade(rotulo, nx, ny) {
+    var n = nx * ny, d = new Array(n), fila = [], k, q;
+    function vizinho(k, q) {   // q de 0 a 8 (4 é a própria célula); -1 fora da grade
+      var i = Math.floor(k / nx) + Math.floor(q / 3) - 1, j = k % nx + q % 3 - 1;
+      return i >= 0 && j >= 0 && i < ny && j < nx ? i * nx + j : -1;
+    }
+    for (k = 0; k < n; k++) {
+      d[k] = 0;
+      if (rotulo[k] < 0) continue;
+      for (q = 0; q < 9 && !d[k]; q++) {
+        var v = vizinho(k, q);
+        if (v < 0 || rotulo[v] !== rotulo[k]) d[k] = 1;
+      }
+      if (d[k]) fila.push(k);
+    }
+    for (var p = 0; p < fila.length; p++) {
+      for (q = 0; q < 9; q++) {
+        var w = vizinho(fila[p], q);
+        if (w >= 0 && !d[w] && rotulo[w] === rotulo[fila[p]]) { d[w] = d[fila[p]] + 1; fila.push(w); }
+      }
+    }
+    return d;
+  }
+
+  /* g = {lado, lon0, lat0, dlon, dlat, total (células do imóvel), ponto (célula da amostra ou -1)}. */
+  function glebas(cod, nx, ny, g, decl, TAB) {
+    var T = TAB.glebas, celHa = g.lado * g.lado / 1e4, M = manchas(cod, nx, ny), d = profundidade(M.rotulo, nx, ny);
+    var minimo = Math.min(T.minimo_ha, T.minimo_fracao * g.total * celHa), lista = [], sobra = { n: 0, celulas: 0 };
+    M.lista.slice().sort(maiorAntes).forEach(function (m) {
+      var n = m.celulas.length, ha = n * celHa, si = 0, sj = 0, soma = 0, com = 0, fundo = 0;
+      if (ha < minimo - 1e-9 || lista.length >= T.maximo) { sobra.n++; sobra.celulas += n; return; }
+      m.celulas.forEach(function (k) {
+        si += Math.floor(k / nx);
+        sj += k % nx;
+        if (decl[k] !== null) { soma += decl[k]; com++; }
+        if (d[k] > fundo) fundo = d[k];
+      });
+      var ci = si / n, cj = sj / n, melhor = -1, menor = Infinity;
+      m.celulas.forEach(function (k) {   // a mais interna; no empate, a mais perto do centroide
+        if (d[k] !== fundo) return;
+        var a = Math.floor(k / nx) - ci, b = k % nx - cj, q = a * a + b * b;
+        if (q < menor) { menor = q; melhor = k; }
+      });
+      lista.push({ n: lista.length + 1, codigo: m.codigo, celulas: n, ha: ha, pct: 100 * n / g.total,
+        lat: seis(g.lat0 - (Math.floor(melhor / nx) + 0.5) * g.dlat), lon: seis(g.lon0 + (melhor % nx + 0.5) * g.dlon),
+        folga_m: (fundo - 0.5) * g.lado, declive_medio_pct: com ? soma / com : null,
+        amostras: T.amostrar.indexOf(m.codigo) >= 0 ? Math.ceil(ha / T.amostra_max_ha - 1e-9) : null,
+        com_ponto: g.ponto >= 0 && M.rotulo[g.ponto] === M.rotulo[m.celulas[0]] });
+    });
+    return { minimo_ha: minimo, lista: lista, demais: { n: sobra.n, ha: sobra.celulas * celHa } };
+  }
 
   function textoUso(c, semiarido, T) {
     return c.uso + (semiarido === true && (c.codigo === 5 || c.codigo === 6) ? T.semiarido : "");
@@ -253,7 +346,7 @@
     var largura = (cx[2] - cx[0]) * kx, altura = (cx[3] - cx[1]) * ky;
     var nx = Math.max(1, Math.ceil(largura / lado - 1e-9)), ny = Math.max(1, Math.ceil(altura / lado - 1e-9));
     var dlon = lado / kx, dlat = lado / ky, celHa = lado * lado / 1e4;
-    var cod = new Array(nx * ny), dist = new Array(nx * ny), pix = new Array(nx * ny), ar = arestas(geom), i, j, k;
+    var cod = new Array(nx * ny), dist = new Array(nx * ny), decl = new Array(nx * ny), ar = arestas(geom), i, j, k;
     // células dentro (centro no polígono, mesmo par-ímpar de contem)
     var dentro = [];
     for (i = 0; i < ny; i++) {
@@ -315,7 +408,6 @@
       for (var q = 0; q < segs.length; q++) { var dd = distanciaSegmento(xc, yc, segs[q]); if (dd < d) d = dd; }
       dist[k] = d;
       var q2 = G ? pixel(cx[0] + (jj + 0.5) * dlon, cx[3] - (ii + 0.5) * dlat) : -1;
-      pix[k] = q2;
       var s = null;
       if (q2 >= 0) {
         s = declive(q2);
@@ -326,6 +418,7 @@
         if (minA === null || alt < minA) minA = alt;
         if (maxA === null || alt > maxA) maxA = alt;
       }
+      decl[k] = s;
       if (d <= faixa) cod[k] = 1;
       else if (s === null) cod[k] = 8;
       else if (s > TAB.declive_app_pct) cod[k] = 2;
@@ -412,6 +505,13 @@
     if (cobertura < 100) {
       alertas.push("O modelo de elevação cobre " + fmt(cobertura, 0) + "% da área; as células fora dele ficaram sem classe de declive.");
     }
+    if (trechos && finito(e.raio_drenagem_m) && maisLonge(geom, e.lat, e.lon, kx, ky) > e.raio_drenagem_m) {
+      alertas.push("A drenagem foi consultada num raio de " + fmt(e.raio_drenagem_m / 1000, 1) +
+        " km do ponto; a parte do imóvel além dele pode ter cursos d'água que não estão no mapa.");
+    }
+    // célula do ponto da amostra (a do centro fora do polígono não tem classe)
+    var jp = Math.floor((e.lon - cx[0]) / dlon), ip = Math.floor((cx[3] - e.lat) / dlat);
+    var kp = jp >= 0 && jp < nx && ip >= 0 && ip < ny ? ip * nx + jp : -1;
     var limitacoes = [im.fonte === "janela" ? L.janela : L.cadastro, L.relevo, trechos ? L.drenagem : L.sem_drenagem, L.classes];
     if (exigida !== null) limitacoes.push(L.reserva);
     limitacoes.push(L.parcelamento);
@@ -421,7 +521,9 @@
         area_ha: area, modulos_fiscais: im.modulos_fiscais, sobrepostos: im.sobrepostos, motivos: im.motivos },
       geometria: geom, ponto: [e.lon, e.lat], celula_m: lado,
       grade: { nx: nx, ny: ny, lon0: cx[0], lat0: cx[3], dlon: dlon, dlat: dlat, linhas: linhas },
-      classes: classes, area_ha: area, area_celulas_ha: total * celHa, cobertura_relevo_pct: cobertura,
+      classes: classes, ponto_classe: kp >= 0 && cod[kp] ? cod[kp] : null,
+      glebas: glebas(cod, nx, ny, { lado: lado, lon0: cx[0], lat0: cx[3], dlon: dlon, dlat: dlat, total: total, ponto: kp }, decl, TAB),
+      area_ha: area, area_celulas_ha: total * celHa, cobertura_relevo_pct: cobertura,
       drenagem_disponivel: !!trechos, drenagem_m: drenagem, trechos_desenho: desenhoTr,
       declive: comRelevo ? { medio_pct: somaD / comRelevo, max_pct: maxD } : null,
       altitude: comRelevo ? { min_m: minA, max_m: maxA } : null,
@@ -429,47 +531,249 @@
     };
   }
 
+  /* A1: do levantamento do app para a divisão. t = {lat, lon, lev, geo, grade (relevo)}, op = {semiarido}. */
+  function analisar(t, op, TAB) {
+    var lev = t.lev, b = t.geo ? t.geo.bacia : null, ok = !!b && b.situacao === "ok" && !!b.trechos_ok, veg = null;
+    ((lev && lev.resultados) || []).forEach(function (r) {
+      if (!r || r.id !== "vegetacao" || r.situacao !== "ok" || !r.dados) return;
+      veg = [r.dados.original, r.dados.legenda].filter(function (x) { return x && x !== "—"; })[0] || null;
+    });
+    var im = escolher(lev, t.lat, t.lon, TAB), z = zonear({ imovel: im, lat: t.lat, lon: t.lon, terreno: t.grade || null,
+      trechos: ok ? b.trechos || [] : null, raio_drenagem_m: ok && finito(b.raio_m) ? b.raio_m : null,
+      uf: lev && lev.municipio ? lev.municipio.uf : null, semiarido: op ? op.semiarido : null, vegetacao: veg }, TAB);
+    z.curvas = z.situacao === "ok" ? curvas(t.grade, caixa(im.geometria), TAB) : null;
+    return z;
+  }
+
+  // ------------------------------------------------------------- curvas de nível (Z10) --
+  /* Quadrados marchantes entre os centros dos pixels do relevo que cobrem a caixa [oeste, sul, leste, norte]. */
+  function curvas(terreno, cx, TAB) {
+    if (!terreno || !terreno.geo || !terreno.alturas) return null;
+    var G = terreno.geo, h = terreno.alturas, lado = G.lado, n2 = 256 * Math.pow(2, G.z), i, j;
+    function lonDe(x) { return (G.x0 + x + 0.5) / n2 * 360 - 180; }
+    function latDe(y) { var v = Math.PI * (1 - 2 * (G.y0 + y + 0.5) / n2); return Math.atan((Math.exp(v) - Math.exp(-v)) / 2) / RAD; }
+    function xDe(lon) { return (lon + 180) / 360 * n2 - G.x0 - 0.5; }
+    function yDe(lat) { var la = lat * RAD; return (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n2 - G.y0 - 0.5; }
+    function limite(v) { return Math.max(0, Math.min(lado - 1, v)); }
+    var j0 = limite(Math.floor(xDe(cx[0])) - 1), j1 = limite(Math.ceil(xDe(cx[2])) + 1);
+    var i0 = limite(Math.floor(yDe(cx[3])) - 1), i1 = limite(Math.ceil(yDe(cx[1])) + 1), mn = Infinity, mx = -Infinity;
+    for (i = i0; i <= i1; i++) for (j = j0; j <= j1; j++) { mn = Math.min(mn, h[i * lado + j]); mx = Math.max(mx, h[i * lado + j]); }
+    var vs = TAB.curvas.intervalos, passo = vs.filter(function (v) { return (mx - mn) / v <= TAB.curvas.maximo; })[0] || vs[vs.length - 1], linhas = [];
+
+    function nivel(z) {
+      var pontos = {}, liga = {};
+      function corte(a, b) { return (z - a) / (b - a); }
+      // a aresta horizontal (i, j)-(i, j + 1) tem chave par; a vertical (i, j)-(i + 1, j), ímpar
+      function horizontal(i, j) {
+        var k = 2 * (i * lado + j);
+        pontos[k] = [lonDe(j + corte(h[i * lado + j], h[i * lado + j + 1])), latDe(i)];
+        return k;
+      }
+      function vertical(i, j) {
+        var k = 2 * (i * lado + j) + 1;
+        pontos[k] = [lonDe(j), latDe(i + corte(h[i * lado + j], h[(i + 1) * lado + j]))];
+        return k;
+      }
+      function unir(a, b) { (liga[a] = liga[a] || []).push(b); (liga[b] = liga[b] || []).push(a); }
+      for (var i = i0; i < i1; i++) {
+        for (var j = j0; j < j1; j++) {
+          var a = h[i * lado + j] >= z, b = h[i * lado + j + 1] >= z, c = h[(i + 1) * lado + j + 1] >= z, d = h[(i + 1) * lado + j] >= z, arest = [];
+          if (a !== b) arest.push(horizontal(i, j));
+          if (b !== c) arest.push(vertical(i, j + 1));
+          if (d !== c) arest.push(horizontal(i + 1, j));
+          if (a !== d) arest.push(vertical(i, j));
+          if (arest.length === 2) unir(arest[0], arest[1]);
+          else if (arest.length === 4) {   // sela: a média dos quatro cantos diz quem se liga
+            var alto = (h[i * lado + j] + h[i * lado + j + 1] + h[(i + 1) * lado + j + 1] + h[(i + 1) * lado + j]) / 4 >= z;
+            if (alto === a) { unir(arest[0], arest[1]); unir(arest[2], arest[3]); } else { unir(arest[0], arest[3]); unir(arest[1], arest[2]); }
+          }
+        }
+      }
+      // encadeia os segmentos: primeiro as curvas abertas (pontas), depois os anéis
+      var chaves = Object.keys(liga).map(Number).sort(function (x, y) { return x - y; });
+      function seguir(k) {
+        var out = [k], atual = k, prox;
+        while (liga[atual].length) {
+          prox = liga[atual].shift();
+          liga[prox].splice(liga[prox].indexOf(atual), 1);
+          out.push(prox);
+          atual = prox;
+        }
+        linhas.push({ altitude_m: z, pontos: out.map(function (q) { return [seis(pontos[q][0]), seis(pontos[q][1])]; }) });
+      }
+      chaves.forEach(function (k) { if (liga[k].length === 1) seguir(k); });
+      chaves.forEach(function (k) { if (liga[k].length === 2) seguir(k); });
+    }
+    if (mx > mn) for (var z = Math.floor(mn / passo) * passo + passo; z <= mx; z += passo) nivel(z);
+    return { intervalo_m: passo, linhas: linhas };
+  }
+
+  // -------------------------------------------------------------------------- GeoJSON --
+  function expandir(linhas, nx, ny) {
+    var cod = new Array(nx * ny), k = 0;
+    linhas.forEach(function (lin) { lin.forEach(function (p) { for (var q = 0; q < p[1]; q++) cod[k++] = p[0]; }); });
+    return cod;
+  }
+
+  /* Anéis da mancha r em cantos de célula [x, y] (y para o sul), fechados: o externo primeiro, no sentido anti-horário
+   * do mapa, e depois os buracos. Na quina em que duas células só se tocam, o anel segue a célula de fora, e não a de
+   * dentro: assim nenhum anel passa duas vezes pelo mesmo vértice. */
+  function aneisDe(m, r, rotulo, nx, ny) {
+    // sentidos: 0 oeste (lado de cima), 1 sul (lado esquerdo), 2 leste (lado de baixo), 3 norte (lado direito)
+    var saidas = {}, L = nx + 1, passo = [-1, L, 1, -L], aneis = [];
+    m.celulas.forEach(function (k) {
+      var j = k % nx, i = Math.floor(k / nx);
+      if (i === 0 || rotulo[k - nx] !== r) por(i * L + j + 1, 0);
+      if (j === 0 || rotulo[k - 1] !== r) por(i * L + j, 1);
+      if (i === ny - 1 || rotulo[k + nx] !== r) por((i + 1) * L + j, 2);
+      if (j === nx - 1 || rotulo[k + 1] !== r) por((i + 1) * L + j + 1, 3);
+    });
+    function por(v, s) { (saidas[v] = saidas[v] || []).push(s); }
+    function tirar(v, s) { saidas[v].splice(saidas[v].indexOf(s), 1); }
+    function anel(v0, s0) {
+      var v = v0, s = s0, passos = [];
+      do {
+        tirar(v, s);
+        passos.push([v, s]);
+        v += passo[s];
+        var o = saidas[v], direita = (s + 3) % 4;
+        s = o.indexOf(direita) >= 0 ? direita : o[0];
+      } while (v !== v0);
+      var pts = passos.filter(function (p, q) { return passos[(q + passos.length - 1) % passos.length][1] !== p[1]; })
+        .map(function (p) { return [p[0] % L, Math.floor(p[0] / L)]; });
+      aneis.push(pts.concat([pts[0].slice()]));
+    }
+    // todo anel tem um lado de cima: o da primeira célula é do externo; os que sobram são dos buracos
+    m.celulas.forEach(function (k) {
+      var i = Math.floor(k / nx), v = i * L + k % nx + 1;
+      if ((i === 0 || rotulo[k - nx] !== r) && saidas[v].indexOf(0) >= 0) anel(v, 0);
+    });
+    return aneis;
+  }
+
+  /* Contorno de cada mancha da grade, da maior para a menor (a ordem das glebas). */
+  function contornos(linhas, nx, ny) {
+    var M = manchas(expandir(linhas, nx, ny), nx, ny);
+    return M.lista.slice().sort(maiorAntes).map(function (m) {
+      return { codigo: m.codigo, celulas: m.celulas.length, aneis: aneisDe(m, M.rotulo[m.celulas[0]], M.rotulo, nx, ny) };
+    });
+  }
+
+  function hex(c) { return "#" + c.map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join(""); }
+  function duas(x) { return finito(x) ? arred(x * 100) / 100 : null; }
+
+  /* A4: o mapa inteiro para o QGIS ou o Google Earth (RFC 7946: WGS 84, anel externo no sentido anti-horário). */
+  function geojson(z, op) {
+    var g = z.grade, por = {}, f = [], im = z.imovel;
+    z.classes.forEach(function (c) { por[c.codigo] = c; });
+    function lonlat(p) { return [sete(g.lon0 + p[0] * g.dlon), sete(g.lat0 - p[1] * g.dlat)]; }
+    function feicao(tipo, geometria, coordenadas, extra) {
+      f.push({ type: "Feature", properties: Object.assign({ tipo: tipo }, extra || {}), geometry: { type: geometria, coordinates: coordenadas } });
+    }
+    function sentido(anel, i) {   // regra da mão direita nos anéis que vêm do cadastro
+      var s = 0;
+      for (var k = 1; k < anel.length; k++) s += anel[k - 1][0] * anel[k][1] - anel[k][0] * anel[k - 1][1];
+      return (i === 0) === (s > 0) ? anel : anel.slice().reverse();
+    }
+    feicao("imovel", "MultiPolygon", z.geometria.map(function (poli) { return poli.map(sentido); }),
+      { fonte: im.fonte === "janela" ? "janela em volta do ponto (não é o imóvel)" : ROTULO[im.fonte], codigo: im.codigo, situacao: im.situacao_cadastro,
+        area_declarada_ha: im.area_declarada_ha, area_calculada_ha: duas(im.area_ha), modulos_fiscais: im.modulos_fiscais });
+    var C = contornos(g.linhas, g.nx, g.ny), n = z.glebas.lista.length, resto = {};
+    C.forEach(function (c, k) {
+      var aneis = c.aneis.map(function (a) { return a.map(lonlat); }), x = z.glebas.lista[k], cl = por[c.codigo];
+      if (k >= n) { (resto[c.codigo] = resto[c.codigo] || { aneis: [], celulas: 0 }).aneis.push(aneis); resto[c.codigo].celulas += c.celulas; return; }
+      feicao("gleba", "Polygon", aneis, { n: x.n, classe: x.codigo, uso: cl.nome, uso_indicado: cl.uso, base: cl.artigo, area_ha: duas(x.ha), parte_pct: duas(x.pct),
+        declive_medio_pct: duas(x.declive_medio_pct), amostras_compostas: x.amostras, com_a_amostra_do_laudo: x.com_ponto, fill: hex(cl.cor), "fill-opacity": 0.6, stroke: "#333333" });
+    });
+    Object.keys(resto).forEach(function (c) {
+      feicao("fragmentos", "MultiPolygon", resto[c].aneis, { classe: Number(c), uso: por[c].nome, area_ha: duas(resto[c].celulas * z.celula_m * z.celula_m / 1e4),
+        fill: hex(por[c].cor), "fill-opacity": 0.6, stroke: "#333333" });
+    });
+    z.glebas.lista.forEach(function (x) { feicao("ponto_de_referencia", "Point", [x.lon, x.lat], { gleba: x.n, folga_m: x.folga_m }); });
+    z.trechos_desenho.forEach(function (c) { if (c.length > 1) feicao("curso_dagua", "LineString", c, { fonte: "ANA, BHO 2017 5k", stroke: "#1e5ac8" }); });
+    (z.curvas ? z.curvas.linhas : []).forEach(function (l) { feicao("curva_de_nivel", "LineString", l.pontos, { altitude_m: l.altitude_m, stroke: "#8c5a2b" }); });
+    feicao("amostra", "Point", z.ponto.slice(), {});
+    return { type: "FeatureCollection", nota: "Divisão técnica de triagem: não é desmembramento, loteamento nem georreferenciamento. Coordenadas em graus, WGS 84 (compatível com o SIRGAS 2000).",
+      criado_em: op && op.criado_em ? op.criado_em : null, app: op && op.app ? op.app : null, features: f };
+  }
+
   // -------------------------------------------------------------------------- desenho --
-  /* Tudo em unidades de célula (x para leste, y para o sul), para o SVG do app e a figura do laudo. */
+  /* Partes de uma linha dentro do retângulo [x0, y0, x1, y1] (Liang e Barsky, segmento a segmento). */
+  function recortar(linha, r) {
+    var out = [], atual = null;
+    for (var k = 0; k + 1 < linha.length; k++) {
+      var a = linha[k], b = linha[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], t0 = 0, t1 = 1, dentro = true;
+      [[-dx, a[0] - r[0]], [dx, r[2] - a[0]], [-dy, a[1] - r[1]], [dy, r[3] - a[1]]].forEach(function (p) {
+        if (p[0] === 0) { if (p[1] < 0) dentro = false; return; }
+        var t = p[1] / p[0];
+        if (p[0] < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+      });
+      if (!dentro || t0 > t1) { atual = null; continue; }
+      if (!atual || t0 > 0) { atual = [[a[0] + t0 * dx, a[1] + t0 * dy]]; out.push(atual); }
+      atual.push([a[0] + t1 * dx, a[1] + t1 * dy]);
+      if (t1 < 1) atual = null;
+    }
+    return out;
+  }
+
+  /* Tudo em unidades de célula (x para leste, y para o sul), para o SVG do app e a figura do laudo. As linhas saem
+   * recortadas na moldura, que passa `margem` células de cada lado da grade. */
   function desenho(z) {
-    var g = z.grade, ret = [];
+    var g = z.grade, ret = [], antes = {}, margem = Math.max(g.nx, g.ny) * 0.03, moldura = [-margem, -margem, g.nx + margem, g.ny + margem];
     function xy(v) { return [(v[0] - g.lon0) / g.dlon, (g.lat0 - v[1]) / g.dlat]; }
+    function linhas(v) { return v.reduce(function (s, c) { return s.concat(recortar(c.map(xy), moldura)); }, []); }
     g.linhas.forEach(function (lin, i) {
-      var x = 0;
+      var x = 0, agora = {};
       lin.forEach(function (p) {
-        if (p[0] > 0) ret.push({ x: x, y: i, w: p[1], codigo: p[0] });
+        if (p[0] > 0) {   // corrida igual à da linha de cima: o retângulo cresce para baixo
+          var k = x + "|" + p[1] + "|" + p[0], r = antes[k];
+          if (r) r.h++; else { r = { x: x, y: i, w: p[1], h: 1, codigo: p[0] }; ret.push(r); }
+          agora[k] = r;
+        }
         x += p[1];
       });
+      antes = agora;
     });
     var contorno = [];
     z.geometria.forEach(function (poli) { poli.forEach(function (anel) { contorno.push(anel.map(xy)); }); });
-    return { nx: g.nx, ny: g.ny, retangulos: ret, contorno: contorno, drenagem: z.trechos_desenho.map(function (c) { return c.map(xy); }),
-      ponto: xy(z.ponto) };
+    return { nx: g.nx, ny: g.ny, margem: margem, moldura: moldura, retangulos: ret, contorno: contorno, drenagem: linhas(z.trechos_desenho),
+      curvas: z.curvas ? z.curvas.linhas.reduce(function (s, l) {
+        return s.concat(linhas([l.pontos]).map(function (p) { return { altitude_m: l.altitude_m, pontos: p }; }));
+      }, []) : [], ponto: xy(z.ponto),
+      numeros: z.glebas.lista.map(function (x) { var p = xy([x.lon, x.lat]); return { n: x.n, x: p[0], y: p[1], folga: x.folga_m / z.celula_m }; }) };
   }
 
   function num(v) { var r = arred(v * 100) / 100; return String(r === 0 ? 0 : r); }
 
   /* SVG do app: só números e as cores da tabela (nenhum texto das fontes). */
   function svg(z, op) {
-    var d = desenho(z), w = (op && op.largura) || 320, h = Math.max(1, arred(w * d.ny / d.nx)), cores = {};
+    var d = desenho(z), M = d.moldura, W = M[2] - M[0], H = M[3] - M[1], w = (op && op.largura) || 320, h = Math.max(1, arred(w * H / W)), cores = {};
     z.classes.forEach(function (c) { cores[c.codigo] = "rgb(" + c.cor.join(",") + ")"; });
-    var traco = num(Math.max(d.nx, d.ny) / 220), partes = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h +
-      '" viewBox="0 0 ' + d.nx + " " + d.ny + '" shape-rendering="crispEdges">'];
+    var maior = Math.max(W, H), corpo = maior / 26, partes = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h +
+      '" viewBox="' + M.slice(0, 2).concat([W, H]).map(num).join(" ") + '"><g shape-rendering="crispEdges">'];
+    function linha(c, cor, traco) {
+      partes.push('<polyline points="' + c.map(function (p) { return num(p[0]) + "," + num(p[1]); }).join(" ") + '" fill="none" stroke="' + cor + '" stroke-width="' + num(traco) + '"/>');
+    }
     d.retangulos.forEach(function (r) {
-      partes.push('<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="1" fill="' + cores[r.codigo] + '"/>');
+      partes.push('<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="' + cores[r.codigo] + '"/>');
     });
-    d.drenagem.forEach(function (c) {
-      partes.push('<polyline points="' + c.map(function (p) { return num(p[0]) + "," + num(p[1]); }).join(" ") +
-        '" fill="none" stroke="rgb(30,90,200)" stroke-width="' + traco + '"/>');
-    });
+    partes.push("</g>");
+    d.curvas.forEach(function (c) { linha(c.pontos, "rgb(140,90,43)", maior / 500); });
+    d.drenagem.forEach(function (c) { linha(c, "rgb(30,90,200)", maior / 160); });
     partes.push('<path d="' + d.contorno.map(function (a) {
       return a.map(function (p, i) { return (i ? "L" : "M") + num(p[0]) + " " + num(p[1]); }).join("") + "Z";
-    }).join("") + '" fill="none" stroke="rgb(20,20,20)" stroke-width="' + traco + '"/>');
-    partes.push('<circle cx="' + num(d.ponto[0]) + '" cy="' + num(d.ponto[1]) + '" r="' + num(Math.max(d.nx, d.ny) / 60) + '" fill="rgb(200,0,0)"/>');
+    }).join("") + '" fill="none" stroke="rgb(20,20,20)" stroke-width="' + num(maior / 200) + '"/>');
+    d.numeros.forEach(function (x) {   // o número só entra na gleba em que cabe
+      if (x.folga < 0.45 * corpo) return;
+      partes.push('<text x="' + num(x.x) + '" y="' + num(x.y + 0.36 * corpo) + '" font-family="sans-serif" font-size="' + num(corpo) + '" font-weight="700" text-anchor="middle" fill="rgb(20,20,20)" ' +
+        'stroke="rgb(255,255,255)" stroke-width="' + num(corpo / 5) + '" paint-order="stroke">' + x.n + "</text>");
+    });
+    partes.push('<circle cx="' + num(d.ponto[0]) + '" cy="' + num(d.ponto[1]) + '" r="' + num(maior / 60) + '" fill="rgb(200,0,0)" stroke="rgb(255,255,255)" stroke-width="' + num(maior / 250) + '"/>');
     partes.push("</svg>");
     return partes.join("");
   }
 
   return { contem: contem, areaHa: areaHa, janela: janela, escolher: escolher, amazoniaLegal: amazoniaLegal,
-    reservaLegal: reservaLegal, zonear: zonear, desenho: desenho, svg: svg, fmt: fmt };
+    reservaLegal: reservaLegal, zonear: zonear, analisar: analisar, curvas: curvas, contornos: contornos, geojson: geojson, recortar: recortar,
+    desenho: desenho, svg: svg, fmt: fmt, arred: arred };
 });

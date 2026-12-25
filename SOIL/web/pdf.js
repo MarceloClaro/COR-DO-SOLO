@@ -134,6 +134,24 @@
     throw new Error("JPEG sem dimensões.");
   }
 
+  /* Grade de células em RunLengthDecode: linhas = [[código, quantidade]...] de cima para baixo; cada célula vira um quadrado de
+   * `vezes` × `vezes` pixels de 8 bits. */
+  function corridas(linhas, vezes) {
+    var out = [];
+    linhas.forEach(function (lin) {
+      var b = [];
+      lin.forEach(function (p) {
+        for (var n = p[1] * vezes; n > 0; n -= 128) {
+          if (n === 1) b.push(0, p[0]);   // um pixel só: cópia literal
+          else b.push(257 - Math.min(128, n), p[0]);
+        }
+      });
+      for (var i = 0; i < vezes; i++) out.push.apply(out, b);
+    });
+    out.push(128);   // fim dos dados
+    return new Uint8Array(out);
+  }
+
   function documento(meta) {
     meta = meta || {};
     var paginas = [], atual = -1, imagens = [];
@@ -149,6 +167,11 @@
       if (o.preencher) s += cor(o.preencher) + " rg ";
       if (temContorno && o.contorno) s += cor(o.contorno) + " RG " + num(o.espessura === undefined ? 0.5 : o.espessura) + " w ";
       return s;
+    }
+    function imagem(dic, bytes, x, y, w, h) {
+      var nome = "Im" + (imagens.length + 1);
+      imagens.push({ nome: nome, dic: dic, bytes: bytes });
+      cmd("q " + num(w) + " 0 0 " + num(h) + " " + num(x) + " " + num(Y(y + h)) + " cm /" + nome + " Do Q");
     }
     function pintura(o, parImpar) {
       var f = parImpar ? "f*" : "f", b = parImpar ? "B*" : "B";
@@ -196,6 +219,12 @@
           (o.tracejado ? "[" + o.tracejado.map(num).join(" ") + "] 0 d " : "") +
           num(x1) + " " + num(Y(y1)) + " m " + num(x2) + " " + num(Y(y2)) + " l S Q");
       },
+      /* Linha por vários pontos num traço só, com as pontas e as quinas arredondadas. */
+      poligonal: function (pontos, o) {
+        o = o || {};
+        cmd("q " + cor(o.cor || [0, 0, 0]) + " RG " + num(o.espessura === undefined ? 0.5 : o.espessura) + " w 1 J 1 j " +
+          pontos.map(function (p, i) { return num(p[0]) + " " + num(Y(p[1])) + (i ? " l" : " m"); }).join(" ") + " S Q");
+      },
       circulo: function (x, y, r, o) {
         o = o || { preencher: [0, 0, 0] };
         var k = 0.5523 * r, cy = Y(y), p = function (a, b) { return num(a) + " " + num(b); };
@@ -217,9 +246,18 @@
       },
       imagemJPEG: function (bytes, x, y, w, h) {
         var d = dimensoesJPEG(bytes);
-        var nome = "Im" + (imagens.length + 1);
-        imagens.push({ nome: nome, bytes: bytes, dim: d });
-        cmd("q " + num(w) + " 0 0 " + num(h) + " " + num(x) + " " + num(Y(y + h)) + " cm /" + nome + " Do Q");
+        imagem("/Width " + d.largura + " /Height " + d.altura + " /ColorSpace " + (d.componentes === 1 ? "/DeviceGray" : "/DeviceRGB") +
+          " /BitsPerComponent 8 /Filter /DCTDecode", bytes, x, y, w, h);
+      },
+      /* Mapa de classes sem perda: linhas = corridas [código, quantidade] de cada linha da grade, de cima para baixo; paleta[código] =
+         [r, g, b] de 0 a 255. O código 0 fica transparente. As células são ampliadas antes, para o leitor não borrar as bordas. */
+      imagemIndexada: function (linhas, paleta, x, y, w, h) {
+        function celulas(lin) { return lin.reduce(function (s, p) { return s + p[1]; }, 0); }
+        var nx = celulas(linhas[0]), ny = linhas.length, f = Math.max(1, Math.ceil(600 / Math.max(nx, ny)));
+        if (linhas.some(function (l) { return celulas(l) !== nx; })) throw new Error("Grade com linhas de tamanhos diferentes.");
+        var hex = paleta.map(function (c) { return c.map(function (v) { return ("0" + v.toString(16)).slice(-2).toUpperCase(); }).join(""); }).join("");
+        imagem("/Width " + nx * f + " /Height " + ny * f + " /ColorSpace [/Indexed /DeviceRGB " + (paleta.length - 1) + " <" + hex +
+          ">] /BitsPerComponent 8 /Mask [0 0] /Filter /RunLengthDecode", corridas(linhas, f), x, y, w, h);
       },
 
       bytes: function () {
@@ -237,10 +275,8 @@
         definir(f4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
         definir(f5, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>");
         var xobjs = imagens.map(function (im) {
-          var n = reservar(), esp = im.dim.componentes === 1 ? "/DeviceGray" : "/DeviceRGB";
-          definir(n, { dic: "<< /Type /XObject /Subtype /Image /Width " + im.dim.largura + " /Height " + im.dim.altura +
-            " /ColorSpace " + esp + " /BitsPerComponent 8 /Filter /DCTDecode /Length " + im.bytes.length + " >>",
-          fluxo: bytesParaTexto(im.bytes) });
+          var n = reservar();
+          definir(n, { dic: "<< /Type /XObject /Subtype /Image " + im.dic + " /Length " + im.bytes.length + " >>", fluxo: bytesParaTexto(im.bytes) });
           return "/" + im.nome + " " + n + " 0 R";
         });
         var kids = paginas.map(function (conteudo) {

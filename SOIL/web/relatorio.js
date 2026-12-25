@@ -19,9 +19,9 @@
 (function (raiz, fabrica) {
   if (typeof module === "object" && module.exports) {
     module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"), require("./territorio.js"),
-      require("./meteorologia.js"), require("./laudo_agua.js"), require("./laudo_solo.js"));
-  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua, raiz.GeoLaudoSolo);
-})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo) {
+      require("./meteorologia.js"), require("./laudo_agua.js"), require("./laudo_solo.js"), require("./laudo_imovel.js"));
+  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua, raiz.GeoLaudoSolo, raiz.GeoLaudoImovel);
+})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo, LaudoImovel) {
   "use strict";
 
   var MARCA = [0.604, 0.247, 0.078], TINTA = [0.13, 0.11, 0.1], CINZA = [0.42, 0.4, 0.38], CLARO = [0.96, 0.94, 0.91];
@@ -209,6 +209,19 @@
     usda2017: ["Soil Science Division Staff, 2017", "SOIL SCIENCE DIVISION STAFF. ", "Soil survey manual", ". Washington, DC: USDA, 2017. (Agriculture Handbook, 18). Cap. 3. Disponível em: https://www.nrcs.usda.gov/sites/default/files/2022-09/SSM-ch3.pdf. Acesso em: {acesso}."],
     zarc: ["Brasil, 2026", "BRASIL. Ministério da Agricultura e Pecuária. Secretaria de Política Agrícola. ", "Zoneamento Agrícola de Risco Climático", ": portarias. Brasília, DF: MAPA, 2026. Disponível em: https://www.gov.br/agricultura/pt-br/assuntos/riscos-seguro/programa-nacional-de-zoneamento-agricola-de-risco-climatico/portarias. Acesso em: {acesso}."]
   };
+  /* Imóvel, mapa síntese e divisão da área por melhor uso (docs/IMOVEL_USO_ESPEC.md). */
+  Object.assign(REFS, {
+    chamberlain2007: ["Chamberlain; Duquette, 2007", "CHAMBERLAIN, R. G.; DUQUETTE, W. H. ", "Some algorithms for polygons on a sphere",
+      ". Pasadena, CA: Jet Propulsion Laboratory, 2007. Disponível em: https://ntrs.nasa.gov/citations/20210005701. Acesso em: {acesso}."],
+    embrapa_amostragem: ["Brasil; Cravo; Veloso, 2020", "BRASIL, E. C.; CRAVO, M. da S.; VELOSO, C. A. C. Amostragem do solo. In: BRASIL, E. C.; CRAVO, M. da S.; VIEGAS, I. de J. M. (ed.). ",
+      "Recomendações de calagem e adubação para o estado do Pará", ". 2. ed. rev. e atual. Brasília, DF: Embrapa, 2020. Pt. 1, cap. 2, p. 47-54. Disponível em: " +
+      "https://www.infoteca.cnptia.embrapa.br/infoteca/handle/doc/1127235. Acesso em: {acesso}."],
+    incra_sigef: ["INCRA, {ano}", "INSTITUTO NACIONAL DE COLONIZAÇÃO E REFORMA AGRÁRIA. ", "Sistema de Gestão Fundiária (SIGEF)",
+      ". Brasília, DF: INCRA, {ano}. Parcelas certificadas, pelo serviço geográfico do INCRA. Disponível em: https://sigef.incra.gov.br. Acesso em: {acesso}."],
+    lepsch2015: ["Lepsch et al., 2015", "LEPSCH, I. F. et al. (ed.). ", "Manual para levantamento utilitário e classificação de terras no sistema de capacidade de uso",
+      ". Viçosa, MG: Sociedade Brasileira de Ciência do Solo, 2015. 170 p."],
+    snyder1987: ["Snyder, 1987", "SNYDER, J. P. ", "Map projections", ": a working manual. Washington, DC: U.S. Government Printing Office, 1987. (U.S. Geological Survey Professional Paper, 1395). DOI 10.3133/pp1395."]
+  });
   /* O que o laudo pode citar: sempre, e só com o levantamento automático do ponto. */
   var REFS_LAUDO = ["abnt10520", "abnt10719", "abnt6023", "abnt6024", "abnt6027", "abnt6028", "angelopoulos", "bdsolos", "brasil1961", "brasil1979", "brasil1993",
     "brasil2012", "bvdm", "cie2018", "claro", "fan2017", "friedman2001", "genest1986", "gomez2013", "ibge1993", "ibge2004", "ibge2015", "iec1999", "ker", "li2025", "melo", "munsell",
@@ -219,6 +232,7 @@
   var REFS_AGUA = ["ana_atlas", "bosilovich2016", "embrapa_acai", "fao29", "fao56", "ibge_semiarido", "inglese2017", "mapa2022", "miranda2003", "miranda2013", "nasa_power", "pereira2025",
     "raes2026", "spearman1904", "sudene2021", "usda2017", "zarc"];
   var REFS_GEO = ["ana_bho", "clevers", "emag2v3", "huete1988", "huete2002", "igrf14", "key", "meyer2017", "ornl", "qi", "rouse", "strahler"];
+  var REFS_IMOVEL = ["ana_bho", "chamberlain2007", "embrapa_amostragem", "incra_sigef", "lepsch2015", "snyder1987"];   // com a divisão da área por uso
   var MESES_ABNT = ["jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
   function dataABNT(iso) {
@@ -272,7 +286,7 @@
   function referencias(o) {
     o = o || {};
     var mt = o.meteo && o.meteo.revisao && o.meteo.revisao.produtos;
-    var ids = REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [],
+    var ids = REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [], o.territorio && LaudoImovel.dividida(o.territorio.imovel) ? REFS_IMOVEL : [],
       o.meteo ? REFS_METEO : [], mt && (mt.chuva_modelo || mt.agua_solo) ? ["nasa_power"] : [], o.agua && LaudoAgua.calculada(o.agua.resultado) ? REFS_AGUA : [],
       o.agua && LaudoAgua.calculada(o.agua.resultado) && LaudoAgua.corrigida(o.agua.resultado) ? REFS_ET0 : []);
     return Citador(o.app, o.data).lista(ids.filter(function (id, i) { return ids.indexOf(id) === i; }));
@@ -807,6 +821,8 @@
       (textoCalagem(rec.calagem) ? " e a calagem estimada é de " + textoCalagem(rec.calagem) + "." : " e não há necessidade estimada de calagem."));
     var agua = SecaoAgua.fraseResumo(ctx, temCoordenadas(e));
     if (agua) s.push(agua);
+    var imovel = SecaoImovel.fraseResumo(ctx, temCoordenadas(e));
+    if (imovel) s.push(imovel);
     if (tl) {
       var ok = tl.lev.resultados.filter(function (r) { return r.situacao === "ok"; }).length, al = tl.lev.resultados.filter(function (r) { return r.alerta; }).length;
       s.push("O levantamento automático obteve resposta de " + ok + " das " + tl.lev.resultados.length + " camadas públicas consultadas no ponto" +
@@ -1138,6 +1154,8 @@
     VERDE: VERDE, AMBAR: AMBAR, VERMELHO: VERMELHO, CINZA: CINZA, ic: ic, munsell: munsell, nomeSiBCS: nomeSiBCS, emFrase: emFrase,
     dados: function () { return Motor.dados(); }, desempenho: Motor.desempenhoMedido };
   var SecaoAgua = LaudoAgua.criar(UTIL), SecaoSolo = LaudoSolo.criar(UTIL);
+  var SecaoImovel = LaudoImovel.criar(Object.assign({ agua: SecaoAgua, rgb255: rgb255, nomeComum: nomeComum, norteEEscala: norteEEscala,
+    correcao: function (ctx) { return Motor.recomendar(ctx.res, ctx.cultura || ctx.res.culturas[0].nome, ctx.analise || {}, P.numero(ctx.prnt) || 80, 20); } }, UTIL));
 
   /* Quadro dos oito mapas do território: no laudo ou ausente, com o motivo (docs/AGUA_SOLO_ESPEC.md, M4 e L4).
    * ctx.mapas é a situação calculada pelo app (Territorio.situacaoMapas); sem ela, vale o levantamento que veio no ctx. */
@@ -1337,7 +1355,7 @@
       ["Índice de avermelhamento", fmt(res.indice_avermelhamento.valor, 1) + ": " + alinea(res.indice_avermelhamento.interpretacao, true)],
       ["Matéria orgânica pela cor", res.materia_organica_cor],
       ["Mosqueados", res.mosqueado ? "sim: cores variegadas (favorece Plintossolos e Gleissolos)" : "não detectados"],
-      ["Diferença entre a cor medida e a ficha", fmt(ix.delta_e2000_ficha, 2) + " (ΔE2000 até a ficha Munsell mais próxima; abaixo de 3 é muito boa)"]
+      ["Diferença entre a cor medida e a ficha", fmt(ix.delta_e2000_ficha, 2) + " (CIEDE2000 até a ficha Munsell mais próxima; abaixo de 3 é muito boa)"]
     ], { titulo: "Índices derivados da cor", fonte: doApp() });
 
     SecaoSolo.classificacao(solo);
@@ -1427,12 +1445,16 @@
     // ---- 6 água no solo, evaporação e irrigação ----
     SecaoAgua.secao(d, doc, ctx, cit, temPonto);
 
-    // ---- 7 considerações finais ----
+    // ---- 7 imóvel, mapa síntese e divisão da área por melhor uso ----
+    SecaoImovel.secao(d, doc, ctx, cit, temPonto);
+
+    // ---- 8 considerações finais ----
     d.secao("Considerações finais");
     d.paragrafo("A triagem indica " + nomeSiBCS(top) + " como a classe mais provável do solo da amostra " + amostra + ", com probabilidade de " + pct(top.prob) +
       " e confiança " + conf + (inc ? "; a classe se manteve em " + pct(inc.estabilidade, 1) + " das simulações de Monte Carlo" : "") + ". " +
       "Para " + nomeComum(cultura) + ", " + (cal.dose_t_ha > 0 ? "a calagem estimada é de " + fmt(cal.dose_t_ha, 1) + " t/ha de calcário." : "não há necessidade estimada de calagem."));
     d.paragrafo(SecaoAgua.fraseFinal(ctx, temPonto));
+    d.paragrafo(SecaoImovel.fraseFinal(ctx, temPonto));
     if (res.alertas.length) {
       d.paragrafo("Alertas desta análise:", { depois: 3 });
       d.alineas(res.alertas);
@@ -1553,6 +1575,8 @@
     }
     var linhaAgua = SecaoAgua.linhaTexto(ctx, temPonto);
     if (linhaAgua) L.push("", linhaAgua);
+    var linhaImovel = SecaoImovel.linhaTexto(ctx, temPonto);
+    if (linhaImovel) L.push("", linhaImovel);
     if (temPonto) {
       L.push("", "*Registro de imóveis (ONR)*");
       L.push("Confira o ponto em mapa.onr.org.br (busca por latitude e longitude: " + coordenadasONR(e.lat, e.lon).decimal +
@@ -1659,7 +1683,7 @@
           ["Amostras com referência", String(m.n)],
           ["Acerto da página de matiz", pct(m.acerto_pagina_matiz, 1)],
           ["Erro médio", "matiz " + fmt(m.erro_matiz_paginas_medio, 2) + " página(s) de 2,5; valor " + fmt(m.erro_valor_medio, 2) + "; croma " + fmt(m.erro_croma_medio, 2)],
-          ["ΔE2000 (cor medida e ficha)", "média " + fmt(m.delta_e2000_medio, 2) + "; mediana " + fmt(m.delta_e2000_mediano, 2)]
+          ["Diferença CIEDE2000 (cor medida e ficha)", "média " + fmt(m.delta_e2000_medio, 2) + "; mediana " + fmt(m.delta_e2000_mediano, 2)]
         ], { titulo: "Cor Munsell (" + nome + ") do aplicativo comparada à leitura da carta", fonte: doApp("comparado à leitura da carta de cores " + cit.c("munsell")) });
       });
     }
@@ -1717,7 +1741,7 @@
       "da ordem do SiBCS " + cit.c("santos2025") + ". A acurácia e o kappa ponderados dão crédito parcial ao erro dentro da mesma ordem " + cit.c("rossiter") +
       ". O escore de Brier e o erro de calibração esperado (ECE) medem se as probabilidades do aplicativo são honestas " + cit.c("guo") + ".");
     d.paragrafo("Para estimar a acurácia sem viés, a validação deve usar amostragem probabilística, de preferência aleatória estratificada " + cit.c("brus") +
-      ". Na cor, comparam-se a página de matiz, o valor e o croma da cor úmida estimada com os lidos na carta, e calcula-se o ΔE2000 " + cit.c("sharma") +
+      ". Na cor, comparam-se a página de matiz, o valor e o croma da cor úmida estimada com os lidos na carta, e calcula-se a diferença CIEDE2000 " + cit.c("sharma") +
       " entre a cor medida e a ficha de referência quando a fotografia foi feita no mesmo estado de umidade. As tabelas seguem as normas de apresentação tabular do " +
       cit.n("ibge1993") + ", e o relatório, a ABNT NBR 10719 " + cit.c("abnt10719") + ".");
     d.tituloCentral("REFERÊNCIAS", { novaPagina: false });
