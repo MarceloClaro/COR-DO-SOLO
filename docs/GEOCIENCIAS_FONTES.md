@@ -1,6 +1,6 @@
 # Especificação: bacia hidrográfica, magnetismo e índices espectrais (GeoMaker Solo 1.6.0)
 
-Esta especificação cobre as fontes geocientíficas novas da versão 1.6.0: a bacia hidrográfica do ponto (ANA), o campo magnético (anomalia EMAG2v3 da NOAA e modelo IGRF-14) e os índices espectrais do MODIS (MOD13Q1). O módulo é `SOIL/web/geociencias.js` (`GeoCiencias`), configurado por `SOIL/dados/geociencias.json`. Os testes em `SOIL/tests/js/geociencias.test.js` seguem esta ordem. O cruzamento estatístico dessas variáveis com as análises segue [ESTATISTICA_ESPEC.md](ESTATISTICA_ESPEC.md).
+Esta especificação cobre as fontes geocientíficas novas da versão 1.6.0: a bacia hidrográfica do ponto (ANA), o campo magnético (anomalia EMAG2v3 da NOAA e modelo IGRF-14) e os índices espectrais do MODIS (MYD13Q1). O módulo é `SOIL/web/geociencias.js` (`GeoCiencias`), configurado por `SOIL/dados/geociencias.json`. Os testes em `SOIL/tests/js/geociencias.test.js` seguem esta ordem. O cruzamento estatístico dessas variáveis com as análises segue [ESTATISTICA_ESPEC.md](ESTATISTICA_ESPEC.md).
 
 ## 1. Regras
 
@@ -62,9 +62,13 @@ Calculado no aparelho, sem rede, com os coeficientes oficiais do IGRF-14 (IAGA, 
 
 O IGRF descreve só o campo principal, gerado no núcleo. O campo medido no local soma a anomalia crustal (dezenas a centenas de nT) e a variação diurna. Por variar pouco no espaço, as grandezas do IGRF são contexto e não entram como preditoras.
 
-## 4. Índices espectrais (MODIS MOD13Q1)
+## 4. Índices espectrais (MODIS MYD13Q1, satélite Aqua)
 
-Seis consultas ao ORNL DAAC (`MOD13Q1/subset`), uma por banda, na janela de 150 dias que termina na data da coleta (até 10 composições de 16 dias): NDVI, EVI, refletância do vermelho (banda 1), do infravermelho próximo (banda 2), do infravermelho médio de 2,1 µm (banda 7) e a confiabilidade do pixel. Nomes, faixas válidas e escala (0,0001) conferidos na listagem oficial das bandas.
+**Satélite.** Até a 1.7.0, o app usava o Terra (MOD13Q1). A NASA encerrou as observações dele em 1º de dezembro de 2026 (NASA, 2026b), e a última composição de 16 dias começa em 17/11/2026: em quatro meses a janela de 150 dias ficaria vazia. Desde a 1.8.0, o NDVI, os índices, a produção primária (MYD17A3HGF) e o mapa do GIBS (`MODIS_Aqua_L3_NDVI_16Day`) vêm do Aqua, que tem os mesmos produtos, bandas, pixels e algoritmo, com as composições deslocadas em 8 dias. A série do Aqua começa em julho de 2002 e cobre qualquer visita feita com o app. A análise salva com o Terra continua citando o Terra: a referência segue a fonte guardada com cada número, e, com os dois satélites no mesmo laudo, o ano leva letra (NBR 10520).
+
+**Prazo.** O Aqua também tem fim previsto: setembro de 2027, na projeção da NASA (2025). O sucessor é o VIIRS do NOAA-21 e do NOAA-20 (VJ213A1 e VJ113A1, pixel de 500 m; NASA, 2026a). Antes disso o app precisa de nova troca. Sem ela, os índices saem como falha do serviço, porque a consulta tem data. O mapa do GIBS é pedido sem data: ele continuaria mostrando a última composição do Aqua.
+
+Seis consultas ao ORNL DAAC (`MYD13Q1/subset`), uma por banda, na janela de 150 dias que termina na data da coleta (até 10 composições de 16 dias): NDVI, EVI, refletância do vermelho (banda 1), do infravermelho próximo (banda 2), do infravermelho médio de 2,1 µm (banda 7) e a confiabilidade do pixel. Nomes, faixas válidas e escala (0,0001) conferidos na listagem oficial das bandas.
 
 Para cada composição (data), com os valores dentro da faixa válida:
 
@@ -82,7 +86,7 @@ Para cada composição (data), com os valores dentro da faixa válida:
 - Faltando vermelho ou NIR: só NDVI e EVI (oficiais); SAVI, MSAVI e NBR ficam nulos. Faltando as bandas oficiais, o resumo sai com o que houver (o EVI sozinho, ou SAVI, MSAVI e NBR das refletâncias). O NDVI médio é sempre o da banda oficial; o NDVI calculado das refletâncias fica em cada composição, para conferência.
 - Registro sem valor numérico não cria composição. Composição sem nenhum valor válido é contada como "sem valor válido".
 - Todas as bandas sem resposta: situação `falhou`.
-- **WDVI** (Clevers, 1989) não é calculado: ele exige a inclinação da linha do solo (razão NIR/vermelho do solo nu do próprio talhão), que o app não mede. Usar uma inclinação genérica produziria um número sem base. O NDWI de Gao (1,24 µm) e o de McFeeters (verde) também não, porque o MOD13Q1 não traz essas bandas.
+- **WDVI** (Clevers, 1989) não é calculado: ele exige a inclinação da linha do solo (razão NIR/vermelho do solo nu do próprio talhão), que o app não mede. Usar uma inclinação genérica produziria um número sem base. O NDWI de Gao (1,24 µm) e o de McFeeters (verde) também não, porque o produto não traz essas bandas.
 
 Verificação: o formato da resposta (`subset[].calendar_date`, `data[0]`) e o NDVI foram conferidos ao vivo em 11/12/2026. Em 13/12/2026 o servidor do ORNL estava fora do ar; as outras bandas seguem a listagem oficial (cópia de 14/11/2026), e os testes usam respostas sintéticas nesse formato, declaradas como tais em `tests/geociencias/respostas.json`.
 
@@ -114,7 +118,9 @@ O app desenha os trechos da BHO sobre o mapa topográfico do relevo (`GeoTerrito
 - Verificado ao vivo em 13/12/2026: CORS dos dois hosts novos; respostas da ANA nos pontos (−5,26; −40,78), (−5,18; −40,68) e no mar (−3; −38); os nomes dos campos da camada do DNAEE (descrição da camada 3); identify, export e legenda do EMAG2v3; o readme oficial do EMAG2v3.
 - Verificado com oráculo independente: IGRF-14 (ppigrf 2.2.0, que lê o arquivo do IGRF-14 do próprio pacote).
 - Testes de mutação do módulo: 81 alterações deliberadas do código; os testes pegam 75. As 6 que passam são equivalentes na prática (primeira resposta quando o serviço repete a camada ou a feição, primeiro valor do pixel quando só vem um pixel, checagem de erro já coberta pela checagem de formato) ou já descrita acima (`mag_anomalia_nT` fora da situação `ok` já é nula).
-- Não verificado ao vivo: as bandas de refletância e de confiabilidade do MOD13Q1 (servidor fora do ar em 13/12/2026).
+- Verificado ao vivo em 25/12/2026, pelo próprio app: as seis bandas do MOD13Q1 (Terra) num ponto de Teresina.
+- Verificado em 25/12/2026: o ORNL oferece o MYD13Q1 e o MYD17A3HGF (lista oficial de produtos, cópia de 14/11/2026), e o mapa do Aqua no GIBS responde com a composição de 25/11/2026 e a mesma escala de cores do Terra.
+- Não verificado ao vivo: uma resposta do ORNL para o MYD13Q1 e o MYD17A3HGF. Em 25/12/2026, das 22h55 às 23h05 (UTC), o serviço devolveu HTTP 502 a todos os pedidos, do Aqua e do Terra. O endereço e o formato da resposta são os mesmos para todos os produtos do serviço.
 
 ## 8. Referências
 
@@ -122,7 +128,7 @@ AGÊNCIA NACIONAL DE ÁGUAS (Brasil). **Base Hidrográfica Ottocodificada Multie
 
 CLEVERS, J. G. P. W. The application of a weighted infrared-red vegetation index for estimating leaf area index by correcting for soil moisture. **Remote Sensing of Environment**, v. 29, n. 1, p. 25-37, 1989.
 
-DIDAN, K. **MODIS/Terra Vegetation Indices 16-Day L3 Global 250m SIN Grid V061**. NASA EOSDIS Land Processes DAAC, 2021. DOI: 10.5067/MODIS/MOD13Q1.061.
+DIDAN, K. **MODIS/Aqua Vegetation Indices 16-Day L3 Global 250m SIN Grid V061**. NASA EOSDIS Land Processes DAAC, 2021. DOI: 10.5067/MODIS/MYD13Q1.061. (Consultas até a 1.7.0: MODIS/Terra, DOI 10.5067/MODIS/MOD13Q1.061.)
 
 HUETE, A. R. A soil-adjusted vegetation index (SAVI). **Remote Sensing of Environment**, v. 25, n. 3, p. 295-309, 1988.
 
@@ -135,6 +141,12 @@ KEY, C. H.; BENSON, N. C. Landscape assessment (LA). In: LUTES, D. C. et al. **F
 MEYER, B.; SALTUS, R.; CHULLIAT, A. **EMAG2v3**: Earth Magnetic Anomaly Grid (2-arc-minute resolution). Version 3. Boulder: NOAA National Centers for Environmental Information, 2017. DOI: 10.7289/V5H70CVX.
 
 MEYER, B.; CHULLIAT, A.; SALTUS, R. Derivation and error analysis of the Earth Magnetic Anomaly Grid at 2 arc min resolution version 3 (EMAG2v3). **Geochemistry, Geophysics, Geosystems**, v. 18, n. 12, 2017. DOI: 10.1002/2017GC007280.
+
+NASA. **Terra: the end of an era**. NASA Science, 29 dez. 2025. Disponível em: https://science.nasa.gov/science-research/earth-science/terra-the-end-of-an-era. Acesso em: 25 dez. 2026.
+
+NASA. **New: Terra observations ended December 1, 2026**. Earthdata, 2 dez. 2026. Disponível em: https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-ended-december-1-2026. Acesso em: 25 dez. 2026.
+
+NASA. **MODIS transition resources**. Earthdata, 19 nov. 2026. Disponível em: https://www.earthdata.nasa.gov/data/instruments/modis/transition-resources. Acesso em: 25 dez. 2026.
 
 ORNL DAAC. **MODIS and VIIRS Land Products Global Subsetting and Visualization Tool**. Oak Ridge: ORNL DAAC, 2018. DOI: 10.3334/ORNLDAAC/1379.
 

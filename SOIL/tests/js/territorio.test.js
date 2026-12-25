@@ -46,6 +46,41 @@ test("serviço fora do ar vira linha 'falhou' e o levantamento termina", async (
   assert.equal(lev2.falhas, T.fontes().length);
 });
 
+test("o NDVI e a produção primária vêm do satélite Aqua: o Terra parou de observar em 1º de dezembro de 2026", () => {
+  const urls = {}, cfg = T.config();
+  T.consultas(LAT, LON, "CE", "2027-06-30").forEach((c) => { urls[c.id] = c.url; });
+  assert.match(urls.ndvi, /\/MYD13Q1\/subset\?.*band=250m_16_days_NDVI&startDate=A2027031&endDate=A2027181/);
+  assert.match(urls.npp, /\/MYD17A3HGF\/subset\?.*startDate=A2023001&endDate=A2027001/);
+  assert.equal(cfg.mapas.wms.find((m) => m.id === "ndvi").camada, "MODIS_Aqua_L3_NDVI_16Day");
+  const pedidos = JSON.stringify([T.fontes().map((f) => [f.url, f.fonte, f.camada]), cfg.mapas.wms]);
+  assert.ok(!/MOD1[37]|MODIS_Terra|MODIS Terra/.test(pedidos), "nada mais é pedido ao Terra");
+});
+
+test("pixel sem valor não é falha do serviço: o texto traz o motivo que a fonte informa", () => {
+  const npp = (...v) => T.interpretar("npp", { subset: v.map((x, i) => ({ calendar_date: (2022 + i) + "-01-01", data: [x] })) });
+  const urbano = npp(32762, 32762);
+  assert.deepEqual([urbano.situacao, urbano.n, urbano.alerta, urbano.itens], ["sem_dados", 0, false, []]);
+  assert.equal(urbano.texto, "O serviço respondeu, mas não há valor neste pixel: a NASA o classifica como área urbana ou construída e não calcula a produção primária ali.");
+  assert.match(npp(32766).texto, /classifica como corpo d'água e não calcula/);
+  assert.match(npp(32767).texto, /neste pixel: a NASA não traz a produção primária dele\.$/);
+  // um ano com valor basta; a produção negativa de um ano seco é leitura válida (−30000 a 32700 no guia do produto)
+  assert.equal(npp(32762, 5000).situacao, "ok");
+  assert.ok(Math.abs(npp(-1000, 5000).dados.media_kgc_m2 - 0.2) < 1e-12);
+  const agua = T.interpretar("ndvi", { subset: [{ calendar_date: "2026-11-25", data: [-3000] }] });
+  assert.equal(agua.situacao, "sem_dados");
+  assert.match(agua.texto, /nenhuma composição do período tem NDVI válido ali, por água, nuvens ou falha de leitura\.$/);
+  const sg = T.interpretar("soilgrids", { properties: { layers: [{ name: "clay", unit_measure: { d_factor: 10 }, depths: [{ label: "0-5cm", values: { mean: null } }] }] } });
+  assert.equal(sg.situacao, "sem_dados");
+  assert.match(sg.texto, /o SoilGrids não estima o solo em área urbana, corpo d'água nem superfície exposta\.$/);
+  // a resposta sem leitura nenhuma do pixel continua sendo falha
+  assert.equal(T.interpretar("ndvi", { subset: [] }).situacao, "falhou");
+  assert.equal(T.interpretar("soilgrids", { properties: { layers: [] } }).situacao, "falhou");
+  const lev = T.montar(LAT, LON, [urbano, sg, T.falha("ndvi", "HTTP 502")], "2026-12-11T12:00:00Z");
+  assert.equal(lev.falhas, 1, "só a falha conta como falha");
+  assert.equal(lev.soilgrids, null);
+  assert.equal(T.variaveis(lev, null).terr_npp_ms_t_ha_ano, null, "sem valor é nulo, nunca zero");
+});
+
 test("só pede hosts liberados no APK e nunca campos com nome ou CPF", () => {
   const hosts = new Set(T.hosts());
   const urls = T.consultas(LAT, LON, "CE", HOJE).map((c) => c.url)

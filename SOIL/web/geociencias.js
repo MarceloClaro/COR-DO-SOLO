@@ -680,6 +680,7 @@
   }
 
   // ---------------------------------------------------------------- estatística --
+  var FONTE_ESP = "MODIS MYD13Q1 (até a 1.7.0, MOD13Q1)";
   var VARIAVEIS = [
     ["geo_consulta_utc", "Consulta das geociências (UTC)", "", "texto", "contexto", "", ""],
     ["bacia_micro", "Micro-região hidrográfica", "", "categoria", "covariavel", "ANA/IBGE", "divisão nacional"],
@@ -694,12 +695,12 @@
     ["igrf_declinacao_graus", "Declinação magnética", "°", "numero", "contexto", "IGRF-14", "modelo global"],
     ["igrf_inclinacao_graus", "Inclinação magnética", "°", "numero", "contexto", "IGRF-14", "modelo global"],
     ["igrf_intensidade_nT", "Intensidade do campo principal", "nT", "numero", "contexto", "IGRF-14", "modelo global"],
-    ["esp_ndvi", "NDVI médio", "", "numero", "covariavel", "MODIS MOD13Q1", "250 m"],
-    ["esp_evi", "EVI médio", "", "numero", "covariavel", "MODIS MOD13Q1", "250 m"],
-    ["esp_savi", "SAVI médio", "", "numero", "covariavel", "MODIS MOD13Q1", "250 m"],
-    ["esp_msavi", "MSAVI médio", "", "numero", "covariavel", "MODIS MOD13Q1", "250 m"],
-    ["esp_nbr", "NBR médio", "", "numero", "covariavel", "MODIS MOD13Q1", "250 m"],
-    ["esp_composicoes", "Composições MODIS aceitas", "", "numero", "contexto", "MODIS MOD13Q1", "250 m"]
+    ["esp_ndvi", "NDVI médio", "", "numero", "covariavel", FONTE_ESP, "250 m"],
+    ["esp_evi", "EVI médio", "", "numero", "covariavel", FONTE_ESP, "250 m"],
+    ["esp_savi", "SAVI médio", "", "numero", "covariavel", FONTE_ESP, "250 m"],
+    ["esp_msavi", "MSAVI médio", "", "numero", "covariavel", FONTE_ESP, "250 m"],
+    ["esp_nbr", "NBR médio", "", "numero", "covariavel", FONTE_ESP, "250 m"],
+    ["esp_composicoes", "Composições MODIS aceitas", "", "numero", "contexto", FONTE_ESP, "250 m"]
   ].map(function (v) { return { campo: v[0], rotulo: v[1], unidade: v[2], tipo: v[3], uso: v[4], fonte: v[5], resolucao: v[6] }; });
   var CAMPOS_VARIAVEIS = VARIAVEIS.map(function (v) { return v.campo; });
 

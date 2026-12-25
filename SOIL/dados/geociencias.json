@@ -1,5 +1,5 @@
 {
-  "_sobre": "Fontes geocientíficas que o GeoMaker Solo consulta pelo ponto da amostra: bacia hidrográfica (ANA), anomalia magnética (NOAA NCEI, EMAG2v3) e índices espectrais (NASA MODIS MOD13Q1, via ORNL DAAC), mais o modelo do campo geomagnético principal (IGRF-14), calculado no aparelho. Só as coordenadas e a data saem do aparelho. Endereços e formatos verificados em 13/12/2026; detalhes, limites e o que não foi verificado em docs/GEOCIENCIAS_FONTES.md.",
+  "_sobre": "Fontes geocientíficas que o GeoMaker Solo consulta pelo ponto da amostra: bacia hidrográfica (ANA), anomalia magnética (NOAA NCEI, EMAG2v3) e índices espectrais (NASA MODIS MYD13Q1, do satélite Aqua, via ORNL DAAC), mais o modelo do campo geomagnético principal (IGRF-14), calculado no aparelho. Só as coordenadas e a data saem do aparelho. Endereços e formatos verificados em 13/12/2026; detalhes, limites e o que não foi verificado em docs/GEOCIENCIAS_FONTES.md.",
   "verificado_em": "2026-12-13",
   "tempo_limite_s": 40,
   "bacia": {
@@ -103,7 +103,7 @@
     "fonte": "NOAA NCEI, EMAG2v3, Earth Magnetic Anomaly Grid de 2 minutos de arco (Meyer, Saltus e Chulliat, 2017; doi:10.7289/V5H70CVX)"
   },
   "espectral": {
-    "url": "https://modis.ornl.gov/rst/api/v1/MOD13Q1/subset",
+    "url": "https://modis.ornl.gov/rst/api/v1/MYD13Q1/subset",
     "janela_dias": 150,
     "bandas": {
       "ndvi": "250m_16_days_NDVI",
@@ -120,7 +120,7 @@
     "savi_L": 0.5,
     "tolerancia_ndvi": 0.02,
     "tempo_limite_s": 60,
-    "fonte": "NASA MODIS MOD13Q1 versão 6.1, índices de vegetação de 16 dias, pixel de 250 m (Didan, 2021; doi:10.5067/MODIS/MOD13Q1.061), via ORNL DAAC"
+    "fonte": "NASA MODIS MYD13Q1 versão 6.1, satélite Aqua, índices de vegetação de 16 dias, pixel de 250 m (Didan, 2021; doi:10.5067/MODIS/MYD13Q1.061), via ORNL DAAC"
   },
   "igrf": {
     "modelo": "IGRF-14",

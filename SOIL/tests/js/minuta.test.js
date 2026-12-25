@@ -131,6 +131,15 @@ test("11.5 folha de rosto: título, perfil, código, responsável técnico em br
   assert.match(ler(contexto(vazio())).t[0].join("\n"), /\n2026\nMINUTA$/);
 });
 
+test("11.5 fontes consultadas: o pixel sem valor conta como resposta, e só a falha sai como sem resposta", () => {
+  const lev = T.montar(-5.26, -40.78, [T.interpretar("municipio", RESP.municipio), T.falha("ndvi", "HTTP 502"),
+    T.interpretar("npp", { subset: [{ calendar_date: "2025-01-01", data: [32762] }] })], "2026-12-11T12:00:00Z");
+  const corpo = ler(contexto(G.ponto(vazio(), "a1b2c3d4e5f6a1b2c3d4e5f6", lev, AGORA))).corpo;
+  assert.match(corpo, /\(NDVI, MODIS 250 m\) \(sem resposta\)/);
+  assert.match(corpo, /líquida \(MODIS 500 m\) \(sem valor no ponto\)/);
+  assert.match(corpo, /2 de 3 camadas com resposta/);
+});
+
 test("11.5 resumo, sumário com as páginas certas, seções na ordem e numeração só nas páginas textuais", () => {
   const r = ler(contexto(completo())), t = r.t;
   assert.equal(t[1][0], "RESUMO");

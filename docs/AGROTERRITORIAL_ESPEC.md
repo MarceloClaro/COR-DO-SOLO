@@ -413,7 +413,7 @@ Documento separado do laudo da amostra, no mesmo padrão ABNT. Tem a marca MINUT
 | A17: autorização e cópia de segurança | dossiê sem dado pessoal (`GeoDossie.normalizar` descarta o que não é da seção 6); a exportação de auditoria leva os dossiês |
 | A18: formato da instituição | adiado |
 
-Dos 19 testes do protótipo, 13 foram portados para `agro`: calendário, granulometria, irrigação, VPL e DSCR, e avaliação. Os 2 de NDVI não foram portados. A fórmula e o denominador nulo já são testados em `geociencias`, e a máscara e a grade não se aplicam, porque o app lê o MOD13Q1 num ponto, não uma grade. Os 4 de território entram com o perímetro do imóvel.
+Dos 19 testes do protótipo, 13 foram portados para `agro`: calendário, granulometria, irrigação, VPL e DSCR, e avaliação. Os 2 de NDVI não foram portados. A fórmula e o denominador nulo já são testados em `geociencias`, e a máscara e a grade não se aplicam, porque o app lê o MODIS num ponto, não uma grade. Os 4 de território entram com o perímetro do imóvel.
 
 ## 10. Fontes online do dossiê
 

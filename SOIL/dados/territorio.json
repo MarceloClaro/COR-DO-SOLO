@@ -364,6 +364,7 @@
       ],
       "rotulo": "",
       "fonte": "ISRIC SoilGrids 2.0 (serviço beta)",
+      "sem_valor": "o SoilGrids não estima o solo em área urbana, corpo d'água nem superfície exposta",
       "atencao": false
     },
     {
@@ -388,7 +389,8 @@
       "camada": "Índice de vegetação (NDVI, MODIS 250 m)",
       "grupo": "Vegetação e biomassa",
       "tipo": "modis",
-      "url": "https://modis.ornl.gov/rst/api/v1/MOD13Q1/subset",
+      "_sobre": "Satélite Aqua. O Terra (MOD13Q1 e MOD17A3HGF), usado até a 1.7.0, parou de observar em 1º/12/2026 (NASA, 2026).",
+      "url": "https://modis.ornl.gov/rst/api/v1/MYD13Q1/subset",
       "banda": "250m_16_days_NDVI",
       "escala": 0.0001,
       "validos": [
@@ -399,7 +401,8 @@
       "raio_m": 0,
       "campos": [],
       "rotulo": "",
-      "fonte": "NASA MODIS MOD13Q1, via ORNL DAAC",
+      "fonte": "NASA MODIS MYD13Q1, via ORNL DAAC",
+      "sem_valor": "nenhuma composição do período tem NDVI válido ali, por água, nuvens ou falha de leitura",
       "atencao": false,
       "tempo_limite_s": 60
     },
@@ -408,18 +411,27 @@
       "camada": "Produção primária líquida (MODIS 500 m)",
       "grupo": "Vegetação e biomassa",
       "tipo": "modis",
-      "url": "https://modis.ornl.gov/rst/api/v1/MOD17A3HGF/subset",
+      "url": "https://modis.ornl.gov/rst/api/v1/MYD17A3HGF/subset",
       "banda": "Npp_500m",
       "escala": 0.0001,
       "validos": [
-        0,
+        -30000,
         32700
       ],
+      "sem_valor": "a NASA não traz a produção primária dele",
+      "classes_sem_valor": {
+        "32761": "área sem classe de cobertura",
+        "32762": "área urbana ou construída",
+        "32763": "área alagada permanente",
+        "32764": "neve ou gelo",
+        "32765": "solo exposto ou vegetação muito rala",
+        "32766": "corpo d'água"
+      },
       "anos": 4,
       "raio_m": 0,
       "campos": [],
       "rotulo": "",
-      "fonte": "NASA MODIS MOD17A3HGF, via ORNL DAAC",
+      "fonte": "NASA MODIS MYD17A3HGF, via ORNL DAAC",
       "atencao": false,
       "tempo_limite_s": 60
     }
@@ -471,9 +483,9 @@
       {
         "id": "ndvi",
         "titulo": "Índice de vegetação (NDVI)",
-        "fonte": "NASA GIBS, MODIS Terra NDVI 250 m, composição de 16 dias mais recente; verde = mais vegetação, marrom = solo exposto ou vegetação seca",
+        "fonte": "NASA GIBS, MODIS Aqua NDVI 250 m, composição de 16 dias mais recente; verde = mais vegetação, marrom = solo exposto ou vegetação seca",
         "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi",
-        "camada": "MODIS_Terra_L3_NDVI_16Day",
+        "camada": "MODIS_Aqua_L3_NDVI_16Day",
         "legenda": false
       }
     ],

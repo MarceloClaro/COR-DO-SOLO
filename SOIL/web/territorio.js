@@ -167,6 +167,25 @@
     return r;
   }
 
+  /* O serviço respondeu, mas o pixel não tem valor (água, área urbana, solo exposto): não é falha, e o texto traz o motivo que a
+   * fonte informa. Sem leitura nenhuma do pixel na resposta, devolve nulo. */
+  function semValor(f, resposta) {
+    var camadas = (resposta.properties || {}).layers, lidas = 0, classe = null;
+    if (f.tipo === "soilgrids") lidas = Array.isArray(camadas) ? camadas.length : 0;
+    else if (Array.isArray(resposta.subset)) resposta.subset.forEach(function (s) {
+      var v = (s.data || [])[0];
+      if (typeof v !== "number") return;
+      lidas++;
+      classe = (f.classes_sem_valor || {})[v] || classe;
+    });
+    if (!lidas) return null;
+    var r = base(f);
+    r.situacao = "sem_dados"; r.n = 0; r.itens = []; r.alerta = false;
+    r.texto = "O serviço respondeu, mas não há valor neste pixel: " +
+      (classe ? "a NASA o classifica como " + classe + " e não calcula a produção primária ali" : f.sem_valor) + ".";
+    return r;
+  }
+
   function rotulo(fonte, attrs) {
     var valores = fonte.valores || {};
     return fonte.rotulo.replace(/\{(\w+)\}/g, function (_, k) {
@@ -313,7 +332,7 @@
     var r = base(f);
     if (f.tipo === "soilgrids" || f.tipo === "modis") {
       var s = f.tipo === "soilgrids" ? resumoSoilgrids(resposta) : resumoModis(f, resposta);
-      if (!s) return falha(id, "sem dados no pixel");
+      if (!s) return semValor(f, resposta) || falha(id, "sem dados no pixel");
       r.situacao = "ok"; r.n = 1; r.itens = []; r.alerta = false; r.texto = s.texto; r.dados = s;
       return r;
     }
@@ -461,7 +480,7 @@
     var lev = { quando: quando, lat: lat, lon: lon, municipio: dados("municipio"), pedologia: dados("pedologia"),
       geologia: dados("geologia"), soilgrids: dados("soilgrids"),
       alertas: resultados.filter(function (r) { return r.alerta; }).length,
-      falhas: resultados.filter(function (r) { return r.situacao !== "ok"; }).length,
+      falhas: resultados.filter(function (r) { return r.situacao === "falhou"; }).length,
       resultados: resultados };
     lev.biomassa = biomassa(lev);
     return lev;
@@ -943,7 +962,7 @@
     ["terr_sg_argila_30_100_pct", "Argila em 30–100 cm (SoilGrids)", "%", "numero", "covariavel", SG, SG_RES],
     ["terr_sg_ph_agua", "pH em água em 0–30 cm (SoilGrids)", "", "numero", "covariavel", SG, SG_RES],
     ["terr_sg_carbono_g_kg", "Carbono orgânico em 0–30 cm (SoilGrids)", "g/kg", "numero", "covariavel", SG, SG_RES],
-    ["terr_npp_ms_t_ha_ano", "Produção primária líquida (matéria seca)", "t/ha por ano", "numero", "covariavel", "NASA MODIS MOD17A3HGF", "500 m"],
+    ["terr_npp_ms_t_ha_ano", "Produção primária líquida (matéria seca)", "t/ha por ano", "numero", "covariavel", "NASA MODIS MYD17A3HGF (até a 1.7.0, MOD17A3HGF)", "500 m"],
     ["terr_altitude_m", "Altitude do ponto", "m", "numero", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"],
     ["terr_declive_ponto_pct", "Declive no ponto", "%", "numero", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"],
     ["terr_declive_medio_pct", "Declive médio num raio de 500 m", "%", "numero", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"],

@@ -134,7 +134,8 @@
     clevers: ["Clevers, 1989", "CLEVERS, J. G. P. W. The application of a weighted infrared-red vegetation index for estimating leaf area index by " +
       "correcting for soil moisture. ", "Remote Sensing of Environment", ", New York, v. 29, n. 1, p. 25-37, 1989."],
     cohen: ["Cohen, 1960", "COHEN, J. A coefficient of agreement for nominal scales. ", "Educational and Psychological Measurement", ", Durham, v. 20, n. 1, p. 37-46, 1960."],
-    didan: ["Didan, 2021", "DIDAN, K. ", "MOD13Q1 MODIS/Terra vegetation indices 16-day L3 global 250 m SIN grid V061", ". Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021."],
+    didan: ["Didan, 2021", "DIDAN, K. ", "MYD13Q1 MODIS/Aqua vegetation indices 16-day L3 global 250 m SIN grid V061", ". Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021."],
+    didan_terra: ["Didan, 2021", "DIDAN, K. ", "MOD13Q1 MODIS/Terra vegetation indices 16-day L3 global 250 m SIN grid V061", ". Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021."],
     emag2v3: ["Meyer; Saltus; Chulliat, 2017", "MEYER, B.; SALTUS, R.; CHULLIAT, A. ", "EMAG2v3",
       ": Earth Magnetic Anomaly Grid (2-arc-minute resolution). Version 3. Boulder: NOAA National Centers for Environmental Information, 2017. " +
       "DOI: 10.7289/V5H70CVX."],
@@ -173,7 +174,8 @@
     rossiter: ["Rossiter; Zeng; Zhang, 2017", "ROSSITER, D. G.; ZENG, R.; ZHANG, G.-L. Accounting for taxonomic distance in accuracy assessment of soil class predictions. ", "Geoderma", ", Amsterdam, v. 292, p. 118-127, 2017."],
     rouse: ["Rouse et al., 1974", "ROUSE, J. W. et al. Monitoring vegetation systems in the Great Plains with ERTS. In: EARTH RESOURCES TECHNOLOGY " +
       "SATELLITE-1 SYMPOSIUM, 3., 1973, Washington. ", "Proceedings", " [...]. Washington, DC: NASA, 1974. p. 309-317. (NASA SP-351)."],
-    running: ["Running; Zhao, 2021", "RUNNING, S. W.; ZHAO, M. ", "MOD17A3HGF MODIS/Terra net primary production gap-filled yearly L4 global 500 m SIN grid V061", ". Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021."],
+    running: ["Running; Zhao, 2021", "RUNNING, S. W.; ZHAO, M. ", "MYD17A3HGF MODIS/Aqua net primary production gap-filled yearly L4 global 500 m SIN grid V061", ". Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021."],
+    running_terra: ["Running; Zhao, 2021", "RUNNING, S. W.; ZHAO, M. ", "MOD17A3HGF MODIS/Terra net primary production gap-filled yearly L4 global 500 m SIN grid V061", ". Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021."],
     santos2015: ["Santos et al., 2015", "SANTOS, R. D. dos et al. ", "Manual de descrição e coleta de solo no campo", ". 7. ed. rev. e ampl. Viçosa, MG: SBCS, 2015."],
     santos2025: ["Santos et al., 2025", "SANTOS, H. G. dos et al. ", "Sistema brasileiro de classificação de solos", ". 6. ed. rev. e ampl. Brasília, DF: Embrapa, 2025. Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/handle/doc/1176834. Acesso em: {acesso}."],
     sfb: ["Serviço Florestal Brasileiro, {ano}", "SERVIÇO FLORESTAL BRASILEIRO. ", "Sistema Nacional de Cadastro Ambiental Rural (SICAR)", ". Brasília, DF: SFB, {ano}. Disponível em: https://www.car.gov.br. Acesso em: {acesso}."],
@@ -276,7 +278,7 @@
   var REFS_LAUDO = ["abnt10520", "abnt10719", "abnt6023", "abnt6024", "abnt6027", "abnt6028", "angelopoulos", "bdsolos", "brasil1961", "brasil1979", "brasil1993",
     "brasil2012", "bvdm", "cie2018", "claro", "fan2017", "friedman2001", "genest1986", "gomez2013", "ibge1993", "ibge2004", "ibge2015", "iec1999", "ker", "li2025", "melo", "munsell",
     "newhall", "nodi2023", "onr", "pedregosa2011", "raij", "santos2015", "santos2025", "sharma", "sousa", "teixeira", "torrent", "wilson", "zaidi2013"];
-  var REFS_TERRITORIO = ["anm", "didan", "horn", "ibama", "ibgebdia", "ipcc", "poggio", "running", "sfb", "terrain", "weiss"];
+  var REFS_TERRITORIO = ["anm", "horn", "ibama", "ibgebdia", "ipcc", "poggio", "sfb", "terrain", "weiss"];   // + as do MODIS (refsModis)
   var REFS_METEO = ["ana", "inmet", "inpe", "noaa"];   // + nasa_power quando a revisão traz a chuva estimada ou a água no solo
   var REFS_ET0 = ["inmet", "rosa2023"];   // com estação do INMET corrigindo a ET0
   var REFS_AGUA = ["ana_atlas", "bosilovich2016", "embrapa_acai", "fao29", "fao56", "ibge_semiarido", "inglese2017", "mapa2022", "miranda2003", "miranda2013", "nasa_power", "pereira2025",
@@ -332,14 +334,38 @@
     return { c: entre, n: narrativa, lista: lista, usar: function (id) { usadas[id] = true; } };
   }
 
+  /* MODIS: as consultas são do satélite Aqua desde a 1.8.0, porque o Terra parou de observar em 1º/12/2026. A análise salva antes disso
+     traz números do Terra, e a referência segue a fonte guardada com cada número. tl: { lev, geo, imagens } do território. */
+  var TERRA = /MOD1[37]|MODIS Terra/;
+  function refModis(id, fonte) { return TERRA.test(fonte || "") ? id + "_terra" : id; }
+  function fonteDe(lev, id) { return (((lev && lev.resultados) || []).filter(function (r) { return r.id === id; })[0] || {}).fonte || ""; }
+  function refNdvi(tl) { return refModis("didan", fonteDe(tl && tl.lev, "ndvi")); }
+  function refNpp(tl) { return refModis("running", fonteDe(tl && tl.lev, "npp")); }
+  function refEspectral(tl) { return refModis("didan", fonteDe(tl && tl.geo, "espectral")); }
+  function refsModis(tl) {
+    var im = (tl.imagens || {}).ndvi;
+    return [refNdvi(tl), refNpp(tl)].concat(tl.geo ? [refEspectral(tl)] : [], im ? [refModis("didan", im.fonte)] : []);
+  }
+  /* Os dois satélites no mesmo laudo (um mapa ou uma tabela de consulta antiga): dois trabalhos do mesmo autor e ano levam letra, na
+     ordem da lista (NBR 10520). */
+  function letrasModis(tl) {
+    var ids = tl ? refsModis(tl) : [], out = {};
+    if (ids.indexOf("didan") < 0 || ids.indexOf("didan_terra") < 0) return out;
+    [["didan_terra", "a"], ["didan", "b"]].forEach(function (x) {
+      out[x[0]] = REFS[x[0]].map(function (p, i) { return i === 0 || i === 3 ? p.replace("2021", "2021" + x[1]) : p; });
+    });
+    return out;
+  }
+
   /* Todas as referências que o laudo pode trazer (o PDF lista só as que citou). */
   function referencias(o) {
     o = o || {};
     var mt = o.meteo && o.meteo.revisao && o.meteo.revisao.produtos;
-    var ids = REFS_LAUDO.concat(LaudoMemorial.REFERENCIAS, o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [], o.territorio && LaudoImovel.dividida(o.territorio.imovel) ? REFS_IMOVEL : [],
+    var ids = REFS_LAUDO.concat(LaudoMemorial.REFERENCIAS, o.territorio ? REFS_TERRITORIO.concat(refsModis(o.territorio)) : [], o.territorio && o.territorio.geo ? REFS_GEO : [],
+      o.territorio && LaudoImovel.dividida(o.territorio.imovel) ? REFS_IMOVEL : [],
       o.meteo ? REFS_METEO : [], mt && (mt.chuva_modelo || mt.agua_solo) ? ["nasa_power"] : [], o.agua && LaudoAgua.calculada(o.agua.resultado) ? REFS_AGUA : [],
       o.agua && LaudoAgua.calculada(o.agua.resultado) && LaudoAgua.corrigida(o.agua.resultado) ? REFS_ET0 : [], o.res ? SecaoCruza.referencias(o).concat(SecaoHorta.referencias(o)) : []);
-    return Citador(o.app, o.data).lista(ids.filter(function (id, i) { return ids.indexOf(id) === i; }));
+    return Citador(o.app, o.data, letrasModis(o.territorio)).lista(ids.filter(function (id, i) { return ids.indexOf(id) === i; }));
   }
 
   // ------------------------------------------------------- diagramação --
@@ -917,7 +943,7 @@
     var horta = SecaoHorta.fraseResumo(ctx);
     if (horta) s.push(horta);
     if (tl) {
-      var ok = tl.lev.resultados.filter(function (r) { return r.situacao === "ok"; }).length, al = tl.lev.resultados.filter(function (r) { return r.alerta; }).length;
+      var ok = tl.lev.resultados.filter(function (r) { return r.situacao !== "falhou"; }).length, al = tl.lev.resultados.filter(function (r) { return r.alerta; }).length;
       s.push("O levantamento automático obteve resposta de " + ok + " das " + tl.lev.resultados.length + " camadas públicas consultadas no ponto" +
         (al ? ", das quais " + al + " pede" + (al > 1 ? "m" : "") + " atenção." : ", sem alertas."));
     }
@@ -930,6 +956,7 @@
   /* ctx.territorio: { lev (GeoTerritorio.levantar), terreno, imagens: { id: { titulo, fonte, jpeg, largura, altura,
    *   legenda: { jpeg, largura, altura } | null } } }. Sem ele o laudo sai só com o roteiro do ONR. */
   function situacaoCamada(r) {
+    if (r.situacao === "sem_dados") return { t: "sem valor", cor: CINZA };
     if (r.situacao !== "ok") return { t: "sem resposta", negrito: true, cor: AMBAR };
     if (r.alerta) return { t: "atenção", negrito: true, cor: VERMELHO, fundo: [0.99, 0.9, 0.88] };
     if (r.grupo === "Meio físico" || r.grupo === "Vegetação e biomassa") return { t: "dado", cor: CINZA };
@@ -1036,11 +1063,16 @@
       d.subsecao("Vegetação e biomassa", ims.vegetacao || ims.ndvi ? ALTURA_MAPA : 0);
       if (ims.vegetacao) figuraMapa(d, doc, ims.vegetacao, ims.vegetacao.titulo + " no entorno do ponto", ims.vegetacao.fonte + " " + cit.c("ibgebdia") + ".", janela_m);
       if (veg) d.paragrafo(veg.texto);
-      if (ims.ndvi) figuraMapa(d, doc, ims.ndvi, ims.ndvi.titulo + " no entorno do ponto", ims.ndvi.fonte + " " + cit.c("didan") + ".", janela_m);
+      if (ims.ndvi) figuraMapa(d, doc, ims.ndvi, ims.ndvi.titulo + " no entorno do ponto", ims.ndvi.fonte + " " + cit.c(refModis("didan", ims.ndvi.fonte)) + ".", janela_m);
       if (bio && bio.ndvi) d.paragrafo(bio.ndvi.texto);
       if (bio && bio.npp) d.paragrafo(bio.npp.texto);
-      d.paragrafo("O NDVI e a produção primária vêm de satélite (MODIS, com pixels de 250 m e de 500 m) e misturam o que há no pixel " + cit.c("didan", "running") +
-        ". A biomassa anual é estimada pela produção primária líquida dividida pela fração de carbono da matéria seca, de 0,47 " + cit.c("ipcc") + ".");
+      var temNdvi = !!(ims.ndvi || bio && bio.ndvi), temNpp = !!(bio && bio.npp);
+      var rNdvi = bio && bio.ndvi || !ims.ndvi ? refNdvi(tl) : refModis("didan", ims.ndvi.fonte);
+      var sobre = temNdvi && temNpp ? "O NDVI e a produção primária vêm de satélite (MODIS, com pixels de 250 m e de 500 m) e misturam o que há no pixel " + cit.c(rNdvi, refNpp(tl)) + "." :
+        temNdvi ? "O NDVI vem de satélite (MODIS, com pixel de 250 m) e mistura o que há no pixel " + cit.c(rNdvi) + "." :
+          temNpp ? "A produção primária vem de satélite (MODIS, com pixel de 500 m) e mistura o que há no pixel " + cit.c(refNpp(tl)) + "." : "";
+      if (temNpp) sobre += " A biomassa anual é estimada pela produção primária líquida dividida pela fração de carbono da matéria seca, de 0,47 " + cit.c("ipcc") + ".";
+      if (sobre) d.paragrafo(sobre);
     }
     if (tl.geo) secoesGeociencias(d, doc, tl, cit);
   }
@@ -1082,14 +1114,16 @@
     d.subsecao("Índices espectrais da vegetação");
     if (e.situacao === "ok") {
       var linhas = INDICES_LAUDO.filter(function (x) { return e.medias && typeof e.medias[x[0]] === "number"; });
-      d.paragrafo(e.texto + " As composições de 16 dias são do MOD13Q1 " + cit.c("didan") + ", obtidas pelo serviço do ORNL DAAC " + cit.c("ornl") +
+      var rEsp = refEspectral(tl), produto = rEsp === "didan" ? "MYD13Q1" : "MOD13Q1";
+      d.paragrafo(e.texto + " As composições de 16 dias são do produto " + produto + ", do satélite " + (rEsp === "didan" ? "Aqua " : "Terra ") + cit.c(rEsp) +
+        ", obtidas pelo serviço do ORNL DAAC " + cit.c("ornl") +
         "; a Tabela " + (d.contagem.Tabela + 1) + " traz cada índice com a fórmula e a referência.");
       d.tabela([{ t: "Índice", w: 0.12 }, { t: "Fórmula e referência", w: 0.46 }, { t: "Média", w: 0.14, a: "d" }, { t: "Mínimo", w: 0.14, a: "d" },
         { t: "Máximo", w: 0.14, a: "d" }],
       linhas.map(function (x) {
         return [{ t: x[1], negrito: true }, x[2] + " " + cit.c(x[3]), fmt(e.medias[x[0]], 2), fmt(e.minimos[x[0]], 2), fmt(e.maximos[x[0]], 2)];
       }), { titulo: "Índices espectrais do MODIS no pixel do ponto, de " + dataDia(e.de) + " a " + dataDia(e.ate),
-        fonte: "calculado pelo aplicativo a partir do MOD13Q1 " + cit.c("didan", "ornl") + ".",
+        fonte: "calculado pelo aplicativo a partir do " + produto + " " + cit.c(rEsp, "ornl") + ".",
         notas: [e.n + " composições de 16 dias com confiabilidade boa ou marginal; pixel de 250 m, que mistura o que há no entorno do ponto. " +
           "V: vermelho; NIR: infravermelho próximo; SWIR: infravermelho médio."] });
     } else d.paragrafo(e.texto);
@@ -1246,7 +1280,7 @@
   // ------------------------------------------------- seções em módulos próprios --
   var UTIL = { fmt: fmt, pct: pct, dataDia: dataDia, NA: NA, ND: ND, MESES: MESES, MESES_ABNT: MESES_ABNT,
     VERDE: VERDE, AMBAR: AMBAR, VERMELHO: VERMELHO, CINZA: CINZA, ic: ic, munsell: munsell, matizMunsell: matizMunsell, nomeSiBCS: nomeSiBCS, emFrase: emFrase,
-    dados: function () { return Motor.dados(); }, desempenho: Motor.desempenhoMedido };
+    dados: function () { return Motor.dados(); }, desempenho: Motor.desempenhoMedido, refNdvi: refNdvi };
   var SecaoAgua = LaudoAgua.criar(UTIL), SecaoSolo = LaudoSolo.criar(UTIL), SecaoCruza = LaudoCruzamentos.criar(UTIL), SecaoHorta = LaudoHortalicas.criar(UTIL);
   function correcaoDe(ctx) { return Motor.recomendar(ctx.res, ctx.cultura || ctx.res.culturas[0].nome, ctx.analise || {}, P.numero(ctx.prnt) || 80, 20); }
   var SecaoImovel = LaudoImovel.criar(Object.assign({ agua: SecaoAgua, rgb255: rgb255, nomeComum: nomeComum, norteEEscala: norteEEscala, correcao: correcaoDe }, UTIL));
@@ -1296,7 +1330,7 @@
     var cultura = ctx.cultura || res.culturas[0].nome, rec = Motor.recomendar(res, cultura, analise, prnt, 20);
     var amostra = ctx.amostra || "sem identificação", nomeApp = app.app || "GeoMaker Solo", versao = app.versao || "";
     var temPonto = temCoordenadas(e), tl = territorioDe(ctx), mun = tl ? tl.lev.municipio : null;
-    var codigo = codigoLaudo(ctx), rs = resumo(ctx), cit = Citador(app, data), ano = new Date(data).getFullYear();
+    var codigo = codigoLaudo(ctx), rs = resumo(ctx), cit = Citador(app, data, letrasModis(tl)), ano = new Date(data).getFullYear();
     var umida = e.umidade === "umido", co = temPonto ? coordenadas(e.lat, e.lon) : null;
     var doc = GeoPDF.documento({ titulo: "Laudo de triagem de solo – " + amostra, autor: app.autor, data: data,
       assunto: "Classe provável (SiBCS): " + nomeSiBCS(top) + " · " + codigo, palavras: rs.palavras.join("; "), criador: nomeApp + " " + versao });

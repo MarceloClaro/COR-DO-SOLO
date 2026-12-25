@@ -117,6 +117,7 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
 - **Análise integrada.** Catorze cruzamentos (reserva de água, drenagem, erosão, sal, fósforo, alumínio, matéria orgânica, mapa oficial, satélite e outros) e a aptidão agrícola das terras. Especificação: [`docs/CRUZAMENTOS_ESPEC.md`](../docs/CRUZAMENTOS_ESPEC.md).
 - **48 hortaliças para horta escolar e agricultura familiar**, cruzadas com temperatura e época do local, solo, água e sal, com dose e rega por metro quadrado. Especificação: [`docs/HORTALICAS_ESPEC.md`](../docs/HORTALICAS_ESPEC.md).
 - **Correção do solo.** O formulário separa a camada de 0 a 20 cm (calagem e adubação) da de 20 a 60 cm (gesso). A calagem ganha uma segunda conta, pelo alumínio. O laudo diz por que o gesso não é indicado. A argila de um só horizonte também vale.
+- **Satélite Aqua no lugar do Terra.** A NASA encerrou as observações do Terra em 1º de dezembro de 2026. O NDVI, os índices, a produção primária e o mapa de NDVI passam a vir do Aqua, com os mesmos produtos e pixels. A análise salva antes continua citando o Terra. O pixel sem valor (água, área urbana, solo exposto) sai como “sem valor”, com o motivo, e não mais como “sem resposta”.
 - **Contas conferidas.** Antes de emitir, o app refaz até 22 contas por outro caminho e mostra o quadro no app e no Apêndice A. As regras têm **70 teoremas provados em Lean 4** e foram comparadas em 517.388 casos com frações exatas; a evapotranspiração confere com dois programas independentes (diferença máxima de 0,0017 mm por dia). Conta certa não garante dado certo, e o laudo diz isso. Especificação: [`docs/PROVAS_ESPEC.md`](../docs/PROVAS_ESPEC.md).
 - **Aprovação da meteorologia num toque.** Quando falta a aprovação do engenheiro responsável, o aviso traz o botão que a registra. O app nunca aprova sozinho.
 - **Análises guardadas por inteiro.** O histórico reabre uma análise com foto, mapas e respostas, sem gastar crédito. Análise feita com o motor anterior continua no histórico, mas não reabre.
@@ -428,7 +429,7 @@ Os testes conferem:
 - Melo, V. F.; Alleoni, L. R. F. (ed.). *Química e mineralogia do solo*. SBCS, 2009.
 - IBGE. *Banco de Dados de Informações Ambientais (BDiA)*, 1:250.000.
 - Poggio, L. et al. SoilGrids 2.0. *SOIL*, 7, 2021.
-- Didan, K. MOD13Q1 v061; Running, S.; Zhao, M. MOD17A3HGF v061. NASA LP DAAC, 2021.
+- Didan, K. MYD13Q1 v061; Running, S.; Zhao, M. MYD17A3HGF v061 (satélite Aqua). NASA LP DAAC, 2021.
 - Horn, B. K. P. Hill shading and the reflectance map. *Proceedings of the IEEE*, 1981.
 - IPCC. *2006 Guidelines for National Greenhouse Gas Inventories*, vol. 4.
 

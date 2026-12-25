@@ -363,6 +363,29 @@ def resumo_modis(fonte, resposta):
     return {"media_kgc_m2": media, "ms_t_ha_ano": ms, "anos": anos, "texto": texto}
 
 
+def _sem_valor(f, resposta):
+    """O serviço respondeu, mas o pixel não tem valor (água, área urbana, solo exposto): não é falha, e o texto traz o
+    motivo que a fonte informa. Sem leitura nenhuma do pixel na resposta, devolve None."""
+    lidas, classe = 0, None
+    if f["tipo"] == "soilgrids":
+        camadas = (resposta.get("properties") or {}).get("layers")
+        lidas = len(camadas) if isinstance(camadas, list) else 0
+    elif isinstance(resposta.get("subset"), list):
+        for s in resposta["subset"]:
+            v = (s.get("data") or [None])[0]
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                continue
+            lidas += 1
+            classe = f.get("classes_sem_valor", {}).get(str(v)) or classe
+    if not lidas:
+        return None
+    motivo = f"a NASA o classifica como {classe} e não calcula a produção primária ali" if classe else f["sem_valor"]
+    r = _base(f)
+    r.update({"situacao": "sem_dados", "n": 0, "itens": [], "alerta": False,
+              "texto": f"O serviço respondeu, mas não há valor neste pixel: {motivo}."})
+    return r
+
+
 def interpretar(fonte_id, resposta):
     """Resumo de uma camada: quantas feições, até 5 rótulos e um texto pronto para o laudo."""
     f = POR_ID[fonte_id]
@@ -375,7 +398,7 @@ def interpretar(fonte_id, resposta):
     if f["tipo"] in ("soilgrids", "modis"):
         s = resumo_soilgrids(resposta) if f["tipo"] == "soilgrids" else resumo_modis(f, resposta)
         if not s:
-            return falha(fonte_id, "sem dados no pixel")
+            return _sem_valor(f, resposta) or falha(fonte_id, "sem dados no pixel")
         r.update({"situacao": "ok", "n": 1, "itens": [], "alerta": False, "texto": s["texto"], "dados": s})
         return r
     feicoes = resposta.get("features")
@@ -586,7 +609,7 @@ def montar(lat, lon, resultados, quando):
            "geologia": (por.get("geologia") or {}).get("dados"),
            "soilgrids": (por.get("soilgrids") or {}).get("dados"),
            "alertas": sum(1 for r in resultados if r["alerta"]),
-           "falhas": sum(1 for r in resultados if r["situacao"] != "ok"),
+           "falhas": sum(1 for r in resultados if r["situacao"] == "falhou"),
            "resultados": resultados}
     lev["biomassa"] = biomassa(lev)
     return lev

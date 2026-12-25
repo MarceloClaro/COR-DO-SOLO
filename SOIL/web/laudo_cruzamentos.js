@@ -57,7 +57,7 @@
       var D = u.dados();
       if (!D || !D.cruzamentos || !x || !x.res) return null;
       var e = Cruza.deContexto({ res: x.res, analise: x.analise, territorio: x.territorio, agua: x.agua ? x.agua.resultado : null }, D);
-      return { e: e, r: Cruza.analisar(e, D.cruzamentos) };
+      return { e: e, r: Cruza.analisar(e, D.cruzamentos), didan: u.refNdvi(x.territorio) };
     }
 
     // ------------------------------------------------------- frases de cada cruzamento --
@@ -194,7 +194,8 @@
     function textos(c) {
       return c.r.itens.map(function (i) {
         var t = FRASES[i.id](i.valores, { e: c.e, r: c.r, nivel: i.nivel });
-        return { id: i.id, titulo: TITULOS[i.id], nivel: i.nivel, rotulo: ROT_NIVEL[i.nivel], achado: t.achado, porque: t.porque + ".", semPonto: t.porque, cit: t.cit, fazer: t.fazer };
+        return { id: i.id, titulo: TITULOS[i.id], nivel: i.nivel, rotulo: ROT_NIVEL[i.nivel], achado: t.achado, porque: t.porque + ".", semPonto: t.porque,
+          cit: t.cit.map(function (id) { return id === "didan" ? c.didan || id : id; }), fazer: t.fazer };
       });
     }
     function oQueFalta(f) { return "falta" + (f.falta.length > 1 ? "m " : " ") + listar(f.falta.map(function (x) { return FALTAS[x]; })); }

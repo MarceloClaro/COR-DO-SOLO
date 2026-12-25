@@ -1288,7 +1288,7 @@
     h += '<p class="sub"><b>' + esc(Territorio.resumo(lev)) + "</b>" + (lev.municipio ? " · " + esc(lev.municipio.nome + " – " + lev.municipio.uf) : "") + "</p>";
     h += '<div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Camada</th><th>Resultado</th></tr></thead><tbody>' +
       lev.resultados.concat(t.geo ? t.geo.resultados : []).map(function (x) {
-        var cls = x.situacao !== "ok" ? ' class="camada-falhou"' : x.alerta ? ' class="camada-alerta"' : "";
+        var cls = x.situacao === "falhou" ? ' class="camada-falhou"' : x.alerta ? ' class="camada-alerta"' : "";
         return "<tr" + cls + "><td><b>" + esc(x.camada) + "</b></td><td>" + esc(x.texto) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
     if (cruz) h += '<p class="dica"><b>Solos:</b> ' + esc(cruz.texto) + "</p>";

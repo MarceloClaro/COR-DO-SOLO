@@ -57,7 +57,7 @@ Ausência é nulo em todas as colunas. Análise sem levantamento fica com as col
 | `terr_sg_argila_0_30_pct`, `terr_sg_argila_30_100_pct` | SoilGrids 2.0, 250 m | % | covariável (estimativa global, nunca alvo) |
 | `terr_sg_ph_agua` | SoilGrids 2.0, 250 m | — | covariável (idem) |
 | `terr_sg_carbono_g_kg` | SoilGrids 2.0, 250 m | g/kg | covariável (idem) |
-| `terr_npp_ms_t_ha_ano` | MODIS MOD17A3HGF, 500 m | t de matéria seca/ha por ano | covariável |
+| `terr_npp_ms_t_ha_ano` | MODIS MYD17A3HGF, 500 m (até a 1.7.0, MOD17A3HGF) | t de matéria seca/ha por ano | covariável |
 | `terr_altitude_m` | modelo de elevação (pixel de cerca de 38 m) | m | covariável |
 | `terr_declive_ponto_pct`, `terr_declive_medio_pct` | idem; médio num raio de 500 m | % | covariável |
 | `terr_tpi_m` | idem (índice de posição topográfica) | m | covariável |

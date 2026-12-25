@@ -241,7 +241,8 @@ ORCID [0000-0001-8996-2887](https://orcid.org/0000-0001-8996-2887) · WhatsApp [
 - ONR – Operador Nacional do Registro Eletrônico de Imóveis. *Mapa do Registro de Imóveis*: <https://mapa.onr.org.br>.
 - IBGE. *Banco de Dados de Informações Ambientais (BDiA)*: <https://bdiaweb.ibge.gov.br>.
 - Poggio, L. et al. SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. *SOIL*, 7, 2021.
-- Running, S.; Zhao, M. *MOD17A3HGF MODIS/Terra Net Primary Production Gap-Filled Yearly L4 500 m*, v061. NASA LP DAAC, 2021.
+- Didan, K. *MYD13Q1 MODIS/Aqua Vegetation Indices 16-Day L3 250 m*, v061. NASA LP DAAC, 2021.
+- Running, S.; Zhao, M. *MYD17A3HGF MODIS/Aqua Net Primary Production Gap-Filled Yearly L4 500 m*, v061. NASA LP DAAC, 2021.
 - Horn, B. K. P. Hill shading and the reflectance map. *Proceedings of the IEEE*, 69(1), 1981.
 - Ker, J. C. et al. (ed.). *Pedologia: fundamentos*. Viçosa: SBCS, 2012.
 

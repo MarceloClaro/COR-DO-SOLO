@@ -138,6 +138,8 @@ def test_url_modis_usa_janela_recente_e_anos_completos():
     assert "band=250m_16_days_NDVI" in ndvi and "kmAboveBelow=0&kmLeftRight=0" in ndvi
     npp = T.url_fonte(T.POR_ID["npp"], LAT, LON, hoje=HOJE)
     assert "startDate=A2022001&endDate=A2026001" in npp
+    # o Terra (MOD13Q1, MOD17A3HGF) parou de observar em 1º/12/2026: as duas séries vêm do Aqua
+    assert "/MYD13Q1/subset?" in ndvi and "/MYD17A3HGF/subset?" in npp
 
 
 def test_url_soilgrids_pede_argila_ph_carbono_ate_1_metro():
@@ -260,7 +262,12 @@ def test_erros_viram_falha_sem_excecao():
     assert T.interpretar("ucs", {"x": 1})["situacao"] == "falhou"
     assert T.interpretar("soilgrids", {"properties": {"layers": []}})["situacao"] == "falhou"
     so_nulos = {"subset": [{"calendar_date": "2026-01-01", "data": [-3000]}]}
-    assert T.interpretar("ndvi", so_nulos)["texto"].startswith("Sem resposta do serviço (sem dados no pixel)")
+    sem = T.interpretar("ndvi", so_nulos)
+    assert (sem["situacao"], sem["n"], sem["alerta"], sem["itens"]) == ("sem_dados", 0, False, [])
+    assert sem["texto"].startswith("O serviço respondeu, mas não há valor neste pixel: nenhuma composição do período")
+    assert T.interpretar("ndvi", {"subset": []})["texto"].startswith("Sem resposta do serviço (sem dados no pixel)")
+    lev = T.montar(LAT, LON, [sem, T.falha("npp", "HTTP 502")], "2026-12-11T12:00:00Z")
+    assert lev["falhas"] == 1, "só a falha conta como falha"
 
 
 def test_levantar_consulta_o_car_com_a_uf_do_municipio_e_nunca_falha():
@@ -463,6 +470,14 @@ def test_paridade_python_javascript(tmp_path):
         ["ucs", {"features": None}],
         ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [40000]}]}],
         ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [5000]}]}],
+        ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [-1000]}]}],
+        ["npp", {"subset": [{"calendar_date": "2024-01-01", "data": [32762]},
+                            {"calendar_date": "2025-01-01", "data": [32766]}]}],
+        ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [32767]}]}],
+        ["ndvi", {"subset": [{"calendar_date": "2025-01-01", "data": [-3000]}]}],
+        ["ndvi", {"subset": []}],
+        ["soilgrids", {"properties": {"layers": [{"name": "clay", "unit_measure": {"d_factor": 10},
+                                                  "depths": [{"label": "0-5cm", "values": {"mean": None}}]}]}}],
         [
             "soilgrids",
             {

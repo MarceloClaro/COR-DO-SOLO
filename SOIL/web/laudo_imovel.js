@@ -256,7 +256,7 @@
       por("Solo da amostra", u.nomeSiBCS(top) + ", com " + u.pct(top.prob) + " de chance; textura " + res.composicao.grupo_textural, app);
       if (ped) por("Solo no mapa do IBGE", ped.legenda + (ped.simbolo && ped.simbolo !== "—" && ped.legenda.indexOf(ped.simbolo) !== 0 ? " (" + ped.simbolo + ")" : ""), cit.n("ibgebdia"));
       if (geol) por("Geologia", "Unidade " + geol.unidade + " (" + geol.sigla + ")" + (geol.litos.length ? ": " + geol.litos.join(", ") : "; litologia não informada na carta"), cit.n("ibgebdia"));
-      if (veg) por("Vegetação", veg.texto + (bio && bio.ndvi ? " " + bio.ndvi.texto : ""), cit.n("ibgebdia") + (bio && bio.ndvi ? " e " + cit.n("didan") : ""));
+      if (veg) por("Vegetação", veg.texto + (bio && bio.ndvi ? " " + bio.ndvi.texto : ""), cit.n("ibgebdia") + (bio && bio.ndvi ? " e " + cit.n(u.refNdvi(t)) : ""));
       if (b && b.situacao === "ok") {
         por("Bacia hidrográfica", (b.micro ? b.micro.nome : b.meso ? b.meso.nome : "divisão sem resposta") +
           (rio ? "; curso d'água mais próximo da amostra: " + (rio.rio || "trecho sem nome") + ", a " + metros(rio.distancia_m) : ""), cit.n("ana_bho"));

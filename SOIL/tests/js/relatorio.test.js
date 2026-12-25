@@ -322,6 +322,40 @@ test("laudo com geociências: bacia, campo magnético e índices espectrais, com
   assert.match(txt, /\nÍndices espectrais: /);
 });
 
+test("MODIS no laudo: a consulta nova cita o satélite Aqua, e a análise salva antes da 1.8.0 continua com o Terra", async () => {
+  const laudo = (tl) => [].concat(...paginas(R.laudoPDF(contexto({ lat: GLAT, lon: GLON }, { territorio: tl }))).map(textos)).join(" ");
+  const chaves = (tl) => R.referencias({ app: D.autor, data: "2026-12-11T10:00:00Z", territorio: tl }).map((r) => r.partes.join("")).join("\n");
+  const novo = await levantamentos(false), a = laudo(novo);
+  assert.match(a, /As composições de 16 dias são do produto MYD13Q1, do satélite Aqua \(Didan, 2021\)/);
+  assert.match(a, /MYD13Q1 MODIS\/Aqua vegetation indices/);
+  assert.match(a, /MYD17A3HGF MODIS\/Aqua net primary production/);
+  assert.ok(!/MOD1[37]|MODIS\/Terra|satélite Terra/.test(a), "nada do Terra na consulta nova");
+  const antigo = JSON.parse(JSON.stringify(novo).replace(/MYD1/g, "MOD1")), b = laudo(antigo);
+  assert.match(b, /são do produto MOD13Q1, do satélite Terra \(Didan, 2021\)/);
+  assert.match(b, /MOD13Q1 MODIS\/Terra vegetation indices/);
+  assert.match(b, /MOD17A3HGF MODIS\/Terra net primary production/);
+  assert.ok(!/MYD1|MODIS\/Aqua|satélite Aqua/.test(b), "os números salvos são do Terra, e a referência também");
+  // os dois satélites no mesmo laudo: o ano leva letra, na ordem da lista (NBR 10520)
+  const m = laudo(Object.assign({}, novo, { geo: antigo.geo }));
+  assert.match(m, /satélite Terra \(Didan, 2021a\)/);
+  assert.match(m, /\(Didan, 2021b[;)]/);
+  assert.match(m, /MOD13Q1 MODIS\/Terra.{0,90}V061.{0,6}Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021a\./);
+  assert.match(m, /MYD13Q1 MODIS\/Aqua.{0,90}V061.{0,6}Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021b\./);
+  assert.ok(/MYD13Q1/.test(chaves(novo)) && !/MOD13Q1/.test(chaves(novo)));
+  assert.ok(/MOD13Q1/.test(chaves(antigo)) && !/MYD13Q1/.test(chaves(antigo)));
+});
+
+test("camada que respondeu sem valor no pixel sai como “sem valor”, conta como resposta e não deixa conta sem número", async () => {
+  const tl = await levantamentos(false), n = tl.lev.resultados.length;
+  const urbano = Terr.interpretar("npp", { subset: [{ calendar_date: "2025-01-01", data: [32762] }] });
+  tl.lev = Terr.montar(GLAT, GLON, tl.lev.resultados.map((r) => (r.id === "npp" ? urbano : r)), tl.lev.quando);
+  const t = [].concat(...paginas(R.laudoPDF(contexto({ lat: GLAT, lon: GLON }, { territorio: tl }))).map(textos)), junto = t.join(" ");
+  assert.match(junto, new RegExp("obteve resposta de " + n + " das " + n + " camadas"));
+  assert.ok(t.includes("sem valor") && !t.includes("sem resposta"));
+  assert.match(junto, /O NDVI vem de satélite \(MODIS, com pixel de 250 m\) e mistura o que há no pixel \(Didan, 2021\)\./);
+  assert.ok(!/A biomassa anual é estimada|MYD17A3HGF/.test(junto), "sem produção primária, nem a conta nem a referência dela");
+});
+
 test("laudo com geociências sem resposta: a falha vira limitação com o motivo, sem tabela vazia", async () => {
   const tl = await levantamentos(true);
   const ctx = contexto({ lat: GLAT, lon: GLON }, { territorio: tl });

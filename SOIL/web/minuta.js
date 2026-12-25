@@ -887,9 +887,9 @@
     var consultas = [];
     if (p.lev) {
       var rs = (Array.isArray(p.lev.resultados) ? p.lev.resultados : []).filter(objeto);
-      var okCam = rs.filter(function (x) { return x.situacao === "ok"; }).length;
+      var okCam = rs.filter(function (x) { return x.situacao === "ok" || x.situacao === "sem_dados"; }).length;
       consultas.push(["Levantamento do território do ponto (seção 3)", rs.map(function (x) {
-        return (texto(x.camada, 80) || texto(x.id, 40)) + (x.situacao === "ok" ? "" : " (sem resposta)");
+        return (texto(x.camada, 80) || texto(x.id, 40)) + (x.situacao === "ok" ? "" : x.situacao === "sem_dados" ? " (sem valor no ponto)" : " (sem resposta)");
       }).join("; ") || ND, dataHoraUTC(p.lev.quando) + "; " + okCam + " de " + rs.length + " camadas com resposta"]);
     }
     ["lista_mma", "power", "soilgrids", "pam"].concat(SERIES.map(function (n) { return "sgs_" + n; })).forEach(function (id) {

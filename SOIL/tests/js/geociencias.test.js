@@ -58,6 +58,7 @@ test("monta os endereços da ANA, da NOAA e do ORNL como foram verificados", () 
   assert.ok(G.urlMagnetismo(LAT, LON).startsWith("https://gis.ngdc.noaa.gov/arcgis/rest/services/EMAG2v3/MapServer/identify?"));
   const nd = parametros(G.urlEspectral("nir", LAT, LON, DATA));
   assert.equal(nd.get("band"), "250m_16_days_NIR_reflectance");
+  assert.ok(G.urlEspectral("nir", LAT, LON, DATA).startsWith("https://modis.ornl.gov/rst/api/v1/MYD13Q1/subset?"), "satélite Aqua: o Terra parou em 1º/12/2026");
   assert.equal(nd.get("startDate"), "A2026197");   // 150 dias antes da coleta
   assert.equal(nd.get("endDate"), "A2026347");     // dia da coleta
   assert.equal(nd.get("kmAboveBelow"), "0");
