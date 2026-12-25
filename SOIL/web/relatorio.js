@@ -461,11 +461,20 @@
     var T = ABNT.corpo, P = ABNT.menor, LH = T * ABNT.entrelinha, LHP = P * ABNT.entrelinha, SOBE = 0.9;
     var self = { M: M, W: W, y: TOPO, TOPO: TOPO, BASE: BASE, T: T, P: P, LH: LH, LHP: LHP, sumario: [], primeiraTextual: null,
       contagem: { Tabela: 0, Quadro: 0, Figura: 0 } };
-    var nivel = [0, 0, 0], lugarSumario = null;
+    var nivel = [0, 0, 0], lugarSumario = null, soltos = null;   // soltos: títulos seguidos, ainda sem nada depois deles
 
     function nova() { doc.pagina(); self.y = TOPO; }
     self.nova = nova;
-    self.garantir = function (h) { if (self.y + h > BASE + 0.01) nova(); };
+    function titulosSoltos() { return soltos && soltos.pagina === doc.paginaAtual() && Math.abs(soltos.fim - self.y) < 0.01 ? soltos : null; }
+    /* Muda de página se faltar altura. Títulos que ficariam sozinhos no pé da página vão junto com o que eles anunciam. */
+    self.garantir = function (h) {
+      if (self.y + h <= BASE + 0.01) return;
+      var v = titulosSoltos(), leva = v && v.inicio > TOPO + 1 && v.fim - v.inicio + h <= BASE - TOPO;
+      if (leva) { doc.retirar(v.marca); self.sumario.length = v.sumario; self.primeiraTextual = v.primeira; }
+      soltos = null;
+      nova();
+      if (leva) v.titulos.forEach(escreverTitulo);
+    };
     self.espaco = function (h) { self.y += h; };
     self.pagina = function () { return doc.paginaAtual() + 1; };
 
@@ -504,15 +513,22 @@
       var num = n.join("."), wn = doc.largura(num + " ", T, estilo.negrito), ls = doc.quebrar(s, W - wn, T, estilo.negrito);
       // o título não fica sozinho no pé da página: leva junto 3 linhas de texto ou a figura que vem em seguida
       self.garantir(estilo.antes + ls.length * LH + estilo.depois + Math.max(3 * LH, Math.min(reserva || 0, BASE - TOPO - 4 * LH)));
+      escreverTitulo({ nivel: n.length, numero: num, titulo: s, wn: wn, linhas: ls, estilo: estilo });
+    }
+    function escreverTitulo(t) {
+      var estilo = t.estilo;
+      if (!titulosSoltos()) soltos = { pagina: doc.paginaAtual(), inicio: self.y, marca: doc.marca(), sumario: self.sumario.length, primeira: self.primeiraTextual, titulos: [] };
       if (self.y > TOPO + 1) self.y += estilo.antes;
       if (self.primeiraTextual === null) self.primeiraTextual = doc.paginaAtual();
-      self.sumario.push({ nivel: n.length, numero: num, titulo: s, pagina: self.pagina() });
-      ls.forEach(function (l, i) {
-        if (i === 0) doc.texto(M, self.y + T * SOBE, num, { tam: T, negrito: estilo.negrito, italico: estilo.italico });
-        doc.texto(M + wn, self.y + T * SOBE, l, { tam: T, negrito: estilo.negrito, italico: estilo.italico });
+      self.sumario.push({ nivel: t.nivel, numero: t.numero, titulo: t.titulo, pagina: self.pagina() });
+      t.linhas.forEach(function (l, i) {
+        if (i === 0) doc.texto(M, self.y + T * SOBE, t.numero, { tam: T, negrito: estilo.negrito, italico: estilo.italico });
+        doc.texto(M + t.wn, self.y + T * SOBE, l, { tam: T, negrito: estilo.negrito, italico: estilo.italico });
         self.y += LH;
       });
       self.y += estilo.depois;
+      soltos.titulos.push(t);
+      soltos.fim = self.y;
     }
     self.secao = function (s, reserva) { nivel = [nivel[0] + 1, 0, 0]; tituloNumerado([nivel[0]], maiusculas(s), { negrito: true, antes: LH, depois: LH / 2 }, reserva); };
     self.subsecao = function (s, reserva) { nivel[1]++; nivel[2] = 0; tituloNumerado([nivel[0], nivel[1]], s, { negrito: true, antes: LH / 2, depois: LH / 2 }, reserva); };
@@ -540,12 +556,28 @@
       self.tituloCentral("SUMÁRIO");
       lugarSumario = { pagina: doc.paginaAtual(), y: self.y };
     };
+    /* NBR 6027: indicativos alinhados à esquerda, títulos alinhados pelo indicativo mais extenso, página à direita. Cada entrada
+       recebe a linha e a folha do sumário em que cai: ele ocupa quantas páginas precisar. */
+    function paginarSumario() {
+      var y = lugarSumario.y, folha = 0, wp = doc.largura("000", T, true) + 8, wNum = 0;
+      self.sumario.forEach(function (e) { wNum = Math.max(wNum, doc.largura(e.numero + "  ", T, true)); });
+      var itens = self.sumario.map(function (e) {
+        var ls = doc.quebrar(e.titulo, W - wNum - wp - 12, T, e.nivel <= 2), h = ls.length * LH;
+        if (y + h > BASE + 0.01) { folha++; y = TOPO; }
+        var item = { e: e, linhas: ls, y: y, folha: folha };
+        y += h + (e.nivel <= 1 ? 3 : 1);
+        return item;
+      });
+      return { itens: itens, folhas: folha + 1, wNum: wNum, wp: wp };
+    }
+    /* Páginas do documento pronto: as de agora e as que o sumário ainda vai pedir. */
+    self.totalDePaginas = function () { return doc.numeroDePaginas() + (lugarSumario ? paginarSumario().folhas - 1 : 0); };
 
     // ---- tabelas e quadros (IBGE, Normas de apresentação tabular) ----
     /* Tabela: dados numéricos, aberta nas laterais, com fios só no cabeçalho e no fecho. Quadro: texto, fechado.
        Título acima; fonte e notas abaixo; "continua", "continuação" e "conclusão" quando passa de uma página.
        colunas: [{t, w: fração da largura, a: 'e'|'c'|'d'}]; células: texto ou {t, negrito, cor, fundo, barra: 0..1, corBarra}.
-       o: {tipo, titulo, fonte, notas: [..], cabecalho, tam, depois, medir: devolve a altura inicial sem desenhar} */
+       o: {tipo, titulo, fonte, notas: [..], cabecalho, tam, depois} */
     self.tabela = function (colunas, linhas, o) {
       o = o || {};
       var tipo = o.tipo || "Tabela", quadro = tipo === "Quadro", tam = o.tam || P, lh = tam * ABNT.entrelinha, pad = 3;
@@ -604,11 +636,10 @@
         return cs.map(function (c, i) { return c.barra !== undefined ? [c.t || ""] : doc.quebrar(c.t, ws[i] - 2 * pad, tam, c.negrito); });
       });
       var alturas = textos.map(function (t) { return Math.max.apply(null, t.map(function (l) { return l.length; })) * lh + 2 * pad; });
-      var hRodape = 3 + linhasRodape() * LHP, hCorpo = hCab + alturas.reduce(function (a, b) { return a + b; }, 0);
-      var hLegenda = legenda ? doc.quebrar(legenda, W, P).length * LHP + 3 : 0, inteira = hLegenda + hCorpo + hRodape <= BASE - TOPO;
-      // IBGE: a tabela fica numa só página sempre que couber; se for maior que a página, começa com pelo menos 4 linhas
+      var hRodape = 3 + linhasRodape() * LHP, hCorpo = hCab + alturas.reduce(function (a, b) { return a + b; }, 0), acima = titulosSoltos();
+      var hLegenda = legenda ? doc.quebrar(legenda, W, P).length * LHP + 3 : 0, inteira = hLegenda + hCorpo + hRodape <= BASE - TOPO - (acima ? acima.fim - acima.inicio : 0);
+      // IBGE: a tabela fica numa só página sempre que couber, com o título da seção que a anuncia; se não couber, começa com pelo menos 4 linhas
       var hInicio = inteira ? hLegenda + hCorpo + hRodape : hLegenda + LHP + hCab + alturas.slice(0, 4).reduce(function (a, b) { return a + b; }, 0);
-      if (o.medir) return hInicio;   // só a altura de que a tabela precisa para começar (para o título que a antecede)
       if (legenda) self.contagem[tipo] = numero;
       self.garantir(hInicio);
       // só reserva o canto do título para "(continua)" quando a tabela passa de uma página
@@ -684,6 +715,12 @@
        borda (NBR 10719). op: {cabeca, pe, capa: a 1ª página é a folha de rosto (sem cabeça nem pé)} */
     self.finalizar = function (op) {
       op = op || {};
+      if (lugarSumario) {
+        var mais = paginarSumario().folhas - 1;
+        for (var k = 0; k < mais; k++) doc.inserirPagina(lugarSumario.pagina + 1);
+        self.sumario.forEach(function (e) { e.pagina += mais; });
+        if (self.primeiraTextual !== null) self.primeiraTextual += mais;
+      }
       var n = doc.numeroDePaginas(), primeira = self.primeiraTextual === null ? 0 : self.primeiraTextual, yCab = ABNT.direita + P * 0.75;
       for (var i = 0; i < n; i++) {
         if (i === 0 && op.capa) continue;
@@ -695,26 +732,20 @@
           doc.texto(M, BASE + 12 + P * 1.25, op.pe, { tam: P, cor: CINZA });
         }
       }
-      if (lugarSumario) {
-        // NBR 6027: indicativos alinhados à esquerda, títulos alinhados pelo indicativo mais extenso, página à direita
-        doc.irParaPagina(lugarSumario.pagina);
-        var y = lugarSumario.y, wNum = 0;
-        self.sumario.forEach(function (e) { wNum = Math.max(wNum, doc.largura(e.numero + "  ", T, true)); });
-        self.sumario.forEach(function (e) {
-          var negrito = e.nivel <= 2, pag = String(e.pagina), wp = doc.largura(pag, T, negrito) + 8;
-          var ls = doc.quebrar(e.titulo, W - wNum - wp - 12, T, negrito);
-          ls.forEach(function (l, j) {
-            if (j === 0 && e.numero) doc.texto(M, y + T * SOBE, e.numero, { tam: T, negrito: negrito });
-            var fim = M + wNum + doc.texto(M + wNum, y + T * SOBE, l, { tam: T, negrito: negrito, italico: e.nivel === 3 });
-            if (j === ls.length - 1) {
-              doc.linha(fim + 4, y + T * SOBE - 1, M + W - wp, y + T * SOBE - 1, { cor: FIO, espessura: 0.6, tracejado: [0.6, 3] });
-              doc.texto(M + W, y + T * SOBE, pag, { tam: T, negrito: negrito, alinhar: "direita" });
-            }
-            y += LH;
-          });
-          y += e.nivel <= 1 ? 3 : 1;
+      if (!lugarSumario) return;
+      var s = paginarSumario();
+      s.itens.forEach(function (item) {
+        var e = item.e, negrito = e.nivel <= 2;
+        doc.irParaPagina(lugarSumario.pagina + item.folha);
+        item.linhas.forEach(function (l, j) {
+          var y = item.y + j * LH + T * SOBE;
+          if (j === 0 && e.numero) doc.texto(M, y, e.numero, { tam: T, negrito: negrito });
+          var fim = M + s.wNum + doc.texto(M + s.wNum, y, l, { tam: T, negrito: negrito, italico: e.nivel === 3 });
+          if (j < item.linhas.length - 1) return;
+          doc.linha(fim + 4, y - 1, M + W - s.wp, y - 1, { cor: FIO, espessura: 0.6, tracejado: [0.6, 3] });
+          doc.texto(M + W, y, String(e.pagina), { tam: T, negrito: negrito, alinhar: "direita" });
         });
-      }
+      });
     };
     nova();
     return self;
@@ -1435,7 +1466,7 @@
       var linMi = mi.itens.map(function (i) { return [{ t: i.base, negrito: true }, i.texto]; });
       var opMi = { tipo: "Quadro", titulo: "Mineralogia provável do solo da amostra " + amostra,
         fonte: "inferência do aplicativo " + nomeApp + " com base em " + cit.n("ker") + " e em " + cit.n("melo") + ".", notas: [mi.nota] };
-      d.subsecao("Mineralogia provável", d.tabela(colMi, linMi, Object.assign({ medir: true }, opMi)));
+      d.subsecao("Mineralogia provável");
       d.tabela(colMi, linMi, opMi);
     }
 
@@ -1542,7 +1573,7 @@
       ["Entidade executora", (app.entidade || "GeoMaker") + (app.site ? "; " + app.site : "") + (app.whatsapp ? "; WhatsApp " + app.whatsapp : "")],
       ["Resumo", "Ver a página 2."],
       ["Palavras-chave", rs.palavras.join("; ") + "."],
-      ["Número de páginas", String(doc.numeroDePaginas())],
+      ["Número de páginas", String(d.totalDePaginas())],
       ["Integridade", "SHA-256 da fotografia: " + (ctx.sha256 || "não registrado")],
       ["Como citar o aplicativo", cit.lista(["claro"])[0].partes.join("")],
       ["Observações", "Triagem por imagem: não substitui a descrição do perfil no campo nem a análise de laboratório. Projeto independente, sem vínculo com a Embrapa."]

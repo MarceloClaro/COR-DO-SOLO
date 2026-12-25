@@ -188,6 +188,11 @@
       irParaPagina: function (i) { atual = i; },
       numeroDePaginas: function () { return paginas.length; },
       paginaAtual: function () { return atual; },
+      /* Página em branco na posição i (a partir de 0): as que estavam dali em diante andam uma casa. */
+      inserirPagina: function (i) { paginas.splice(i, 0, []); if (atual >= i) atual++; },
+      /* marca() guarda até onde a página atual foi desenhada; retirar(marca) apaga o que veio depois, nessa página. */
+      marca: function () { return { pagina: atual, n: atual < 0 ? 0 : paginas[atual].length }; },
+      retirar: function (m) { paginas[m.pagina].length = m.n; },
       largura: function (s, tam, negrito) { return larguraTexto(s, tam, negrito); },
       quebrar: function (s, largura, tam, negrito) { return quebrarTexto(s, largura, tam, negrito); },
 

@@ -253,8 +253,6 @@ test("tabela maior que a página: continua, continuação e conclusão, com tít
   const antes = doc.numeroDePaginas();
   d.espaco(d.BASE - d.y - 120);
   const curta = Array.from({ length: 12 }, (_, i) => ["linha " + (i + 1), "1"]);
-  const altura = d.tabela([{ t: "Item", w: 0.7 }, { t: "Valor", w: 0.3, a: "d" }], curta, { titulo: "Tabela curta", fonte: "dados de teste.", medir: true });
-  assert.ok(altura > 120 && d.contagem.Tabela === 1, "medir não desenha nem numera");
   d.tabela([{ t: "Item", w: 0.7 }, { t: "Valor", w: 0.3, a: "d" }], curta, { titulo: "Tabela curta", fonte: "dados de teste." });
   const u = paginas(doc.bytes()).map(textos);
   assert.equal(u.length, antes + 1);
