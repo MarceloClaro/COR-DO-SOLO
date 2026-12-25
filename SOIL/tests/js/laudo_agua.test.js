@@ -276,6 +276,15 @@ test("A57 limite de água fácil do arroz de sequeiro, tolerância em faixa ou s
   assert.equal(franco.r.evaporacao.calculada, true);
   franco.tem("não está na Tabela 7.5", "185 horizontes brasileiros dessa textura, de 20 levantamentos (Embrapa Solos, 2026)", "Raes et al., 2026", "de 13 a 22 mm (TEW)");
   assert.ok(franco.l.todos.some((x) => x.startsWith("RAES, D. ")), "referência do AquaCrop");
+  assert.ok(!franco.sec.join(" ").replace(/\s+/g, " ").includes("(TEW) (Pereira"), "a faixa calculada não é atribuída à FAO");
+  secaoDe({}).tem("(TEW) (Pereira et al., 2025)");
+});
+
+test("o resumo diz a restrição da água de irrigação em frase inteira", () => {
+  const frase = (agua) => R.resumo(comAgua({ agua })).texto;
+  assert.ok(frase({ ecw: 1.2, ras: 4 }).includes("pela condutividade elétrica, a água de irrigação tem restrição leve a moderada de uso."));
+  assert.ok(frase({ ecw: 0.3, ras: 1 }).includes("pela condutividade elétrica, a água de irrigação não tem restrição de uso."));
+  assert.ok(frase(null).includes("o risco de sais não foi avaliado, por falta da condutividade elétrica da água."));
 });
 
 // ------------------------------------------------------------------------------------------- A40 --

@@ -752,6 +752,12 @@
       datum: "WGS 84, compatível com o SIRGAS 2000 na precisão deste trabalho" };
   }
   function dataExtenso(iso) { var d = new Date(iso); return d.getDate() + " de " + MESES[d.getMonth()] + " de " + d.getFullYear(); }
+  /* Dia da coleta por extenso, no fuso em que a foto foi feita (sem ele, no do aparelho). */
+  function diaDaColeta(col) {
+    if (typeof col.deslocamento_min !== "number") return dataExtenso(col.data_hora_utc);
+    var d = new Date(new Date(col.data_hora_utc).getTime() + col.deslocamento_min * 60000);
+    return d.getUTCDate() + " de " + MESES[d.getUTCMonth()] + " de " + d.getUTCFullYear();
+  }
   /* Código de identificação (NBR 10719): sigla, categoria (LT = laudo de triagem), data e sequência (início do SHA-256 da foto). */
   function codigoLaudo(ctx) {
     var d = new Date(ctx.data || Date.now()), z = function (n) { return ("0" + n).slice(-2); };
@@ -770,8 +776,10 @@
     var dom = res.grupos[0], cp = res.composicao, data = ctx.data || new Date().toISOString(), tl = territorioDe(ctx);
     var cultura = ctx.cultura || res.culturas[0].nome, rec = Motor.recomendar(res, cultura, ctx.analise || {}, P.numero(ctx.prnt) || 80, 20);
     var apt = res.culturas.filter(function (c) { return c.nome === cultura; })[0], mun = tl ? tl.lev.municipio : null, s = [];
-    s.push("Este laudo apresenta a triagem " + (ctx.amostra ? "da amostra de solo " + ctx.amostra : "de uma amostra de solo") + ", fotografada em " +
-      dataExtenso(data) + (mun ? ", no município de " + mun.nome + " (" + mun.uf + ")" : "") +
+    var col = coletaDe(ctx), analise = dataExtenso(data), foto = col && col.data_hora_utc ? diaDaColeta(col) : null;
+    s.push("Este laudo apresenta a triagem " + (ctx.amostra ? "da amostra de solo " + ctx.amostra : "de uma amostra de solo") + ", " +
+      (foto ? "fotografada em " + foto : "") + (foto && foto !== analise ? " e " : "") + (foto === analise ? "" : "analisada em " + analise) +
+      (mun ? ", no município de " + mun.nome + " (" + mun.uf + ")" : "") +
       (temCoordenadas(e) ? ", nas coordenadas " + coordenadas(e.lat, e.lon).gms : "") + ", com o aplicativo " + (app.app || "GeoMaker Solo") +
       (app.versao ? ", versão " + app.versao : "") + ".");
     s.push("O objetivo é indicar a classe provável do solo no segundo nível categórico do Sistema Brasileiro de Classificação de Solos (SiBCS) " +
@@ -1308,7 +1316,7 @@
     d.subsecao("Cor do solo");
     d.paragrafo("A " + proximo("Tabela") + " traz a cor Munsell do grupo de cor predominante, e a " + proximo("Tabela", 2) + ", os grupos de cor da área analisada. " +
       "Os índices derivados da cor estão no " + proximo("Quadro") + ".");
-    var cores = [["Medida (" + (umida ? "úmida" : "seca") + ")", dom.medida], ["Úmida" + (umida ? "" : " (estimada)"), dom.umida], ["Seca" + (umida ? " (estimada)" : ""), dom.seca]];
+    var cores = umida ? [["Medida (úmida)", dom.medida], ["Seca (estimada)", dom.seca]] : [["Medida (seca)", dom.medida], ["Úmida (estimada)", dom.umida]];
     d.tabela([{ t: "Estado", w: 0.3 }, { t: "Notação Munsell", w: 0.22 }, { t: "Matiz", w: 0.1, a: "d" }, { t: "Valor", w: 0.1, a: "d" }, { t: "Croma", w: 0.1, a: "d" }, { t: "Amostra de cor", w: 0.18, a: "c" }],
       cores.map(function (c) {
         return [c[0], { t: munsell(c[1].notacao), negrito: true }, fmt(c[1].h, 1), fmt(c[1].v, 1), fmt(c[1].c, 1), { t: "", fundo: rgb255(c[1].rgb) }];

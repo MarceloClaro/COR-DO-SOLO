@@ -167,7 +167,7 @@
 
   function formatarMunsell(n) {
     if (n.charAt(0) === "N") return "N " + n.slice(1).replace(".", ",") + "/";
-    return n.replace(".", ",");
+    return n.replace(/\./g, ",");
   }
 
   function indiceAvermelhamento(s) {

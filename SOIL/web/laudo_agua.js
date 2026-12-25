@@ -451,7 +451,7 @@
       d.subsecao("Evaporação e reanálise");
       d.paragrafo("A evaporação do solo exposto mede o que a terra nua perde pelos primeiros " + fmt(100 * v.ze_m, 0) + " cm, sem planta nenhuma. Nesta textura" +
         (v.calculada ? "" : " (“" + v.linha + "” na Tabela 7.5 do Boletim 56)") + ", a camada perde de " + entre(v.rew[0], v.rew[1], 0) + " mm na velocidade que o ar pede (REW) e, depois disso, cada vez mais devagar, até o " +
-        "máximo de " + entre(v.tew[0], v.tew[1], 0) + " mm (TEW) " + cit.c("pereira2025") + ". No período, a perda foi de " + entre(v.total[0], v.total[1], 0) + " mm e, nos últimos sete dias, de " +
+        "máximo de " + entre(v.tew[0], v.tew[1], 0) + " mm (TEW)" + (v.calculada ? "" : " " + cit.c("pereira2025")) + ". No período, a perda foi de " + entre(v.total[0], v.total[1], 0) + " mm e, nos últimos sete dias, de " +
         entre(v.ultimos7[0], v.ultimos7[1], 1) + " mm. Os dois limites valem para toda a faixa da textura e para qualquer umidade no início da série." +
         (v.final.lo / v.tew_medio >= 0.9 ? " A superfície já secou e quase não evapora; a perda volta a subir depois da próxima chuva ou irrigação." : ""));
       if (v.calculada) d.paragrafo(textoTexturaCalculada(r, cit));
@@ -693,7 +693,8 @@
       var r = ctx.agua.resultado, x = estado(r);
       if (!x) return "A evapotranspiração de referência média da série foi de " + fmt(r.et0.et0_media, 1) + " mm/dia.";
       return "O balanço hídrico da zona de raízes de " + nomeCultura(r) + " indica depleção provável de " + x.dr + " mm no dia anterior à coleta, para uma água facilmente disponível de " + x.raw +
-        " mm, o que leva à decisão de " + x.acao + "; a salinidade da água tem avaliação: " + textoRiscoAgua(r) + ".";
+        " mm, o que leva à decisão de " + x.acao + "; " + (r.salinidade.agua.salinidade === null ? "o risco de sais não foi avaliado, por falta da condutividade elétrica da água." :
+        "pela condutividade elétrica, a água de irrigação " + (r.salinidade.agua.salinidade === "nenhuma" ? "não tem restrição de uso." : "tem restrição " + r.salinidade.agua.salinidade + " de uso."));
     }
     /* L6: a linha do laudo em texto. */
     function linhaTexto(ctx, temPonto) {
