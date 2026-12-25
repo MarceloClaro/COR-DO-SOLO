@@ -280,7 +280,8 @@ A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma
 | Regra | Descrição | Testes |
 |---|---|---|
 | C5 | **Kc da fase.** As faixas das Tabelas 6.1 a 6.4 valem pelo ponto médio (Kc e h). A fase vem do cartão; a padrão é a intermediária (regras abaixo). | A20 |
-| C6 | **ET0 diária.** `et0Diaria(serie, lat, alt)` chama `GeoAgro.et0Fao56` em cada dia (abaixo). | A21 |
+| C6 | **ET0 diária.** `et0Diaria(serie, ajuste)` chama `GeoAgro.et0Fao56` em cada dia (abaixo). | A21 |
+| C6a | **ET0 corrigida.** O vento e um fator do mês, das estações do INMET mais próximas, corrigem a ET0 da POWER (abaixo). | A58 a A62 |
 
 **Fases do Kc (C5):**
 - **Inicial:** Kc ini da tabela, sem ajuste.
@@ -288,7 +289,7 @@ A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma
   - u2 fica limitado a [1, 6] m/s e RHmin a [20, 80]%.
   - Só se aplica com h > 0,1 m.
   - RHmin = 100 · e°(Tdew)/e°(Tmax) (Eq. 6.17).
-  - Na série diária, u2 e RHmin são as médias dos dias com dado. No plano mensal, são os da normal de cada mês.
+  - u2 e RHmin vêm das estações do INMET (C6a): na série diária, a média dos valores do mês de cada dia; no plano mensal, os do mês. Sem estação, valem os da POWER.
 - **Final:** Kc end pela mesma forma (Eq. 6.19), só quando Kc end > 0,45. Senão, o valor da tabela.
 
 **Oráculos do Kc (C5):**
@@ -309,8 +310,22 @@ A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma
   - Rs/Rso médio;
   - RHmin média e u2 médio;
   - chuva total.
-- O resumo repete o aviso da 1.7.0: em Crateús, a ET0 da POWER ficou cerca de 17% acima da ET0 das normais do INMET.
 
+**Correção pelas estações (C6a).** Fontes, dados e erro medido em FONTES, seção 2a.
+- `GeoAgro.ajusteInmet(lat, lon, tabela)` lê `dados/ajuste_et0.json` e devolve, para cada mês, o vento a 2 m, a RHmin e o fator: a média das 8 estações mais próximas com dado naquele mês, com peso 1/(d + 50)². A distância é a de grande círculo (raio de 6.371 km). Empate de distância segue a ordem do código.
+- Sem estação com dado a até 250 km, o mês fica sem correção (`null`). Sem nenhum mês corrigido, a situação é `sem_estacao`.
+- Devolve também as estações usadas, com a distância, o peso médio nos meses corrigidos e em quantos meses cada uma entrou, a região da estação mais próxima, o aviso pronto e o erro medido.
+- Na série, `et0Diaria(serie, ajuste)`:
+  - ET0 do dia = Eq. 6 com os dados da POWER e o vento do mês das estações, vezes o fator do mês;
+  - `et0_nasa` guarda a ET0 só com os dados da POWER;
+  - vento e RHmin do dia são os das estações;
+  - dia sem algum dado da POWER continua sem ET0;
+  - dia de mês sem correção fica com os valores da POWER.
+- O resumo traz os valores usados, os dias corrigidos e, em `nasa`, os da POWER sem correção. A fração radiativa é a da equação usada.
+- `GeoAgro.et0Mensal(clima, ajuste)` faz a mesma conta com as normais. Servem dela o plano (C12), o contexto climático (C13), a aba Crédito rural e a minuta.
+- Um só `ajuste`, calculado no ponto da coleta, vale para a série e para as normais.
+- `ajusteInmet` recusa uma tabela que falta, e `avaliar` sempre a pede: a ET0 nunca sai sem correção em silêncio.
+- O balanço, o manejo, a evaporação do solo e o plano usam a ET0 corrigida. O EVLAND e a umidade da reanálise ficam como vieram.
 ### 5.3 Balanço hídrico
 
 | Regra | Descrição | Testes |
@@ -397,8 +412,8 @@ A AD da IN 1/2022 é da camada de 0 a 40 cm. Para Zr maior, o app supõe a mesma
 | C14 | **Salinidade e sodicidade.** Água pela FAO-29, solo pelo SiBCS e lixiviação pela FAO-29 e pelo FAO-56 (abaixo). | A31, A32 |
 
 **Plano mensal (C12).** Para cada mês:
-- **ET0:** de `GeoAgro.et0Mensal`.
-- **Kc do mês:** pela regra de C5, com u2 e RHmin da normal do mês.
+- **ET0:** de `GeoAgro.et0Mensal`, corrigida (C6a).
+- **Kc do mês:** pela regra de C5, com u2 e RHmin das estações naquele mês.
 - **ETc:** Kc × ET0, em mm/dia e em mm no mês.
 - **Chuva normal:** a média dos 25 anos.
 - **Chuva de ano seco (P80):** percentil 20 dos 25 totais do mês, na posição m/(N + 1). Com N = 25, a posição é 5,2, ou seja, o 5º menor valor mais 0,2 da diferença até o 6º.
@@ -412,7 +427,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 - **Semiárido oficial:** com o código IBGE do município, `GeoAgro.contextoMunicipio` diz se ele está no Semiárido. Fonte: IBGE 2025, com a delimitação da SUDENE pela Resolução CONDEL 150/2021.
 - **Indicadores das normais (sempre):**
   - chuva anual e ET0 anual;
-  - razão P/ET0, rotulada "Penman-Monteith, POWER; não é o índice de Thornthwaite";
+  - razão P/ET0, com a ET0 corrigida, rotulada "Penman-Monteith; não é o índice de Thornthwaite";
   - "chuva anual ≤ 800 mm", um dos critérios da SUDENE, rotulado como indicador da POWER, não como enquadramento oficial.
 - **Hipótese de clima semiárido da Tabela 1 da FAO-29:** atendida com Semiárido oficial ou, sem município, com chuva ≤ 800 mm. Fora dela, o laudo diz que a chuva contribui para a lixiviação e que as restrições da tabela tendem a ser conservadoras.
 
@@ -482,7 +497,8 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 
 **Limitações (C17):**
 - célula de 0,5° × 0,625°;
-- ET0 da POWER acima da de estação;
+- ET0 corrigida pelas estações do INMET, com o erro medido;
+- chuva da POWER sem correção, com o erro medido e a recomendação do pluviômetro;
 - AD de 0 a 40 cm estendida à Zr;
 - chuva no começo do dia;
 - escoamento e ascensão capilar em zero;
@@ -536,7 +552,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 **Resultado no cartão (I4):**
 - decisão (irrigar, aguardar, medir ou indeterminada) e faixa de Dr, com a RAW;
 - TAW e RAW das duas zonas;
-- ET0 da série;
+- ET0 da série, com o valor da NASA e a estação mais próxima usada na correção;
 - manejo (irrigações, intervalo e lâminas);
 - mês crítico do plano;
 - salinidade;
@@ -558,7 +574,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 **Entrada da seção:** o laudo recebe `ctx.agua = { resultado: GeoAgua.avaliar(...) ou null, revisao: { numero, resumo } ou null }` e `ctx.mapas = Territorio.situacaoMapas(...)`. Sem `ctx.mapas`, o quadro dos mapas sai do levantamento que veio em `ctx.territorio`.
 
 **Subseções da seção nova (L1):**
-1. Condições meteorológicas e ET0 da série: quadro-resumo de C6.
+1. Condições meteorológicas e ET0 da série: quadro-resumo de C6 e a correção de C6a (por que existe, as estações usadas com distância e peso, a tabela dos 12 meses com a ET0 da NASA, o vento, o fator, a ET0 corrigida e a umidade, e o erro medido no país e na região do ponto).
 2. Água disponível no solo: textura, AD (origem e faixa), Zr para irrigação e de sequeiro com cada fonte e o motivo, TAW, RAW e p. Quando as duas profundidades são iguais, o quadro tem uma linha só ("Irrigada e de sequeiro").
 3. Balanço hídrico:
    - figura com a faixa de Dr da zona para irrigação, a linha da RAW e as barras de chuva, desenhada com `retangulo`, `linha`, `caminho` e `texto` do `pdf.js`;
@@ -587,6 +603,8 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | `sudene2021` | Resolução CONDEL/SUDENE 150/2021 |
 | `ibge_semiarido` | IBGE 2025 |
 | `nasa_power` | POWER horária, diária e mensal, comunidade AG (a mesma referência da chuva estimada) |
+| `inmet` | Dados históricos das estações automáticas do INMET (a mesma referência dos avisos) |
+| `rosa2023` | NASA POWER contra estações de superfície, por clima |
 | `bosilovich2016` | Especificação de arquivos do MERRA-2 (GMAO Office Note 9) |
 | `spearman1904` | Correlação de postos |
 
@@ -671,6 +689,13 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | A55 | Arroz de sequeiro: a fração fixa corresponde a 90% da capacidade de campo, sem ajuste de textura nem de demanda |
 | A56 | A faixa da evaporação contém todo par de TEW e REW da textura, toda umidade inicial e todo tempo nos dias sem registro (sorteio) e é alcançada nos extremos |
 | A57 | O laudo cita a fonte de cada profundidade de raiz, mostra as duas zonas só quando são diferentes e explica a textura calculada, o limite do arroz e a tolerância em faixa ou em classe |
+| A58 | `ajusteInmet` em Crateús igual ao oráculo independente (fator, vento e RHmin dos 12 meses, estações, distâncias e pesos); cada valor fica entre o menor e o maior das estações usadas; os pesos somam 1 |
+| A59 | Sem estação com dado a até 250 km: mês sem correção, ET0 da POWER e aviso próprio |
+| A60 | A ET0 de cada dia é a Eq. 6 com o vento das estações, vezes o fator do mês; dia sem dado da POWER continua sem ET0; o resumo traz os valores usados e os da POWER |
+| A61 | O Kc da série e o do plano usam o vento e a umidade das estações; sem estação, os da POWER |
+| A62 | O plano, o contexto climático e a aba Crédito rural usam a mesma ET0 corrigida |
+| A63 | A tabela `ajuste_et0.json`: formato, fatores plausíveis e o erro mediano e o do percentil 90 publicados refeitos com a função do app, tirando cada estação da própria média |
+| A64 | O laudo e o cartão mostram a ET0 da NASA, o fator, as estações e o erro medido |
 
 **Paridade Python.** `geomaker_solo/agua.py` repete as funções de `GeoAgua`. Cada caso roda nos dois lados, e as saídas e as mensagens de erro têm de coincidir:
 - `tests/agua_paridade.js` roda os casos no JavaScript, com as tabelas de `dados/` injetadas como no app;

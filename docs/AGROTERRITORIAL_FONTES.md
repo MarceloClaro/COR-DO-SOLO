@@ -118,7 +118,8 @@ Pesquisa feita de 13 a 18/12/2026 com requisições reais, o User-Agent do proje
 | Embrapa GeoInfo, `geonode:ad_brasil` (WFS com CORS `*`) | link nesta versão: a licença CC BY-NC 3.0 BR exige aviso de uso não comercial em toda saída (especificação, seção 10.6) |
 | SNIRH: outorgas federais (`SRE/OutorgasDireitodeUso/FeatureServer/0`) e subterrâneas do CNARH (`SFI/cnarh_dados_abertos_v31082022/FeatureServer/5`), CORS `*` | link nesta versão (especificação, seção 10.6). Quando entrar, sem `NOME_DO_REQUERENTE` nem `NOME_EMPREENDIMENTO`. Não constar no mapa não prova que não existe outorga |
 | FUNCEME, API de pluviometria (Ceará), CORS `*`, não documentada | link nesta versão: a API não é documentada (especificação, seção 10.6) |
-| INMET: normais 1991–2020 | descartada: o método da evapotranspiração não é documentado, e Crateús não tem dados no período |
+| INMET: normais 1991–2020 | descartada como fonte da ET0: o método da evapotranspiração não é documentado, e Crateús não tem dados no período. Os dados medidos (temperatura, orvalho, vento e insolação) serviram para conferir a correção abaixo |
+| INMET: dados históricos das estações automáticas | snapshot `ajuste_et0` (1.8.0): fatores mensais que corrigem a ET0 da NASA POWER, com o erro medido em estações deixadas de fora (docs/AGUA_SOLO_FONTES.md, seção 2a) |
 | HidroWeb, SAR, Portal Hidrológico do Ceará, CEMADEN, BDMEP e Dados Históricos do INMET | link (login, sem CORS ou arquivo grande demais) |
 | SmartSolos Expert (Embrapa) | descartada: exige conta e o perfil completo do solo |
 

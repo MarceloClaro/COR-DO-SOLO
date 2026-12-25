@@ -96,6 +96,75 @@ A resposta foi guardada como `SOIL/tests/agua/power_mensal_2001_2025.json`.
 
 O app usa os 25 anos completos anteriores ao ano da coleta. Nenhum mês posterior à coleta entra na normal.
 
+## 2a. Estações do INMET: a correção da ET0 e o vento do Kc
+
+**O problema.** Em Crateús, a ET0 da POWER chegou a 9 mm/dia na série de agosto a dezembro de 2026, e a ETc do milho, a 12 mm/dia. A causa principal é o vento: a POWER dá 4,0 m/s a 2 m, e a estação da cidade mede 1,1 a 1,9 m/s.
+
+**O que dizem as fontes:**
+- **FAO-56 (2025), p. 47:** a ET0 de grades meteorológicas superou a de 100 estações agrícolas de referência dos Estados Unidos em 10 a 30% no verão.
+- **FAO-56 (2025), p. 35:** a razão entre a ET0 de dados completos e a de dados estimados deve ficar perto de um; quando se afasta, "a razão pode ser usada como fator de correção". A conferência deve ser feita mês a mês, e um erro acima de 20% da ET0 média pede análise das causas.
+- **Rosa, Souza e Santos (2023):** em 21 estações, o vento foi a variável com maior desvio na NASA POWER, e ela o superestima nos climas BSh (o semiárido quente), BWh, Cfa e Cfb. ROSA, S. L. K.; SOUZA, J. L. M. de; SANTOS, A. A. dos. Data from NASA Power and surface weather stations under different climates on reference evapotranspiration estimation. *Pesquisa Agropecuária Brasileira*, v. 58, e03261, 2023. https://doi.org/10.1590/S1678-3921.pab2023.v58.03261.
+
+**Dados.** Os arquivos anuais das estações automáticas do INMET (https://portal.inmet.gov.br/dadoshistoricos, baixados em 25/12/2026, sem login) e a série diária da POWER no ponto de cada estação, com os mesmos parâmetros e a mesma hora solar que o app usa. A página do INMET não traz termo de uso; o app publica só as médias calculadas, com a fonte.
+
+**Dias aceitos.** O dia é o do fuso da estação. Entram os dias com as 24 leituras de temperatura, orvalho e vento e ao menos 12 das 13 horas de sol. Nada é preenchido. Saem:
+- os dias fora dos limites físicos (Rs de 0,03 Ra a 1,12 Rso, Tmín < Tmáx, orvalho até a Tmáx, vento até 20 m/s, algum vento no dia);
+- os bimestres em que os dias limpos da estação e do satélite diferem mais de 10% na radiação (sensor sujo ou descalibrado);
+- os meses com 20 horas ou mais de calma em 30% dos dias (anemômetro parado) ou com menos de 15 dias bons.
+
+**Valores de cada estação.** Para cada estação e mês do ano, com ao menos 2 anos e 40 dias bons de 2020 a 2025:
+- vento médio a 2 m (medido a 10 m e convertido pela Eq. 47 da edição de 1998, × 0,748);
+- umidade relativa mínima média, medida;
+- fator = média da ET0 da estação ÷ média da ET0 calculada, nos mesmos dias, com os dados da POWER e o vento médio da estação.
+
+O vento é o que a POWER mais erra, por isso ele é trocado dentro da equação. O fator corrige o que sobra das outras entradas: vai de 0,82 a 1,13 em 98% dos casos.
+
+São 481 estações, 4.166 pares de estação e mês e 460.606 dias. Em um ponto qualquer, cada valor do mês é a média das 8 estações mais próximas com dado naquele mês, com peso 1/(d + 50)², d em km. A ET0 sai da equação com esse vento, vezes esse fator. Sem estação a até 250 km, não há correção.
+
+**Erro medido.** A estação avaliada nunca entra na própria média:
+
+| Comparação com a estação | Casos | Viés sem → com | RMSE sem → com | Erro mediano sem → com |
+|---|---|---|---|---|
+| ET0 média do mês | 4.112 | 9,7% → 0,4% | 20,2% → 9,3% | 11,9% → 5,5% |
+| ET0 média de 7 dias | 55.146 | 9,9% → 0,4% | 21,9% → 11,9% | 12,4% → 7,3% |
+| ET0 de cada dia | 422.304 | 9,9% → 0,4% | 24,5% → 15,7% | 14,7% → 10,1% |
+| ETc do milho (com vento e umidade das vizinhas no Kc) | 4.112 | 11,1% → 0,2% | 24,5% → 11,1% | 13,9% → 6,6% |
+| 2026, ano que não entrou nos fatores | 2.462 | 12,3% → 2,7% | 23,1% → 11,0% | 14,0% → 6,5% |
+| Estações convencionais, normais de 1991 a 2020 | 999 | 9,4% → −0,1% | 19,4% → 7,7% | 9,6% → 5,1% |
+
+| Região | RMSE da ET0 do mês sem → com | Viés sem → com |
+|---|---|---|
+| Norte | 17,5% → 8,4% | 4,1% → −0,3% |
+| Nordeste | 25,9% → 9,3% | 19,3% → 0,6% |
+| Centro-Oeste | 19,9% → 9,4% | 11,3% → 0,9% |
+| Sudeste | 18,2% → 10,2% | 11,1% → 0,5% |
+| Sul | 13,3% → 7,5% | −4,3% → −0,1% |
+
+O erro não cresce com a distância até 250 km: o RMSE com a correção vai de 8,3% a 10,3% nas quatro faixas de distância.
+
+**O que foi testado e não entrou** (RMSE da ET0 do mês):
+- só o fator, com o vento da POWER na equação: 11,2%;
+- só o vento das estações, sem fator: 10,7%, e a ET0 ainda fica 3,9% acima;
+- razão entre os ventos: 33%, porque em parte da Amazônia e do Sul a POWER dá vento quase nulo e a razão explode;
+- média dos logaritmos, diferença em mm, mediana ponderada e retirada de estações discrepantes: o mesmo erro da média simples. Ficou a conta mais simples;
+- 5 e 12 vizinhas, no lugar de 8, com outros pesos: de 9,2% a 9,6%;
+- variação do vento de um dia para o outro, da POWER: ganho de 0,2 ponto no erro do dia, dentro do que muda com o método.
+- Aprendizado de máquina não foi testado.
+**Chuva: sem correção.** Nas normais de 182 estações, a chuva da POWER fica 8,2% abaixo da medida, com RMSE mensal de 20,6%; o fator das vizinhas só o levaria a 17,9%. No dia a dia (422.465 dias), a POWER mostra 20 mm ou mais em só 26% dos dias em que a estação mediu isso, e 40% dos dias em que ela dá 1 mm ou mais são secos na estação. O app não corrige a chuva: diz esse erro e recomenda um pluviômetro na área.
+
+**Limites:**
+- As estações ficam em terreno sem irrigação. Pelo FAO-56 (2025), p. 50, o ar sobre área irrigada é mais frio e úmido, e a ET0 de estação em ambiente seco pode ficar 20 a 30% acima da de referência. A ET0 corrigida ainda pode estar acima da real na época seca.
+- Os fatores vêm do MERRA-2; os dias mais recentes da série (GEOS-IT) usam o mesmo fator.
+- As normais do INMET de 1991 a 2020 só serviram para a conferência: a obra permite reprodução com a fonte, sem fim comercial.
+
+**Para refazer** (cerca de 900 MB e 13 minutos):
+
+```
+cd SOIL
+python3 -I ferramentas/baixar_estacoes.py PASTA
+python3 ferramentas/gerar_ajuste_et0.py PASTA municipios.csv estados.csv
+```
+
 ## 3. FAO-56: evapotranspiração e manejo da água no solo
 
 O app usa duas edições do Boletim 56, cada uma no que só ela traz ou no que ela atualizou:
