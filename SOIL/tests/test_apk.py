@@ -317,7 +317,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
     assert laudo["classe"] == "Neossolo Litólico" and laudo["classe_sibcs"] == "NEOSSOLO LITÓLICO (RL)"
     assert re.fullmatch(r"GMS-LT-20261211-[0-9A-F]{8}", laudo["codigo"])
     leitor, txt, txt2 = _texto_pdf(tmp_path / "laudo_0.pdf")
-    assert 18 <= len(leitor.pages) <= 30
+    assert 18 <= len(leitor.pages) <= 37
     info = leitor.metadata
     assert "Laudo" in info.title and info.author == "Prof. Marcelo Claro" and "SiBCS" in info["/Keywords"]
     for trecho in (
@@ -475,7 +475,7 @@ def test_laudo_completo_e_relatorio_de_validacao_em_pdf(tmp_path):
 
     # o mesmo laudo com o levantamento automático do ponto e os mapas do meio físico
     leitor, txt, txt2 = _texto_pdf(tmp_path / "laudo_0_territorio.pdf")
-    assert 24 <= len(leitor.pages) <= 37
+    assert 24 <= len(leitor.pages) <= 46
     for trecho in (
         "Levantamento automático das camadas no ponto",
         "Crateús – CE (IBGE 2304103)",
@@ -697,6 +697,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
         "Meteorologia",
         "Água",
         "Análise integrada",
+        "Hortaliças",
         "Composição",
         "Culturas",
     ]
@@ -1289,6 +1290,38 @@ def test_app_no_navegador_analise_integrada(tmp_path):
     assert out["reaberto"] == com_agua
 
 
+@pytest.mark.skipif(not _tem_playwright(), reason="Node.js com Playwright não instalado")
+def test_app_no_navegador_hortalicas(tmp_path):
+    """Cartão "Hortaliças" no navegador (docs/HORTALICAS_ESPEC.md, seção 6): do solo ao mês, ao laudo e à reabertura."""
+    _imagens_dos_servicos(tmp_path)
+    cena = np.empty((360, 480, 3))
+    cena[:] = _camera(rgb_para_lab(rgb_da_notacao("2.5YR 4/6")))
+    (tmp_path / "campo.jpg").write_bytes(_foto_de_celular(cena, SAMSUNG, quando="2026:12:16 10:00:00"))
+    with _servidor(WEB) as base:
+        out = json.loads(_node(SOIL / "tests" / "horta_navegador.js", base, tmp_path, timeout=120))
+    assert out["erros"] == [] and out["estouro"] == [], (out["erros"], out["estouro"])
+    assert max(out["largura"]) <= 360, out["largura"]
+
+    # sem o clima, a época sai do mapa e do solo, e o cartão leva à meteorologia; com ele, a rega entra e só falta o sal
+    conta = r"Das 48 hortaliças, .+ não são indicadas neste local\."
+    antes, depois = out["antes"], out["depois"]
+    assert antes["texto"].startswith("Em dezembro, ") and re.search(conta, antes["texto"])
+    assert "cartao-meteo" in antes["botoes"] and "L/m² por dia" not in antes["texto"]
+    assert depois["texto"].startswith("Em dezembro, ") and depois["botoes"] == ["cartao-agua"]
+    assert "L/m² por dia no mês mais exigente" in depois["texto"] and depois["regiao_oculta"] is True
+    # o mapa diz que é Ceará: morango fica de fora com o motivo
+    assert "Morango. A Embrapa não recomenda o plantio no Nordeste em nenhum mês." in depois["texto"]
+
+    # o mês escolhido vai para o laudo e volta com a análise reaberta sem internet
+    marco = out["marco"]
+    assert marco.startswith("Em março, ") and marco != depois["texto"]
+    laudo = _corrido(_texto_pdf(tmp_path / "laudo_horta.pdf")[1])
+    frases = [re.match(r"Em março, [^.]+\.", marco).group(0), re.search(conta, marco).group(0)]
+    for trecho in ["9 HORTALIÇAS PARA HORTA ESCOLAR", "10 CONSIDERAÇÕES FINAIS"] + frases:
+        assert trecho in laudo, trecho
+    assert out["reaberto"] == marco and out["mes_reaberto"] == "3"
+
+
 def _confere_estatistica(out, aud, tab):
     """Aba Estatística (1.6.0): levantamentos completados, laboratório importado e cálculos gravados no banco."""
     assert "Análises no aparelho 4" in out["est_resumo_antes"] and "Com território 1" in out["est_resumo_antes"]
@@ -1598,10 +1631,12 @@ def test_paginas_do_app_carregam_os_modulos_novos():
     # estatistica.js, agro.js e agua.js antes de meteorologia.js, que usa GeoAgua; laudo_*.js antes de relatorio.js
     assert ordem == ["erros.js", "dados.js", "modelo.js", "motor.js", "pesquisa.js", "calibracao.js", "telas.js",
                      "mapa.js", "territorio.js", "estatistica.js", "agro.js", "agua.js", "meteorologia.js",
-                     "geociencias.js", "imovel.js", "cruzamentos.js", "preditores.js", "variaveis.js", "pdf.js",
-                     "laudo_agua.js", "laudo_solo.js", "laudo_imovel.js", "laudo_cruzamentos.js", "relatorio.js",
+                     "geociencias.js", "imovel.js", "cruzamentos.js", "hortalicas.js", "preditores.js", "variaveis.js",
+                     "pdf.js", "laudo_agua.js", "laudo_solo.js", "laudo_imovel.js", "laudo_cruzamentos.js",
+                     "laudo_hortalicas.js", "relatorio.js",
                      "dossie.js", "minuta.js", "creditos.js", "coleta.js", "aba_estatistica.js", "aba_credito.js",
-                     "tela_calibracao.js", "tela_agua.js", "tela_imovel.js", "tela_cruzamentos.js", "guardados.js",
+                     "tela_calibracao.js", "tela_agua.js", "tela_imovel.js", "tela_cruzamentos.js",
+                     "tela_hortalicas.js", "guardados.js",
                      "app.js"]
     for arq in ordem:
         assert (WEB / arq).is_file(), arq

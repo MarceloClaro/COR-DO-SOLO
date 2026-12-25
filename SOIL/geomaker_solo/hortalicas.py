@@ -1,8 +1,8 @@
 """Hortaliças para horta escolar e agricultura familiar (docs/HORTALICAS_ESPEC.md).
 
 Gêmeo em Python de web/hortalicas.js: cruza cada uma das 48 hortaliças de dados/hortalicas.json com o solo, o relevo, o
-clima, a água e a região do local. O pior fator decide: 0 livre, 1 com manejo, 2 impede. tests/test_hortalicas.py confere
-que as duas versões dão o mesmo resultado. O que falta vira uma falta declarada, nunca um valor suposto.
+clima, a água e a região do local. O pior fator decide: 0 livre, 1 com manejo, 2 impede. tests/test_hortalicas.py
+confere que as duas versões dão o mesmo resultado. O que falta vira uma falta declarada, nunca um valor suposto.
 """
 import math
 
@@ -137,7 +137,8 @@ def calcario(h, e):
     v = (h["v"]["ufv"] or []) + (h["v"]["iac"] or [])
     v2 = [min(v), max(v)] if v else list(TAB["geral"]["v"])
     alto = _finito(e.get("ph")) and e["ph"] >= (h["ph"] or TAB["geral"]["ph"])[1]
-    return {"v2": v2, "ph_alto": alto, "dose": [0 if alto else 100 * max(0, x - e["v"]) * e["t"] / e["prnt"] for x in v2]}
+    return {"v2": v2, "ph_alto": alto,
+            "dose": [0 if alto else 100 * max(0, x - e["v"]) * e["t"] / e["prnt"] for x in v2]}
 
 
 def adubo(h):
@@ -154,9 +155,11 @@ def _fatores_do_solo(h, e):
     """(id, nível, motivo, valores) dos fatores que não dependem da época."""
     d, saida = e.get("drenagem"), []
     if e.get("textura"):
-        saida.append(("textura", _nivel_textura(h, e["textura"], d), "arenosa" if e["textura"] == "arenosa" else "argilosa", {}))
+        motivo = "arenosa" if e["textura"] == "arenosa" else "argilosa"
+        saida.append(("textura", _nivel_textura(h, e["textura"], d), motivo, {}))
     if d:
-        saida.append(("drenagem", _nivel_drenagem(h, d), "seco" if h["umido"] else "encharca" if d == "ma" else "lenta", {}))
+        motivo = "seco" if h["umido"] else "encharca" if d == "ma" else "lenta"
+        saida.append(("drenagem", _nivel_drenagem(h, d), motivo, {}))
     if e.get("profundidade"):
         saida.append(("profundidade", _nivel_profundidade(h, e["profundidade"]), e["profundidade"], {}))
     if h["grupo"] == "raiz" and e.get("pedras"):
@@ -186,7 +189,8 @@ def avaliar(h, e):
         if cota is not None:
             alt = e["altitude"] if _finito(e.get("altitude")) else None
             nivel = 1 if alt is None else 2 if alt < cota else 0
-            lista.append(("altitude", nivel, "sem_medida" if alt is None else "baixa", {"altitude": alt, "minima": cota}))
+            motivo = "sem_medida" if alt is None else "baixa"
+            lista.append(("altitude", nivel, motivo, {"altitude": alt, "minima": cota}))
     lista += _fatores_do_solo(h, e)
     fatores = [{"id": i, "nivel": n, "motivo": m if n else None, **v} for i, n, m, v in lista]
     tipo = meses[melhor - 1]["tipo"] if melhor else None
@@ -211,11 +215,13 @@ def analisar(e):
     comuns = _cuidados_comuns(lista)
     chaves = {(c["id"], c["motivo"]) for c in comuns}
     for a in lista:
-        a["proprio"] = max((f["nivel"] for f in a["fatores"] if f["nivel"] != 1 or (f["id"], f["motivo"]) not in chaves), default=0)
+        a["proprio"] = max((f["nivel"] for f in a["fatores"]
+                            if f["nivel"] != 1 or (f["id"], f["motivo"]) not in chaves), default=0)
     resumo = {v: sum(a["veredito"] == v for a in lista) for v in VEREDITOS}
     resumo["so_comum"] = sum(a["proprio"] == 0 for a in lista)
-    tem = {"regiao": e.get("regiao"), "clima": e.get("clima"), "textura": e.get("textura"), "drenagem": e.get("drenagem"),
-           "profundidade": e.get("profundidade"), "declive": _finito(e.get("declive")), "sais": _finito(e.get("ece")),
+    tem = {"regiao": e.get("regiao"), "clima": e.get("clima"), "textura": e.get("textura"),
+           "drenagem": e.get("drenagem"), "profundidade": e.get("profundidade"),
+           "declive": _finito(e.get("declive")), "sais": _finito(e.get("ece")),
            "quimica": _finito(e.get("v")) and _finito(e.get("t"))}
     return {"lista": lista, "resumo": resumo, "comuns": comuns, "faltas": [k for k, v in tem.items() if not v]}
 

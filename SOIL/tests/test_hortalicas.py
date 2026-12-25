@@ -38,8 +38,9 @@ def test_tabela_e_a_que_o_gerador_escreve():
     fundos = {v: k for k, v in g.PROFUNDIDADE_FAO.items()}
     base = {h["ecocrop"]: {"TMIN": h["temp"][0], "TOPMN": h["temp"][1], "TOPMX": h["temp"][2], "TMAX": h["temp"][3],
                            "TEXT": ", ".join(texturas[t] for t in h["textura"]["otima"]),
-                           "TEXTR": ", ".join(texturas[t] for t in h["textura"]["aceita"]), "DEP": fundos[h["raiz_solo"][0]],
-                           "DEPR": fundos[h["raiz_solo"][1]], "DRA": "poorly" if h["umido"] else "well"}
+                           "TEXTR": ", ".join(texturas[t] for t in h["textura"]["aceita"]),
+                           "DEP": fundos[h["raiz_solo"][0]], "DEPR": fundos[h["raiz_solo"][1]],
+                           "DRA": "poorly" if h["umido"] else "well"}
             for h in TAB["hortalicas"]}
     assert g.montar(base) == TAB
 
@@ -58,7 +59,8 @@ def test_transcricoes_tem_as_mesmas_hortalicas():
 
 def test_caso_a_mao():
     clima = {"tmed": [27] * 12, "tmin": [22] * 12, "et0": [180] * 12, "et0_dia": [6] * 12, "chuva": [30] * 12}
-    r = H.avaliar(H.planta("alface"), {"regiao": "NE", "clima": clima, "ad": 1, "v": 50, "t": 6, "prnt": 90, "ph": None})
+    local = {"regiao": "NE", "clima": clima, "ad": 1, "v": 50, "t": 6, "prnt": 90, "ph": None}
+    r = H.avaliar(H.planta("alface"), local)
     # (30 - 27) / (30 - 21) = 1/3, abaixo de 0,4: calor, com a cultivar de verão
     assert (r["veredito"], r["fatores"][0]["motivo"], r["meses"][0]["tipo"]) == ("manejo", "calor", "de verão")
     assert r["meses"][0]["s"] == pytest.approx(1 / 3)
@@ -78,18 +80,21 @@ def _local(s):
     clima = {"tmed": tmed, "tmin": [t - s.uniform(3, 8) for t in tmed], "et0": [s.uniform(40, 220) for _ in range(12)],
              "chuva": [s.choice([0, s.uniform(0, 320)]) for _ in range(12)]}
     clima["et0_dia"] = [x / 30.4 for x in clima["et0"]]
-    return {"regiao": talvez(s.choice(REGIOES), 0.95), "clima": talvez(clima, 0.9), "altitude": talvez(s.uniform(0, 1500)),
+    return {"regiao": talvez(s.choice(REGIOES), 0.95), "clima": talvez(clima, 0.9),
+            "altitude": talvez(s.uniform(0, 1500)),
             "textura": talvez(s.choice(["arenosa", "media", "argilosa", "muito_argilosa"]), 0.95),
             "drenagem": talvez(s.choice(["boa", "boa", "moderada", "imperfeita", "ma"]), 0.95),
             "profundidade": talvez(s.choice(["raso", "medio", "profundo", "profundo"]), 0.95),
-            "declive": talvez(s.choice([8, 20, s.uniform(0, 30)])), "pedras": s.random() < 0.3, "classe_sodica": s.random() < 0.2,
-            "ece": talvez(s.choice([s.uniform(0, 3), s.uniform(0, 14)]), 0.6), "pst": talvez(s.choice([6, 15, s.uniform(0, 20)]), 0.4),
+            "declive": talvez(s.choice([8, 20, s.uniform(0, 30)])),
+            "pedras": s.random() < 0.3, "classe_sodica": s.random() < 0.2,
+            "ece": talvez(s.choice([s.uniform(0, 3), s.uniform(0, 14)]), 0.6),
+            "pst": talvez(s.choice([6, 15, s.uniform(0, 20)]), 0.4),
             "v": talvez(s.uniform(5, 95), 0.9), "t": talvez(s.uniform(1, 25), 0.95), "ph": talvez(s.uniform(4, 8), 0.5),
             "prnt": s.choice([60, 80, 100]), "ad": talvez(s.uniform(0.3, 1.8), 0.9)}
 
 
 def _python(casos):
-    """Cada caso no módulo Python; as funções que recebem a hortaliça recebem o código, como no executor do JavaScript."""
+    """Cada caso no módulo Python; onde a função recebe a hortaliça, o caso traz o código, como no executor em JS."""
     por_codigo = {"agua_do_ciclo", "mes_de_plantio", "rendimento", "calcario", "adubo"}
     saida = {}
     for nome, lista in casos.items():

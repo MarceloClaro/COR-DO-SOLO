@@ -96,7 +96,28 @@
   ],
   "formula_npk": "4-30-16",
   "formula_g_m2": 100,
-  "calcario_dias_antes": 90
+  "calcario_dias_antes": 90,
+  "produtos": [
+   [
+    "n",
+    "ureia",
+    0.45
+   ],
+   [
+    "p2o5",
+    "superfosfato simples",
+    0.18
+   ],
+   [
+    "k2o",
+    "cloreto de potássio",
+    0.58
+   ]
+  ],
+  "cobertura": {
+   "sulfato_amonio_g_m2": 10,
+   "ureia_g_m2": 5
+  }
  },
  "referencia": {
   "agua": "alface",

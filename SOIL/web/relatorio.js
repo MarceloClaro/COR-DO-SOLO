@@ -19,9 +19,9 @@
 (function (raiz, fabrica) {
   if (typeof module === "object" && module.exports) {
     module.exports = fabrica(require("./motor.js"), require("./pesquisa.js"), require("./mapa.js"), require("./pdf.js"), require("./territorio.js"),
-      require("./meteorologia.js"), require("./laudo_agua.js"), require("./laudo_solo.js"), require("./laudo_imovel.js"), require("./laudo_cruzamentos.js"));
-  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua, raiz.GeoLaudoSolo, raiz.GeoLaudoImovel, raiz.GeoLaudoCruzamentos);
-})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo, LaudoImovel, LaudoCruzamentos) {
+      require("./meteorologia.js"), require("./laudo_agua.js"), require("./laudo_solo.js"), require("./laudo_imovel.js"), require("./laudo_cruzamentos.js"), require("./laudo_hortalicas.js"));
+  } else raiz.GeoRelatorio = fabrica(raiz.GeoMotor, raiz.GeoPesquisa, raiz.GeoMapa, raiz.GeoPDF, raiz.GeoTerritorio, raiz.GeoMeteo, raiz.GeoLaudoAgua, raiz.GeoLaudoSolo, raiz.GeoLaudoImovel, raiz.GeoLaudoCruzamentos, raiz.GeoLaudoHortalicas);
+})(typeof self !== "undefined" ? self : this, function (Motor, P, Mapa, GeoPDF, Territorio, Meteo, LaudoAgua, LaudoSolo, LaudoImovel, LaudoCruzamentos, LaudoHortalicas) {
   "use strict";
 
   var MARCA = [0.604, 0.247, 0.078], TINTA = [0.13, 0.11, 0.1], CINZA = [0.42, 0.4, 0.38], CLARO = [0.96, 0.94, 0.91];
@@ -241,6 +241,20 @@
     sousa2016: ["Sousa et al., 2016", "SOUSA, D. M. G. de; NUNES, R. de S.; REIN, T. A.; SANTOS JÚNIOR, J. de D. G. dos. ", "Manejo da adubação fosfatada para culturas anuais no Cerrado", ". Planaltina, DF: Embrapa Cerrados, 2016. (Circular técnica, 33). Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1061419/1/CT33.pdf. Acesso em: {acesso}."],
     thornthwaite1955: ["Thornthwaite; Mather, 1955", "THORNTHWAITE, C. W.; MATHER, J. R. ", "The water balance", ". Centerton: Drexel Institute of Technology, Laboratory of Climatology, 1955. (Publications in Climatology, v. 8, n. 1)."]
   });
+  // hortaliças (docs/HORTALICAS_ESPEC.md)
+  Object.assign(REFS, {
+    brasil2009: ["Brasil, 2009", "BRASIL. ", "Lei nº 11.947, de 16 de junho de 2009", ". Dispõe sobre o atendimento da alimentação escolar e do Programa Dinheiro Direto na Escola aos alunos da educação básica. Brasília, DF: Presidência da República, 2009. Disponível em: https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/lei/l11947.htm. Acesso em: {acesso}."],
+    brasil2025: ["Brasil, 2025", "BRASIL. ", "Lei nº 15.226, de 30 de setembro de 2025", ". Altera a Lei nº 11.947, de 16 de junho de 2009, para dispor sobre o prazo de validade dos gêneros alimentícios adquiridos no âmbito do PNAE e para estabelecer em 45% o percentual mínimo para aquisição de gêneros alimentícios diretamente da agricultura familiar. Brasília, DF: Presidência da República, 2025. Disponível em: https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15226.htm. Acesso em: {acesso}."],
+    clemente2015: ["Clemente, 2015", "CLEMENTE, F. M. V. T. (ed.). ", "Produção de hortaliças para agricultura familiar", ". Brasília, DF: Embrapa, 2015. 108 p. Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1020866/1/Producao-de-Hortalicas-para-a-Agricultura-Familiar.pdf. Acesso em: {acesso}."],
+    costa2008: ["Costa; Ferreira; Araújo, 2008", "COSTA, M. C. G.; FERREIRA, G. B.; ARAÚJO, A. M. de. ", "Apostila do Curso de Interpretação de Análises de Solo e Recomendação de Calagem e Adubação no Estado de Roraima", ". Boa Vista: Embrapa Roraima, 2008. 82 p. (Documentos, 8). Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/695393/1/doc082008soloapostilamiriam.pdf. Acesso em: {acesso}."],
+    ecocrop: ["FAO, 2015", "FAO. ", "ECOCROP", ": database of crop constraints and characteristics. Rome: FAO, 2015. Última versão da base. Disponível em: https://www.fao.org/geospatial/data-and-tools/data-portals/ecocrop/en. Acesso em: {acesso}."],
+    gondim2010: ["Gondim, 2010", "GONDIM, A. (ed.). ", "Catálogo brasileiro de hortaliças", ": saiba como plantar e aproveitar 50 das espécies mais comercializadas no País. Brasília, DF: Embrapa Hortaliças; Sebrae, 2010. Disponível em: https://www.infoteca.cnptia.embrapa.br/bitstream/doc/887213/1/Catalogohortalicas.pdf. Acesso em: {acesso}."],
+    jorge2016: ["Jorge et al., 2016", "JORGE, M. H. A.; MELO, R. A. de C. e; RESENDE, F. V.; MADEIRA, N. R.; REYES, C. P.; COSTA, E. ", "Implantação e condução de uma horta de médio porte", ". Brasília, DF: Embrapa Hortaliças, 2016. (Circular técnica, 155). Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1063739/1/CT155FINAL.pdf. Acesso em: {acesso}."],
+    lepage2017: ["Le Page et al., 2017", "LE PAGE, Y.; VASCONCELOS, M.; PALMINHA, A.; MELO, I. Q.; PEREIRA, J. M. C. An operational approach to high resolution agro-ecological zoning in West-Africa. ", "PLOS ONE", ", v. 12, n. 9, e0183737, 2017. DOI: 10.1371/journal.pone.0183737."],
+    puiatti2019: ["Puiatti, 2019", "PUIATTI, M. ", "A arte de cultivar hortaliças", ". Viçosa, MG: UFV, CEAD, 2019. (Conhecimento, 40). Disponível em: https://serieconhecimento.cead.ufv.br/wp-content/uploads/2020/03/Olericultura-download.pdf. Acesso em: {acesso}."],
+    ramirez2013: ["Ramirez-Villegas; Jarvis; Läderach, 2013", "RAMIREZ-VILLEGAS, J.; JARVIS, A.; LÄDERACH, P. Empirical approaches for assessing impacts of climate change on agriculture: the EcoCrop model and a case study with grain sorghum. ", "Agricultural and Forest Meteorology", ", v. 170, p. 67-78, 2013. DOI: 10.1016/j.agrformet.2011.09.005."],
+    reyes2019: ["Reyes et al., 2019", "REYES, C. P.; VIEIRA, D. de F. A.; SANTOS, F. H. C. dos; HABER, L. L.; GORGA, M. de J. T.; JORGE, M. H. A. ", "Hortas pedagógicas", ": manual prático para instalação. Brasília, DF: Embrapa Hortaliças, 2019. 110 p. Disponível em: https://www.mds.gov.br/webarquivos/arquivo/seguranca_alimentar/hortas_pedagogicas/Arquivos%20finais%20PHP/manual-pratico-instalacao.pdf. Acesso em: {acesso}."]
+  });
   /* O que o laudo pode citar: sempre, e só com o levantamento automático do ponto. */
   var REFS_LAUDO = ["abnt10520", "abnt10719", "abnt6023", "abnt6024", "abnt6027", "abnt6028", "angelopoulos", "bdsolos", "brasil1961", "brasil1979", "brasil1993",
     "brasil2012", "bvdm", "cie2018", "claro", "fan2017", "friedman2001", "genest1986", "gomez2013", "ibge1993", "ibge2004", "ibge2015", "iec1999", "ker", "li2025", "melo", "munsell",
@@ -307,7 +321,7 @@
     var mt = o.meteo && o.meteo.revisao && o.meteo.revisao.produtos;
     var ids = REFS_LAUDO.concat(o.territorio ? REFS_TERRITORIO : [], o.territorio && o.territorio.geo ? REFS_GEO : [], o.territorio && LaudoImovel.dividida(o.territorio.imovel) ? REFS_IMOVEL : [],
       o.meteo ? REFS_METEO : [], mt && (mt.chuva_modelo || mt.agua_solo) ? ["nasa_power"] : [], o.agua && LaudoAgua.calculada(o.agua.resultado) ? REFS_AGUA : [],
-      o.agua && LaudoAgua.calculada(o.agua.resultado) && LaudoAgua.corrigida(o.agua.resultado) ? REFS_ET0 : [], o.res ? SecaoCruza.referencias(o) : []);
+      o.agua && LaudoAgua.calculada(o.agua.resultado) && LaudoAgua.corrigida(o.agua.resultado) ? REFS_ET0 : [], o.res ? SecaoCruza.referencias(o).concat(SecaoHorta.referencias(o)) : []);
     return Citador(o.app, o.data).lista(ids.filter(function (id, i) { return ids.indexOf(id) === i; }));
   }
 
@@ -844,6 +858,8 @@
     if (imovel) s.push(imovel);
     var cruza = SecaoCruza.fraseResumo(ctx);
     if (cruza) s.push(cruza);
+    var horta = SecaoHorta.fraseResumo(ctx);
+    if (horta) s.push(horta);
     if (tl) {
       var ok = tl.lev.resultados.filter(function (r) { return r.situacao === "ok"; }).length, al = tl.lev.resultados.filter(function (r) { return r.alerta; }).length;
       s.push("O levantamento automático obteve resposta de " + ok + " das " + tl.lev.resultados.length + " camadas públicas consultadas no ponto" +
@@ -1174,7 +1190,7 @@
   var UTIL = { fmt: fmt, pct: pct, dataDia: dataDia, NA: NA, ND: ND, MESES: MESES, MESES_ABNT: MESES_ABNT,
     VERDE: VERDE, AMBAR: AMBAR, VERMELHO: VERMELHO, CINZA: CINZA, ic: ic, munsell: munsell, nomeSiBCS: nomeSiBCS, emFrase: emFrase,
     dados: function () { return Motor.dados(); }, desempenho: Motor.desempenhoMedido };
-  var SecaoAgua = LaudoAgua.criar(UTIL), SecaoSolo = LaudoSolo.criar(UTIL), SecaoCruza = LaudoCruzamentos.criar(UTIL);
+  var SecaoAgua = LaudoAgua.criar(UTIL), SecaoSolo = LaudoSolo.criar(UTIL), SecaoCruza = LaudoCruzamentos.criar(UTIL), SecaoHorta = LaudoHortalicas.criar(UTIL);
   var SecaoImovel = LaudoImovel.criar(Object.assign({ agua: SecaoAgua, rgb255: rgb255, nomeComum: nomeComum, norteEEscala: norteEEscala,
     correcao: function (ctx) { return Motor.recomendar(ctx.res, ctx.cultura || ctx.res.culturas[0].nome, ctx.analise || {}, P.numero(ctx.prnt) || 80, 20); } }, UTIL));
 
@@ -1472,7 +1488,10 @@
     // ---- 8 análise integrada do solo ----
     SecaoCruza.secao(d, doc, ctx, cit);
 
-    // ---- 9 considerações finais ----
+    // ---- 9 hortaliças para horta escolar e agricultura familiar ----
+    SecaoHorta.secao(d, doc, ctx, cit);
+
+    // ---- 10 considerações finais ----
     d.secao("Considerações finais");
     d.paragrafo("A triagem indica " + nomeSiBCS(top) + " como a classe mais provável do solo da amostra " + amostra + ", com probabilidade de " + pct(top.prob) +
       " e confiança " + conf + (inc ? "; a classe se manteve em " + pct(inc.estabilidade, 1) + " das simulações de Monte Carlo" : "") + ". " +
@@ -1480,6 +1499,7 @@
     d.paragrafo(SecaoAgua.fraseFinal(ctx, temPonto));
     d.paragrafo(SecaoImovel.fraseFinal(ctx, temPonto));
     d.paragrafo(SecaoCruza.fraseFinal(ctx));
+    d.paragrafo(SecaoHorta.fraseFinal(ctx));
     if (res.alertas.length) {
       d.paragrafo("Alertas desta análise:", { depois: 3 });
       d.alineas(res.alertas);
@@ -1604,6 +1624,8 @@
     if (linhaImovel) L.push("", linhaImovel);
     var linhasCruza = SecaoCruza.linhasTexto(ctx);
     if (linhasCruza.length) L.push.apply(L, [""].concat(linhasCruza));
+    var linhasHorta = SecaoHorta.linhasTexto(ctx);
+    if (linhasHorta.length) L.push.apply(L, [""].concat(linhasHorta));
     if (temPonto) {
       L.push("", "*Registro de imóveis (ONR)*");
       L.push("Confira o ponto em mapa.onr.org.br (busca por latitude e longitude: " + coordenadasONR(e.lat, e.lon).decimal +
@@ -1838,5 +1860,5 @@
     nomeArquivo: nomeArquivo, nivelKappa: nivelKappa, fmt: fmt, pct: pct, CAMADAS_ONR: CAMADAS_ONR, URL_ONR: URL_ONR,
     coordenadasONR: coordenadasONR, coordenadas: coordenadas, resumo: resumo, nomeSiBCS: nomeSiBCS, gKg: gKg,
     codigoLaudo: codigoLaudo, referencias: referencias, ABNT: ABNT, Diagramacao: Diagramacao, Citador: Citador, dataABNT: dataABNT,
-    dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES_ABNT: MESES_ABNT, agua: SecaoAgua, imovel: SecaoImovel, cruzamentos: SecaoCruza };
+    dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES: MESES, MESES_ABNT: MESES_ABNT, agua: SecaoAgua, imovel: SecaoImovel, cruzamentos: SecaoCruza, hortalicas: SecaoHorta };
 });

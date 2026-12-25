@@ -25,6 +25,10 @@ test("quebra parágrafos dentro da largura disponível", () => {
   assert.deepEqual(d.quebrar("", 100, 10), [""]);
   const enorme = d.quebrar("a".repeat(500), 100, 10);
   enorme.forEach((l) => assert.ok(d.largura(l, 10) <= 100 + 1e-9));
+  // nome composto maior que a coluna separa no hífen; endereço continua separado por caracteres
+  assert.deepEqual(d.quebrar("Espinafre-da-nova-zelândia", 100, 10), ["Espinafre-da-nova-", "zelândia"]);
+  const endereco = "https://exemplo.br/a-b-c-" + "d".repeat(40), primeira = d.quebrar(endereco, 100, 10)[0];
+  assert.ok(d.largura(endereco.slice(0, primeira.length + 1), 10) > 100, primeira);
 });
 
 test("gera um PDF 1.4 válido, com xref correto, várias páginas, texto acentuado, desenho e JPEG", () => {

@@ -304,7 +304,8 @@ svg.mapa .ponto { stroke: #fff; stroke-width: .15; }
 
 /* calibrações da cor do celular: cada item abre com a fórmula, a conta e a contraprova */
 .nome-calibracao { flex: 1; min-width: 0; margin-right: 8px; }
-#sec-calibracao details.lab + details.lab, #integrada-resultado details.lab + details.lab { border-top: 1px solid var(--linha); }
+#sec-calibracao details.lab + details.lab, #integrada-resultado details.lab + details.lab, #horta-resultado details.lab + details.lab { border-top: 1px solid var(--linha); }
+#horta-resultado details.lab details.lab { margin-left: 12px; }
 .conta { margin: 0; display: grid; gap: 2px; font-size: .85rem; overflow-wrap: anywhere; }
 .conta dt { font-weight: 700; margin-top: 6px; }
 .conta dd { margin: 0; color: var(--suave); }
@@ -320,7 +321,7 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 .mapas-territorio img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--linha); }
 .mapas-territorio img.legenda { width: auto; max-width: 100%; border: 0; border-radius: 0; margin-top: 4px; background: #fff; }
 .mapas-territorio figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; }
-#territorio, #agua-resultado, #imovel-resultado, #integrada-resultado { min-width: 0; display: grid; gap: 10px; }
+#territorio, #agua-resultado, #imovel-resultado, #integrada-resultado, #horta-resultado { min-width: 0; display: grid; gap: 10px; }
 #agua-resultado .destaque { margin: 0; }
 #agua-resultado .grade-tabela th { white-space: normal; vertical-align: bottom; }
 #cartao-agua details.lab > .rotulo { margin-top: 12px; }

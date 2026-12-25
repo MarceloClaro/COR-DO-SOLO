@@ -1,0 +1,56 @@
+/* O cartão "Hortaliças" no Chromium de celular (360 px): a época antes do clima, a rega depois da aprovação, o mês escolhido, o atalho, o laudo
+ * com as mesmas frases e a reabertura sem internet (docs/HORTALICAS_ESPEC.md, seção 6). Imprime um JSON conferido por test_apk.py.
+ * Uso: node tests/horta_navegador.js http://127.0.0.1:porta/ pasta_de_entrada
+ */
+const { chromium } = require("playwright");
+const { criar } = require("./cenario_navegador");
+
+const [base, pasta] = process.argv.slice(2), erros = [], abrir = criar({ base, pasta, erros });
+
+(async () => {
+  const browser = await chromium.launch(), s = await abrir(browser), { page } = s, out = { erros };
+  const ler = (funcao) => page.evaluate(funcao);
+  // textContent traz também o texto dos quadros fechados
+  const cartao = () => ler(() => document.getElementById("horta-resultado").textContent.replace(/\s+/g, " ").trim());
+  const contem = (frase) => page.waitForFunction((f) => (document.getElementById("horta-resultado") || { textContent: "" }).textContent.includes(f), frase);
+  const botoes = () => ler(() => [...document.querySelectorAll("#horta-resultado [data-ir]")].map((b) => b.getAttribute("data-ir")));
+
+  await s.entrar();
+  await s.analisar("campo.jpg", { "id-amostra": "CRA-HORTA" });
+  await contem("Em dezembro, ");
+  out.antes = { texto: await cartao(), botoes: await botoes() };
+
+  await s.mapasProntos();
+  await s.aprovar();
+  await contem("L/m² por dia");
+  out.depois = { texto: await cartao(), botoes: await botoes(), regiao_oculta: await ler(() => document.querySelector('[data-horta="regiao"]').closest("label").hidden) };
+  await s.capturar("horta_claro", "#cartao-horta");
+
+  // com todos os quadros abertos, nada passa da largura da tela
+  await ler(() => document.querySelectorAll("#horta-resultado details").forEach((d) => { d.open = true; }));
+  out.estouro = await ler(() => [...document.querySelectorAll("#cartao-horta *")]
+    .filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline").map((el) => el.tagName + "." + el.className));
+  out.largura = await ler(() => [document.documentElement.scrollWidth, Math.ceil(document.getElementById("cartao-horta").getBoundingClientRect().right)]);
+  await s.capturar("horta_aberto", "#cartao-horta");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.selectOption('[data-horta="mes"]', "3");
+  await contem("Em março, ");
+  out.marco = await cartao();
+  await ler(() => { const g = document.querySelector("#horta-resultado details"); g.open = true; g.querySelector("details").open = true; });
+  await s.capturar("horta_escuro", "#cartao-horta");
+  await page.emulateMedia({ colorScheme: "light" });
+
+  await page.click('#atalhos [data-ir="cartao-horta"]');
+  await s.esperar(() => { const r = document.getElementById("cartao-horta").getBoundingClientRect(); return r.top > -60 && r.top < 300; });
+  await s.laudo("laudo_horta.pdf");
+
+  await page.reload();
+  await s.ctx.setOffline(true);
+  await s.reabrir();
+  await s.mapasProntos();
+  await contem("L/m² por dia");
+  out.reaberto = await cartao();
+  out.mes_reaberto = await ler(() => document.querySelector('[data-horta="mes"]').value);
+  await browser.close();
+  console.log(JSON.stringify(out));
+})().catch((e) => { console.error(e.stack || String(e), erros.join("\n")); process.exit(1); });

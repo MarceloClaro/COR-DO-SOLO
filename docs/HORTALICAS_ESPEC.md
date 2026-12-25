@@ -106,6 +106,10 @@ Garantias testadas por varredura de todas as combinações:
   e T do laboratório, senão da classe (dito). Aplicar 90 dias antes (Reyes et al., 2019).
 - **Adubo orgânico** (kg/m²) e **N, P₂O₅ e K₂O** (g/m²) do plantio, por hortaliça. Sem linha própria, vale a regra geral
   (3 a 7 kg/m² de composto ou esterco curtido; 100 g/m² de 4-30-16).
+- **Produto comercial** (g/m²) = dose do nutriente ÷ teor: ureia 45% de N, superfosfato simples 18% de P₂O₅ e cloreto de
+  potássio 58% de K₂O (Costa; Ferreira; Araújo, 2008, Tabelas 8 a 10).
+- **Cobertura**: aos 20 dias nos ciclos de 60 dias, e aos 45 e 60 dias nos de 100 a 120; para 100 g/m² da fórmula no plantio,
+  10 g/m² de sulfato de amônio ou 5 g/m² de ureia ao todo (Reyes et al., 2019).
 - **Rega**: ETc = Kc do meio do ciclo × ET0 do mês mais exigente do ciclo; 1 mm = 1 L/m². Por vez, até p · AD · Zr (o menor
   Zr publicado); intervalo = lâmina ÷ ETc. A fração p é corrigida pela ETc, como no módulo da água.
 - **Rega do ciclo** (L/m²) = soma, nos meses do ciclo, do que falta para Kc · ET0 depois da chuva. A chuva é a do ano seco
@@ -118,8 +122,10 @@ Garantias testadas por varredura de todas as combinações:
 - **Laudo**, seção "Hortaliças para horta escolar e agricultura familiar", depois da análise integrada: como a lista foi
   feita; quadro do local; quadro do calendário de 12 meses das indicadas e com manejo; quadro das doses por m²; quadro das não
   indicadas com o motivo; rotação por família; venda para a escola; limites.
-- **App**, cartão "Hortaliças": quantas são indicadas neste solo, o que plantar no mês escolhido, os cuidados, as doses por m²
-  e as não indicadas com o motivo.
+- **App**, cartão "Hortaliças", depois da análise integrada, com atalho: o que plantar no mês escolhido (começa no mês da
+  análise), quantas servem, os cuidados comuns, a ficha de cada uma (época, plantio, calcário, adubo em produto comercial e
+  rega), as não indicadas com o motivo e o que falta, com o botão do cartão que resolve. Quando o mapa não diz o estado, o
+  cartão pergunta a região. O mês e a região escolhidos ficam guardados com a análise e valem no laudo.
 
 ## 7. Limites
 

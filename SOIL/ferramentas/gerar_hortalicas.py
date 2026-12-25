@@ -1,9 +1,9 @@
-"""Gera dados/hortalicas.json (docs/HORTALICAS_ESPEC.md): 48 hortaliças com época, temperatura, solo, correção, adubo e água.
+"""Gera dados/hortalicas.json (docs/HORTALICAS_ESPEC.md): época, temperatura, solo, adubo e água de 48 hortaliças.
 
     python ferramentas/gerar_hortalicas.py EcoCrop_DB.csv
 
-O CSV é a cópia pública da base EcoCrop da FAO (https://github.com/OpenCLIM/ecocrop). As outras tabelas estão transcritas
-abaixo, cada uma com a publicação de onde saiu; tests/test_hortalicas.py confere a coerência entre elas.
+O CSV é a cópia pública da base EcoCrop da FAO (https://github.com/OpenCLIM/ecocrop). As outras tabelas estão
+transcritas abaixo, cada uma com a publicação de onde saiu; tests/test_hortalicas.py confere a coerência entre elas.
 """
 import csv
 import json
@@ -12,7 +12,8 @@ import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 REGIOES = ["S", "SE", "NE", "CO", "N"]
-UFS = {"S": "PR SC RS", "SE": "SP RJ ES MG", "NE": "AL BA CE MA PB PE PI RN SE", "CO": "DF GO MT MS", "N": "AC AM AP PA RO RR TO"}
+UFS = {"S": "PR SC RS", "SE": "SP RJ ES MG", "NE": "AL BA CE MA PB PE PI RN SE", "CO": "DF GO MT MS",
+       "N": "AC AM AP PA RO RR TO"}
 
 # id | nome | nome científico | família | grupo | código EcoCrop | clima (Puiatti, 2019, Tabela 4.2; "-" fora da tabela)
 ESPECIES = """
@@ -125,14 +126,16 @@ taro||9-10|12-1|1-12|9-10|12-1|150-180
 tomate||9-2|1-12|1-12|1-12|3-7|100-120
 """
 
-# As fontes da Embrapa discordam: vale o mês comum às duas; quando uma não recomenda a região, valem os meses da outra, com aviso.
+# As fontes da Embrapa discordam: vale o mês comum às duas; quando uma não recomenda a região, valem os meses da outra,
+# com aviso.
 DIVERGENCIAS = {
     "batata_doce": {"NE": "o catálogo de 2010 dá o ano todo e o manual de 2019 marca a região como não recomendável",
                     "N": "o catálogo de 2010 dá o ano todo e o manual de 2019 marca a região como não recomendável"},
     "moranga": {"N": "o manual de 2019 dá o ano todo e o catálogo de 2010 marca a região como não recomendável"},
 }
 
-# id | entre linhas (m) | entre plantas (m) | plantio | produção por m² | unidade | N | P2O5 | K2O (kg/ha) | adubo orgânico (kg/m²)
+# id | entre linhas (m) | entre plantas (m) | plantio | produção por m² | unidade | N | P2O5 | K2O (kg/ha) |
+# adubo orgânico (kg/m²)
 # Espaçamento e produção: Reyes et al. (2019); couve-chinesa, nabo e taro: Clemente (2015), sem produção publicada.
 # Adubo de plantio: Clemente (2015), Tabela 1; adubo orgânico (esterco bovino curtido ou composto): Tabela 6.
 PLANTIOS = """
@@ -186,8 +189,9 @@ taro|1|0.3|rizoma no sulco|||20|120-180|60-90|1-2
 tomate|1|0.5|muda no sulco|5-10|kg|100-120|300-500|150-200|2-3
 """
 
-# id | Kc ini | meio | fim | raiz (m) | p | limiar (dS/m) | b (%) | classe. FAO 56 (Pereira et al., 2025), Tabelas 6.1, 6.2, 8.1,
-# 8.2, 8.8 e 8.9. Só entram as espécies que têm linha própria; a classe "S" da salsa e a "MS" da couve são de Puiatti (2019), Tabela 4.3.
+# id | Kc ini | meio | fim | raiz (m) | p | limiar (dS/m) | b (%) | classe. FAO 56 (Pereira et al., 2025), Tabelas 6.1,
+# 6.2, 8.1, 8.2, 8.8 e 8.9. Só entram as espécies que têm linha própria; a classe "S" da salsa e a "MS" da couve são de
+# Puiatti (2019), Tabela 4.3.
 AGUA = """
 abobora|0.5|0.95|0.7|0.9-1.5|0.4|1.2|13|MS
 abobrinha|0.5|1|0.7|0.6-1.1|0.45|4.7-4.9|10-10.5|MT
@@ -229,7 +233,8 @@ taro|0.7|1.05|1|0.3-0.4|0.2|||
 tomate|0.6|1.1|1|0.6-1.2|0.4|0.9-2.5|9-9.9|MS
 """
 
-# id | pH ideal | V% (Puiatti, 2019, Tabela 4.4) | tolerância à acidez | V% (IAC: Raij et al., 1997, em Costa; Ferreira; Araújo, 2008)
+# id | pH ideal | V% (Puiatti, 2019, Tabela 4.4) | tolerância à acidez | V% (IAC: Raij et al., 1997, em Costa; Ferreira;
+# Araújo, 2008)
 ACIDEZ = """
 abobora|5.5-6.5|65-70|T|80
 abobrinha|5.6-6.7|70|S|80
@@ -273,18 +278,19 @@ tomate|5.5-6.5|70-80|T|80
 
 # Solos preferidos e regras que o catálogo da Embrapa e do Sebrae (2010) dá para a espécie, somados aos da FAO.
 SOLO_EMBRAPA = {
-    "batata": ["arenosa"], "batata_doce": ["arenosa", "media"], "bertalha": ["arenosa"], "gengibre": ["arenosa"], "maxixe": ["arenosa"],
-    "milho_verde": ["arenosa", "media", "argilosa"], "moranga": ["arenosa", "media", "argilosa"], "nabo": ["argilosa"], "pepino": ["arenosa"],
-    "taro": ["arenosa"],
+    "batata": ["arenosa"], "batata_doce": ["arenosa", "media"], "bertalha": ["arenosa"], "gengibre": ["arenosa"],
+    "maxixe": ["arenosa"], "milho_verde": ["arenosa", "media", "argilosa"], "moranga": ["arenosa", "media", "argilosa"],
+    "nabo": ["argilosa"], "pepino": ["arenosa"], "taro": ["arenosa"],
 }
 # Espécies que o catálogo descreve como de temperatura amena ("entre 15° e 25 °C" ou "de 25 °C para baixo") ou que pedem
 # frio (alho) e cerca de 20 °C (salsa). Nas que têm cultivar de verão, o limite é só da cultivar de inverno.
 AMENAS = {"abobrinha", "acelga", "agriao", "alface", "alho", "almeirao", "batata", "beterraba", "brocolis", "cebolinha",
-          "cenoura", "chicoria", "chuchu", "couve_chinesa", "couve_flor", "ervilha", "morango", "mostarda", "nabo", "repolho",
-          "rucula", "salsa"}
+          "cenoura", "chicoria", "chuchu", "couve_chinesa", "couve_flor", "ervilha", "morango", "mostarda", "nabo",
+          "repolho", "rucula", "salsa"}
 AMENA_MAX = 25
-# Profundidade efetiva das raízes (m) nas portarias do ZARC: 454/2025, 3/2024, 437 e 464/2021 (CE, o solo de menor valor),
-# 420/2026 e 378/2026. Vale a menor entre ela e a da FAO, como no cálculo da água das outras culturas (docs/AGUA_SOLO_ESPEC.md, C3).
+# Profundidade efetiva das raízes (m) nas portarias do ZARC: 454/2025, 3/2024, 437 e 464/2021 (CE, o solo de menor
+# valor), 420/2026 e 378/2026. Vale a menor entre ela e a da FAO, como no cálculo da água das outras culturas
+# (docs/AGUA_SOLO_ESPEC.md, C3).
 RAIZ_ZARC = {"alho": 0.25, "cebola": 0.3, "melancia": 0.4, "melao": 0.4, "tomate": 0.3}
 # Nome antigo que a base da FAO ainda usa para o gênero.
 GENERO_FAO = {"tomate": "Lycopersicon"}
@@ -345,10 +351,11 @@ taro|Quer calor e chuva; cubra as fileiras com terra (amontoa).
 tomate|Muito exigente em adubo; calor com muita umidade traz doenças.
 """
 
-# Erro (RMSE, °C) da temperatura média mensal da NASA POWER nas estações convencionais do INMET, antes e depois de levar o
-# valor à altitude da estação com 6,5 °C por km: todas as estações e as que ficam a mais de 300 m da altitude da célula.
-# Saída de ferramentas/conferir_temperatura.py.
-TEMPERATURA = {"estacoes": 172, "anos": [1991, 2020], "rmse": [1.31, 1.05], "desnivel_m": 300, "rmse_desnivel": [2.80, 0.97]}
+# Erro (RMSE, °C) da temperatura média mensal da NASA POWER nas estações convencionais do INMET, antes e depois de levar
+# o valor à altitude da estação com 6,5 °C por km: todas as estações e as que ficam a mais de 300 m da altitude da
+# célula. Saída de ferramentas/conferir_temperatura.py.
+TEMPERATURA = {"estacoes": 172, "anos": [1991, 2020], "rmse": [1.31, 1.05],
+               "desnivel_m": 300, "rmse_desnivel": [2.80, 0.97]}
 
 TEXTURA_FAO = {"heavy": "argilosa", "medium": "media", "light": "arenosa"}
 PROFUNDIDADE_FAO = {"shallow": "curta", "medium": "media", "deep": "funda"}
@@ -395,14 +402,15 @@ def _termos(texto, mapa):
 
 
 def do_ecocrop(r, codigo_hortalica):
-    """Temperatura, textura, drenagem e profundidade da espécie, com os solos preferidos da Embrapa somados à faixa ótima."""
+    """Temperatura, textura, drenagem e profundidade da espécie; os solos que a Embrapa prefere entram na faixa ótima."""
     otima, aceita = _termos(r["TEXT"], TEXTURA_FAO), _termos(r["TEXTR"], TEXTURA_FAO)
     preferidos = SOLO_EMBRAPA.get(codigo_hortalica, [])
     otima = [t for t in ("arenosa", "media", "argilosa") if t in otima or t in preferidos]
     aceita = [t for t in ("arenosa", "media", "argilosa") if t in aceita or t in otima or not r["TEXTR"].strip()]
-    return {"temp": [numero(r[c]) for c in ("TMIN", "TOPMN", "TOPMX", "TMAX")], "textura": {"otima": otima, "aceita": aceita},
-            "raiz_solo": [PROFUNDIDADE_FAO[r["DEP"].split(" ")[0]], PROFUNDIDADE_FAO[(r["DEPR"].strip() or r["DEP"]).split(" ")[0]]],
-            "umido": "poorly" in r["DRA"]}
+    fundos = [r["DEP"], r["DEPR"].strip() or r["DEP"]]
+    return {"temp": [numero(r[c]) for c in ("TMIN", "TOPMN", "TOPMX", "TMAX")],
+            "textura": {"otima": otima, "aceita": aceita},
+            "raiz_solo": [PROFUNDIDADE_FAO[x.split(" ")[0]] for x in fundos], "umido": "poorly" in r["DRA"]}
 
 
 def montar(ecocrop):
@@ -413,34 +421,43 @@ def montar(ecocrop):
     for cod, nome, cientifico, familia, grupo, codigo, clima in linhas(ESPECIES):
         epocas = [t for t in linhas(EPOCAS) if t[0] == cod]
         p, a, h = plantios[cod], agua.get(cod), acidez.get(cod)
-        item = {"id": cod, "nome": nome, "cientifico": cientifico, "familia": familia, "grupo": grupo, "ecocrop": int(codigo),
-                "clima": None if clima == "-" else clima}
+        item = {"id": cod, "nome": nome, "cientifico": cientifico, "familia": familia, "grupo": grupo,
+                "ecocrop": int(codigo), "clima": None if clima == "-" else clima}
         item.update(do_ecocrop(ecocrop[int(codigo)], cod))
-        item["tipos"] = [{"tipo": t[1] or None, "meses": {r: meses(t[2 + i]) for i, r in enumerate(REGIOES)}, "ciclo": faixa(t[7]),
+        item["tipos"] = [{"tipo": t[1] or None, "meses": {r: meses(t[2 + i]) for i, r in enumerate(REGIOES)},
+                          "ciclo": faixa(t[7]),
                           "amena_max": AMENA_MAX if cod in AMENAS and t[1] != "de verão" else None} for t in epocas]
         if cod in DIVERGENCIAS:
             item["divergencia"] = DIVERGENCIAS[cod]
         item.update(REGRAS.get(cod, {}))
-        item["plantio"] = {"linhas": numero(p[1]), "plantas": numero(p[2]), "como": p[3], "producao": faixa(p[4]), "unidade": p[5] or None}
+        item["plantio"] = {"linhas": numero(p[1]), "plantas": numero(p[2]), "como": p[3], "producao": faixa(p[4]),
+                           "unidade": p[5] or None}
         item["adubo"] = {"n": faixa(p[6]), "p2o5": faixa(p[7]), "k2o": faixa(p[8]), "organico": faixa(p[9])}
         item["kc"] = [numero(a[1]), numero(a[2]), numero(a[3])] if a and a[1] else None
         item["zr"], item["p"] = (faixa(a[4]), numero(a[5])) if a and a[4] else (None, None)
         if cod in RAIZ_ZARC:
             item["zr"][0] = min(item["zr"][0], RAIZ_ZARC[cod])
-        item["sais"] = {"limiar": faixa(a[6]) if a else None, "b": faixa(a[7]) if a else None, "classe": (a[8] or None) if a else None}
+        item["sais"] = {"limiar": faixa(a[6]) if a else None, "b": faixa(a[7]) if a else None,
+                        "classe": (a[8] or None) if a else None}
         item["ph"] = faixa(h[1]) if h else None
         item["v"] = {"ufv": faixa(h[2]) if h else None, "iac": faixa(h[4]) if h else None}
         item["acidez"] = (h[3] or None) if h else None
         item["cuidado"] = cuidados[cod]
         lista.append(item)
     return {
-        "_sobre": "Hortaliças de horta escolar e agricultura familiar (docs/HORTALICAS_ESPEC.md). Gerado por ferramentas/gerar_hortalicas.py.",
+        "_sobre": "Hortaliças de horta escolar e agricultura familiar (docs/HORTALICAS_ESPEC.md). "
+                  "Gerado por ferramentas/gerar_hortalicas.py.",
         "regioes": {r: UFS[r].split(" ") for r in REGIOES},
         "nomes_regioes": {"S": "Sul", "SE": "Sudeste", "NE": "Nordeste", "CO": "Centro-Oeste", "N": "Norte"},
-        "limites": {"termica_adequada": 0.4, "declive": [8, 20], "rendimento": [90, 50], "pst": [6, 15], "ece_por_ecw": 1.5,
-                    "dias_por_mes": 30, "gradiente_c_por_m": 0.0065, "comum": 0.75},
+        "limites": {"termica_adequada": 0.4, "declive": [8, 20], "rendimento": [90, 50], "pst": [6, 15],
+                    "ece_por_ecw": 1.5, "dias_por_mes": 30, "gradiente_c_por_m": 0.0065, "comum": 0.75},
         "temperatura": TEMPERATURA,
-        "geral": {"ph": [6, 6.5], "v": [80, 80], "adubo_organico": [3, 7], "formula_npk": "4-30-16", "formula_g_m2": 100, "calcario_dias_antes": 90},
+        "geral": {"ph": [6, 6.5], "v": [80, 80], "adubo_organico": [3, 7], "formula_npk": "4-30-16",
+                  "formula_g_m2": 100, "calcario_dias_antes": 90,
+                  # garantias mínimas: Costa, Ferreira e Araújo (2008), Tabelas 8 a 10; cobertura: Reyes et al. (2019)
+                  "produtos": [["n", "ureia", 0.45], ["p2o5", "superfosfato simples", 0.18],
+                               ["k2o", "cloreto de potássio", 0.58]],
+                  "cobertura": {"sulfato_amonio_g_m2": 10, "ureia_g_m2": 5}},
         "referencia": {"agua": "alface", "sais": {"S": "cenoura", "MS": "alface"}},
         "hortalicas": lista,
     }

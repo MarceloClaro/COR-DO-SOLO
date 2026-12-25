@@ -747,6 +747,7 @@
         estado.analiseId = pac.id;
         estado.formLabDe = pac.id;
         estado.lab = null;
+        estado.horta = null;
         var labForm = avisarRecusadosLab();
         telaAgua.definir(null);
         renderizar();
@@ -1519,6 +1520,7 @@
     h += blocoMeteo(r);
     h += telaAgua.bloco();
     h += telaIntegrada.bloco();
+    h += telaHorta.bloco();
 
     var cp = r.composicao, q = r.quimica, ar = cp.argila.est, si = cp.silte.est, are = Math.max(0, 100 - ar - si);
     h += '<section class="cartao" id="sec-composicao"><h2>Composição provável</h2>' +
@@ -1591,7 +1593,7 @@
 
   var ATALHOS = [["sec-classificacao", "Classificação"], ["sec-calibracao", "Cor do celular"], ["sec-indices", "Estatística"], ["sec-sensibilidade", "Sensibilidade"],
     ["sec-mapa", "Mapa"], ["cartao-onr", "ONR e território"], ["cartao-imovel", "Imóvel"], ["cartao-meteo", "Meteorologia"], ["cartao-agua", "Água"],
-    ["cartao-integrada", "Análise integrada"], ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
+    ["cartao-integrada", "Análise integrada"], ["cartao-horta", "Hortaliças"], ["sec-composicao", "Composição"], ["sec-culturas", "Culturas"]];
   function irPara(id) {
     var alvo = $(id);
     if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1607,7 +1609,7 @@
       // as figuras saem com as camadas: sem elas, o quadro dos mapas também não conta as imagens que chegaram
       mapas: Territorio.situacaoMapas(t && !comCamadas ? Object.assign({}, t, { imagens: {} }) : t,
         { coordenadas: e.lat !== null && e.lon !== null, online: navigator.onLine !== false, automatico: territorioAuto() }),
-      coleta: estado.coleta, meteo: meteoDoLaudo(), agua: telaAgua.doLaudo() };
+      coleta: estado.coleta, meteo: meteoDoLaudo(), agua: telaAgua.doLaudo(), horta: estado.horta || null };
   }
   /* O que o cartão do imóvel usa da análise mostrada (docs/IMOVEL_USO_ESPEC.md, A2). */
   function contextoImovel() {
@@ -1618,6 +1620,11 @@
   function contextoIntegrada() {
     var t = territorioAtual();
     return estado.resultado ? { res: estado.resultado, analise: analiseLab(), territorio: t && t.lev ? t : null } : null;
+  }
+  /* O que o cartão das hortaliças usa da análise mostrada (docs/HORTALICAS_ESPEC.md, seção 6). */
+  function contextoHorta() {
+    var c = contextoIntegrada();
+    return c ? Object.assign(c, { prnt: prntDaAnalise(), data: estado.dataAnalise, horta: estado.horta || null }) : null;
   }
   /* O que o cartão da água usa da análise mostrada (docs/AGUA_SOLO_ESPEC.md, 6.1). */
   function contextoAgua() {
@@ -2212,7 +2219,9 @@
   var telaCalibracao = GeoTelaCalibracao.iniciar({ $: $, D: D, Motor: GeoMotor, Cal: Calibracao, T: Telas, Meteo: Meteo, banco: banco, lerArquivo: lerArquivo,
     abrirImagem: abrirImagem, grupoRadio: grupoRadio, marcarRadio: marcarRadio, versao: A.versao, luz: function () { return estado.luz; }, aoMudar: atualizarAcerto });
   var telaIntegrada = GeoTelaCruzamentos.iniciar({ $: $, contexto: contextoIntegrada, citar: citar });
-  var telaAgua = GeoTelaAgua.iniciar({ $: $, banco: banco, marcarRadio: marcarRadio, contexto: contextoAgua, aoCalcular: telaIntegrada.atualizar,
+  var telaHorta = GeoTelaHortalicas.iniciar({ $: $, contexto: contextoHorta, citar: citar, aoEscolher: function (escolha) { estado.horta = escolha; guardarResultado(); } });
+  var telaAgua = GeoTelaAgua.iniciar({ $: $, banco: banco, marcarRadio: marcarRadio, contexto: contextoAgua,
+    aoCalcular: function (agua) { telaIntegrada.atualizar(agua); telaHorta.atualizar(agua); },
     TABELAS: { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro, ajuste: D.ajuste_et0 } });
   var telaImovel = GeoTelaImovel.iniciar({ $: $, contexto: contextoImovel, baixar: baixarArquivo, levantar: function () { levantarTerritorio(true); } });
   desenharPerguntas();

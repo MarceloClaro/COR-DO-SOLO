@@ -122,9 +122,11 @@ test("laudo em PDF: margens de 3 e 2 cm, corpo 12 com tamanho menor uniforme e a
   s.replace(/\/F[1245] ([\d.]+) Tf/g, (_, t) => { tamanhos[t] = (tamanhos[t] || 0) + 1; return ""; });
   assert.ok(tamanhos["12"] > 100 && tamanhos["10"] > 100, JSON.stringify(tamanhos));
   assert.ok(Object.keys(tamanhos).every((t) => Number(t) <= 12), "fonte 12 em todo o documento, sem títulos maiores");
-  const texto = Object.keys(tamanhos).filter((t) => Number(t) >= 9.5).reduce((a, t) => a + tamanhos[t], 0);
+  // 12 no texto; 10 em legendas, fontes, notas e quadros; 9 nos quadros de muitas colunas; abaixo disso, só rótulos internos das figuras
+  assert.deepEqual(Object.keys(tamanhos).filter((t) => Number(t) >= 8.5).sort(), ["10", "12", "9"], JSON.stringify(tamanhos));
+  const rotulos = Object.keys(tamanhos).filter((t) => Number(t) < 8.5).reduce((a, t) => a + tamanhos[t], 0);
   const total = Object.values(tamanhos).reduce((a, b) => a + b, 0);
-  assert.ok(texto / total > 0.85, "só rótulos internos das figuras ficam abaixo do tamanho menor uniforme");
+  assert.ok(rotulos / total < 0.05, "só rótulos internos das figuras ficam abaixo dos tamanhos menores uniformes");
   assert.match(s, /\/Author <FEFF0050.*?>/, "autor nos metadados");
   assert.match(s, /\/Keywords <FEFF/);
   assert.match(s, /\/F4 1[02] Tf \(et al\./, "et al. em itálico");
