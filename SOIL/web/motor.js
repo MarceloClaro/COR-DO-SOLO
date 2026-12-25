@@ -975,7 +975,7 @@
     if (incerteza && incerteza.estabilidade < 0.6) alertas.push("Classe sensível à medição da cor: em " + Math.round(100 * (1 - incerteza.estabilidade)) +
       "% das simulações de erro de câmera a classe mais provável muda. Use a folha branca e luz difusa e responda às perguntas de campo.");
     if (bnome === null) alertas.push("Coordenadas fora do Brasil ou não informadas: a classificação não usou o lugar.");
-    if (confianca === "baixa") alertas.push("Confiança baixa: pela foto, várias classes são possíveis." +
+    if (confianca === "baixa") alertas.push("Confiança baixa: com o que foi informado, várias classes são possíveis." +
       (desempenho.proximas.length ? " A informação que mais ajuda agora é " + pedidoDe(desempenho.proximas[0].evidencia) + "." : " Confirme no campo com um profissional."));
 
     return {
@@ -1051,7 +1051,7 @@
     } else semGesso = "sem sinal de subsolo ácido com alumínio";
     var manejo = principal.manejo.slice();
     if (principal.atributos.textura === "arenosa" || res.entrada.textura === "arenosa") manejo.push("Solo arenoso: parcelar N e K e manter palhada/adubação verde.");
-    if (["LV", "LVA", "LA", "NV", "NX", "PV", "PVA", "PA"].indexOf(res.classes[0].codigo) >= 0) manejo.push("Solo com óxidos de ferro: o fósforo fica retido; aplique P no sulco, perto das raízes.");
+    if (["LVA", "LA", "NV", "NX", "PV", "PVA", "PA"].indexOf(res.classes[0].codigo) >= 0) manejo.push("Os óxidos de ferro e de alumínio da argila prendem o fósforo: aplique P no sulco, perto das raízes.");
     if (res.entrada.umidade === "umido") manejo.push("Amostra úmida: não faça preparo nem tráfego de máquinas com o solo úmido (compactação); incorpore o calcário quando o solo estiver friável.");
     else manejo.push("Solo seco: o calcário só reage com umidade; aplique e incorpore antes ou no início das chuvas.");
     return { cultura: cultura, ph_ideal: cult.ph, calagem: calagem, gessagem: gessagem, gessagem_motivo: semGesso, npk: cult.npk,

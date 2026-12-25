@@ -77,6 +77,38 @@ function linhaDaConta(bloco, rotulo) {
   return bloco.slice(i + 1, i + 5);
 }
 
+test("o matiz e a faixa dele saem em notação Munsell, e as datas num só formato", () => {
+  const casos = [[-12, "8RP"], [-2.5, "7,5R"], [-0.02, "10R"], [0, "10R"], [0.04, "10R"], [0.8, "0,8YR"], [6.6, "6,6YR"], [10, "10YR"], [14.6, "4,6Y"], [20, "10Y"], [21, "1GY"]];
+  casos.forEach(([h, texto]) => assert.equal(R.matizMunsell(h), texto));
+  const ctx = contexto(), l = gerar(ctx), h = ctx.res.incerteza.munsell_umida.h, dom = ctx.res.grupos[0];
+  l.tem("matiz de " + R.matizMunsell(h[0]) + " a " + R.matizMunsell(h[1]) + "; valor ");
+  assert.ok(l.todos.includes(R.matizMunsell(dom.medida.h)), "a tabela da cor traz o matiz com a letra da página");
+  l.naoTem("escala numérica contínua usada pelo aplicativo");
+  l.tem("(16/12/2026 18:00 UTC)");
+  assert.doesNotMatch(l.junto + R.laudoTexto(ctx), /\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/);
+});
+
+test("a nota do triângulo só fala do traço quando a argila é uma faixa", () => {
+  gerar(contexto()).tem("o traço sobre o triângulo é a faixa provável de argila");
+  const l = gerar(contexto({ textura: null, argila_a: 16, argila_b: 30 }));
+  l.naoTem("o traço sobre o triângulo");
+  l.tem("a argila é a informada para o horizonte; as linhas tracejadas");
+});
+
+test("os conselhos não se repetem nem afirmam o que esta amostra não mostrou", () => {
+  const { res } = contexto();
+  for (const codigo of Object.keys(D.classes)) {
+    const r = motor.recomendar(Object.assign({}, res, { classes: [Object.assign({}, res.classes[0], { codigo })] }), "Milho", {}, 80, 20);
+    assert.ok(r.manejo.filter((m) => /fósforo/.test(m)).length <= 1, codigo + ": " + r.manejo.join(" | "));
+    assert.ok(!r.manejo.some((m) => /^Solo com óxidos/.test(m)), codigo);
+  }
+  // com tudo respondido no campo, a dúvida não é só da foto
+  const baixa = [{}, { textura: "media", profundidade_solo: "50_100", drenagem: "moderada", cerosidade: "nitida", relevo: "suave_ondulado", argila_a: 16, argila_b: 30 }]
+    .map((op) => contexto(op).res).filter((r) => r.confianca === "baixa");
+  assert.ok(baixa.length);
+  baixa.forEach((r) => assert.ok(r.alertas.some((a) => a.startsWith("Confiança baixa: com o que foi informado, várias classes são possíveis.")), r.alertas.join(" | ")));
+});
+
 test("a conta impressa refaz a chance das três primeiras classes", () => {
   const ctx = contexto(), l = gerar(ctx), res = ctx.res, bloco = entre(l, "Informação da amostra", "Incerteza e índices estatísticos (Monte Carlo)");
   // cada linha traz o peso e as porcentagens das três classes; a linha final, a chance

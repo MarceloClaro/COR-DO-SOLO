@@ -75,6 +75,11 @@
   function paginasDeMatiz(m) { return fmt(m.erro_matiz_paginas_medio, 2) + (m.erro_matiz_paginas_medio >= 2 ? " páginas" : " página") + " de 2,5"; }
   function ic(par, casas) { return par && par[0] !== null ? pct(par[0], casas) + "–" + pct(par[1], casas) : "—"; }
   function munsell(n) { return n ? Motor.formatarMunsell(n) : "—"; }
+  /* Matiz contínuo do motor (0 = 10R, 10 = 10YR, 20 = 10Y) na notação Munsell: 6,6 vira 6,6YR. */
+  function matizMunsell(h) {
+    var x = Math.round(10 * h) / 10, dezena = Math.ceil(x / 10) - 1, letra = ["YR", "Y", "GY", "G", "BG", "B", "PB", "P", "RP", "R"][((dezena % 10) + 10) % 10];
+    return String(Math.round(10 * (x - 10 * dezena)) / 10).replace(".", ",") + letra;
+  }
   function dataLocal(iso) {
     var d = new Date(iso), z = function (n) { return ("0" + n).slice(-2); };
     return z(d.getDate()) + "/" + z(d.getMonth() + 1) + "/" + d.getFullYear() + " " + z(d.getHours()) + ":" + z(d.getMinutes());
@@ -89,7 +94,7 @@
   function coordenadasONR(lat, lon) {
     return { decimal: lat.toFixed(5) + ", " + lon.toFixed(5), gms: grausMinSeg(lat, "N", "S") + " · " + grausMinSeg(lon, "L", "O") };
   }
-  function dataUTC(iso) { return new Date(iso).toISOString().slice(0, 16).replace("T", " ") + " UTC"; }
+  function dataUTC(iso) { return Meteo.horaUTC(iso); }
   function rgb255(c) { return c.map(function (v) { return v / 255; }); }
   function nivelKappa(k) {
     if (k === null || k === undefined) return "—";
@@ -380,16 +385,11 @@
     return palavras;
   }
 
-  /* Palavra de um estilo só mais larga que a linha (um endereço longo, por exemplo): parte por caracteres, como doc.quebrar. */
+  /* Palavra de um estilo só mais larga que a linha (um endereço longo, por exemplo): parte como doc.quebrar. */
   function partirPalavra(doc, p, tam, largura) {
     if (p.quebra || p.w <= largura + 0.01 || p.pecas.length !== 1 || p.espacos) return [p];
-    var pc = p.pecas[0], out = [], atual = "";
-    Array.from(pc.t).forEach(function (ch) {
-      if (atual && doc.largura(atual + ch, tam, pc.negrito) > largura) { out.push(atual); atual = ""; }
-      atual += ch;
-    });
-    if (atual) out.push(atual);
-    return out.map(function (t) {
+    var pc = p.pecas[0];
+    return doc.quebrar(pc.t, largura, tam, pc.negrito).map(function (t) {
       var w = doc.largura(t, tam, pc.negrito);
       return { pecas: [{ t: t, negrito: pc.negrito, italico: pc.italico, w: w, espacos: 0 }], w: w, espacos: 0 };
     });
@@ -1245,7 +1245,7 @@
 
   // ------------------------------------------------- seções em módulos próprios --
   var UTIL = { fmt: fmt, pct: pct, dataDia: dataDia, NA: NA, ND: ND, MESES: MESES, MESES_ABNT: MESES_ABNT,
-    VERDE: VERDE, AMBAR: AMBAR, VERMELHO: VERMELHO, CINZA: CINZA, ic: ic, munsell: munsell, nomeSiBCS: nomeSiBCS, emFrase: emFrase,
+    VERDE: VERDE, AMBAR: AMBAR, VERMELHO: VERMELHO, CINZA: CINZA, ic: ic, munsell: munsell, matizMunsell: matizMunsell, nomeSiBCS: nomeSiBCS, emFrase: emFrase,
     dados: function () { return Motor.dados(); }, desempenho: Motor.desempenhoMedido };
   var SecaoAgua = LaudoAgua.criar(UTIL), SecaoSolo = LaudoSolo.criar(UTIL), SecaoCruza = LaudoCruzamentos.criar(UTIL), SecaoHorta = LaudoHortalicas.criar(UTIL);
   function correcaoDe(ctx) { return Motor.recomendar(ctx.res, ctx.cultura || ctx.res.culturas[0].nome, ctx.analise || {}, P.numero(ctx.prnt) || 80, 20); }
@@ -1440,9 +1440,9 @@
     var cores = umida ? [["Medida (úmida)", dom.medida], ["Seca (estimada)", dom.seca]] : [["Medida (seca)", dom.medida], ["Úmida (estimada)", dom.umida]];
     d.tabela([{ t: "Estado", w: 0.3 }, { t: "Notação Munsell", w: 0.22 }, { t: "Matiz", w: 0.1, a: "d" }, { t: "Valor", w: 0.1, a: "d" }, { t: "Croma", w: 0.1, a: "d" }, { t: "Amostra de cor", w: 0.18, a: "c" }],
       cores.map(function (c) {
-        return [c[0], { t: munsell(c[1].notacao), negrito: true }, fmt(c[1].h, 1), fmt(c[1].v, 1), fmt(c[1].c, 1), { t: "", fundo: rgb255(c[1].rgb) }];
+        return [c[0], { t: munsell(c[1].notacao), negrito: true }, matizMunsell(c[1].h), fmt(c[1].v, 1), fmt(c[1].c, 1), { t: "", fundo: rgb255(c[1].rgb) }];
       }), { titulo: "Cor Munsell do grupo de cor predominante da amostra " + amostra, fonte: doApp("a partir da fotografia"),
-        notas: ["matiz na escala numérica contínua usada pelo aplicativo (0 a 10 dentro da página de matiz da notação)."] });
+        notas: ["matiz, valor e croma antes do arredondamento para a ficha mais próxima da carta, que dá a notação."] });
     d.tabela([{ t: "Grupo", w: 0.12, a: "c" }, { t: "Área (%)", w: 0.13, a: "d" }, { t: "Munsell medida", w: 0.2 }, { t: "Munsell úmida", w: 0.2 }, { t: "L*", w: 0.11, a: "d" }, { t: "a*", w: 0.12, a: "d" }, { t: "b*", w: 0.12, a: "d" }],
       res.grupos.map(function (g, i) {
         return [{ t: String(i + 1), fundo: rgb255(g.rgb), cor: g.lab[0] < 50 ? [1, 1, 1] : TINTA }, fmt(100 * g.prop, 0), munsell(g.medida.notacao), munsell(g.umida.notacao),
@@ -1466,7 +1466,8 @@
       barraGranulometrica(doc, x, y, W, cp);
       var h = trianguloTextural(doc, x + (W - 190) / 2, y + 44, 190, cp);
       return 44 + h + 6;
-    }, { fonte: doApp(), notas: ["o traço sobre o triângulo é a faixa provável de argila; as linhas tracejadas são os limites dos grupamentos texturais (150, 350 e 600 g/kg de argila)."] });
+    }, { fonte: doApp(), notas: [(cp.argila.min === cp.argila.max ? "a argila é a informada para o horizonte" : "o traço sobre o triângulo é a faixa provável de argila") +
+      "; as linhas tracejadas são os limites dos grupamentos texturais (150, 350 e 600 g/kg de argila)."] });
     // com laboratório da mesma camada, o valor medido fica ao lado da estimativa
     var med = SecaoCriterios.medidas(ctx), COR_FAIXA = { abaixo: AMBAR, dentro: VERDE, acima: AMBAR };
     var linhaComp = function (nome, estimativa, faixa, unidade, id, casas, vezes) {
@@ -1936,7 +1937,7 @@
 
   return { laudoPDF: laudoPDF, laudoTexto: laudoTexto, validacaoPDF: validacaoPDF, validacaoMarkdown: validacaoMarkdown,
     nomeArquivo: nomeArquivo, nivelKappa: nivelKappa, fmt: fmt, pct: pct, CAMADAS_ONR: CAMADAS_ONR, URL_ONR: URL_ONR,
-    coordenadasONR: coordenadasONR, coordenadas: coordenadas, resumo: resumo, nomeSiBCS: nomeSiBCS, gKg: gKg,
+    coordenadasONR: coordenadasONR, coordenadas: coordenadas, resumo: resumo, nomeSiBCS: nomeSiBCS, matizMunsell: matizMunsell, gKg: gKg,
     codigoLaudo: codigoLaudo, referencias: referencias, ABNT: ABNT, Diagramacao: Diagramacao, Citador: Citador, dataABNT: dataABNT,
     dataExtenso: dataExtenso, ND: ND, NA: NA, NOTA_SINAIS: NOTA_SINAIS, MESES: MESES, MESES_ABNT: MESES_ABNT, agua: SecaoAgua, imovel: SecaoImovel, cruzamentos: SecaoCruza, hortalicas: SecaoHorta,
     memorial: SecaoMemorial, criterios: SecaoCriterios };

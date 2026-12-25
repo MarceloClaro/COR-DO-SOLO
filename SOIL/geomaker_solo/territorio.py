@@ -64,15 +64,16 @@ def fmt(x, casas=1):
 
 
 def texto_valor(v):
-    """Valor em texto para o laudo: travessão se vazio, número com vírgula decimal, texto sem espaços repetidos."""
+    """Valor em texto para o laudo: travessão se vazio, número com vírgula decimal, texto sem espaços repetidos.
+    As cartas trazem "muito fraco : até 50m": sai sem espaço antes da pontuação e com a unidade separada do número."""
     if v is None or isinstance(v, bool):
         return "—"
     if isinstance(v, (int, float)):
         if not math.isfinite(v):
             return "—"
         return str(int(v)) if float(v).is_integer() else fmt(v, 1)
-    s = " ".join(str(v).split())
-    return s or "—"
+    s = re.sub(r" ([:;,])(?= |$)", r"\1", " ".join(str(v).split()))
+    return re.sub(r"( \d+)m(?=[ ,;.)]|$)", r"\1 m", s) or "—"
 
 
 def _normal(s):
@@ -153,6 +154,17 @@ def consultas(lat, lon, uf=None, hoje=None):
 # ------------------------------------------------------------------ interpretação --
 def _base(f):
     return {"id": f["id"], "camada": f["camada"], "grupo": f["grupo"], "fonte": f["fonte"], "raio_m": f["raio_m"]}
+
+
+def motivo_do_erro(e):
+    """Erro da consulta em palavras: o nome técnico (TimeoutError, HTTPError) não diz nada a quem lê o laudo."""
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError):
+        return "tempo esgotado"
+    if isinstance(e, OSError):
+        return "falha de rede"
+    return "resposta que não se lê" if isinstance(e, (ValueError, KeyError, TypeError)) else "erro na consulta"
 
 
 def falha(fonte_id, motivo):
@@ -934,7 +946,7 @@ def levantar(lat, lon, buscar=None, tempo_limite=None, hoje=None):
             limite = tempo_limite or fonte.get("tempo_limite_s") or TERRITORIO["tempo_limite_s"]
             return interpretar(fonte["id"], buscar(url, limite))
         except Exception as e:  # pylint: disable=broad-exception-caught  # rede, tempo, JSON: vira linha "falhou"
-            return falha(fonte["id"], type(e).__name__)
+            return falha(fonte["id"], motivo_do_erro(e))
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
         futuros = {f["id"]: ex.submit(uma, f) for f in FONTES if f["id"] != "car"}

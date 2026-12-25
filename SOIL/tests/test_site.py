@@ -187,7 +187,8 @@ def test_numeros_do_exemplo_batem_com_o_motor():
         assert f".chip-{modo} {{ background: {hexa}; }}" in estilo, (modo, hexa)
     assert f"{r['classes'][0]['nome']} <span class=\"codigo\">{r['classes'][0]['codigo']}</span>" in inicio
     for rotulo, valor in (("Probabilidade estimada", f"{prob}%"), ("Estabilidade da classe", f"{est}%"),
-                          ("Classes no conjunto de 90%", str(conjunto)), ("Acerto medido com estes dados", f"{acerto}%")):
+                          ("Classes no conjunto de 90%", str(conjunto)),
+                          ("Acerto medido com estes dados", f"{acerto}%")):
         assert f"<dt>{rotulo}</dt><dd>{valor}</dd>" in inicio, (rotulo, valor)
     assert f"deixam {conjunto} classes possíveis" in inicio
 

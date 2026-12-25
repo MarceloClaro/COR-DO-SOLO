@@ -105,7 +105,7 @@ Sem internet no momento da coleta, o levantamento fica em "sem_internet". Ele n�
 | Offline, sem registro | `sem_internet` | Emite; o quadro M4 diz "sem internet e sem mapas salvos deste ponto". |
 
 **Regras da espera:**
-- A meteorologia vem primeiro: se a consulta está em andamento, o app espera por ela ("Aguardando a meteorologia…"); com a revisão em rascunho, o laudo é bloqueado sem esperar os mapas.
+- A meteorologia vem primeiro: se a consulta está em andamento, o app espera por ela ("Aguardando a meteorologia…"); com a revisão em rascunho, o laudo é bloqueado sem esperar os mapas. O aviso traz o botão "Aprovar e gerar o laudo", que aprova e segue com a emissão (METEOROLOGIA_ESPEC).
 - Enquanto espera, o botão mostra "Aguardando os mapas…", e os três botões do laudo ficam desabilitados. Se outra análise entra na tela, a emissão termina sem laudo.
 - Esgotados os 120 s, o laudo sai com o que chegou, e os mapas que faltam aparecem como "tempo esgotado".
 - `levantarTerritorio` guarda em `atual.promessa` a promessa do fim do levantamento.
@@ -489,6 +489,7 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 **Como o alerta é montado (C15):**
 - Os textos ficam em `agua.json` (`textos.alertas`). As restrições do SiBCS que geram alerta ficam em `restricoes_alerta`. Drenagem e relevo usam `drenagem_restritiva` e `relevo_escoamento`.
 - Cada tema aparece uma vez, com a fonte da primeira classe que o disparou: por exemplo, "classe RL (imagem)" ou "classe PA (mapa do IBGE), drenagem imperfeita".
+- O relevo é o informado no campo ou, sem ele, o do mapa de declive, já sem as falhas do radar (MAPA_ONR_CAMADAS): um poço ou um pico falso perto do ponto podia dar declive alto em terreno plano e disparar o alerta do escoamento sem motivo.
 - O texto dos alertas de raiz diz "sem Zr informada" porque a Zr do cartão vale sobre a da tabela (C3). O alerta continua, para explicar por que a Zr da tabela seria menor.
 
 **Culturas sem parâmetro (C16):**

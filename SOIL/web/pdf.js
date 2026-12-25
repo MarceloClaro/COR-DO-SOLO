@@ -87,12 +87,14 @@
         if (larguraTexto(tentativa, tam, negrito) <= largura) { atual = tentativa; return; }
         if (atual) linhas.push(atual);
         atual = "";
-        // palavra maior que a linha: corta depois do último hífen que cabe; sem hífen, ou em endereço, por caracteres
+        // palavra maior que a linha: corta depois do último hífen que cabe; endereço, depois da última barra do caminho (o hífen poderia
+        // ser dele); sem nenhum dos dois, por caracteres
+        var endereco = p.indexOf("/") >= 0;
         while (larguraTexto(p, tam, negrito) > largura) {
           var i = 1;
           while (i < p.length && larguraTexto(p.slice(0, i + 1), tam, negrito) <= largura) i++;
-          var h = p.indexOf("/") < 0 ? p.lastIndexOf("-", i - 1) : -1;
-          if (h > 0) i = h + 1;
+          var h = p.lastIndexOf(endereco ? "/" : "-", i - 1);
+          if (h > 0 && p.charAt(h - 1) !== "/") i = h + 1;
           linhas.push(p.slice(0, i));
           p = p.slice(i);
         }

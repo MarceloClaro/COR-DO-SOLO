@@ -319,8 +319,8 @@ test("laudo com geociências sem resposta: a falha vira limitação com o motivo
   const tl = await levantamentos(true);
   const ctx = contexto({ lat: GLAT, lon: GLON }, { territorio: tl });
   const t = [].concat(...paginas(R.laudoPDF(ctx)).map(textos)), junto = t.join(" ");
-  assert.match(junto, /Sem resposta dos serviços da ANA \(AbortError\)/);
-  assert.match(junto, /Sem resposta do serviço da NOAA \(AbortError\)/);
+  assert.match(junto, /Sem resposta dos serviços da ANA \(tempo esgotado\)/);
+  assert.match(junto, /Sem resposta do serviço da NOAA \(tempo esgotado\)/);
   assert.ok(!t.some((x) => /^Tabela \d+ – Índices espectrais/.test(x)), "sem índices, sem tabela");
   assert.match(junto, /a 301 m de altitude/, "o IGRF não depende de rede");
   assert.ok(!/undefined|NaN|null/.test(junto));

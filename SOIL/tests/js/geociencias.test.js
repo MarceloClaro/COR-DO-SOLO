@@ -356,7 +356,7 @@ test("levantar junta tudo, nunca rejeita e conta as falhas", async () => {
   const lev2 = await G.levantar(LAT, LON, { buscar: servidor({ magnetismo: erro, ndvi: erro, evi: erro, vermelho: erro, nir: erro, mir: erro,
     confiabilidade: erro }), data: DATA });
   assert.equal(lev2.magnetismo.situacao, "falhou");
-  assert.match(lev2.magnetismo.texto, /AbortError/);
+  assert.equal(lev2.magnetismo.texto, "Sem resposta do serviço da NOAA (tempo esgotado).");
   assert.equal(lev2.espectral.situacao, "falhou");
   assert.equal(lev2.bacia.situacao, "ok");
   assert.equal(lev2.campo.situacao, "ok");
@@ -364,7 +364,7 @@ test("levantar junta tudo, nunca rejeita e conta as falhas", async () => {
   const lev3 = await G.levantar(LAT, LON, { buscar: () => { throw new Error("síncrono"); }, data: DATA });
   assert.equal(lev3.falhas, 3);
   assert.equal(lev3.campo.situacao, "ok");   // o IGRF não usa a rede
-  assert.match(lev3.bacia.texto, /Sem resposta dos serviços da ANA \(Error\)/);
+  assert.match(lev3.bacia.texto, /Sem resposta dos serviços da ANA \(erro na consulta\)/);
   const limites = {}, porUrl = {}, srv = servidor();
   G.consultas(LAT, LON, { data: DATA }).forEach((c) => { porUrl[c.url] = c.id; });
   const lev5 = await G.levantar(LAT, LON, { buscar: (u, lim) => { limites[porUrl[u]] = lim; return srv(u); }, data: DATA, altitude_m: 760 });

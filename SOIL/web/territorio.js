@@ -59,7 +59,8 @@
       if (!isFinite(v)) return "—";
       return Number.isInteger(v) ? String(v) : fmt(v, 1);
     }
-    var s = espacos(v);
+    // as cartas trazem "muito fraco : até 50m": sem espaço antes da pontuação, e a unidade separada do número
+    var s = espacos(v).replace(/ ([:;,])(?= |$)/g, "$1").replace(/( \d+)m(?=[ ,;.)]|$)/g, "$1 m");
     return s || "—";
   }
 
@@ -144,6 +145,15 @@
 
   // --------------------------------------------------------------- interpretação --
   function base(f) { return { id: f.id, camada: f.camada, grupo: f.grupo, fonte: f.fonte, raio_m: f.raio_m }; }
+
+  /* Erro da consulta em palavras: o nome técnico (AbortError, HTTP502) não diz nada a quem lê o laudo. */
+  function motivoDoErro(e) {
+    var nome = (e && e.name) || "", msg = (e && e.message) || "", http = /^HTTP ?(\d{3})$/.exec(nome);
+    if (http) return "HTTP " + http[1];
+    if (/^(Abort|Timeout)Error$/.test(nome)) return "tempo esgotado";
+    if (/fetch|network|load failed/i.test(msg)) return "falha de rede";
+    return /^(Syntax|Type)Error$/.test(nome) ? "resposta que não se lê" : "erro na consulta";
+  }
 
   function falha(id, motivo) {
     var r = base(POR_ID[id]);
@@ -705,7 +715,7 @@
       var limite = op.tempo_limite || fonte.tempo_limite_s || T.tempo_limite_s;
       return Promise.resolve().then(function () { return buscar(url, limite); })
         .then(function (resp) { return interpretar(fonte.id, resp); })
-        .catch(function (e) { return falha(fonte.id, (e && e.name) || "erro"); });
+        .catch(function (e) { return falha(fonte.id, motivoDoErro(e)); });
     }
     var promessas = {}, lista = op.fontes ? FONTES.filter(function (f) { return op.fontes.indexOf(f.id) >= 0; }) : FONTES;
     lista.forEach(function (f) { if (f.id !== "car") promessas[f.id] = uma(f); });
@@ -985,7 +995,7 @@
 
   return {
     iniciar: iniciar, fmt: fmt, textoValor: textoValor, urlFonte: urlFonte, consultas: consultas, dataModis: dataModis,
-    interpretar: interpretar, falha: falha, unidadePedologica: unidadePedologica, resumoSoilgrids: resumoSoilgrids,
+    interpretar: interpretar, falha: falha, motivoDoErro: motivoDoErro, unidadePedologica: unidadePedologica, resumoSoilgrids: resumoSoilgrids,
     resumoModis: resumoModis, cruzarPedologia: cruzarPedologia, mineralogia: mineralogia, biomassa: biomassa,
     montar: montar, resumo: resumo, janela: janela, urlMapa: urlMapa, urlLegenda: urlLegenda,
     inicioUltimaSecao: inicioUltimaSecao, larguraUtil: larguraUtil, tilesTerreno: tilesTerreno, gradeTerreno: gradeTerreno,

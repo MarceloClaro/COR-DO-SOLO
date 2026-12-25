@@ -39,7 +39,7 @@ test("serviço fora do ar vira linha 'falhou' e o levantamento termina", async (
   const erro = () => Promise.reject(Object.assign(new Error("x"), { name: "AbortError" }));
   const lev = await T.levantar(LAT, LON, { buscar: erro, hoje: HOJE });
   assert.equal(lev.falhas, T.fontes().length);
-  assert.match(lev.resultados[0].texto, /^Sem resposta do serviço \(AbortError\)/);
+  assert.match(lev.resultados[0].texto, /^Sem resposta do serviço \(tempo esgotado\)/);
   assert.match(lev.resultados.find((r) => r.id === "car").texto, /UF do ponto desconhecida/);
   const lancaNaHora = () => { throw new Error("síncrono"); };
   const lev2 = await T.levantar(LAT, LON, { buscar: lancaNaHora, hoje: HOJE });
@@ -62,6 +62,24 @@ test("unidade geológica sem litologia: o rótulo termina na sigla, sem travess�
   const r = T.interpretar("geologia", { features: [{ properties: { nm_unidade: "Piauí", letra_simb: "C2pi", nm_lito1: null } }] });
   assert.equal(r.texto, "No ponto: Piauí (C2pi).");
   assert.deepEqual(r.dados.litos, []);
+});
+
+test("o motivo da falha sai em palavras, sem o nome técnico do erro", async () => {
+  const erro = (name, message) => Object.assign(new Error(message || "x"), { name });
+  const casos = [[erro("AbortError"), "tempo esgotado"], [erro("TimeoutError"), "tempo esgotado"], [erro("HTTP502"), "HTTP 502"],
+    [erro("TypeError", "Failed to fetch"), "falha de rede"], [erro("TypeError", "fetch failed"), "falha de rede"],
+    [erro("SyntaxError", "Unexpected token <"), "resposta que não se lê"], [erro("TypeError", "x is undefined"), "resposta que não se lê"],
+    [new Error("síncrono"), "erro na consulta"], [null, "erro na consulta"]];
+  casos.forEach(([e, texto]) => assert.equal(T.motivoDoErro(e), texto));
+  const lev = await T.levantar(LAT, LON, { buscar: () => Promise.reject(erro("HTTP503")), hoje: HOJE });
+  assert.equal(lev.resultados[0].texto, "Sem resposta do serviço (HTTP 503). Confira no mapa do ONR.");
+});
+
+test("o texto da carta sai sem espaço antes da pontuação e com a unidade separada do número", () => {
+  const props = { nm_unidade: "Patamares do Parnaíba", nm_regiao: "Baixas Chapadas", forma: "topo convexo", aprof_inci: "muito fraco : até 50m", dens_dren: "média" };
+  const r = T.interpretar("geomorfologia", { features: [{ properties: props }] });
+  assert.match(r.texto, /aprofundamento muito fraco: até 50 m · drenagem média/);
+  assert.equal(T.interpretar("geologia", { features: [{ properties: { nm_unidade: "Unidade", letra_simb: "NP3m", nm_lito1: null } }] }).texto, "No ponto: Unidade (NP3m).");
 });
 
 test("camadas com fase devolvem cada feição com a fase, sem cortar em cinco", () => {

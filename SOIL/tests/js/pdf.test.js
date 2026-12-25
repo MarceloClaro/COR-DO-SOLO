@@ -25,10 +25,21 @@ test("quebra parágrafos dentro da largura disponível", () => {
   assert.deepEqual(d.quebrar("", 100, 10), [""]);
   const enorme = d.quebrar("a".repeat(500), 100, 10);
   enorme.forEach((l) => assert.ok(d.largura(l, 10) <= 100 + 1e-9));
-  // nome composto maior que a coluna separa no hífen; endereço continua separado por caracteres
+  // nome composto maior que a coluna separa no hífen
   assert.deepEqual(d.quebrar("Espinafre-da-nova-zelândia", 100, 10), ["Espinafre-da-nova-", "zelândia"]);
-  const endereco = "https://exemplo.br/a-b-c-" + "d".repeat(40), primeira = d.quebrar(endereco, 100, 10)[0];
-  assert.ok(d.largura(endereco.slice(0, primeira.length + 1), 10) > 100, primeira);
+});
+
+test("endereço comprido separa depois da última barra que cabe, nunca no hífen nem em https://", () => {
+  const d = GeoPDF.documento(), url = "https://www.infoteca.cnptia.embrapa.br/bitstream/doc/887213/1/Catalogohortalicas.pdf";
+  assert.deepEqual(d.quebrar(url, 453, 12), ["https://www.infoteca.cnptia.embrapa.br/bitstream/doc/887213/1/", "Catalogohortalicas.pdf"]);
+  // depois da barra, o pedaço que ainda não cabe separa por caracteres: o hífen poderia ser do endereço
+  const comHifen = "https://exemplo.br/a-b-c-" + "d".repeat(40), partes = d.quebrar(comHifen, 100, 10);
+  assert.equal(partes[0], "https://exemplo.br/");
+  assert.ok(d.largura(comHifen.slice(19, 19 + partes[1].length + 1), 10) > 100, partes[1]);
+  assert.equal(partes.join(""), comHifen);
+  // sem barra no caminho, a primeira linha não fica só com "https://"
+  const semBarra = "https://exemplo-" + "d".repeat(40) + ".br", primeira = d.quebrar(semBarra, 100, 10)[0];
+  assert.ok(d.largura(semBarra.slice(0, primeira.length + 1), 10) > 100, primeira);
 });
 
 test("gera um PDF 1.4 válido, com xref correto, várias páginas, texto acentuado, desenho e JPEG", () => {

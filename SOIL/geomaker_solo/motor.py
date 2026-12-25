@@ -484,7 +484,7 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
         alertas.append("Coordenadas fora do Brasil ou não informadas: a classificação não usou o lugar.")
     if confianca == "baixa":
         falta = desempenho["proximas"]
-        alertas.append("Confiança baixa: pela foto, várias classes são possíveis."
+        alertas.append("Confiança baixa: com o que foi informado, várias classes são possíveis."
                        + (f" A informação que mais ajuda agora é {cls.pedido_de(falta[0]['evidencia'])}." if falta
                           else " Confirme no campo com um profissional."))
 

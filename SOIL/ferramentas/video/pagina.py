@@ -14,7 +14,7 @@ AQUI = pathlib.Path(__file__).resolve().parent
 TL = json.loads((AQUI / "timeline.json").read_text())
 MC = json.loads((AQUI / "dados_mc.json").read_text())
 N = round(100 * MC["incerteza"]["estabilidade"])
-# O vídeo traz os números do motor 1.1.0 (dados_mc.json). A página diz o que mudou; tests/test_site.py confere com o motor.
+# O vídeo traz os números do motor 1.1.0 (dados_mc.json). A página diz o que mudou, e tests/test_site.py confere.
 PROB_NO_VIDEO, PROB_AGORA = round(100 * MC["classes"][0]["prob"]), 21
 E = html.escape
 
@@ -50,8 +50,8 @@ BNCC_USO = {
     "EM13CHS302": "Aptidão por cultura e restrições do solo discutidas como parte da cadeia agropecuária.",
     "EM13CHS304": "Calagem e adubação na medida: o custo ambiental e econômico do excesso de corretivos.",
     "EM13CNT301": "Medir a cor em condições controladas (luz, papel branco) e registrar os dados.",
-    "EM13CNT303": f"Ler o laudo do app como texto científico: o que significam {PROB_AGORA}% de probabilidade e {N}% de "
-                  "estabilidade?",
+    "EM13CNT303": f"Ler o laudo do app como texto científico: o que significam {PROB_AGORA}% de probabilidade e "
+                  f"{N}% de estabilidade?",
     "EM13MAT202": "Amostragem da turma no pátio ou na horta; média e dispersão das cores medidas.",
     "EM13MAT313": "Toda medida tem erro: o σ da câmera e as 100 simulações de Monte Carlo.",
     "EM13MAT316": "Frequências, estabilidade e intervalos calculados pelo próprio app.",
@@ -72,8 +72,8 @@ PERGUNTAS = [
      "kappa e matriz de confusão. A tela de validação do vídeo usa imagens sintéticas e está sinalizada assim."),
     ("Uma foto de celular é confiável para cor de solo?",
      "Com incerteza declarada, sim, como triagem. O erro medido em celulares entra no Monte Carlo (desvio de 4,0 por "
-     "canal CIELAB com folha branca e de 7,5 sem ela), e a confiança é rebaixada quando a classe oscila. A folha branca "
-     "na foto e a calibração do aparelho (passo 2) estreitam esse erro."),
+     "canal CIELAB com folha branca e de 7,5 sem ela), e a confiança é rebaixada quando a classe oscila. A folha "
+     "branca na foto e a calibração do aparelho (passo 2) estreitam esse erro."),
     ("Por que classificar pela cor, e não pelo espectro?",
      "Pelo acesso: a câmera já está no bolso de alunos e produtores. Espectroscopia é mais precisa, mas exige "
      "equipamento e calibração; o app indica onde vale gastar com ela."),
@@ -85,8 +85,8 @@ PERGUNTAS = [
 REFS = [
     "EMBRAPA. <i>Sistema Brasileiro de Classificação de Solos</i>. 5. ed. Brasília, DF: Embrapa, 2018.",
     "SANTOS, R. D. et al. <i>Manual de descrição e coleta de solo no campo</i>. 7. ed. Viçosa: SBCS, 2015.",
-    "EMBRAPA SOLOS. <i>Dados morfológicos e analíticos de solos do Brasil</i> (BDSolos). Versão 2. Brasília, DF: Redape, "
-    "2026. DOI 10.48432/DDBVFO.",
+    "EMBRAPA SOLOS. <i>Dados morfológicos e analíticos de solos do Brasil</i> (BDSolos). Versão 2. Brasília, DF: "
+    "Redape, 2026. DOI 10.48432/DDBVFO.",
     "BRASIL. Ministério da Educação. <i>Base Nacional Comum Curricular</i>: Ensino Médio. Brasília, 2018.",
     "BRASIL. CNE/CES. Resolução nº 14, de 13 de março de 2002 (Diretrizes Curriculares Nacionais dos cursos de "
     "Geografia).",

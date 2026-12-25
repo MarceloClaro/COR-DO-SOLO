@@ -235,7 +235,8 @@
       d.pares([
         ["Estabilidade da classe", pct(inc.estabilidade, 1) + " das simulações mantêm " + top.codigo + " em 1º lugar (IC 95% de Wilson: " + u.ic(ix.ic95_estabilidade, 1) + ")"],
         ["Chance da classe", pct(top.prob, 1) + " (intervalo de 90% nas simulações: " + u.ic(inc.prob_intervalo, 1) + ")"],
-        ["Cor úmida (faixa de 90%)", "matiz " + fmt(mu.h[0], 1) + "–" + fmt(mu.h[1], 1) + "; valor " + fmt(mu.v[0], 1) + "–" + fmt(mu.v[1], 1) + "; croma " + fmt(mu.c[0], 1) + "–" + fmt(mu.c[1], 1)],
+        ["Cor úmida (faixa de 90%)", "matiz de " + u.matizMunsell(mu.h[0]) + " a " + u.matizMunsell(mu.h[1]) + "; valor " + fmt(mu.v[0], 1) + "–" + fmt(mu.v[1], 1) + "; croma " + fmt(mu.c[0], 1) + "–" +
+          fmt(mu.c[1], 1)],
         ["Erro de cor considerado", fmt(res.erro_cor.camera, 1) + " da câmera" + (res.erro_cor.conversao ? " e " + fmt(res.erro_cor.conversao, 1) + " da passagem de seco para úmido; total de " + fmt(res.erro_cor.total, 1) : "") +
           " por canal CIELAB"],
         ["Margem entre a 1ª e a 2ª classe", fmt(100 * ix.margem, 1) + " pontos percentuais"],

@@ -14,6 +14,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import urllib.error
 import urllib.parse
 
 import numpy as np
@@ -75,6 +76,8 @@ def test_fmt_arredonda_meio_para_longe_do_zero_e_usa_virgula():
     assert T.texto_valor(163.8851) == "163,9"
     assert T.texto_valor("  a \n b ") == "a b"
     assert T.texto_valor("   ") == "—"
+    assert T.texto_valor("muito fraco : até 50m") == "muito fraco: até 50 m"
+    assert T.texto_valor("de 50 a 100m; NP3m") == "de 50 a 100 m; NP3m"
 
 
 # -------------------------------------------------------------------- consultas --
@@ -278,8 +281,20 @@ def test_levantar_consulta_o_car_com_a_uf_do_municipio_e_nunca_falha():
     assert lev["falhas"] == len(T.FONTES) and lev["alertas"] == 0
     car = next(r for r in lev["resultados"] if r["id"] == "car")
     assert "UF do ponto desconhecida" in car["texto"]
+    assert lev["resultados"][0]["texto"] == "Sem resposta do serviço (tempo esgotado). Confira no mapa do ONR."
     assert T.resumo(lev).endswith(f"{len(T.FONTES)} serviços sem resposta: confira no mapa do ONR.")
     assert T.resumo({"resultados": [], "falhas": 1}).endswith(" 1 serviço sem resposta: confira no mapa do ONR.")
+
+
+def test_motivo_da_falha_em_palavras():
+    """Quem lê o laudo não sabe o que é TimeoutError nem HTTPError; as palavras são as mesmas do app."""
+    casos = [(TimeoutError("x"), "tempo esgotado"), (urllib.error.URLError(TimeoutError("x")), "tempo esgotado"),
+             (urllib.error.HTTPError("http://x", 502, "x", None, None), "HTTP 502"),
+             (urllib.error.URLError("x"), "falha de rede"), (ConnectionResetError("x"), "falha de rede"),
+             (json.JSONDecodeError("x", "y", 0), "resposta que não se lê"), (KeyError("x"), "resposta que não se lê"),
+             (RuntimeError("x"), "erro na consulta")]
+    for erro, texto in casos:
+        assert T.motivo_do_erro(erro) == texto, erro
 
 
 # --------------------------------------------------------- cruzamento e inferência --
@@ -434,7 +449,7 @@ def test_paridade_python_javascript(tmp_path):
     pontos = [{"lat": LAT, "lon": LON, "uf": "CE"}, {"lat": -15.7801, "lon": -47.9292, "uf": None},
               {"lat": -29.123456, "lon": -51.000001, "uf": "RS"}]
     numeros = [0, 0.05, 0.15, 1.005, 2.5, -2.5, 12.345, 163.8851, 1e6 + 0.45, -0.004]
-    valores = [None, True, 0, 7, 2.0, 1.25, " x  y ", "", 2304103, -3.75]
+    valores = [None, True, 0, 7, 2.0, 1.25, " x  y ", "", 2304103, -3.75, "muito fraco : até 50m", "NP3m ; 100m, 20m."]
     ped = T.interpretar("pedologia", RESP["pedologia"])["dados"]
     geo = T.interpretar("geologia", RESP["geologia"])["dados"]
     extremos = [

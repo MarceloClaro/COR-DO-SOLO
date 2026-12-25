@@ -9,9 +9,9 @@
  * vira um item "falhou", com o motivo. Ausência é nulo, nunca zero.
  */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica();
-  else raiz.GeoCiencias = fabrica();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./territorio.js"));
+  else raiz.GeoCiencias = fabrica(raiz.GeoTerritorio);
+})(typeof self !== "undefined" ? self : this, function (Territorio) {
   "use strict";
 
   var C = null, IGRF = null;
@@ -560,7 +560,7 @@
     var lim = op.tempo_limite || C.tempo_limite_s, limE = op.tempo_limite || C.espectral.tempo_limite_s || lim;
     function pegar(url, limite) {
       return Promise.resolve().then(function () { return buscar(url, limite); })
-        .then(function (r) { return { ok: true, r: r }; }, function (e) { return { ok: false, motivo: (e && e.name) || "erro" }; });
+        .then(function (r) { return { ok: true, r: r }; }, function (e) { return { ok: false, motivo: Territorio.motivoDoErro(e) }; });
     }
     function corpo(x) { return x.ok ? x.r : null; }
     function motivos(lista) {

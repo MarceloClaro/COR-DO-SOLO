@@ -67,6 +67,10 @@ P(k)     = ponto(k) / Σ ponto
 - **Evidências de campo**, todas opcionais: textura, relação de argila entre baixo e cima, profundidade até a rocha,
   drenagem, estrutura do torrão, cerosidade e relevo. Mosqueado entra quando a foto o mostra. Tabelas classe × nível
   suavizadas com 5 perfis da distribuição geral. O que não foi informado não entra na conta.
+- **Textura**: vale a do tato. Sem ela, a classe sai da argila medida no horizonte da foto, mesmo sem a do outro horizonte:
+  menos de 15% é arenosa, de 15% a menos de 35% média, de 35% a menos de 60% argilosa e, daí em diante, muito argilosa.
+  `entrada.textura_origem` diz de onde ela veio (`tato` ou `argila`). Com a argila dos dois horizontes entra também a relação
+  entre baixo e cima.
 - **Pesos** ajustados por máxima verossimilhança escondendo ao acaso metade das evidências. Só o peso da cor depende
   do erro de cor; a tabela vai de 1,09 (cor lida na carta) a 0,34 (erro 9,0) e o app interpola em linha reta.
 - `outras` participa da conta e aparece como `fora_lista`; as probabilidades das 22 classes somam 1 − `fora_lista`.
@@ -136,8 +140,10 @@ croma cai pouco. O matiz não muda. Erro médio fora da amostra: 0,49 de valor e
   abaixo de 0,45 (acerto medido de 22% a 38%), moderada de 0,45 a 0,70 (47% a 63%) e alta a partir de 0,70 (76% a 79%
   com todas as respostas; só com a foto quase nunca acontece).
   Classe pouco estável no Monte Carlo (menos de 50% das simulações) nunca passa de baixa.
-- `desempenho`: acerto medido em perfis reais com as mesmas evidências e, para cada pergunta em aberto, quantos pontos
-  ela acrescenta. O app mostra a mais útil primeiro.
+- `desempenho`: acerto medido em perfis reais com as mesmas evidências e, em `proximas`, o acerto que se teria com cada
+  pergunta em aberto. O app mostra a mais útil primeiro; no empate, vale a ordem do arquivo. As perguntas, o modo de responder e
+  os níveis estão em `perguntas`, de `dados/solos_sibcs.json`, e servem ao app, ao laudo e à validação das respostas: código que
+  não está ali é tratado como não informado.
 
 ## 7. Composição, química e culturas
 
@@ -147,13 +153,24 @@ croma cai pouco. O matiz não muda. Erro médio fora da amostra: 0,49 de valor e
   perfis deixados de fora; o esperado é 80%.
 - Drenagem, profundidade, textura de cima e fertilidade de cada classe passam a ser a mediana medida. Mudaram, entre
   outras: Latossolo Vermelho-Amarelo é argiloso em cima (não médio) e Argissolos são profundos (não médios).
+- A **fertilidade** típica vem da saturação por bases (V) dos perfis da classe: alta quando três em cada quatro perfis têm V de
+  50% ou mais (P25 ≥ 50%), baixa quando mais da metade fica abaixo de 50% (mediana < 50%) e média nos outros casos.
 - A aptidão de cada cultura deixa de olhar só a classe mais provável: soma as chances de cada limitação em todas as
   classes. O que foi observado no campo vale no lugar do típico. O resultado traz o nível mediano, a chance de aptidão
   média ou alta e a chance de cada motivo.
 
+## 7a. Conferência com o livro do SiBCS
+
+A classe sai de frequências e de um modelo, e não dos critérios escritos. Por isso o laudo e o app fazem uma segunda leitura: o que o
+livro exige das três classes mais prováveis, o que esta amostra mostra e o que falta medir. A regra completa está em
+`docs/CRITERIOS_ESPEC.md`. Ela **informa e não troca a classe**: trocar pela primeira sem critério contrariado baixaria o acerto de
+68,1% para 60,7%.
+
 ## 8. Critérios de aceite
 
-1. JS e Python dão as mesmas probabilidades (diferença ≤ 1e-9 na pontuação; ≤ 1e-6 na análise completa).
+1. JS e Python dão as mesmas probabilidades (diferença ≤ 1e-9 na pontuação; ≤ 1e-6 na análise completa). O que é comparado com um
+   limite ou posto em ordem é arredondado antes a 9 casas (matiz, valor e croma da ficha; nota das culturas): a média de quatro fichas
+   de valor 3 dava 3,0000000000000004, e isso bastava para o app e o Python escolherem lados diferentes.
 2. As probabilidades das classes mais `fora_lista` somam 1; nenhuma é negativa.
 3. A pontuação do app repete a conta do gerador para perfis de exemplo refeitos por um terceiro caminho no teste.
 4. Informar uma evidência que aparece em proporções iguais em todas as classes não muda o resultado.
@@ -163,7 +180,8 @@ croma cai pouco. O matiz não muda. Erro médio fora da amostra: 0,49 de valor e
 6. O conjunto contém a primeira classe, diminui ou fica igual quando o corte sobe e nunca vem com texto de certeza.
 7. `composicao` e `quimica` têm min ≤ est ≤ max; argila respeita a textura informada; areia + silte + argila = 100.
 8. Umedecer nunca clareia, secar nunca escurece, e o matiz não muda.
-9. Cada classe de `solos_sibcs.json` tem os atributos iguais à mediana medida.
+9. Cada classe de `solos_sibcs.json` tem a drenagem, a profundidade e a textura iguais à mediana medida e a fertilidade pela regra
+   da seção 7.
 10. Nenhum texto do app ou do laudo afirma identificação firme ou definitiva.
 11. As árvores lidas do arquivo dão as chances do scikit-learn em 400 entradas sorteadas, com dados em falta (diferença
     máxima de 0,001; medida, 0,00005), e o app monta a mesma linha de entrada que o treino usou.
