@@ -167,6 +167,13 @@ def motivo_do_erro(e):
     return "resposta que não se lê" if isinstance(e, (ValueError, KeyError, TypeError)) else "erro na consulta"
 
 
+def _saida_da_falha(grupo):
+    """O mapa do ONR não tem NDVI, SoilGrids nem as cartas do IBGE: para essas camadas, a saída é consultar de novo."""
+    if grupo in ("Meio físico", "Vegetação e biomassa"):
+        return "Consulte de novo mais tarde."
+    return "Confira no mapa do ONR."
+
+
 def falha(fonte_id, motivo):
     """Resultado de uma fonte que não respondeu (situação "falhou", com o motivo no texto)."""
     r = _base(POR_ID[fonte_id])
@@ -178,7 +185,8 @@ def falha(fonte_id, motivo):
             "alerta": False,
             "texto": "Sem resposta do serviço ("
             + (" ".join(str(motivo).split()) or "erro")
-            + "). Confira no mapa do ONR.",
+            + "). "
+            + _saida_da_falha(r["grupo"]),
         }
     )
     return r
@@ -590,7 +598,7 @@ def resumo(lev):
     partes = [f"{r['camada']} ({r['n']})" for r in atencao]
     t = ("Atenção: " + "; ".join(partes) + "." if partes else "Nenhuma restrição encontrada nas camadas consultadas.")
     if lev["falhas"]:
-        t += f" {lev['falhas']} serviço{'' if lev['falhas'] == 1 else 's'} sem resposta: confira no mapa do ONR."
+        t += f" {lev['falhas']} serviço{'' if lev['falhas'] == 1 else 's'} sem resposta: consulte de novo mais tarde."
     return t
 
 

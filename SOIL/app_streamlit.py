@@ -369,7 +369,7 @@ def aba_composicao(res):
     """Granulometria e química prováveis, pelos perfis das classes possíveis (não são medições da amostra)."""
     cp, q, rr = res["composicao"], res["quimica"], res["indice_avermelhamento"]
     fig = go.Figure()
-    for nome, cor in (("argila", "#8c3b1c"), ("silte", "#a77a52"), ("areia", "#c9a227")):
+    for nome, cor in (("argila", "#8c3b1c"), ("silte", "#8f6a47"), ("areia", "#c9a227")):
         fig.add_trace(go.Bar(y=["Granulometria"], x=[cp[nome]["est"]], name=nome.capitalize(), orientation="h",
                              marker_color=cor, text=f"{nome.capitalize()} {cp[nome]['est']:.0f}%",
                              textposition="inside", hoverinfo="skip"))

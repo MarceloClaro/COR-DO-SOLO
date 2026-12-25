@@ -68,14 +68,16 @@ Graus de 0 (nulo) a 5 (extremamente forte), com meios graus para "nulo a ligeiro
 | `drenagem`, `profundidade_solo`, `transicao_abrupta` | respostas de campo, ou null |
 | `quimica` | `{v (%), t (cmolc/dm³), m (%), p (mg/dm³), k (mg/dm³), mo (g/dm³), medidos[]}`; laboratório antes da estimativa |
 | `cees`, `pst`, `ecw` | CE do extrato (dS/m), sódio trocável (%), CE da água (dS/m) |
-| `argila`, `textura_usda`, `ad` | `{valor (%), origem}`; classe textural; água disponível (mm/cm) |
+| `argila`, `textura_usda`, `ad` | `{valor (%), origem}`, a da camada de cima: laboratório, depois a informada do horizonte A e, sem as duas, a do horizonte da foto; classe textural; água disponível (mm/cm) |
 | `clima` | `{chuva[12], et0[12] (mm/mês), anos[2], semiarido, semiarido_origem}` com a ET0 corrigida pelas estações |
 | `terreno` | `{declive (%), origem campo ou mapa, tpi (m)}`; a resposta do relevo vale sobre o mapa |
 | `evaporacao`, `lamina_anual`, `metodo` | do cartão da água: `{faixa[2], dias}` (mm), mm/ano, método do sistema |
-| `mapa`, `fontes_argila`, `ndvi` | concordância com o mapa do IBGE; fontes de textura; `{media, meses[]}` |
+| `mapa`, `fontes_argila`, `ndvi` | concordância com o mapa do IBGE; fontes de textura, todas da mesma camada (`cima` ou `baixo`); `{media, meses[]}` |
 
 `deContexto(x, D)` monta essa entrada com o resultado do motor, o laboratório, o levantamento do território e o
-resultado de `GeoAgua.avaliar`.
+resultado de `GeoAgua.avaliar`. A camada das fontes de textura é a da primeira delas: o laboratório é de 0 a 20 cm e pede
+a superfície (SoilGrids de 0 a 30 cm e a primeira parte da textura do mapa); o tato, a argila informada e a estimativa
+são do horizonte da foto, e o B, ou a foto sem horizonte, pede o subsolo (SoilGrids de 30 a 100 cm e a segunda parte).
 
 ## 4. Os cruzamentos (X1 a X14)
 
@@ -96,7 +98,7 @@ ação; **atenção** pede cuidado ou conferência; **informativo** explica; **f
 | X10 `aluminio` | m% × água por 10 cm de raiz | alerta com 50%; atenção com 20%; vale a m% da camada de baixo, depois a de 0 a 20 cm e, sem as duas, a estimada |
 | X11 `materia_organica` | MO e CTC × argila | atenção na classe baixa |
 | X12 `mapa_oficial` | classe do app × mapa do IBGE 1:250.000 | favorável na mesma classe; atenção se diverge |
-| X13 `textura` | laboratório ou tato × SoilGrids × mapa do IBGE | atenção se nenhuma concorda com a primeira |
+| X13 `textura` | laboratório, tato ou estimativa × SoilGrids × mapa do IBGE, na mesma camada | atenção se nenhuma concorda com a primeira |
 | X14 `ndvi` | NDVI × chuva dos mesmos meses × bioma | atenção com NDVI < 0,4 e 100 mm/mês ou mais (limites do app) |
 
 A infiltração das três classes texturais que o manual da FAO não lista é aproximação do app. As tabelas de P, K, MO e

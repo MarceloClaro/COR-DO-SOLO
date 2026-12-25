@@ -77,8 +77,8 @@ def _entrada(s):
     escala = s.choice([0.3, 1, 2])
     clima = {"chuva": [s.choice([0, s.uniform(0, 250)]) * escala for _ in range(12)],
              "et0": [s.uniform(60, 220) for _ in range(12)], "semiarido": s.random() < 0.4}
-    fontes = [{"fonte": "laboratorio", "valor": s.uniform(0, 100)},
-              {"fonte": "tato", "grupo": s.choice(["arenosa", "media"])},
+    fontes = [{"fonte": "laboratorio", "valor": s.uniform(0, 100), "camada": "cima"},
+              {"fonte": "tato", "grupo": s.choice(["arenosa", "media"]), "camada": s.choice(["cima", "baixo"])},
               {"fonte": "soilgrids", "valor": s.uniform(5, 70)}]
     lamina = _talvez(s, s.uniform(0, 2000))
     return {

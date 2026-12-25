@@ -282,8 +282,13 @@ def test_levantar_consulta_o_car_com_a_uf_do_municipio_e_nunca_falha():
     car = next(r for r in lev["resultados"] if r["id"] == "car")
     assert "UF do ponto desconhecida" in car["texto"]
     assert lev["resultados"][0]["texto"] == "Sem resposta do serviço (tempo esgotado). Confira no mapa do ONR."
-    assert T.resumo(lev).endswith(f"{len(T.FONTES)} serviços sem resposta: confira no mapa do ONR.")
-    assert T.resumo({"resultados": [], "falhas": 1}).endswith(" 1 serviço sem resposta: confira no mapa do ONR.")
+    # o mapa do ONR não tem NDVI, SoilGrids nem as cartas do IBGE: ali a saída é consultar de novo
+    for r in lev["resultados"]:
+        fora_do_onr = r["grupo"] in ("Meio físico", "Vegetação e biomassa")
+        saida = "Consulte de novo mais tarde." if fora_do_onr else "Confira no mapa do ONR."
+        assert r["texto"].endswith("). " + saida), r["id"]
+    assert T.resumo(lev).endswith(f"{len(T.FONTES)} serviços sem resposta: consulte de novo mais tarde.")
+    assert T.resumo({"resultados": [], "falhas": 1}).endswith(" 1 serviço sem resposta: consulte de novo mais tarde.")
 
 
 def test_motivo_da_falha_em_palavras():

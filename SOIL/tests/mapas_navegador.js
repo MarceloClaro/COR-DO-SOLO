@@ -47,6 +47,12 @@ async function campoEReabertura(browser) {
   await s.mapasProntos();
   await s.esperar(() => /guardados neste aparelho/.test(document.getElementById("territorio").textContent));
   campo.cartao = await s.texto("#territorio");
+  // em 360 px, com os quadros abertos: a auditoria em palavras, a tabela das camadas inteira e a barra da granulometria legível
+  await page.evaluate(() => document.querySelectorAll("#cartao-onr details, #meteo details").forEach((d) => { d.open = true; }));
+  campo.auditoria = await page.evaluate(() => [...document.querySelectorAll("#meteo .auditoria li")].map((li) => li.textContent));
+  campo.sobra_camadas = await page.evaluate(() => [...document.querySelectorAll("#cartao-onr .rolagem")].map((el) => el.scrollWidth - el.clientWidth));
+  campo.granulo = await page.evaluate(() => [...document.querySelectorAll(".granulo span")].map((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]));
+  await s.capturar("camadas_onr", "#cartao-onr details");
 
   // consulta que falha por inteiro: fica o levantamento anterior
   const consultarDeNovo = async (aviso) => {

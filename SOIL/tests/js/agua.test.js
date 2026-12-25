@@ -124,6 +124,14 @@ test("A14 auditoria do produto: tudo conferido e um bloqueio para cada alteraç�
   bloqueia((q) => { q.diario.url = ""; }, "procedencia");
   bloqueia((q) => { q.diario.versao_api = null; }, "procedencia");
   bloqueia((q) => { q.normais.fontes_dados = []; }, "procedencia");
+  // a mensagem diz o parâmetro em palavras, com a sigla da NASA entre parênteses
+  [[(q) => { q.normais.unidades.T2M_MAX_AVG = "K"; }, "Média das temperaturas máximas (T2M_MAX_AVG) em K (esperada C)"],
+    [(q) => { q.diario.valores.PRECTOTCORR[0] = -1; }, "Chuva (PRECTOTCORR) com valor negativo"],
+    [(q) => { q.diario.valores.GWETTOP[0] = 1.2; }, "Umidade da superfície do solo (GWETTOP) fora de 0 a 1"]].forEach(([mudar, trecho]) => {
+    const q = JSON.parse(JSON.stringify(p));
+    mudar(q);
+    assert.ok(G.conferirProduto(q, COLETA).some((x) => x.mensagem.includes(trecho)), trecho);
+  });
   const ind = G.conferirProduto({ estado: "indisponivel", motivo: "sem internet", modo: "coleta", T }, COLETA);
   assert.deepEqual(ind.map((x) => [x.verificacao, x.resultado]), [["procedencia", "alerta"]]);
   assert.match(ind[0].mensagem, /sem internet/);

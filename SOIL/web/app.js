@@ -830,7 +830,7 @@
   function textoLab(valores) {
     return Var.CAMPOS_LAB.filter(function (k) { return typeof valores[k] === "number"; }).map(function (k) {
       var x = infoLab(k);
-      return x.rotulo + " " + numLab(valores[k]) + (x.unidade ? " " + x.unidade : "");
+      return x.rotulo + " " + numLab(valores[k]) + (x.unidade === "%" ? "%" : x.unidade ? " " + x.unidade : "");
     }).join("; ");
   }
   /* Valores do formulário: os aceitos e os recusados (com o motivo). Campo vazio não entra. */
@@ -959,9 +959,11 @@
     return h + '<p class="sub">Antes de cavar, recomendar corretivo ou usar o laudo para crédito, confira o ponto no mapa público do ONR ' +
       "(busca por Latitude e Longitude): <b>" + esc(co.decimal) + "</b> · " + esc(co.gms) + "</p>" +
       '<div class="acoes"><button class="botao" id="abrir-onr">Copiar coordenadas e abrir o mapa do ONR</button></div>' +
-      '<details class="lab"><summary>O que conferir em cada camada</summary><div class="rolagem"><table class="tabela grade-tabela"><thead><tr>' +
+      '<details class="lab"><summary>O que conferir em cada camada</summary><div class="rolagem"><table class="tabela grade-tabela camadas"><thead><tr>' +
       "<th>Camada (fonte)</th><th>O que conferir</th><th>Por que importa</th></tr></thead><tbody>" +
-      R.CAMADAS_ONR.map(function (c) { return "<tr><td><b>" + esc(c[0]) + "</b></td><td>" + esc(c[1]) + "</td><td>" + esc(c[2]) + "</td></tr>"; }).join("") +
+      R.CAMADAS_ONR.map(function (c) {
+        return "<tr><td><b>" + esc(c[0]) + '</b></td><td data-rotulo="Conferir">' + esc(c[1]) + '</td><td data-rotulo="Por que importa">' + esc(c[2]) + "</td></tr>";
+      }).join("") +
       '</tbody></table></div><p class="dica">O ONR não responde pelas camadas de terceiros: confirme na fonte. A consulta não substitui a certidão de matrícula.</p></details>' +
       '<h3>Levantamento automático das camadas (internet)</h3>' +
       '<label class="interruptor"><input type="checkbox" id="territorio-auto"' + (territorioAuto() ? " checked" : "") + "> Consultar sozinho quando houver internet</label>" +
@@ -1472,7 +1474,8 @@
     h += htmlProdutos(rv.produtos, c.deslocamento_min);
     h += "<details" + (nb ? " open" : "") + ' class="lab"><summary>Auditoria: ' + (aud.length - nb - na) + " ok, " + na + " alerta" + (na === 1 ? "" : "s") + ", " + nb +
       " bloqueio" + (nb === 1 ? "" : "s") + '</summary><ul class="auditoria">' + aud.map(function (x) {
-        return '<li class="' + CLASSE_AUDITORIA[x.resultado] + '"><b>' + esc(x.resultado) + "</b> · " + esc(x.verificacao) + " · " + esc(x.produto) + ": " + esc(x.mensagem) + "</li>";
+        return '<li class="' + CLASSE_AUDITORIA[x.resultado] + '"><b>' + esc(x.resultado) + "</b> · " + esc(R.ROT_VERIFICACAO[x.verificacao] || x.verificacao) + " · " +
+          esc(R.ROT_PRODUTO[x.produto] || x.produto) + ": " + esc(x.mensagem) + "</li>";
       }).join("") + "</ul></details>";
     var obs = observacaoDaAnalise(), val = obs ? Meteo.validarTexto(obs, rv.produtos) : [];
     if (val.length) {
@@ -1552,7 +1555,7 @@
     h += '<section class="cartao" id="sec-composicao"><h2>Composição provável</h2>' +
       '<div class="granulo" role="img" aria-label="Argila ' + n1(ar, 0) + "%, silte " + n1(si, 0) + "%, areia " + n1(are, 0) + '%">' +
       '<span style="flex:' + ar + ';background:#8c3b1c">Argila ' + n1(ar, 0) + "%</span>" +
-      '<span style="flex:' + si + ';background:#a77a52">Silte ' + n1(si, 0) + "%</span>" +
+      '<span style="flex:' + si + ';background:#8f6a47">Silte ' + n1(si, 0) + "%</span>" +
       '<span style="flex:' + are + ';background:#c9a227;color:#2a221d">Areia ' + n1(are, 0) + "%</span></div>" +
       telaCriterios.blocoFaixas() +
       '<p class="sub">' + esc(r.indice_avermelhamento.interpretacao) + " " + esc(r.materia_organica_cor) + "</p>" +

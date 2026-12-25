@@ -31,6 +31,15 @@ const SAIS = "Cada 100 mm de uma água com CE de 1,2 dS/m";
   // com todos os quadros abertos, nada passa da largura da tela
   await ler(() => document.querySelectorAll("#integrada-resultado details").forEach((d) => { d.open = true; }));
   out.sobra = await ler(() => [...document.querySelectorAll("#integrada-resultado .rolagem")].map((el) => el.scrollWidth - el.clientWidth));
+  // o pior caso da tabela dos graus: "moderado" em destaque nas três colunas ainda cabe em 360 px
+  out.sobra_pior = await ler(() => {
+    const t = document.getElementById("integrada-graus"), c = t.cloneNode(true), caixa = t.closest(".rolagem");
+    c.querySelectorAll("td + td").forEach((d) => { d.className = "nao"; d.textContent = "moderado"; });
+    t.replaceWith(c);
+    const sobra = caixa.scrollWidth - caixa.clientWidth;
+    c.replaceWith(t);
+    return sobra;
+  });
   out.estouro = await ler(() => [...document.querySelectorAll("#cartao-integrada *")]
     .filter((el) => !el.closest(".rolagem") && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline").map((el) => el.tagName + "." + el.className));
   out.largura = await ler(() => [document.documentElement.scrollWidth, Math.ceil(document.getElementById("cartao-integrada").getBoundingClientRect().right)]);

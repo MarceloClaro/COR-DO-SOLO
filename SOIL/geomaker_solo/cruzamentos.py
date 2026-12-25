@@ -431,7 +431,8 @@ class _Analise:
         dadas = e.get("fontes_argila") or []
         if self.tem("textura", fontes=len(dadas) >= 2):
             fontes = [{"fonte": x["fonte"], "valor": x.get("valor"),
-                       "grupo": x["grupo"] if x.get("valor") is None else grupo_textural(x["valor"])} for x in dadas]
+                       "grupo": x["grupo"] if x.get("valor") is None else grupo_textural(x["valor"]),
+                       "camada": x.get("camada")} for x in dadas]
             iguais = sum(x["grupo"] == fontes[0]["grupo"] for x in fontes)
             nivel = "favoravel" if iguais == len(fontes) else "informativo" if iguais > 1 else "atencao"
             self.item("textura", nivel, {"fontes": fontes, "concordam": iguais})

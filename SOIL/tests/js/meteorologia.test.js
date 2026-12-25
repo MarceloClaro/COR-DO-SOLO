@@ -1012,7 +1012,8 @@ test("água no solo (P5, P7, A14): a auditoria confere o produto nas cinco verif
   assert.deepEqual(de, GA.conferirProduto(p.agua_solo, c));   // a regra é a do módulo da água, sem cópia
   ["localizacao", "cronologia", "unidade", "cobertura", "procedencia"].forEach((v) => assert.ok(de.some((a) => a.verificacao === v), v));
   assert.deepEqual(de.filter((a) => a.resultado === "bloqueio"), []);
-  assert.ok(de.some((a) => a.verificacao === "cobertura" && a.resultado === "alerta" && /ALLSKY_SFC_SW_DWN sem valor em 3 dias/.test(a.mensagem)));
+  assert.ok(de.some((a) => a.verificacao === "cobertura" && a.resultado === "alerta" && /^Radiação solar \(ALLSKY_SFC_SW_DWN\) sem valor em 3 dias/.test(a.mensagem)));
+  assert.deepEqual(GA.PARAMETROS.filter((k) => !GA.NOMES_PARAMETROS[k]), []);
   assert.ok(de.some((a) => a.resultado === "alerta" && a.mensagem === GA.AVISO_GEOSIT));
   // uma alteração no produto vira bloqueio, e a revisão não pode ser emitida
   const longe = copiaJ(p);

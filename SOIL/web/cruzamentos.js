@@ -259,7 +259,9 @@
       item("mapa_oficial", e.mapa === "classe" || e.mapa === "componente" ? "favoravel" : e.mapa === "ordem" ? "informativo" : "atencao", { concordancia: e.mapa });
     }
     if (tem("textura", [["fontes", (e.fontes_argila || []).length >= 2]])) {
-      var fontes = e.fontes_argila.map(function (x) { return { fonte: x.fonte, valor: finito(x.valor) ? x.valor : null, grupo: finito(x.valor) ? grupoTextural(x.valor) : x.grupo }; });
+      var fontes = e.fontes_argila.map(function (x) {
+        return { fonte: x.fonte, valor: finito(x.valor) ? x.valor : null, grupo: finito(x.valor) ? grupoTextural(x.valor) : x.grupo, camada: x.camada || null };
+      });
       var iguais = fontes.filter(function (x) { return x.grupo === fontes[0].grupo; }).length;
       item("textura", iguais === fontes.length ? "favoravel" : iguais > 1 ? "informativo" : "atencao", { fontes: fontes, concordam: iguais });
     }
@@ -280,9 +282,9 @@
     return v;
   }
   /* A textura do mapa do IBGE vem como superfície/subsuperfície ("média/argilosa"). */
-  function texturaDoMapa(texto, horizonte) {
+  function texturaDoMapa(texto, camada) {
     if (!texto) return null;
-    var partes = String(texto).toLowerCase().split("/"), t = partes[horizonte === "B" ? partes.length - 1 : 0].trim();
+    var partes = String(texto).toLowerCase().split("/"), t = partes[camada === "baixo" ? partes.length - 1 : 0].trim();
     return { "arenosa": "arenosa", "média": "media", "media": "media", "argilosa": "argilosa", "muito argilosa": "muito_argilosa" }[t] || null;
   }
   /* `x` = { res, analise, territorio, agua }: o resultado do motor, o laboratório, o levantamento e o resultado de GeoAgua.avaliar. */
@@ -296,16 +298,20 @@
     // a granulometria do cartão da água (laboratório) vale sobre a argila do formulário, e as duas sobre a estimativa da classe
     var ad = calc ? ag.ad : Agua.aguaDisponivel(finito(lab.argila) ? { argila: lab.argila * 10 } : null, res.composicao), medida = ad.origem !== "estimativa";
     var usda = calc && ag.textura ? ag.textura.usda : Agua.classeTextural(ad.textura.areia, ad.textura.silte, ad.textura.argila, D.agua).usda;
-    var argila = finito(lab.argila) ? { valor: lab.argila, origem: "laboratorio" } : { valor: ad.textura.argila, origem: medida ? "laboratorio" : "classe" };
+    // o fósforo, a matéria orgânica e o preparo são da camada de cima: sem laboratório, vale a argila informada do horizonte A
+    var argila = finito(lab.argila) ? { valor: lab.argila, origem: "laboratorio" } : medida ? { valor: ad.textura.argila, origem: "laboratorio" } :
+      finito(ent.argila_a) ? { valor: ent.argila_a, origem: "informada" } : { valor: ad.textura.argila, origem: ent.textura_origem === "argila" ? "informada" : "classe" };
     var c = ag && ag.clima ? ag.clima : null, meses = c ? c.meses : [];
     var clima = c && meses.length === 12 && meses.every(function (m) { return finito(m.chuva_mm) && finito(m.et0_mm); }) ? {
       chuva: meses.map(function (m) { return m.chuva_mm; }), et0: meses.map(function (m) { return m.et0_mm; }), anos: c.anos.slice(),
       semiarido: c.oficial ? !!c.oficial.semiarido : !!c.indicador_800 && res.bioma.nome === "Caatinga", semiarido_origem: c.oficial ? "oficial" : "indicador" } : null;
-    var fontes = [argila.origem === "laboratorio" ? { fonte: "laboratorio", valor: argila.valor } : ent.textura && ent.textura_origem === "tato" ? { fonte: "tato", grupo: ent.textura } :
-      { fonte: "classe", valor: argila.valor }];
-    var grade = lev ? lev.soilgrids : null, sg = grade ? (ent.horizonte === "A" ? grade.argila_a : grade.argila_b) : null, mapa = lev ? texturaDoMapa((lev.pedologia || {}).textura, ent.horizonte) : null;
-    if (finito(sg)) fontes.push({ fonte: "soilgrids", valor: sg });
-    if (mapa) fontes.push({ fonte: "mapa", grupo: mapa });
+    // as fontes precisam ser da mesma camada: o laboratório é de 0 a 20 cm; o tato e a estimativa são do horizonte da foto (sem ele, o motor usa o B)
+    var camada = argila.origem === "laboratorio" || finito(ent.argila_a) || ent.horizonte === "A" ? "cima" : "baixo";
+    var fontes = [argila.origem === "classe" && ent.textura && ent.textura_origem === "tato" ? { fonte: "tato", grupo: ent.textura, camada: camada } :
+      { fonte: argila.origem, valor: argila.valor, camada: camada }];
+    var grade = lev ? lev.soilgrids : null, sg = grade ? (camada === "cima" ? grade.argila_a : grade.argila_b) : null, mapa = lev ? texturaDoMapa((lev.pedologia || {}).textura, camada) : null;
+    if (finito(sg)) fontes.push({ fonte: "soilgrids", valor: sg, camada: camada });
+    if (mapa) fontes.push({ fonte: "mapa", grupo: mapa, camada: camada });
     var nd = lev && lev.biomassa ? lev.biomassa.ndvi : null, cruz = lev ? Territorio.cruzarPedologia(lev.pedologia, topo.codigo) : null;
     var evap = ag && ag.evaporacao && ag.evaporacao.situacao === "ok" ? { faixa: ag.evaporacao.total.slice(), dias: ag.evaporacao.dias.length } : null;
     var eco = ag && ag.entrada ? ag.entrada : {}, sq = eco.solo_quimica || {}, ec = eco.agua || {};

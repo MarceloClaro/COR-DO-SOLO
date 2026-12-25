@@ -186,7 +186,7 @@ details.lab[open] > summary::after { margin-top: 4px; transform: rotate(-135deg)
 .pill.Baixa, .pill.baixa { color: var(--baixa); }
 .pill.Inapta { color: var(--inapta); }
 .cores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.cor { display: grid; gap: 6px; font-size: .8rem; color: var(--suave); text-align: center; }
+.cor { display: grid; gap: 6px; align-content: start; font-size: .8rem; color: var(--suave); text-align: center; }
 .cor .amostra { height: 56px; border-radius: 10px; border: 1px solid var(--linha); }
 .cor b { color: var(--tinta); font-size: .95rem; }
 .cores.duas { grid-template-columns: 1fr 1fr; }
@@ -326,7 +326,12 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 #territorio, #agua-resultado, #imovel-resultado, #integrada-resultado, #horta-resultado { min-width: 0; display: grid; gap: 10px; }
 #agua-resultado .destaque { margin: 0; }
 #agua-resultado .grade-tabela th { white-space: normal; vertical-align: bottom; }
+#integrada-graus th, #integrada-graus td { font-size: .78rem; padding-right: 4px; }
+#integrada-graus th:last-child, #integrada-graus td:last-child { padding-right: 0; }
 details.lab > .rotulo { margin-top: 12px; }
+details.lab > .campo, details.lab > .chave { margin-top: 10px; }
+details.lab > .campo + .dica { margin-top: 6px; }
+.grade-tabela.camadas td:last-child { font-weight: 400; }
 /* o mapa síntese é uma folha: as cores das classes são as do laudo, nos dois temas */
 #cartao-imovel svg.mapa { background: #fff; }
 #cartao-imovel .grade-tabela th { white-space: normal; vertical-align: bottom; }
@@ -334,11 +339,12 @@ details.lab > .rotulo { margin-top: 12px; }
 #territorio td { overflow-wrap: break-word; }
 /* tela estreita: cada camada ocupa a largura toda (nome em cima, resultado embaixo), sem partir palavras */
 @media (max-width: 560px) {
-  #territorio .grade-tabela thead { display: none; }
-  #territorio .grade-tabela, #territorio .grade-tabela tbody, #territorio .grade-tabela tr { display: block; width: 100%; }
-  #territorio .grade-tabela tr { padding: 8px 0 8px 8px; border-bottom: 1px solid var(--linha); border-left: 4px solid transparent; }
-  #territorio .grade-tabela td { display: block; padding: 0; border: 0; }
-  #territorio .grade-tabela td + td { margin-top: 2px; font-weight: 400; }
+  #cartao-onr .grade-tabela thead { display: none; }
+  #cartao-onr .grade-tabela, #cartao-onr .grade-tabela tbody, #cartao-onr .grade-tabela tr { display: block; width: 100%; }
+  #cartao-onr .grade-tabela tr { padding: 8px 0 8px 8px; border-bottom: 1px solid var(--linha); border-left: 4px solid transparent; }
+  #cartao-onr .grade-tabela td { display: block; padding: 0; border: 0; }
+  #cartao-onr .grade-tabela td + td { margin-top: 2px; font-weight: 400; }
+  .camadas td[data-rotulo]::before { content: attr(data-rotulo) ": "; font-weight: 600; }
   #territorio tr.camada-alerta { background: var(--acento-suave); border-left-color: var(--baixa); }
   #territorio tr.camada-alerta td { background: none; }
   #territorio tr.camada-alerta td:first-child { border-left: 0; }
@@ -355,6 +361,7 @@ details.lab > .rotulo { margin-top: 12px; }
 .auditoria .aud-alerta b { color: var(--media, #b07a00); }
 .auditoria .aud-bloqueio b { color: var(--baixa, #b3261e); }
 #cartao-meteo .segmentado { margin: 8px 0; }
+#meteo > .acoes { margin: 10px 0; }
 
 /* aba Estatística (1.6.0) */
 .correlacoes { margin: 8px 0; padding-left: 22px; font-size: .88rem; display: grid; gap: 6px; }

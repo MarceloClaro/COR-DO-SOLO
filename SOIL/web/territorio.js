@@ -155,10 +155,15 @@
     return /^(Syntax|Type)Error$/.test(nome) ? "resposta que não se lê" : "erro na consulta";
   }
 
+  /* O mapa do ONR não tem NDVI, SoilGrids nem as cartas do IBGE: para essas camadas, a saída é consultar de novo. */
+  function saidaDaFalha(grupo) {
+    return /^(Meio físico|Vegetação e biomassa)$/.test(grupo) ? "Consulte de novo mais tarde." : "Confira no mapa do ONR.";
+  }
+
   function falha(id, motivo) {
     var r = base(POR_ID[id]);
     r.situacao = "falhou"; r.n = null; r.itens = []; r.alerta = false;
-    r.texto = "Sem resposta do serviço (" + (espacos(motivo === null || motivo === undefined ? "" : motivo) || "erro") + "). Confira no mapa do ONR.";
+    r.texto = "Sem resposta do serviço (" + (espacos(motivo === null || motivo === undefined ? "" : motivo) || "erro") + "). " + saidaDaFalha(r.grupo);
     return r;
   }
 
@@ -465,7 +470,7 @@
   function resumo(lev) {
     var partes = lev.resultados.filter(function (r) { return r.alerta; }).map(function (r) { return r.camada + " (" + r.n + ")"; });
     var t = partes.length ? "Atenção: " + partes.join("; ") + "." : "Nenhuma restrição encontrada nas camadas consultadas.";
-    if (lev.falhas) t += " " + lev.falhas + (lev.falhas === 1 ? " serviço" : " serviços") + " sem resposta: confira no mapa do ONR.";
+    if (lev.falhas) t += " " + lev.falhas + (lev.falhas === 1 ? " serviço" : " serviços") + " sem resposta: consulte de novo mais tarde.";
     return t;
   }
 

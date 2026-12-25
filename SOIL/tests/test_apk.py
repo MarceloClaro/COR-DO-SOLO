@@ -73,6 +73,16 @@ def _jpeg(img, lado=480):
     return buf.getvalue(), p.size
 
 
+def _contraste(frente, fundo):
+    """Contraste da WCAG entre duas cores "rgb(r, g, b)" do navegador."""
+    def luz(cor):
+        canais = [int(x) / 255 for x in re.findall(r"\d+", cor)[:3]]
+        r, g, b = (x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in canais)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    claro, escuro = sorted((luz(frente), luz(fundo)), reverse=True)
+    return (claro + 0.05) / (escuro + 0.05)
+
+
 def _corrido(texto):
     """Texto sem quebras de linha: uma frase do laudo pode quebrar em qualquer palavra."""
     return re.sub(r"\s+", " ", texto).strip()
@@ -764,7 +774,7 @@ def test_app_no_navegador_creditos_laudo_lote_e_validacao(tmp_path):
     # laboratório da amostra (1.6.0): gravado com a análise; "<1" recusado com o motivo; a correção vira nova versão
     assert "Valor recusado" in out["lab_aviso"] and "Potássio “<1”: não é número" in out["lab_aviso"]
     assert (
-        "Laboratório gravado com esta análise: pH em água 5,4; Argila 48 %; Matéria orgânica 32 g/dm³; "
+        "Laboratório gravado com esta análise: pH em água 5,4; Argila 48%; Matéria orgânica 32 g/dm³; "
         "Produtividade 3.200 kg/ha." in out["lab_gravado"]
     )
     reg_lab = out["lab_registro"]
@@ -1107,6 +1117,10 @@ def test_app_mapas_no_laudo_guardados_e_analise_reaberta(tmp_path):
     assert (no_laudo, ausentes) == (8, 0) and "Os oito mapas do território estão neste laudo" in texto
     assert sha["campo"] in texto.replace(" ", "") and campo["barra_estourada"] == 0
     assert "ficaram guardados neste aparelho" in campo["cartao"]
+    assert campo["auditoria"] and all("_" not in x.split(":")[0] for x in campo["auditoria"]), campo["auditoria"]
+    assert any(x.startswith("ok · Localização · Consulta: ") for x in campo["auditoria"])
+    assert campo["sobra_camadas"] and max(campo["sobra_camadas"]) == 0
+    assert len(campo["granulo"]) == 3 and min(_contraste(*par) for par in campo["granulo"]) >= 4.5, campo["granulo"]
 
     # A46: consulta que falhou, parcial ou sem internet não apaga o que já estava na tela
     assert campo["falhou"]["figuras"] == 8 and "Nenhum serviço respondeu agora" in campo["falhou"]["cartao"]
@@ -1272,6 +1286,7 @@ def test_app_no_navegador_analise_integrada(tmp_path):
         out = json.loads(_node(SOIL / "tests" / "integrada_navegador.js", base, tmp_path, timeout=120))
     assert out["erros"] == [] and out["estouro"] == [], (out["erros"], out["estouro"])
     assert max(out["largura"]) <= 360 and out["sobra"] == [0], (out["largura"], out["sobra"])
+    assert out["sobra_pior"] == 0
 
     # antes do clima, o cartão diz o que falta e leva à meteorologia; depois, a classe e os itens por gravidade
     assert out["antes"]["texto"].startswith("Ainda não dá para dizer a classe de aptidão agrícola: falta")

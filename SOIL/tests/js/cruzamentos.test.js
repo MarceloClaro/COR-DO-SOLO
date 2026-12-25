@@ -269,7 +269,22 @@ test("do contexto do laudo: Crateús com território e água, sem laboratório",
   assert.strictEqual(e.clima.semiarido, true);
   assert.deepStrictEqual(e.ndvi.meses, [7, 8, 9, 10, 11]);
   // a estimativa da classe já contou a resposta do tato, por isso as duas não entram juntas como fontes
-  assert.deepStrictEqual(e.fontes_argila.map((f) => [f.fonte, f.grupo || null]), [["tato", "media"], ["soilgrids", null], ["mapa", "argilosa"]]);
+  assert.deepStrictEqual(e.fontes_argila.map((f) => [f.fonte, f.grupo || null, f.camada]), [["tato", "media", "baixo"], ["soilgrids", null, "baixo"], ["mapa", "argilosa", "baixo"]]);
+  // as fontes são da mesma camada: a foto do B, ou sem horizonte, pede o subsolo; a do A e o laboratório, que é de 0 a 20 cm, pedem a superfície
+  const grade = territorio.lev.soilgrids, fontes = (campos, analise) => X.deContexto({ res: Object.assign({}, res, { entrada: Object.assign({}, res.entrada, campos) }), analise, territorio, agua }, D).fontes_argila;
+  assert.notStrictEqual(grade.argila_a, grade.argila_b);
+  assert.strictEqual(e.fontes_argila[1].valor, grade.argila_b);
+  assert.deepStrictEqual(fontes({ horizonte: null }, {}), e.fontes_argila);
+  assert.deepStrictEqual(fontes({ horizonte: "A" }, {}), [{ fonte: "tato", grupo: "media", camada: "cima" }, { fonte: "soilgrids", valor: grade.argila_a, camada: "cima" }, { fonte: "mapa", grupo: "media", camada: "cima" }]);
+  assert.deepStrictEqual(fontes({}, { argila: 12 }), [{ fonte: "laboratorio", valor: 12, camada: "cima" }, { fonte: "soilgrids", valor: grade.argila_a, camada: "cima" }, { fonte: "mapa", grupo: "media", camada: "cima" }]);
+  // a argila informada do horizonte da foto não é estimativa da classe
+  assert.strictEqual(fontes({ textura_origem: "argila" }, {})[0].fonte, "informada");
+  assert.strictEqual(fontes({ textura: null, textura_origem: null }, {})[0].fonte, "classe");
+  // sem a argila do laboratório, a do horizonte A é a da camada de cima, a das classes de fósforo e de matéria orgânica
+  const comA = Object.assign({}, res, { entrada: Object.assign({}, res.entrada, { argila_a: 9 }) }), doA = X.deContexto({ res: comA, analise: { p: 10 }, territorio, agua }, D);
+  assert.deepStrictEqual([doA.argila, doA.fontes_argila.map((f) => [f.fonte, f.camada])], [{ valor: 9, origem: "informada" }, [["informada", "cima"], ["soilgrids", "cima"], ["mapa", "cima"]]]);
+  assert.strictEqual(item(X.analisar(doA, TAB), "fosforo").valores.argila, 9);
+  assert.deepStrictEqual(X.deContexto({ res: comA, analise: { argila: 12 }, territorio, agua }, D).argila, { valor: 12, origem: "laboratorio" });
   const r = X.analisar(e, TAB);
   assert.strictEqual(r.aptidao.regiao, "semiarido");
   assert.deepStrictEqual(r.faltas.map((f) => f.id), ["salinizacao", "materia_organica"]);

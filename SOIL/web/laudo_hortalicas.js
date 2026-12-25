@@ -127,7 +127,8 @@
           (dt === null ? ", sem correção pela altitude do terreno" : ", levada de " + fmt(C.altitude_celula, 0) + " m para os " + fmt(e.altitude, 0) + " m do terreno (" + (dt < 0 ? "−" : "+") + fmt(Math.abs(dt), 1) + " °C)")]);
         linhas.push(["Chuva", fmt(C.chuva.reduce(function (s, x) { return s + x; }, 0), 0) + " mm por ano", C.chuva_origem === "ano_seco" ? "ano seco: a chuva passa disso em quatro de cada cinco anos" : "média de " + C.anos[0] + " a " + C.anos[1]]);
       } else linhas.push(["Temperatura e chuva", "sem dado", "a temperatura do ciclo e a rega não foram calculadas"]);
-      linhas.push(["Textura", ROT_TEXTURA[e.textura] + ", com " + fmt(e.argila.valor, 0) + "% de argila", e.argila.origem === "laboratorio" ? "laboratório" : "estimada pela classe e pelas respostas de campo"]);
+      linhas.push(["Textura", ROT_TEXTURA[e.textura] + ", com " + fmt(e.argila.valor, 0) + "% de argila",
+        { laboratorio: "laboratório", informada: "informada no formulário" }[e.argila.origem] || "estimada pela classe e pelas respostas de campo"]);
       linhas.push(["Drenagem", ROT_DRENAGEM[e.drenagem], campo(e.drenagem_origem)]);
       linhas.push(["Profundidade", ROT_PROFUNDIDADE[e.profundidade], campo(e.profundidade_origem)]);
       linhas.push(["Declive", finito(e.declive) ? umaCasa(e.declive) + "%" : "sem dado", finito(e.declive) ? (e.declive_origem === "campo" ? "relevo visto no campo" : "mapa de relevo") : "o declive não entrou na conta"]);

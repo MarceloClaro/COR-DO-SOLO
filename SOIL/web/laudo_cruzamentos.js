@@ -22,7 +22,8 @@
     materia_organica: "a matéria orgânica do laboratório", mapa: "a classe do mapa de solos do IBGE", fontes: "uma segunda fonte de textura", ndvi: "o NDVI do ponto" };
   var FATORES = { f: "a deficiência de fertilidade", h: "a deficiência de água", o: "o excesso de água", e: "a suscetibilidade à erosão", m: "os impedimentos à mecanização" };
   var ROT_DRENAGEM = { boa: "boa", moderada: "moderada", imperfeita: "imperfeita", ma: "má" }, ROT_TEXTURA = { arenosa: "arenosa", media: "média", argilosa: "argilosa", muito_argilosa: "muito argilosa" };
-  var ROT_FONTE = { laboratorio: "laboratório", tato: "tato", classe: "estimativa da classe", soilgrids: "SoilGrids", mapa: "mapa do IBGE" };
+  var ROT_FONTE = { laboratorio: "laboratório", tato: "tato", informada: "argila informada no formulário", classe: "estimativa da classe", soilgrids: "SoilGrids", mapa: "mapa do IBGE" };
+  var ROT_CAMADA = { laboratorio: { cima: " de 0 a 20 cm" }, soilgrids: { cima: " de 0 a 30 cm", baixo: " de 30 a 100 cm" }, mapa: { cima: " na superfície", baixo: " no subsolo" } };
   var REGIOES = { semiarido: "a do trópico semiárido", tropical_umido: "a do trópico úmido", subtropical: "a da região subtropical" };
   var AZUL = [0.145, 0.49, 0.878], LARANJA = [0.957, 0.447, 0.188], VERDE_AGUA = [0, 0.722, 0.58], SECO = [0.93, 0.93, 0.93], GRADE = [0.85, 0.85, 0.85], EIXO = [0.45, 0.43, 0.41];
 
@@ -173,9 +174,12 @@
       },
       textura: function (v) {
         var n = v.fontes.length, iguais = v.concordam === n;
-        return { achado: maiuscula(v.fontes.map(function (f) { return ROT_FONTE[f.fonte] + ", " + ROT_TEXTURA[f.grupo] + (f.valor === null ? "" : " (" + fmt(f.valor, 0) + "%)"); }).join("; ")) + ".",
+        function nome(f) { return ROT_FONTE[f.fonte] + ((ROT_CAMADA[f.fonte] || {})[f.camada] || ""); }
+        return { achado: maiuscula(v.fontes.map(function (f) { return nome(f) + ", " + ROT_TEXTURA[f.grupo] + (f.valor === null ? "" : " (" + fmt(f.valor, 0) + "%)"); }).join("; ")) + ".",
           porque: (iguais ? "As fontes concordam no grupo de textura" : v.concordam > 1 ? "Só parte das fontes concorda no grupo de textura" : "As fontes não concordam no grupo de textura") + ". O SoilGrids é uma estimativa global de 250 m", cit: ["poggio"],
-          fazer: iguais ? "A textura usada nas contas está bem apoiada." : "Peça a granulometria: a textura muda a água disponível, o fósforo e a irrigação." };
+          fazer: iguais ? "A textura usada nas contas está bem apoiada." :
+            v.fontes[0].fonte === "laboratorio" ? "Nas contas vale a argila do laboratório, medida na amostra: confira se a amostra é deste ponto e desta camada." :
+              "Peça a granulometria: a textura muda a água disponível, o fósforo e a irrigação." };
       },
       ndvi: function (v) {
         var base = "NDVI médio de " + fmt(v.ndvi, 2) + " em meses com " + fmt(v.chuva_media, 0) + " mm de chuva na normal";

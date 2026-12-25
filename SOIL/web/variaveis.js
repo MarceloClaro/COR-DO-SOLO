@@ -232,7 +232,7 @@
   // ------------------------------------------------------------ laboratório --
   function fmtFaixa(x) {
     function n(v) { return String(v).replace(".", ","); }
-    return n(x.min) + " a " + n(x.max) + (x.unidade ? " " + x.unidade : "");
+    return n(x.min) + " a " + n(x.max) + (x.unidade === "%" ? "%" : x.unidade ? " " + x.unidade : "");
   }
 
   /* Valor de uma coluna de laboratório: {valor} (nulo quando vazio) ou {motivo} da recusa. */

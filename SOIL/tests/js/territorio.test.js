@@ -73,6 +73,8 @@ test("o motivo da falha sai em palavras, sem o nome técnico do erro", async () 
   casos.forEach(([e, texto]) => assert.equal(T.motivoDoErro(e), texto));
   const lev = await T.levantar(LAT, LON, { buscar: () => Promise.reject(erro("HTTP503")), hoje: HOJE });
   assert.equal(lev.resultados[0].texto, "Sem resposta do serviço (HTTP 503). Confira no mapa do ONR.");
+  // o mapa do ONR não tem NDVI, SoilGrids nem as cartas do IBGE: ali a saída é consultar de novo
+  lev.resultados.forEach((r) => assert.match(r.texto, /^(Meio físico|Vegetação e biomassa)$/.test(r.grupo) ? /\)\. Consulte de novo mais tarde\.$/ : /\)\. Confira no mapa do ONR\.$/, r.id));
 });
 
 test("o texto da carta sai sem espaço antes da pontuação e com a unidade separada do número", () => {
@@ -243,8 +245,8 @@ test("textos do app: o plural sai pela quantidade, sem “(s)”", () => {
     });
   });
   assert.deepEqual(ruins, []);
-  assert.match(T.resumo({ resultados: [], falhas: 1 }), / 1 serviço sem resposta: confira no mapa do ONR\.$/);
-  assert.match(T.resumo({ resultados: [], falhas: 2 }), / 2 serviços sem resposta: confira no mapa do ONR\.$/);
+  assert.match(T.resumo({ resultados: [], falhas: 1 }), / 1 serviço sem resposta: consulte de novo mais tarde\.$/);
+  assert.match(T.resumo({ resultados: [], falhas: 2 }), / 2 serviços sem resposta: consulte de novo mais tarde\.$/);
 });
 
 /* ---------------------------------------------------- variáveis para a estatística (1.6.0) -- */

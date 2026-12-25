@@ -141,9 +141,10 @@ croma cai pouco. O matiz não muda. Erro médio fora da amostra: 0,49 de valor e
   com todas as respostas; só com a foto quase nunca acontece).
   Classe pouco estável no Monte Carlo (menos de 50% das simulações) nunca passa de baixa.
 - `desempenho`: acerto medido em perfis reais com as mesmas evidências e, em `proximas`, o acerto que se teria com cada
-  pergunta em aberto. O app mostra a mais útil primeiro; no empate, vale a ordem do arquivo. As perguntas, o modo de responder e
-  os níveis estão em `perguntas`, de `dados/solos_sibcs.json`, e servem ao app, ao laudo e à validação das respostas: código que
-  não está ali é tratado como não informado.
+  pergunta em aberto. O app mostra a mais útil primeiro; no empate, vale a ordem da lista `evidencias` de
+  `dados/referencia_solos.json`. As perguntas, o modo de responder e os níveis estão em `perguntas`, de
+  `dados/solos_sibcs.json`, e servem ao app, ao laudo e à validação das respostas: código que não está ali é tratado
+  como não informado.
 
 ## 7. Composição, química e culturas
 

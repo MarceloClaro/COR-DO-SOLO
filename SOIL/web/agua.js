@@ -25,6 +25,10 @@
 
   var PARAMETROS = ["PRECTOTCORR", "T2M_MAX", "T2M_MIN", "T2MDEW", "RH2M", "WS2M", "ALLSKY_SFC_SW_DWN", "PS", "GWETTOP",
     "GWETROOT", "GWETPROF", "EVLAND"];
+  var NOMES_PARAMETROS = { PRECTOTCORR: "Chuva", T2M_MAX: "Temperatura máxima", T2M_MIN: "Temperatura mínima", T2MDEW: "Ponto de orvalho",
+    RH2M: "Umidade relativa do ar", WS2M: "Vento a 2 m", ALLSKY_SFC_SW_DWN: "Radiação solar", PS: "Pressão do ar", GWETTOP: "Umidade da superfície do solo",
+    GWETROOT: "Umidade do solo na zona das raízes", GWETPROF: "Umidade do perfil do solo", EVLAND: "Evapotranspiração da reanálise",
+    T2M_MAX_AVG: "Média das temperaturas máximas", T2M_MIN_AVG: "Média das temperaturas mínimas" };
   // Unidades da resposta da POWER (docs/AGUA_SOLO_FONTES.md, seções 1 e 2).
   var UNIDADES_DIARIO = { PRECTOTCORR: "mm/day", T2M_MAX: "C", T2M_MIN: "C", T2MDEW: "C", RH2M: "%", WS2M: "m/s",
     ALLSKY_SFC_SW_DWN: "MJ/m^2/day", PS: "kPa", GWETTOP: "1", GWETROOT: "1", GWETPROF: "1", EVLAND: "mm/day" };
@@ -223,11 +227,14 @@
     return anos.length ? maximo(anos) : null;
   }
 
+  /* Nome em palavras, com a sigla da NASA entre parênteses, para quem lê a auditoria. */
+  function nomeParametro(k) { return NOMES_PARAMETROS[k] + " (" + k + ")"; }
+
   function diferencasUnidade(unidades, esperadas, ordem) {
     var dif = [];
     ordem.forEach(function (k) {
       var u = objeto(unidades) ? nulo(unidades[k]) : null;
-      if (u !== esperadas[k]) dif.push(k + " em " + (u === null ? "unidade não informada" : u) + " (esperada " + esperadas[k] + ")");
+      if (u !== esperadas[k]) dif.push(nomeParametro(k) + " em " + (u === null ? "unidade não informada" : u) + " (esperada " + esperadas[k] + ")");
     });
     return dif;
   }
@@ -295,10 +302,10 @@
     if (completa) {
       var fora = [];
       NAO_NEGATIVOS.forEach(function (k) {
-        if (d.valores[k].some(function (v) { return typeof v === "number" && v < 0; })) fora.push(k + " negativo");
+        if (d.valores[k].some(function (v) { return typeof v === "number" && v < 0; })) fora.push(nomeParametro(k) + " com valor negativo");
       });
       GWET.forEach(function (k) {
-        if (d.valores[k].some(function (v) { return typeof v === "number" && (v < 0 || v > 1); })) fora.push(k + " fora de 0 a 1");
+        if (d.valores[k].some(function (v) { return typeof v === "number" && (v < 0 || v > 1); })) fora.push(nomeParametro(k) + " fora de 0 a 1");
       });
       item("unidade", fora.length ? "bloqueio" : "ok", fora.length ? "Valores fisicamente impossíveis na série diária: " +
         fora.join("; ") + "." : "Valores da série diária dentro dos limites físicos.");
@@ -309,7 +316,7 @@
         d.valores[k].forEach(function (v, i) { if (v === null) faltam.push(dataBR(d.datas[i])); });
         if (!faltam.length) return;
         comLacuna++;
-        item("cobertura", "alerta", k + " sem valor em " + faltam.length + (faltam.length === 1 ? " dia: " : " dias: ") +
+        item("cobertura", "alerta", nomeParametro(k) + " sem valor em " + faltam.length + (faltam.length === 1 ? " dia: " : " dias: ") +
           listaCurta(faltam, MAX_LISTA) + ". O app não preenche lacunas.");
       });
       if (!comLacuna) item("cobertura", "ok", "Série diária sem lacunas nos " + PARAMETROS.length + " parâmetros.");
@@ -1151,7 +1158,8 @@
   }
 
   return {
-    PARAMETROS: PARAMETROS, UNIDADES_DIARIO: UNIDADES_DIARIO, UNIDADES_NORMAIS: UNIDADES_NORMAIS, AVISO_GEOSIT: AVISO_GEOSIT, NOME: NOME,
+    PARAMETROS: PARAMETROS, NOMES_PARAMETROS: NOMES_PARAMETROS, UNIDADES_DIARIO: UNIDADES_DIARIO, UNIDADES_NORMAIS: UNIDADES_NORMAIS,
+    AVISO_GEOSIT: AVISO_GEOSIT, NOME: NOME,
     janelaDiaria: janelaDiaria, anosNormais: anosNormais, urlPowerDiario: urlPowerDiario, urlNormais: urlNormais,
     lerPowerDiario: lerPowerDiario, lerNormais: lerNormais, conferirProduto: conferirProduto,
     classeTextural: classeTextural, aguaDisponivel: aguaDisponivel, profundidadeRaizes: profundidadeRaizes, fracaoP: fracaoP,

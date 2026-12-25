@@ -168,7 +168,7 @@ def test_auditoria_do_produto():
     assert lista and all(x["produto"] == "agua_solo" for x in lista)
     assert [x for x in lista if x["resultado"] == "bloqueio"] == []
     alertas = " | ".join(x["mensagem"] for x in lista if x["resultado"] == "alerta")
-    assert "ALLSKY_SFC_SW_DWN sem valor em 3 dias: 05/11/2026" in alertas and "GEOS-IT" in alertas
+    assert "Radiação solar (ALLSKY_SFC_SW_DWN) sem valor em 3 dias: 05/11/2026" in alertas and "GEOS-IT" in alertas
     bloqueios = [((("diario", "ponto_fonte", "lat"), LAT + 0.02), "localizacao"),
                  ((("normais", "ponto_fonte", "lon"), LON - 0.02), "localizacao"),
                  ((("diario", "inicio"), "2026-08-17"), "cronologia"),
@@ -181,6 +181,13 @@ def test_auditoria_do_produto():
     for mudanca, verificacao in bloqueios:
         b = [x for x in G.conferir_produto(_alterado(p, mudanca), COLETA) if x["resultado"] == "bloqueio"]
         assert any(x["verificacao"] == verificacao for x in b), (mudanca, b)
+    # a mensagem diz o parâmetro em palavras, com a sigla da NASA entre parênteses
+    for mudanca, trecho in (((("normais", "unidades", "T2M_MAX_AVG"), "K"),
+                             "Média das temperaturas máximas (T2M_MAX_AVG) em K (esperada C)"),
+                            ((("diario", "valores", "PRECTOTCORR", 0), -1), "Chuva (PRECTOTCORR) com valor negativo"),
+                            ((("diario", "valores", "GWETTOP", 0), 1.2),
+                             "Umidade da superfície do solo (GWETTOP) fora de 0 a 1")):
+        assert any(trecho in x["mensagem"] for x in G.conferir_produto(_alterado(p, mudanca), COLETA)), trecho
     ind = G.conferir_produto({"estado": "indisponivel", "motivo": "sem internet", "modo": "coleta", "T": T}, COLETA)
     assert [(x["verificacao"], x["resultado"]) for x in ind] == [("procedencia", "alerta")]
     assert "sem internet" in ind[0]["mensagem"]

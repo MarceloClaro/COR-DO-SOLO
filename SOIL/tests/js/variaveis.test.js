@@ -237,7 +237,7 @@ test("faixas aceitas por coluna (seção 4.1)", () => {
   assert.match(V.valorLab("lab_k", "<1").motivo, /não é número/);
   assert.match(V.valorLab("lab_k", "n.d.").motivo, /não é número/);
   assert.match(V.valorLab("lab_mo", "1.234,5").motivo, /não é número/);
-  assert.match(V.valorLab("lab_argila", "150").motivo, /fora da faixa \(0 a 100 %\)/);
+  assert.match(V.valorLab("lab_argila", "150").motivo, /fora da faixa \(0 a 100%\)/);
   assert.match(V.valorLab("lab_ph", "-1").motivo, /fora da faixa/);
   assert.deepEqual(V.valorLab("lab_p", "0"), { valor: 0 }, "zero medido é valor");
   assert.deepEqual(V.valorLab("lab_p", ""), { valor: null }, "vazio é ausência, não zero");

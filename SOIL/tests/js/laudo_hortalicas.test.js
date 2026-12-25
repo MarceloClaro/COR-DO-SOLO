@@ -45,6 +45,10 @@ test("a seção traz a conta, os dados do local, os cuidados, o calendário, o p
   l.tem(S.fraseDoMes(c, 12));
   assert.match(S.fraseDoMes(c, 12), /^Em dezembro, /);
   S.local(c).forEach((x) => x.forEach((s) => l.tem(s)));
+  const origem = async (op, analise) => S.local(S.calcular(await contexto(op, { ctx: { analise, agua: null } }))).find((x) => x[0] === "Textura");
+  assert.deepEqual(await origem({ argila_a: 9 }, {}), ["Textura", "arenosa, com 9% de argila", "informada no formulário"]);
+  assert.equal((await origem({}, { argila: 12 }))[2], "laboratório");
+  assert.equal((await origem({}, {}))[2], "estimada pela classe e pelas respostas de campo");
   S.cuidados(c).forEach((k) => [k.porque, k.fazer, k.quem].forEach((s) => l.tem(s)));
   S.excluidas(c).forEach((x) => [x.motivo, x.quem].forEach((s) => l.tem(s)));
   assert.ok(S.excluidas(c).length > 0 && S.cuidados(c).length > 0);

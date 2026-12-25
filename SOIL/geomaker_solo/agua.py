@@ -29,6 +29,12 @@ from .territorio import fmt
 
 PARAMETROS = ["PRECTOTCORR", "T2M_MAX", "T2M_MIN", "T2MDEW", "RH2M", "WS2M", "ALLSKY_SFC_SW_DWN", "PS", "GWETTOP",
               "GWETROOT", "GWETPROF", "EVLAND"]
+NOMES_PARAMETROS = {"PRECTOTCORR": "Chuva", "T2M_MAX": "Temperatura máxima", "T2M_MIN": "Temperatura mínima",
+                    "T2MDEW": "Ponto de orvalho", "RH2M": "Umidade relativa do ar", "WS2M": "Vento a 2 m",
+                    "ALLSKY_SFC_SW_DWN": "Radiação solar", "PS": "Pressão do ar",
+                    "GWETTOP": "Umidade da superfície do solo", "GWETROOT": "Umidade do solo na zona das raízes",
+                    "GWETPROF": "Umidade do perfil do solo", "EVLAND": "Evapotranspiração da reanálise",
+                    "T2M_MAX_AVG": "Média das temperaturas máximas", "T2M_MIN_AVG": "Média das temperaturas mínimas"}
 # Unidades da resposta da POWER (docs/AGUA_SOLO_FONTES.md, seções 1 e 2).
 UNIDADES_DIARIO = {"PRECTOTCORR": "mm/day", "T2M_MAX": "C", "T2M_MIN": "C", "T2MDEW": "C", "RH2M": "%", "WS2M": "m/s",
                    "ALLSKY_SFC_SW_DWN": "MJ/m^2/day", "PS": "kPa", "GWETTOP": "1", "GWETROOT": "1", "GWETPROF": "1",
@@ -354,13 +360,18 @@ def _ano_final(n):
     return max(anos) if anos else None
 
 
+def _nome_parametro(k):
+    """Nome em palavras, com a sigla da NASA entre parênteses, para quem lê a auditoria."""
+    return f"{NOMES_PARAMETROS[k]} ({k})"
+
+
 def _diferencas_unidade(unidades, esperadas, ordem):
     dif = []
     for k in ordem:
         u = unidades.get(k) if isinstance(unidades, dict) else None
         if u != esperadas[k]:
-            dif.append(k + " em " + ("unidade não informada" if u is None else _texto_js(u)) + " (esperada " +
-                       esperadas[k] + ")")
+            dif.append(_nome_parametro(k) + " em " + ("unidade não informada" if u is None else _texto_js(u)) +
+                       " (esperada " + esperadas[k] + ")")
     return dif
 
 
@@ -416,8 +427,9 @@ def _unidades_e_cobertura(item, d, n):
          if dif else "Unidades das normais conferidas.")
     completa = _serie_completa(d)
     if completa:
-        fora = [k + " negativo" for k in _NAO_NEGATIVOS if any(_numero_js(v) and v < 0 for v in d["valores"][k])]
-        fora += [k + " fora de 0 a 1" for k in _GWET
+        fora = [_nome_parametro(k) + " com valor negativo" for k in _NAO_NEGATIVOS
+                if any(_numero_js(v) and v < 0 for v in d["valores"][k])]
+        fora += [_nome_parametro(k) + " fora de 0 a 1" for k in _GWET
                  if any(_numero_js(v) and (v < 0 or v > 1) for v in d["valores"][k])]
         item("unidade", "bloqueio" if fora else "ok", "Valores fisicamente impossíveis na série diária: " +
              "; ".join(fora) + "." if fora else "Valores da série diária dentro dos limites físicos.")
@@ -427,9 +439,9 @@ def _unidades_e_cobertura(item, d, n):
             if not faltam:
                 continue
             com_lacuna += 1
-            item("cobertura", "alerta", k + " sem valor em " + str(len(faltam)) + (" dia: " if len(faltam) == 1 else
-                                                                                    " dias: ") +
-                 _lista_curta(faltam, _MAX_LISTA) + ". O app não preenche lacunas.")
+            item("cobertura", "alerta", _nome_parametro(k) + f" sem valor em {len(faltam)} " +
+                 ("dia: " if len(faltam) == 1 else "dias: ") + _lista_curta(faltam, _MAX_LISTA) +
+                 ". O app não preenche lacunas.")
         if not com_lacuna:
             item("cobertura", "ok", f"Série diária sem lacunas nos {len(PARAMETROS)} parâmetros.")
     if "GEOSIT" in _lista(d.get("fontes_dados")):

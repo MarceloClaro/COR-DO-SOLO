@@ -116,6 +116,23 @@ test("L6: resumo, considerações finais e laudo em texto dizem a classe, o que 
   T.forEach((t) => assert.equal(txt.includes("- " + t.titulo + ": " + t.achado), t.id === "aptidao" || t.nivel === "alerta" || t.nivel === "atencao", t.id));
 });
 
+test("textura: cada fonte diz a camada, e quem já tem a argila do laboratório não é mandado pedir a granulometria", async () => {
+  const c = S.calcular(await contexto()), de = (fontes) => {
+    const e = Object.assign({}, c.e, { fontes_argila: fontes });
+    return S.textos({ e, r: X.analisar(e, D.cruzamentos) }).find((t) => t.id === "textura");
+  };
+  const lab = { fonte: "laboratorio", valor: 16, camada: "cima" }, iguais = de([lab, { fonte: "soilgrids", valor: 22, camada: "cima" }, { fonte: "mapa", grupo: "media", camada: "cima" }]);
+  assert.equal(iguais.achado, "Laboratório de 0 a 20 cm, média (16%); SoilGrids de 0 a 30 cm, média (22%); mapa do IBGE na superfície, média.");
+  assert.match(iguais.fazer, /bem apoiada/);
+  const outras = de([lab, { fonte: "soilgrids", valor: 40, camada: "cima" }]);
+  assert.equal(outras.nivel, "atencao");
+  assert.equal(outras.fazer, "Nas contas vale a argila do laboratório, medida na amostra: confira se a amostra é deste ponto e desta camada.");
+  const campo = de([{ fonte: "tato", grupo: "media", camada: "baixo" }, { fonte: "soilgrids", valor: 40, camada: "baixo" }, { fonte: "mapa", grupo: "argilosa", camada: "baixo" }]);
+  assert.equal(campo.achado, "Tato, média; SoilGrids de 30 a 100 cm, argilosa (40%); mapa do IBGE no subsolo, argilosa.");
+  assert.match(campo.fazer, /^Peça a granulometria/);
+  assert.equal(de([{ fonte: "informada", valor: 30, camada: "baixo" }, { fonte: "soilgrids", valor: 29, camada: "baixo" }]).achado, "Argila informada no formulário, média (30%); SoilGrids de 30 a 100 cm, média (29%).");
+});
+
 test("meses por extenso: os blocos emendam dezembro com janeiro", () => {
   assert.equal(S.quando([6, 7, 8, 9, 10, 11, 12]), "de junho a dezembro");
   assert.equal(S.quando([1, 11, 12]), "de novembro a janeiro");
