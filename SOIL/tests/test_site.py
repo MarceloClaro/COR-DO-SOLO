@@ -171,22 +171,51 @@ def test_video_cabe_no_repositorio(site):
 
 # -------------------------------------------- coerência com o motor real --
 def test_numeros_do_exemplo_batem_com_o_motor():
-    """A página inicial e o vídeo mostram a análise de imagens/solo3.jpg."""
+    """A página inicial mostra a análise de imagens/solo3.jpg com o motor de agora."""
     rgb = reduzir(abrir_imagem(str(REPO / "imagens" / "solo3.jpg")))
     r = motor.analisar_pixels(rgb, -5.18, -40.68, "seco", "media", horizonte="B", profundidade_cm=80)
     est = round(100 * r["incerteza"]["estabilidade"])
     prob = round(100 * r["classes"][0]["prob"])
-    pagina = (REPO / "site" / "video" / "index.html").read_text(encoding="utf-8")
-    assert r["classes"][0]["nome"] == "Neossolo Litólico"
-    assert f"estabilidade é de {est}%" in pagina
-    assert f"{prob}% de probabilidade" in pagina
-    lo, hi = (round(100 * x) for x in r["incerteza"]["prob_intervalo"])
-    assert f"entre {lo}% e {hi}%" in pagina
+    acerto = round(100 * r["desempenho"]["top1"])
+    conjunto = len(r["conjunto"]["classes"])
     inicio = (REPO / "site" / "index.html").read_text(encoding="utf-8")
+    estilo = (REPO / "site" / "assets" / "inicio.css").read_text(encoding="utf-8")
     for modo in ("medida", "umida"):
-        assert formatar_munsell(r["grupos"][0][modo]["notacao"]) in inicio
-    assert r["classes"][0]["nome"] in inicio
-    assert f"<dd>{prob}%</dd>" in inicio and f"<dd>{est}%</dd>" in inicio
+        cor = r["grupos"][0][modo]
+        assert formatar_munsell(cor["notacao"]) in inicio
+        hexa = "#" + "".join(f"{round(v):02x}" for v in cor["rgb"])
+        assert f".chip-{modo} {{ background: {hexa}; }}" in estilo, (modo, hexa)
+    assert f"{r['classes'][0]['nome']} <span class=\"codigo\">{r['classes'][0]['codigo']}</span>" in inicio
+    for rotulo, valor in (("Probabilidade estimada", f"{prob}%"), ("Estabilidade da classe", f"{est}%"),
+                          ("Classes no conjunto de 90%", str(conjunto)), ("Acerto medido com estes dados", f"{acerto}%")):
+        assert f"<dt>{rotulo}</dt><dd>{valor}</dd>" in inicio, (rotulo, valor)
+    assert f"deixam {conjunto} classes possíveis" in inicio
+
+
+def test_pagina_inicial_traz_os_numeros_dos_dados():
+    """Perfis, culturas e hortaliças citados na página são os dos arquivos de dados; e a licença dos perfis aparece."""
+    def dados(nome):
+        return json.loads((RAIZ / "dados" / f"{nome}.json").read_text(encoding="utf-8"))
+
+    inicio = (REPO / "site" / "index.html").read_text(encoding="utf-8")
+    perfis = f"{dados('referencia_solos')['perfis']['usados']:,}".replace(",", ".")
+    culturas, hortalicas = len(dados("culturas")["culturas"]), len(dados("hortalicas")["hortalicas"])
+    assert f"<dt>{perfis} perfis</dt>" in inicio and f"{perfis} perfis descritos" in inicio
+    assert f"<dt>{hortalicas} hortaliças</dt><dd>e {culturas} culturas" in inicio
+    assert f"{culturas} culturas e {hortalicas} hortaliças" in inicio
+    assert "BDSolos" in inicio and "CC BY-NC 4.0" in inicio
+
+
+def test_pagina_do_video_diz_que_foi_gravado_com_o_motor_antigo():
+    """O vídeo traz os números do motor 1.1.0: a página avisa e aponta o exemplo de agora, com o número certo."""
+    rgb = reduzir(abrir_imagem(str(REPO / "imagens" / "solo3.jpg")))
+    r = motor.analisar_pixels(rgb, -5.18, -40.68, "seco", "media", horizonte="B", profundidade_cm=80)
+    prob = round(100 * r["classes"][0]["prob"])
+    antes = json.loads((RAIZ / "ferramentas" / "video" / "dados_mc.json").read_text(encoding="utf-8"))
+    pagina = (REPO / "site" / "video" / "index.html").read_text(encoding="utf-8")
+    assert "motor 1.1.0" in pagina and 'href="../#exemplo"' in pagina
+    assert f"é de {prob}%" in pagina and f"(era {round(100 * antes['classes'][0]['prob'])}%)" in pagina
+    assert f"estabilidade é de {round(100 * antes['incerteza']['estabilidade'])}%" in pagina
 
 
 # ------------------------------------------------------------ navegador --

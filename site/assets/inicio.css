@@ -57,7 +57,7 @@ h1, h2 {
 h2 { font-size: clamp(2.7rem, 5.8vw, 5rem); line-height: .99; }
 h3 { font-size: 1.16rem; line-height: 1.3; font-weight: 650; letter-spacing: -.027em; }
 
-img { display: block; max-width: 100%; }
+img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-underline-offset: .24em; }
 a:focus-visible, .modo-cor input:focus-visible + label {
   outline: 2px solid currentColor;
@@ -260,14 +260,17 @@ h1 em { color: var(--lima); }
   gap: 16px;
 }
 
+.amostra, .pagina {
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--papel);
+}
+
 .amostra {
   display: grid;
   grid-template-rows: auto 1fr;
   align-self: start;
   overflow: hidden;
-  border: 1px solid var(--linha);
-  border-radius: 12px;
-  background: var(--papel);
 }
 
 .amostra-imagem { position: relative; overflow: hidden; aspect-ratio: 4 / 3; background: #795f4d; }
@@ -293,7 +296,7 @@ h1 em { color: var(--lima); }
   font-weight: 560;
 }
 
-.amostra figcaption {
+.amostra figcaption, .pagina figcaption {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -302,7 +305,7 @@ h1 em { color: var(--lima); }
   padding: 13px 19px;
   font-size: .88rem;
 }
-.amostra figcaption span { color: var(--suave); font-size: .78rem; }
+.amostra figcaption span, .pagina figcaption span { color: var(--suave); font-size: .78rem; }
 
 .painel {
   padding: clamp(20px, 3vw, 33px);
@@ -372,7 +375,7 @@ h1 em { color: var(--lima); }
 
 .chip { width: 49px; height: 49px; flex: 0 0 auto; border-radius: 6px; }
 .chip-medida { background: #685f56; }
-.chip-umida { background: #4a382c; }
+.chip-umida { background: #50463f; }
 .leitura strong { display: block; font-size: 1.09rem; font-weight: 660; font-variant-numeric: tabular-nums; }
 .leitura div span { display: block; color: var(--suave); font-size: .8rem; line-height: 1.3; }
 
@@ -392,6 +395,15 @@ h1 em { color: var(--lima); }
 
 .metricas dd { font-size: clamp(1.65rem, 3vw, 2.1rem); line-height: 1.22; font-weight: 580; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
 .nota { margin-top: 12px; color: var(--suave); font-size: .78rem; }
+
+.paginas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 35px;
+}
+.pagina a { display: block; }
+.pagina img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 11px 11px 0 0; }
 
 .metodo { background: #ecefe3; }
 .etapas, .plataformas {
@@ -463,7 +475,7 @@ h1 em { color: var(--lima); }
     --musgo: #c2d8ac;
     --linha: #48574a;
   }
-  .amostra, .painel, .plataformas article { background: #233328; }
+  .amostra, .pagina, .painel, .plataformas article { background: #233328; }
   .metodo, .acessos { background: #1d2c22; }
   .modo-cor { background: #18251c; }
   .modo-cor input:checked + label { background: #344538; border-color: #738671; }
@@ -504,9 +516,10 @@ h1 em { color: var(--lima); }
   .perfil figcaption { left: 12px; right: 12px; }
   .indicadores div { padding-block: 17px 20px; }
   .indicadores div + div { padding-left: 9px; }
+  .indicadores dt { font-size: clamp(.82rem, 4vw, .9rem); }
   .indicadores dd { font-size: .72rem; line-height: 1.35; padding-right: 4px; }
-  .cabecalho-secao, .analise, .etapas, .pesquisa, .plataformas { grid-template-columns: minmax(0, 1fr); }
-  .cabecalho-secao { margin-bottom: 24px; }
+  .cabecalho-secao, .analise, .paginas, .etapas, .pesquisa, .plataformas { grid-template-columns: minmax(0, 1fr); }
+  .cabecalho-secao, .paginas { margin-bottom: 24px; }
   .etapa-numero { margin-bottom: 8px; }
   .limite-metodo { margin-top: 16px; }
   .pesquisa .video { grid-row: 2; }
