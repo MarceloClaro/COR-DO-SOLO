@@ -174,6 +174,7 @@ parcelas reais do SIGEF perto de Crateús, que o INCRA calcula no Sistema Geodé
   levantamento continua e o motivo aparece no cartão e no laudo. Consultar de novo não pode piorar o que já existe:
   `GeoImovel.preferir` fica com a divisão anterior, inteira, quando a nova falhou ou perdeu o polígono, o relevo ou a
   drenagem porque um serviço não respondeu; se o serviço respondeu que o ponto não está em nenhum polígono, vale a nova.
+  O cadastro que não respondeu volta com a resposta anterior antes da conta (`docs/AGUA_SOLO_ESPEC.md`, M9).
 - **A2.** Cartão próprio "Imóvel e melhor uso da área" (`web/tela_imovel.js`), depois do cartão do território e com atalho
   "Imóvel". Funções puras devolvem o HTML; `iniciar` liga o cartão à página. Com a divisão: de onde veio o polígono e a
   área; o desenho (`GeoImovel.svg`, com `role="img"` e um rótulo que diz o que ele mostra); a tabela de áreas por classe,

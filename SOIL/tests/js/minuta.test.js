@@ -140,6 +140,15 @@ test("11.5 fontes consultadas: o pixel sem valor conta como resposta, e só a fa
   assert.match(corpo, /2 de 3 camadas com resposta/);
 });
 
+test("11.5 a camada que ficou da consulta anterior sai com a data dela (A66)", () => {
+  const nova = T.montar(-5.26, -40.78, [T.interpretar("municipio", RESP.municipio), T.falha("car", "HTTP 502"), T.falha("ucs", "HTTP 502")], "2026-12-17T10:00:00Z");
+  const { corpo } = ler(contexto(G.ponto(vazio(), "a1b2c3d4e5f6a1b2c3d4e5f6", T.completarCamadas(nova, LEV), AGORA)));
+  assert.match(corpo, /O levantamento do território de 11\/12\/2026 12:00 UTC encontrou um cadastro do CAR no ponto/);
+  assert.match(corpo, /levantamento do território de 11\/12\/2026 12:00 UTC \(SICAR\)/);
+  assert.equal((corpo.match(/\(consulta de 11\/12\/2026 12:00 UTC\)/g) || []).length, 2, "o CAR e as unidades de conservação");
+  assert.match(corpo, /17\/12\/2026 10:00 UTC; 3 de 3 camadas com resposta/);
+});
+
 test("11.5 resumo, sumário com as páginas certas, seções na ordem e numeração só nas páginas textuais", () => {
   const r = ler(contexto(completo())), t = r.t;
   assert.equal(t[1][0], "RESUMO");

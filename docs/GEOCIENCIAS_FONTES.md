@@ -96,6 +96,7 @@ Para cada composição (data), com os valores dentro da faixa válida:
 - Faltando vermelho ou NIR: só NDVI e EVI (oficiais); SAVI, MSAVI e NBR ficam nulos. Faltando as bandas oficiais, o resumo sai com o que houver (o EVI sozinho, ou SAVI, MSAVI e NBR das refletâncias). O NDVI médio é sempre o da banda oficial; o NDVI calculado das refletâncias fica em cada composição, para conferência.
 - Registro sem valor numérico não cria composição. Composição sem nenhum valor válido é contada como "sem valor válido".
 - Todas as bandas sem resposta: situação `falhou`.
+- Consulta repetida: a bacia, o magnetismo ou os índices que não responderem, ou que voltarem mais incompletos, ficam com a resposta da consulta anterior e a data dela (`GeoCiencias.completar`; `docs/AGUA_SOLO_ESPEC.md`, M9).
 - **WDVI** (Clevers, 1989) não é calculado: ele exige a inclinação da linha do solo (razão NIR/vermelho do solo nu do próprio talhão), que o app não mede. Usar uma inclinação genérica produziria um número sem base. O NDWI de Gao (1,24 µm) e o de McFeeters (verde) também não, porque o produto não traz essas bandas.
 
 Verificação: o formato da resposta (`subset[].calendar_date`, `data[0]`) e o NDVI foram conferidos ao vivo em 11/12/2026. Em 13/12/2026 o servidor do ORNL estava fora do ar; as outras bandas seguem a listagem oficial (cópia de 14/11/2026), e os testes usam respostas sintéticas nesse formato, declaradas como tais em `tests/geociencias/respostas.json`.

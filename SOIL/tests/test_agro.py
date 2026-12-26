@@ -46,6 +46,11 @@ def _lev(respostas, quando="2026-12-11T12:00:00Z"):
     return T.montar(-5.26, -40.78, [T.interpretar(i, r) for i, r in respostas.items()], quando)
 
 
+def _camada_guardada(lev, consulta_em="2026-10-01T12:00:00Z"):
+    """Camadas que ficaram da consulta anterior, sem resposta do serviço na nova (GeoTerritorio.completarCamadas)."""
+    return {**lev, "resultados": [{**r, "consulta_em": consulta_em} for r in lev["resultados"]]}
+
+
 def _arcgis(atributos):
     return {"features": [{"attributes": a} for a in atributos]}
 
@@ -248,6 +253,10 @@ def test_triagem_sem_dado_nao_e_ausencia_de_impedimento():
     vencida = A.triagem(ucs, _lev({"ucs": _arcgis([])}, "2026-10-01T12:00:00Z"), HOJE)
     assert (vencida["estado"], vencida["idade_dias"]) == ("FONTE_INDISPONIVEL", 73)
     assert A.triagem(ucs, _lev({"ucs": _arcgis([])}, "2026-11-13T12:00:00Z"), HOJE)["estado"] == "PENDENTE"
+    # a validade conta da consulta que trouxe a camada, e não da última (docs/AGUA_SOLO_ESPEC.md, M9)
+    guardada = A.triagem(ucs, _camada_guardada(_lev({"ucs": _arcgis([])})), HOJE)
+    assert guardada["estado"] == "FONTE_INDISPONIVEL"
+    assert (guardada["consultado_em"], guardada["idade_dias"]) == ("2026-10-01", 73)
     nada = A.triagem(ucs, _lev({"ucs": _arcgis([])}), HOJE)
     assert nada["estado"] == "PENDENTE" and "imóvel inteiro" in nada["nota"]
     uc = {"nome_uc": "APA Exemplo", "categoria": "APA", "grupo": "US", "esfera": "federal", "pl_manejo": "Sim"}
@@ -500,7 +509,8 @@ def _casos_dossie():
             _lev({"quilombolas": _arcgis([_quilombo("TITULADO"), _quilombo(None, "B"), _quilombo(" rtid ", "C")]),
                   "florestas_publicas": _arcgis([TIPO_B]), "ti_funai": _arcgis([{"fase_ti": None}])}),
             _sem_feicoes(_lev(dict(RESP))),
-            _lev({"quilombolas": _arcgis([_quilombo("Decreto"), _quilombo("CCDRU")])}, "2026-10-01T12:00:00Z")]
+            _lev({"quilombolas": _arcgis([_quilombo("Decreto"), _quilombo("CCDRU")])}, "2026-10-01T12:00:00Z"),
+            _camada_guardada(_lev(dict(RESP))), _camada_guardada(_lev(dict(RESP), None))]
     reqs = [_req(i) for i in ("mcr_2_9_3", "mcr_2_9_4", "mcr_2_9_5", "mcr_2_9_7", "mcr_2_9_8", "mcr_2_9_10",
                               "mcr_2_9_14", "mcr_2_9_17", "pronaf_caf")]
     operacoes = [None, {"data": "2026-12-13", "recursos": "controlados"},

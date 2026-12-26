@@ -78,6 +78,7 @@ Sem internet no momento da coleta, o levantamento fica em "sem_internet". Ele n�
 | M6 | **Integridade.** Cada imagem guardada leva o SHA-256 dos bytes do JPEG (`GeoPesquisa.sha256`). A exportação para auditoria lista os mapas com os SHA-256, sem os bytes. | A9 |
 | M7 | **Consulta nova não perde mapa.** O mapa que a consulta nova não trouxe continua sendo o da consulta anterior do mesmo ponto e data, com a data dela em `consulta_em`; a nota da figura no laudo diz isso. Consulta nova sem internet, ou que falhou por inteiro, deixa na tela o levantamento anterior, com um aviso. | A45, A46 |
 | M8 | **Dizer se guardou.** Com o levantamento pronto, o cartão diz que os mapas ficaram no aparelho ou, se a gravação falhou, pede para emitir o laudo antes de fechar o app. | A46 |
+| M9 | **Consulta nova não perde camada.** A camada do território ou das geociências que ficou sem resposta na consulta nova continua com a resposta da consulta anterior do mesmo ponto e data, com a data dela em `consulta_em`. "Sem valor no ponto" é resposta, e vale a nova. A bacia e os índices espectrais que voltaram incompletos também dão lugar à resposta anterior, se ela tinha menos partes sem resposta. O município, os alertas, a contagem de falhas, a biomassa e a divisão do imóvel saem de novo do conjunto. O cartão e o laudo dizem de que consulta é a camada; a triagem do crédito rural conta a validade por essa data, e a consulta feita pela aba Crédito rural segue a mesma regra. | A65, A66 |
 
 **Registro da loja `mapas` (M1):**
 
@@ -139,6 +140,7 @@ O `contexto` é `{ coordenadas, online, automatico }`.
 - `proximoPassoMapas` e `situacaoMapas`, acima.
 - `metadadosMapas(registros)`: a lista da exportação (B3), sem os bytes.
 - `completarMapas(novo, anterior)`: as imagens do levantamento novo mais as que só o anterior tem (M7).
+- `completarCamadas(lev, anterior)`: o levantamento novo com as camadas que só o anterior respondeu (M9). `GeoCiencias.completar(lev, anterior)` faz o mesmo com a bacia, o magnetismo e os índices. Levantamento de outro ponto não completa nada, e o das geociências também tem de ser da mesma data de referência.
 
 ## 4. Parte B: produto `agua_solo` da consulta meteorológica
 
@@ -698,6 +700,8 @@ O resumo do plano traz o mês crítico (maior necessidade), o total anual líqui
 | A62 | O plano, o contexto climático e a aba Crédito rural usam a mesma ET0 corrigida |
 | A63 | A tabela `ajuste_et0.json`: formato e valores plausíveis. Em 400 dias de 2026 tirados ao acaso (ano fora da tabela), a função do app, sem a própria estação, chega ao mesmo erro que o gerador calculou, e ele é menor que o da POWER |
 | A64 | O laudo e o cartão mostram a ET0 da NASA, o fator, as estações e o erro medido |
+| A65 | `completarCamadas` e `GeoCiencias.completar` guardam a camada que não respondeu, com a data e a fonte da consulta que a trouxe; a que respondeu agora vale, também quando diz "sem valor"; outro ponto ou outra data não completa nada |
+| A66 | A camada que ficou da consulta anterior sai com a data dela no cartão, no laudo (PDF e texto) e na minuta do crédito rural, e a validade da triagem conta dessa data (JS e Python); e2e: consulta nova sem alguns serviços não tira camada do cartão, do laudo nem do dossiê |
 
 **Paridade Python.** `geomaker_solo/agua.py` repete as funções de `GeoAgua`. Cada caso roda nos dois lados, e as saídas e as mensagens de erro têm de coincidir:
 - `tests/agua_paridade.js` roda os casos no JavaScript, com as tabelas de `dados/` injetadas como no app;

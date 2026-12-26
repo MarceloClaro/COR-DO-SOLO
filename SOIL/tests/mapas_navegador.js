@@ -64,16 +64,26 @@ async function campoEReabertura(browser) {
   servicos.controle.antes = () => ({ status: 503, body: "" });
   campo.falhou = await consultarDeNovo("Nenhum serviço respondeu agora");
   await s.capturar("territorio_falhou", "#territorio");
-  // consulta sem os quatro mapas WMS: eles continuam sendo os da consulta anterior
-  servicos.controle.antes = (u) => (wms(u) ? { status: 503, body: "" } : null);
+  // consulta sem os quatro mapas WMS, o CAR, a bacia e o MODIS: eles continuam sendo os da consulta anterior
+  const mudos = ["geoserver.car.gov.br", "www.snirh.gov.br", "modis.ornl.gov"];
+  servicos.controle.antes = (u) => (wms(u) || mudos.includes(u.hostname) ? { status: 503, body: "" } : null);
   await page.click("#territorio-levantar");
   await s.esperar(() => GeoApp.estado.territorio.situacao === "pronto" && Object.values(GeoApp.estado.territorio.imagens).some((im) => im.consulta_em));
   await s.mapasProntos();
   campo.parcial = { figuras: await s.figuras(), antigos: await page.evaluate(() => {
     const ims = GeoApp.estado.territorio.imagens;
     return Object.keys(ims).filter((k) => ims[k].consulta_em);
-  }) };
+  }), camadas: await page.evaluate(() => {
+    const t = GeoApp.estado.territorio;
+    return t.lev.resultados.concat(t.geo.resultados).filter((r) => r.situacao === "falhou" || r.consulta_em).map((r) => [r.id, r.situacao]);
+  }), cartao: await s.texto("#territorio") };
+  await s.capturar("territorio_completado", "#territorio");
   await s.laudo("laudo_parcial.pdf");
+  // consulta sem o relevo: o campo magnético continua calculado na altitude do ponto, que é a da consulta anterior
+  servicos.controle.antes = (u) => (relevo(u) ? { status: 503, body: "" } : null);
+  await page.click("#territorio-levantar");
+  await s.esperar(() => GeoApp.estado.territorio.situacao === "pronto" && GeoApp.estado.territorio.imagens.topografia.consulta_em);
+  campo.sem_relevo = await page.evaluate(() => [GeoApp.estado.territorio.geo.altitude_m, GeoApp.estado.territorio.terreno.altitude_m]);
   servicos.controle.antes = null;
 
   // outra foto escolhida: a análise na tela continua sendo a da primeira

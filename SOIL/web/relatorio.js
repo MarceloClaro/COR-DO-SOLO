@@ -964,6 +964,10 @@
   }
 
   function textoQuando(iso) { return iso ? dataLocal(iso) : ND; }
+  /* A camada que a última consulta não trouxe sai com a resposta da anterior e a data dela (M9), como os mapas (M7). */
+  function textoCamada(r) {
+    return r.texto + (r.consulta_em ? " Resposta da consulta de " + textoQuando(r.consulta_em) + "; a consulta seguinte não trouxe esta camada." : "");
+  }
 
   var ALTURA_MAPA = 300;   // figura de mapa com título, fonte e nota
   /* Mapa do levantamento como figura: seta do norte e escala gráfica sobre a imagem; legenda recortada ao lado. */
@@ -991,7 +995,7 @@
     d.tabela([{ t: "Camada", w: 0.25 }, { t: "Situação", w: 0.15, a: "c" }, { t: "Resultado no ponto ou no raio indicado", w: 0.6 }],
       lev.resultados.map(function (r) {
         var sit = situacaoCamada(r);
-        return [{ t: r.camada, negrito: true, cor: r.alerta ? VERMELHO : TINTA }, sit, { t: r.texto, fundo: sit.fundo }];
+        return [{ t: r.camada, negrito: true, cor: r.alerta ? VERMELHO : TINTA }, sit, { t: textoCamada(r), fundo: sit.fundo }];
       }), { tipo: "Quadro", titulo: "Situação das camadas públicas no ponto da amostra, em " + textoQuando(lev.quando),
         fonte: "serviços públicos consultados pelo aplicativo " + servicos + ".",
         notas: ["os serviços oficiais mudam e podem estar desatualizados ou fora do ar. O levantamento orienta a vistoria e não substitui a certidão de " +
@@ -1095,9 +1099,9 @@
         "de Strahler; o que drena a ottobacia do ponto está em azul mais forte.");
     }
     if (b.situacao === "ok") {
-      d.paragrafo(b.texto + " A divisão hidrográfica, a ottobacia e os atributos dos trechos vêm da Base Hidrográfica Ottocodificada " + cit.c("ana_bho") +
+      d.paragrafo(textoCamada(b) + " A divisão hidrográfica, a ottobacia e os atributos dos trechos vêm da Base Hidrográfica Ottocodificada " + cit.c("ana_bho") +
         ", e a ordem dos cursos d'água segue " + cit.n("strahler") + ". A base tem escala de 1:50.000 a 1:25.000: nascentes e canais menores podem faltar.");
-    } else d.paragrafo(b.texto + (b.situacao === "falhou" ? " A bacia pode ser conferida no portal do SNIRH (ANA)." : ""));
+    } else d.paragrafo(textoCamada(b) + (b.situacao === "falhou" ? " A bacia pode ser conferida no portal do SNIRH (ANA)." : ""));
 
     var largMag = ims.magnetismo ? ims.magnetismo.largura_m : 0;
     d.subsecao("Campo magnético", ims.magnetismo ? ALTURA_MAPA : 0);
@@ -1107,7 +1111,7 @@
         "NOAA; escala gráfica válida no centro. A grade de 2 minutos de arco mostra estruturas regionais da crosta, não o ponto." +
         (ims.magnetismo.nota ? " " + ims.magnetismo.nota : ""));
     }
-    d.paragrafo(m.texto + (m.situacao === "ok" ? " A anomalia vem da grade EMAG2v3 " + cit.c("emag2v3", "meyer2017") +
+    d.paragrafo(textoCamada(m) + (m.situacao === "ok" ? " A anomalia vem da grade EMAG2v3 " + cit.c("emag2v3", "meyer2017") +
       ", que combina levantamentos de satélite, de navio e aéreos; ela descreve a crosta da região e não substitui um levantamento magnético no campo." : ""));
     d.paragrafo(c.texto + (c.situacao === "ok" ? " O campo principal foi calculado pelo aplicativo com o modelo IGRF-14 " + cit.c("igrf14") + "." : ""));
 
@@ -1115,7 +1119,7 @@
     if (e.situacao === "ok") {
       var linhas = INDICES_LAUDO.filter(function (x) { return e.medias && typeof e.medias[x[0]] === "number"; });
       var rEsp = refEspectral(tl), produto = rEsp === "didan" ? "MYD13Q1" : "MOD13Q1";
-      d.paragrafo(e.texto + " As composições de 16 dias são do produto " + produto + ", do satélite " + (rEsp === "didan" ? "Aqua " : "Terra ") + cit.c(rEsp) +
+      d.paragrafo(textoCamada(e) + " As composições de 16 dias são do produto " + produto + ", do satélite " + (rEsp === "didan" ? "Aqua " : "Terra ") + cit.c(rEsp) +
         ", obtidas pelo serviço do ORNL DAAC " + cit.c("ornl") +
         "; a Tabela " + (d.contagem.Tabela + 1) + " traz cada índice com a fórmula e a referência.");
       d.tabela([{ t: "Índice", w: 0.12 }, { t: "Fórmula e referência", w: 0.46 }, { t: "Média", w: 0.14, a: "d" }, { t: "Mínimo", w: 0.14, a: "d" },
@@ -1126,7 +1130,7 @@
         fonte: "calculado pelo aplicativo a partir do " + produto + " " + cit.c(rEsp, "ornl") + ".",
         notas: [e.n + " composições de 16 dias com confiabilidade boa ou marginal; pixel de 250 m, que mistura o que há no entorno do ponto. " +
           "V: vermelho; NIR: infravermelho próximo; SWIR: infravermelho médio."] });
-    } else d.paragrafo(e.texto);
+    } else d.paragrafo(textoCamada(e));
     d.paragrafo("O WDVI " + cit.c("clevers") + " não foi calculado: ele exige a inclinação da linha do solo, medida no solo nu do próprio talhão, " +
       "e uma inclinação genérica daria um número sem base.");
   }
@@ -1705,16 +1709,16 @@
       L.push("", "*Levantamento automático do ponto* (" + textoQuando(lev.quando) + ")");
       if (lev.municipio) L.push("Município: " + lev.municipio.nome + " – " + lev.municipio.uf + " (IBGE " + lev.municipio.ibge + ")");
       L.push(Territorio.resumo(lev));
-      lev.resultados.filter(function (r) { return r.alerta; }).forEach(function (r) { L.push("- " + r.camada + ": " + r.texto); });
+      lev.resultados.filter(function (r) { return r.alerta; }).forEach(function (r) { L.push("- " + r.camada + ": " + textoCamada(r)); });
       if (cruz) L.push("Solos: " + cruz.texto);
       if (lev.soilgrids) L.push(lev.soilgrids.texto);
       if (tl.terreno) L.push("Relevo: " + tl.terreno.texto);
       if (lev.biomassa) L.push("Vegetação e biomassa: " + lev.biomassa.texto);
       if (tl.geo) {
-        L.push("Bacia: " + tl.geo.bacia.texto);
-        L.push("Magnetismo: " + tl.geo.magnetismo.texto);
+        L.push("Bacia: " + textoCamada(tl.geo.bacia));
+        L.push("Magnetismo: " + textoCamada(tl.geo.magnetismo));
         L.push("Campo principal: " + tl.geo.campo.texto);
-        L.push("Índices espectrais: " + tl.geo.espectral.texto);
+        L.push("Índices espectrais: " + textoCamada(tl.geo.espectral));
       }
     }
     var mt = meteoDe(ctx);

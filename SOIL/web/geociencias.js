@@ -581,8 +581,27 @@
       var resultados = [linha("bacia", bacia), linha("magnetismo", mag), linha("campo", campo), linha("espectral", esp)];
       return { quando: op.agora || new Date().toISOString().slice(0, 19) + "Z", lat: lat, lon: lon, data: isoDia(instante(data)),
         altitude_m: op.altitude_m || 0, bacia: bacia, magnetismo: mag, campo: campo, espectral: esp, resultados: resultados,
-        falhas: resultados.filter(function (r) { return r.situacao === "falhou"; }).length };
+        falhas: contarFalhas(resultados) };
     });
+  }
+
+  function contarFalhas(resultados) { return resultados.filter(function (r) { return r.situacao === "falhou"; }).length; }
+
+  /* M9 (docs/AGUA_SOLO_ESPEC.md): a parte que não respondeu agora, ou voltou mais incompleta, continua com a da consulta anterior do
+   * mesmo ponto e data de referência, com a data e a fonte dela. Sem o que completar, devolve o próprio levantamento. */
+  function completar(lev, anterior) {
+    if (!Territorio.mesmoPonto(lev, anterior) || lev.data !== anterior.data) return lev;
+    var partes = {};
+    function faltam(r) { return r.situacao === "falhou" ? Infinity : (r.falhas || r.sem_resposta || []).length; }
+    function guardada(r) { return Object.assign({}, r, { consulta_em: r.consulta_em || anterior.quando }); }
+    ["bacia", "magnetismo", "espectral"].forEach(function (k) { if (faltam(anterior[k]) < faltam(lev[k])) partes[k] = guardada(anterior[k]); });
+    if (!Object.keys(partes).length) return lev;
+    var out = Object.assign({}, lev, partes);
+    out.resultados = lev.resultados.map(function (r) {
+      return partes[r.id] ? guardada(anterior.resultados.filter(function (x) { return x.id === r.id; })[0]) : r;
+    });
+    out.falhas = contarFalhas(out.resultados);
+    return out;
   }
 
   /* O mesmo levantamento com o campo principal (IGRF) refeito na altitude do ponto, quando o relevo chega depois. */
@@ -590,7 +609,7 @@
     if (!lev || typeof altitude_m !== "number" || !isFinite(altitude_m)) return lev;
     var campo = igrf(lev.lat, lev.lon, altitude_m, lev.data), out = Object.assign({}, lev, { altitude_m: altitude_m, campo: campo });
     out.resultados = lev.resultados.map(function (r) { return r.id === "campo" ? linha("campo", campo) : r; });
-    out.falhas = out.resultados.filter(function (r) { return r.situacao === "falhou"; }).length;
+    out.falhas = contarFalhas(out.resultados);
     return out;
   }
 
@@ -735,7 +754,7 @@
     consultas: consultas, hosts: hosts,
     interpretarBacia: interpretarBacia, interpretarMagnetismo: interpretarMagnetismo, igrf: igrf,
     interpretarEspectral: interpretarEspectral, indices: indices,
-    levantar: levantar, comAltitude: comAltitude, mapas: mapas, legendaMagnetica: legendaMagnetica, imagemDrenagem: imagemDrenagem,
+    levantar: levantar, completar: completar, comAltitude: comAltitude, mapas: mapas, legendaMagnetica: legendaMagnetica, imagemDrenagem: imagemDrenagem,
     VARIAVEIS: VARIAVEIS, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, variaveis: variaveis
   };
 });

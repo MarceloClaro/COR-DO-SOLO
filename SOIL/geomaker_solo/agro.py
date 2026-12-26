@@ -695,7 +695,8 @@ def _consulta(lev, camada, hoje, validade):
     if r is None:
         return {"falha": _saida("FONTE_INDISPONIVEL", "Esta camada não foi consultada no levantamento do ponto: refaça "
                                                       "a consulta do território.")}
-    quando = lev.get("quando")
+    # sem resposta na última consulta, a camada é a da anterior, com a data dela (docs/AGUA_SOLO_ESPEC.md, M9)
+    quando = r.get("consulta_em") or lev.get("quando")
     dia = quando[:10] if isinstance(quando, str) else ""
     extra = {"consultado_em": dia if data_valida(dia) else None,
              "raio_m": r["raio_m"] if _finito(r.get("raio_m")) else None, "idade_dias": None}

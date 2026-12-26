@@ -492,7 +492,8 @@
     if (!objeto(lev)) return { falha: saida("FONTE_INDISPONIVEL", "Sem levantamento do território do ponto: faça a consulta antes de encaminhar.") };
     var r = resultadoCamada(lev, camada);
     if (!r) return { falha: saida("FONTE_INDISPONIVEL", "Esta camada não foi consultada no levantamento do ponto: refaça a consulta do território.") };
-    var dia = typeof lev.quando === "string" ? lev.quando.slice(0, 10) : "";
+    // a camada pode ter ficado da consulta anterior, quando o serviço não respondeu na última (docs/AGUA_SOLO_ESPEC.md, M9)
+    var quando = r.consulta_em || lev.quando, dia = typeof quando === "string" ? quando.slice(0, 10) : "";
     var extra = { consultado_em: dataValida(dia) ? dia : null, raio_m: finito(r.raio_m) ? r.raio_m : null, idade_dias: null };
     if (extra.consultado_em) extra.idade_dias = Math.round((diaUTC(hoje) - diaUTC(dia)) / DIA_MS);
     if (r.situacao !== "ok") return { falha: saida("FONTE_INDISPONIVEL", texto(r.texto) || "Sem resposta do serviço.", extra) };

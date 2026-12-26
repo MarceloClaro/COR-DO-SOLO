@@ -3,7 +3,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("crypto");
-const { iniciar } = require("./_iniciar");
+const fs = require("fs");
+const path = require("path");
+const { iniciar, RAIZ } = require("./_iniciar");
 
 const { territorio: T } = iniciar();
 
@@ -167,6 +169,36 @@ test("A45: a consulta nova não perde mapa: o que não veio fica com a data da c
   // sem consulta anterior, ou com imagem sem bytes, não inventa nada
   assert.deepEqual(Object.keys(T.completarMapas(terceira, null)), ["pedologia"]);
   assert.deepEqual(Object.keys(T.completarMapas(terceira, { imagens: { ndvi: { titulo: "x" } } })), ["pedologia"]);
+});
+
+/* --------------------------------------------------------------- A65 -- */
+test("A65: a camada que não respondeu agora continua com a resposta e a data da consulta anterior", () => {
+  const RESP = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "respostas.json"), "utf8"));
+  const IDS = ["municipio", "car", "ndvi", "npp", "quilombolas"], D1 = "2026-12-16T15:00:00Z", D2 = "2026-12-20T10:00:00Z";
+  const lido = (id) => T.interpretar(id, RESP[id]), sem = (id) => T.falha(id, "HTTP 502");
+  const levantar = (resultados, quando) => T.montar(-5.26, -40.78, resultados, quando);
+  const datas = (lev) => lev.resultados.map((r) => [r.id, r.situacao, r.consulta_em]);
+  const antes = levantar(IDS.map(lido), D1), copia = structuredClone(antes);
+  const urbano = T.interpretar("npp", { subset: [{ calendar_date: "2025-01-01", data: [32762] }] });
+  const nova = levantar([sem("municipio"), sem("car"), lido("ndvi"), urbano, sem("quilombolas")], D2);
+  const lev = T.completarCamadas(nova, antes);
+  assert.deepEqual(datas(lev), [["municipio", "ok", D1], ["car", "ok", D1], ["ndvi", "ok", undefined], ["npp", "sem_dados", undefined],
+    ["quilombolas", "ok", D1]], "sem valor no ponto é resposta: vale a nova");
+  // o que sai do conjunto das camadas é refeito, e a data do levantamento é a da consulta nova
+  assert.deepEqual([lev.municipio.nome, lev.falhas, lev.alertas, lev.quando], ["Crateús", 0, 1, D2]);
+  assert.ok(lev.biomassa.ndvi && !lev.biomassa.npp);
+  assert.deepEqual(lev.resultados[1].dados, antes.resultados[1].dados);
+  assert.deepEqual(antes, copia, "o levantamento anterior não muda");
+  assert.equal(nova.falhas, 3, "nem o novo");
+  // a data é a da consulta que trouxe a camada, mesmo depois de outra consulta sem ela e de guardar e restaurar
+  const atual = Object.assign(atualPronto(), { lev }), volta = T.restaurarMapas(structuredClone(T.registroMapas(atual, OP)), { base64: b64 });
+  const fim = T.completarCamadas(levantar(IDS.map(sem), "2026-12-22T10:00:00Z"), volta.lev);
+  assert.deepEqual(datas(fim), [["municipio", "ok", D1], ["car", "ok", D1], ["ndvi", "ok", D2], ["npp", "sem_dados", D2], ["quilombolas", "ok", D1]]);
+  // sem o que completar, o levantamento volta como veio
+  assert.equal(T.completarCamadas(nova, null), nova);
+  assert.equal(T.completarCamadas(nova, levantar(IDS.map(sem), D1)), nova);
+  assert.equal(T.completarCamadas(antes, nova), antes);
+  assert.equal(T.completarCamadas(nova, Object.assign({}, antes, { lat: -5.260001 })), nova, "outro ponto não completa nada");
 });
 
 /* ---------------------------------------------------------------- A4 -- */

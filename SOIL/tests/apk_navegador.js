@@ -282,6 +282,14 @@ async function baixar(page, seletor, nome) {
   credito.modulos_car = await cr("#cr-modulos-car");
   credito.ponto_msg_agora = await consultar("#cr-consultar-territorio", "#cr-ponto-msg");
   credito.car = await page.inputValue("#cr-car");
+  // outra consulta, agora sem o SICAR e sem o relevo: os dois continuam sendo os da consulta anterior
+  servicos.controle.antes = (u) => (u.hostname === "geoserver.car.gov.br" ? { status: 200, body: JSON.stringify({ error: "fora do ar" }) } :
+    u.hostname === "s3.amazonaws.com" ? { status: 200, body: "" } : null);
+  credito.ponto_msg_sem_car = await consultar("#cr-consultar-territorio", "#cr-ponto-msg");
+  servicos.controle.antes = null;
+  credito.relevo_sem_servico = await page.evaluate(() => GeoApp.banco.listarLevantamentos().then((l) => l.filter((x) => x.tipo === "territorio")
+    .sort((a, b) => (a.consultado_em < b.consultado_em ? 1 : -1))[0].resultado.terreno));
+  credito.ponto_sem_car = await cr("#cr-ponto");
   // lista do MMA/INPE com o CAR do ponto: resposta 200 com corpo vazio, "não consta"
   credito.lista_mma = await consultar("#cr-lista-mma", "#cr-lista-mma-resultado");
   // evidência: só o tipo, o SHA-256, o tamanho e a data

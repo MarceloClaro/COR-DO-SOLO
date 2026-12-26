@@ -197,6 +197,8 @@ Areia + argila acima de 100% é erro.
 | Feição encontrada (velho ou não) | `INDICIO_REVISAR` | os rótulos, a distância de busca e a data da consulta |
 | Nada encontrado | `PENDENTE` | o raio consultado e o lembrete de que o requisito trata do imóvel inteiro |
 
+A idade conta da consulta que trouxe a camada: `consulta_em` do resultado, quando o serviço não respondeu na última consulta e ficou a resposta da anterior (`docs/AGUA_SOLO_ESPEC.md`, M9), ou `quando` do levantamento.
+
 **CAR.** `GeoTerritorio.interpretar("car", …)` passa a devolver `dados.imoveis`, com código, situação, tipo, área em hectares, módulos fiscais e data de criação de cada cadastro do ponto, sem repetir código. Para isso, o pedido ao GeoServer do SICAR passa a incluir `tipo_imovel` e `dat_criacao` (conferido ao vivo em 13/12/2026: o serviço devolve o tipo IRU e a data). O Python acompanha, e o teste de paridade do território cobre a mudança. Regras do requisito MCR 2-9-3:
 
 - nenhum CAR no ponto → `PENDENTE` (anexe o recibo ou o demonstrativo do CAR do imóvel);

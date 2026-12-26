@@ -1063,7 +1063,7 @@
       var px = Geo.imagemDrenagem(t.topoBruto.pixels, Territorio.tilesTerreno(t.lat, t.lon), b);
       var j = jpegDe({ largura: t.topoBruto.largura, altura: t.topoBruto.altura, pixels: px }, { lado: 480 });
       return { titulo: "Mapa de drenagem", fonte: "ANA, Base Hidrográfica Ottocodificada 2017 (BHO 5k), sobre o relevo do Terrain Tiles",
-        jpeg: j.jpeg, largura: j.largura, altura: j.altura, url: j.url, legenda: null };
+        jpeg: j.jpeg, largura: j.largura, altura: j.altura, url: j.url, legenda: null, consulta_em: b.consulta_em || null };
     } catch (e) { return null; }
   }
   /* Grava no banco os dois levantamentos do ponto (seção 5 da especificação). Fonte que não respondeu nada não é gravada:
@@ -1128,7 +1128,7 @@
   }
 
   /* Território (camadas, relevo e mapas) e geociências (bacia, magnetismo, campo e índices espectrais) do ponto, juntos.
-   * Só as coordenadas e a data de referência saem do aparelho. Consulta nova não apaga o que a anterior trouxe (M7). */
+   * Só as coordenadas e a data de referência saem do aparelho. Consulta nova não apaga o que a anterior trouxe (M7 e M9). */
   function levantarTerritorio(manual) {
     var r = estado.resultado;
     if (!r || r.entrada.lat === null || r.entrada.lon === null) return;
@@ -1158,7 +1158,7 @@
     // as camadas aparecem assim que chegam; os mapas (mais pesados) vêm depois
     var camadas = Territorio.levantar(e.lat, e.lon).then(function (lev) {
       if (!vale()) return;
-      atual.lev = lev;
+      atual.lev = respondeu(lev) ? Territorio.completarCamadas(lev, anterior && anterior.lev) : lev;
       if (atual.situacao === "consultando") { atual.situacao = "mapas"; atualizarTerritorio(); }
     });
     var mapas = Territorio.mapas(e.lat, e.lon, { decodificar: decodificarImagem }).then(function (m) {
@@ -1170,7 +1170,7 @@
     });
     var geo = Geo.levantar(e.lat, e.lon, { data: ref.data }).then(function (g) {
       if (!vale()) return;
-      atual.geo = g;
+      atual.geo = respondeu(g) ? Geo.completar(g, anterior && anterior.geo) : g;
       if (atual.situacao === "mapas") atualizarTerritorio();
     });
     var geoMapas = Geo.mapas(e.lat, e.lon, { decodificar: decodificarImagem }).then(function (m) {
@@ -1178,6 +1178,7 @@
     });
     atual.promessa = Promise.all([camadas, mapas, geo, geoMapas]).then(function () {
       if (!vale()) return;
+      if (anterior && !atual.terreno) atual.terreno = anterior.terreno;  // o relevo não muda de uma consulta para a outra
       // o IGRF sai com a altitude do relevo do ponto; a drenagem vai sobre o mapa topográfico
       if (atual.geo && atual.terreno) atual.geo = Geo.comAltitude(atual.geo, atual.terreno.altitude_m);
       var dren = mapaDrenagem(atual);
@@ -1186,7 +1187,6 @@
       if (!respondeu(atual.lev) && !Object.keys(atual.imagens).length && !respondeu(atual.geo)) { falhou(null); return; }
       if (anterior) {
         atual.imagens = Territorio.completarMapas(atual, anterior);
-        if (!atual.terreno) atual.terreno = anterior.terreno;  // o relevo não muda de uma consulta para a outra
         if (!respondeu(atual.geo)) atual.geo = anterior.geo;
         if (!respondeu(atual.lev)) atual.lev = anterior.lev;
       }
@@ -1254,6 +1254,8 @@
     telaAgua.atualizar();
   }
   function dataHora(iso) { return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); }
+  /* O mapa ou a camada que a última consulta não trouxe diz de que consulta é (M7 e M9). */
+  function daConsulta(x) { return x.consulta_em ? " (consulta de " + esc(dataHora(x.consulta_em)) + ")" : ""; }
   /* Onde estão os mapas e o que houve com a última consulta (M2, M7 e M8). */
   function avisosTerritorio(t) {
     var h = "";
@@ -1289,7 +1291,7 @@
     h += '<div class="rolagem"><table class="tabela grade-tabela"><thead><tr><th>Camada</th><th>Resultado</th></tr></thead><tbody>' +
       lev.resultados.concat(t.geo ? t.geo.resultados : []).map(function (x) {
         var cls = x.situacao === "falhou" ? ' class="camada-falhou"' : x.alerta ? ' class="camada-alerta"' : "";
-        return "<tr" + cls + "><td><b>" + esc(x.camada) + "</b></td><td>" + esc(x.texto) + "</td></tr>";
+        return "<tr" + cls + "><td><b>" + esc(x.camada) + "</b></td><td>" + esc(x.texto) + daConsulta(x) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
     if (cruz) h += '<p class="dica"><b>Solos:</b> ' + esc(cruz.texto) + "</p>";
     if (t.terreno) h += '<p class="dica"><b>Relevo:</b> ' + esc(t.terreno.texto) + "</p>";
@@ -1298,8 +1300,7 @@
     if (ordem.length) {
       h += '<div class="mapas-territorio">' + ordem.map(function (k) {
         var im = ims[k];
-        return '<figure><img src="' + im.url + '" alt="' + esc(im.titulo) + ' em torno do ponto"><figcaption>' + esc(im.titulo) +
-          (im.consulta_em ? " (consulta de " + esc(dataHora(im.consulta_em)) + ")" : "") + "</figcaption>" +
+        return '<figure><img src="' + im.url + '" alt="' + esc(im.titulo) + ' em torno do ponto"><figcaption>' + esc(im.titulo) + daConsulta(im) + "</figcaption>" +
           (im.legenda ? '<img class="legenda" src="' + im.legenda.url + '" alt="Legenda do ' + esc(im.titulo.toLowerCase()) + '">' : "") + "</figure>";
       }).join("") + "</div>";
     }

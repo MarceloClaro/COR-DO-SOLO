@@ -81,6 +81,7 @@
 
   // ------------------------------------------------------------------- consultas --
   function coord(x) { return Number(x).toFixed(6); }
+  function mesmoPonto(a, b) { return !!a && !!b && coord(a.lat) === coord(b.lat) && coord(a.lon) === coord(b.lon); }
 
   function montarURL(base, pares) {
     return base + (base.indexOf("?") >= 0 ? "&" : "?") + pares.map(function (p) {
@@ -904,6 +905,19 @@
     return ims;
   }
 
+  /* M9: a camada sem resposta na consulta nova continua com a da consulta anterior do mesmo ponto, com a data dela. O que sai do
+   * conjunto (município, alertas, falhas, biomassa) é refeito. Sem o que completar, devolve o próprio levantamento. */
+  function completarCamadas(lev, anterior) {
+    var antes = {}, completou = false;
+    if (mesmoPonto(lev, anterior)) anterior.resultados.forEach(function (r) { if (r.situacao !== "falhou") antes[r.id] = r; });
+    var resultados = lev.resultados.map(function (r) {
+      if (r.situacao !== "falhou" || !tem(antes, r.id)) return r;
+      completou = true;
+      return Object.assign({}, antes[r.id], { consulta_em: antes[r.id].consulta_em || anterior.quando });
+    });
+    return completou ? montar(lev.lat, lev.lon, resultados, lev.quando) : lev;
+  }
+
   /* M1: registro da loja "mapas" para um levantamento "pronto". op = { sha256(bytes) → hex, salvo_em, app_versao }. */
   function registroMapas(atual, op) {
     if (!atual || atual.situacao !== "pronto" || !atual.chave) return null;
@@ -1075,6 +1089,7 @@
     corrigirRelevo: corrigirRelevo, terreno: terreno, classeRelevo: classeRelevo, intervaloCurvas: intervaloCurvas, imagemTerreno: imagemTerreno,
     levantar: levantar, mapas: mapas, relevo: relevo, hosts: hosts,
     ORDEM_MAPAS: ORDEM_MAPAS, TITULOS_MAPAS: TITULOS_MAPAS, MAX_MAPAS: MAX_MAPAS, registroMapas: registroMapas, completarMapas: completarMapas,
+    completarCamadas: completarCamadas, mesmoPonto: mesmoPonto,
     excedentesMapas: excedentesMapas, restaurarMapas: restaurarMapas, proximoPassoMapas: proximoPassoMapas,
     situacaoMapas: situacaoMapas, metadadosMapas: metadadosMapas,
     FONTES_VARIAVEIS: FONTES_VARIAVEIS, VARIAVEIS: VARIAVEIS, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, variaveis: variaveis,

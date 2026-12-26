@@ -1129,9 +1129,17 @@ def test_app_mapas_no_laudo_guardados_e_analise_reaberta(tmp_path):
 
     # A46: consulta que falhou, parcial ou sem internet não apaga o que já estava na tela
     assert campo["falhou"]["figuras"] == 8 and "Nenhum serviço respondeu agora" in campo["falhou"]["cartao"]
-    assert campo["parcial"]["figuras"] == 8 and sorted(campo["parcial"]["antigos"]) == ["geologia", "ndvi", "pedologia",
-                                                                                      "vegetacao"]
-    assert "a consulta seguinte não trouxe este mapa" in _texto_por_celula(tmp_path / "laudo_parcial.pdf")
+    antigos = ["drenagem", "geologia", "ndvi", "pedologia", "vegetacao"]
+    assert campo["parcial"]["figuras"] == 8 and sorted(campo["parcial"]["antigos"]) == antigos
+    # A66: a camada sem resposta fica com a da consulta anterior, com a data dela, no cartão e no laudo
+    camadas = {k: "ok" for k in ("car", "ndvi", "npp", "bacia", "espectral")}
+    assert dict(campo["parcial"]["camadas"]) == camadas
+    datas = re.findall(r"\(consulta de \d\d/\d\d/\d{4}, \d\d:\d\d\)", campo["parcial"]["cartao"])
+    assert len(datas) == len(antigos) + len(camadas)
+    texto = _texto_por_celula(tmp_path / "laudo_parcial.pdf")
+    assert "a consulta seguinte não trouxe este mapa" in texto
+    assert texto.count("a consulta seguinte não trouxe esta camada") == len(camadas)
+    assert "sem resposta" not in texto.lower() and campo["sem_relevo"][0] == campo["sem_relevo"][1] > 0
 
     # A48: outra foto escolhida depois da análise não entra no laudo da análise mostrada
     texto = _texto_por_celula(tmp_path / "laudo_outra_foto.pdf").replace(" ", "")
@@ -1275,7 +1283,7 @@ def test_app_no_navegador_imovel_no_app(tmp_path):
 
     # sem internet volta igual; sem o SICAR, fica o polígono de antes; mapas antigos pedem a consulta e ela refaz tudo
     assert out["reaberto"] == {"texto": texto, "pedidos": 0}
-    assert out["sem_sicar"] == {"texto": texto, "car": "falhou"}
+    assert out["sem_sicar"] == {"texto": texto, "car": "ok"}
     assert "versão anterior do aplicativo" in out["antigo"] and out["antigo"].endswith("Consultar de novo")
     assert out["refeito"] == texto
 
@@ -1502,6 +1510,10 @@ def _confere_credito(out, aud, versao):
     n = len(TERRITORIO["fontes"])
     assert re.fullmatch(rf"Território consultado em .+: {n} de {n} camadas responderam\.", c["ponto_msg_agora"])
     assert c["car"] == car
+    assert re.fullmatch(rf"Território consultado em .+: {n - 1} de {n} camadas responderam; "
+                        r"1 ficou com a resposta da consulta anterior\.", c["ponto_msg_sem_car"])
+    assert re.search(rf"CAR do ponto {car} \(consulta de \d\d/\d\d/\d{{4}}", c["ponto_sem_car"])
+    assert c["relevo_sem_servico"]["altitude_m"] > 0
     assert f"O CAR {car} não consta da lista" in c["lista_mma"] and "Não constar não prova" in c["lista_mma"]
     # evidência: só o tipo, o SHA-256, o tamanho e a data
     conteudo = b"%PDF-1.4\n% recibo de teste do e2e\n"

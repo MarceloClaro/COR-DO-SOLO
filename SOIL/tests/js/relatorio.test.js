@@ -356,6 +356,19 @@ test("camada que respondeu sem valor no pixel sai como “sem valor”, conta co
   assert.ok(!/A biomassa anual é estimada|MYD17A3HGF/.test(junto), "sem produção primária, nem a conta nem a referência dela");
 });
 
+test("A66: a camada que a consulta nova não trouxe sai com a resposta anterior e a data dela, no PDF e no texto", async () => {
+  const antes = await levantamentos(false), sem = await levantamentos(true);
+  const nova = Terr.montar(GLAT, GLON, antes.lev.resultados.map((r) => (/^(car|quilombolas)$/.test(r.id) ? Terr.falha(r.id, "HTTP 502") : r)), "2026-12-20T12:00:00Z");
+  const tl = Object.assign({}, antes, { lev: Terr.completarCamadas(nova, antes.lev), geo: Geo.completar(sem.geo, antes.geo) });
+  const ctx = contexto({ lat: GLAT, lon: GLON }, { territorio: tl });
+  const junto = [].concat(...paginas(R.laudoPDF(ctx)).map(textos)).join(" "), texto = R.laudoTexto(ctx);
+  const conta = (s) => (s.match(/Resposta da consulta de 11\/12\/2026 \d\d:\d\d; a consulta seguinte não trouxe esta camada\./g) || []).length;
+  assert.equal(conta(junto), 5, "CAR e quilombolas no quadro; bacia, magnetismo e índices nos parágrafos");
+  assert.equal(conta(texto), 4, "o alerta dos quilombolas e as três geociências");
+  assert.ok(!/sem resposta|Sem resposta/.test(junto + texto));
+  assert.ok(!/a consulta seguinte/.test(R.laudoTexto(contexto({ lat: GLAT, lon: GLON }, { territorio: antes }))));
+});
+
 test("laudo com geociências sem resposta: a falha vira limitação com o motivo, sem tabela vazia", async () => {
   const tl = await levantamentos(true);
   const ctx = contexto({ lat: GLAT, lon: GLON }, { territorio: tl });

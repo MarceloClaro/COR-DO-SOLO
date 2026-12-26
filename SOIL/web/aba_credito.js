@@ -336,7 +336,8 @@
         linhas.push(["Área de atuação da SUDENE", ctx.sudene ? "sim" : "não"]);
       }
       if (car) {
-        linhas.push(["CAR do ponto", car.codigo]);
+        var doCar = lev.resultados.filter(function (x) { return x.id === "car"; })[0];
+        linhas.push(["CAR do ponto", car.codigo + (doCar.consulta_em ? " (consulta de " + dataHora(doCar.consulta_em) + ")" : "")]);
         linhas.push(["Situação e tipo", (Ag.ROTULO_CAR[car.situacao] || car.situacao || "—") + " · " + (TIPOS_CAR[car.tipo] || car.tipo || "—")]);
         linhas.push(["Área declarada", finito(car.area_ha) ? n1(car.area_ha, 4) + " ha" : "—"]);
         linhas.push(["Módulos fiscais no CAR", finito(car.modulos_fiscais) ? n1(car.modulos_fiscais, 4) : "—"]);
@@ -746,19 +747,21 @@
       // tabela de variáveis, e por isso leva o relevo como os outros
       return Promise.all([Territorio.levantar(c.lat, c.lon),
         Territorio.relevo(c.lat, c.lon, { decodificar: dep.decodificar }).catch(function () { return null; })]).then(function (r) {
-        var lev = r[0], ter = r[1] || null;
-        var respondeu = lev.resultados.some(function (x) { return x.situacao === "ok"; });
-        if (!respondeu && !ter) {
+        var novo = r[0], antes = st.d.levantamento, respondeu = novo.resultados.some(function (x) { return x.situacao === "ok"; });
+        if (!respondeu && !r[1]) {
           aviso(el, "Nenhum serviço respondeu: o dossiê fica com o levantamento anterior.", "alerta");
           return;
         }
+        // o que não respondeu agora fica com a resposta da consulta anterior deste ponto (docs/AGUA_SOLO_ESPEC.md, M9)
+        var lev = Territorio.completarCamadas(novo, antes), ter = r[1] || (Territorio.mesmoPonto(novo, antes) && antes.terreno) || null;
+        function ficou(n, como) { return n ? "; " + n + (n === 1 ? " ficou " : " ficaram ") + como : ""; }
         var ponto = c.lat.toFixed(6) + "," + c.lon.toFixed(6), resultado = Object.assign({}, lev, { terreno: ter });
         return banco.salvarLevantamento({ id: "territorio|" + ponto + "|" + lev.quando, tipo: "territorio", ponto: ponto, lat: c.lat, lon: c.lon,
           analises: [analiseId], data_referencia: null, origem_data: null, consultado_em: lev.quando, app_versao: APP.versao,
           resultado: resultado }).then(function () {
           mudar(function (d) { return G.ponto(d, analiseId, resultado, agora()); }, el);
-          aviso(el, "Território consultado em " + dataHora(lev.quando) + ": " + (lev.resultados.length - lev.falhas) + " de " + lev.resultados.length +
-            " camadas responderam" + (lev.falhas ? "; as que falharam ficam como fonte indisponível" : "") + ".");
+          aviso(el, "Território consultado em " + dataHora(lev.quando) + ": " + (lev.resultados.length - novo.falhas) + " de " + lev.resultados.length +
+            " camadas responderam" + ficou(novo.falhas - lev.falhas, "com a resposta da consulta anterior") + ficou(lev.falhas, "como fonte indisponível") + ".");
         });
       }).catch(function (e) { aviso(el, "Não foi possível consultar: " + mensagem(e) + ".", "alerta"); });
     }

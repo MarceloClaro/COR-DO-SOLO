@@ -329,6 +329,12 @@
     return out;
   }
 
+  /* A consulta que trouxe a camada: a última ou, quando o serviço não respondeu nela, a anterior (docs/AGUA_SOLO_ESPEC.md, M9). */
+  function quandoCamada(lev, id) {
+    var r = (Array.isArray(lev.resultados) ? lev.resultados : []).filter(function (x) { return objeto(x) && x.id === id; })[0];
+    return dataHoraUTC(r && r.consulta_em || lev.quando);
+  }
+
   function preparar(ctx) {
     if (!objeto(ctx) || !objeto(ctx.dossie)) erro("dossiê inválido");
     var av = ctx.avaliacao;
@@ -574,11 +580,11 @@
       d.paragrafo("Nenhum levantamento do território no dossiê: o CAR do ponto e a classe do imóvel não foram verificados. Escolha a " +
         "análise do ponto na aba “Crédito rural” ou consulte o território.");
     } else if (!p.car) {
-      d.paragrafo("O levantamento do território de " + dataHoraUTC(p.lev.quando) + " não encontrou um CAR só no ponto." +
+      d.paragrafo("O levantamento do território de " + quandoCamada(p.lev, "car") + " não encontrou um CAR só no ponto." +
         (lCar && objeto(lCar.triagem) && texto(lCar.triagem.nota) ? " Triagem do aplicativo: " + texto(lCar.triagem.nota, 900) : ""));
     } else {
       var car = p.car, cl = p.classe, cf = p.conferencia;
-      d.paragrafo(com("O levantamento do território de " + dataHoraUTC(p.lev.quando) + " encontrou um cadastro do CAR no ponto, com os " +
+      d.paragrafo(com("O levantamento do território de " + quandoCamada(p.lev, "car") + " encontrou um cadastro do CAR no ponto, com os " +
         "dados da consulta pública do SICAR", cc("reg:sicar_dic")) + "." + (cl ? com(" A classe do imóvel segue a área declarada no CAR e o " +
         "módulo fiscal do município", cc("reg:lei_8629", fontesMf)) + "." : "") + " O " + proximo("Quadro") + " resume o cadastro.");
       pares([
@@ -593,7 +599,7 @@
         cf ? ["Conferência dos módulos fiscais", cf.divergente ? "a área dividida pelo módulo fiscal dá " + numero(cf.calculados, 4) +
           ", e o CAR declara " + numero(cf.car, 4) + ": diferença de " + pct(cf.diferenca_rel, 1) + ", confira no SICAR" :
           "a área dividida pelo módulo fiscal (" + numero(cf.calculados, 4) + ") confere com o CAR (diferença de " + pct(cf.diferenca_rel, 1) + ")"] : null
-      ], { titulo: "CAR do ponto e classe do imóvel", fonte: "levantamento do território de " + dataHoraUTC(p.lev.quando) +
+      ], { titulo: "CAR do ponto e classe do imóvel", fonte: "levantamento do território de " + quandoCamada(p.lev, "car") +
         " (SICAR) e bases oficiais do aplicativo.", notas: cl ? cl.alertas.slice() : [] });
     }
     d.subsecao("Verificação de supressão de vegetação nativa");
@@ -889,7 +895,9 @@
       var rs = (Array.isArray(p.lev.resultados) ? p.lev.resultados : []).filter(objeto);
       var okCam = rs.filter(function (x) { return x.situacao === "ok" || x.situacao === "sem_dados"; }).length;
       consultas.push(["Levantamento do território do ponto (seção 3)", rs.map(function (x) {
-        return (texto(x.camada, 80) || texto(x.id, 40)) + (x.situacao === "ok" ? "" : x.situacao === "sem_dados" ? " (sem valor no ponto)" : " (sem resposta)");
+        var notas = (x.situacao === "ok" ? [] : [x.situacao === "sem_dados" ? "sem valor no ponto" : "sem resposta"])
+          .concat(x.consulta_em ? ["consulta de " + dataHoraUTC(x.consulta_em)] : []);
+        return (texto(x.camada, 80) || texto(x.id, 40)) + (notas.length ? " (" + notas.join("; ") + ")" : "");
       }).join("; ") || ND, dataHoraUTC(p.lev.quando) + "; " + okCam + " de " + rs.length + " camadas com resposta"]);
     }
     ["lista_mma", "power", "soilgrids", "pam"].concat(SERIES.map(function (n) { return "sgs_" + n; })).forEach(function (id) {

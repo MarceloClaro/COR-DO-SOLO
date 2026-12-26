@@ -384,6 +384,37 @@ test("levantar junta tudo, nunca rejeita e conta as falhas", async () => {
   assert.equal(lev4.falhas, 0);              // fora das bases e sem dado são respostas, não falhas
 });
 
+test("A65: bacia, magnetismo e índices sem resposta agora continuam com a da consulta anterior, com a data e a fonte dela", async () => {
+  const D1 = "2026-12-13T12:00:00Z", D2 = "2026-12-20T12:00:00Z", BANDAS = Object.keys(D.geociencias.espectral.bandas);
+  const erro = () => Promise.reject(new Error("HTTP 502"));
+  const levantar = (agora, sem) => G.levantar(LAT, LON, { buscar: servidor(Object.fromEntries((sem || []).map((id) => [id, erro]))), data: DATA, agora });
+  const antes = await levantar(D1);
+  antes.resultados[3].fonte = "MOD13Q1 v6.1, satélite Terra";   // índices salvos antes da troca de satélite
+  const copia = structuredClone(antes), nova = await levantar(D2, ["trechos", "magnetismo"].concat(BANDAS));
+  assert.deepEqual([nova.bacia.situacao, nova.bacia.falhas, nova.falhas], ["ok", ["trechos de drenagem"], 2], "a bacia veio sem os trechos");
+  const lev = G.completar(nova, antes);
+  assert.deepEqual(lev.resultados.map((r) => [r.id, r.situacao, r.consulta_em]),
+    [["bacia", "ok", D1], ["magnetismo", "ok", D1], ["campo", "ok", undefined], ["espectral", "ok", D1]]);
+  assert.deepEqual([lev.bacia.trecho.codigo, lev.bacia.consulta_em, lev.magnetismo.codigo, lev.espectral.n, lev.espectral.consulta_em],
+    [223466, D1, 19, 4, D1]);
+  assert.equal(lev.resultados[3].fonte, "MOD13Q1 v6.1, satélite Terra", "a referência é a da consulta que trouxe os índices");
+  assert.deepEqual([lev.quando, lev.falhas], [D2, 0]);
+  assert.deepEqual(antes, copia, "o levantamento anterior não muda");
+  // a data continua a mesma depois de outra consulta sem resposta e da altitude do relevo
+  const fim = G.comAltitude(G.completar(await levantar("2026-12-22T12:00:00Z", ["magnetismo"]), lev), 301);
+  assert.deepEqual(fim.resultados.map((r) => r.consulta_em), [undefined, D1, undefined, undefined]);
+  // índices que voltaram sem um período também dão lugar aos que tinham vindo inteiros
+  const parcial = Object.assign({}, antes, { quando: D2, espectral: Object.assign({}, antes.espectral, { n: 2, sem_resposta: [["2026-10-17", "2026-12-13"]] }) });
+  assert.deepEqual([G.completar(parcial, antes).espectral.n, G.completar(parcial, antes).espectral.consulta_em], [4, D1]);
+  assert.equal(G.completar(antes, parcial), antes);
+  // resposta anterior pior, outra data de referência, outro ponto ou nada antes: fica o que veio agora
+  assert.equal(G.completar(nova, await levantar(D1, ["ottobacia", "trechos", "magnetismo"].concat(BANDAS))), nova);
+  assert.equal(G.completar(antes, nova), antes);
+  assert.equal(G.completar(nova, Object.assign({}, antes, { data: "2026-11-01" })), nova);
+  assert.equal(G.completar(nova, Object.assign({}, antes, { lon: -40.7 })), nova);
+  assert.equal(G.completar(nova, null), nova);
+});
+
 test("índices: composição que o serviço não consegue ler fica de fora das seis bandas, e o texto diz qual", async () => {
   const porBanda = {}, fixo = servidor();
   Object.keys(D.geociencias.espectral.bandas).forEach((k) => { porBanda[D.geociencias.espectral.bandas[k]] = k; });
