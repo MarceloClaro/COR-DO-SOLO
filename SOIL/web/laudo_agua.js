@@ -30,6 +30,8 @@
   var GRADE = [0.85, 0.85, 0.85], EIXO = [0.45, 0.43, 0.41], REFERENCIA = [0.25, 0.23, 0.21];
 
   function calculada(r) { return !!r && (r.situacao === "ok" || r.situacao === "sem_parametro"); }
+  /* C6a: alguma estação do INMET corrige a ET0 deste ponto. */
+  function corrigida(r) { return r.ajuste.situacao !== "sem_estacao"; }
 
   function criar(u) {
     var fmt = u.fmt, pct = u.pct, dia = u.dataDia, NA = u.NA, ND = u.ND;
@@ -85,6 +87,18 @@
         "médias nem com dados de outro ponto." };
     }
 
+    // --------------------------------------------------- estações do INMET (C6a) --
+    function daNasa(r) { return "da NASA POWER" + (corrigida(r) ? " e as estações do INMET" : ""); }
+    function citarClima(r, cit) { return corrigida(r) ? cit.c("claro", "inmet", "nasa_power") : cit.c("claro", "nasa_power"); }
+    /* De onde veio o vento da série: todos os dias, uma parte deles ou nenhum com as estações. */
+    function origemVento(r) {
+      var n = r.et0.dias_corrigidos;
+      return !n ? "na NASA POWER" : n === r.et0.com_et0 ? "nas estações do INMET" : "com as estações do INMET em " + n + " de " + r.et0.com_et0 + " dias";
+    }
+    /* Erro medido da ET0 do mês na região do ponto, sem e com a correção: { nome, sem, com }. */
+    function erroDaRegiao(r) { return u.dados().ajuste_et0.validacao.regioes[r.ajuste.regiao]; }
+    function distancia(km) { return km < 1 ? "a menos de 1 km" : "a " + fmt(km, 0) + " km"; }
+
     // -------------------------------------------------------------- fatores do local --
     function textoClasses(r) {
       return (r.entrada.classes || []).map(function (k) { return k.codigo + " (" + (ROT_FONTE[k.fonte] || k.fonte) + ")"; });
@@ -109,6 +123,9 @@
       "Dá a ET0 de cada dia, o déficit de cada mês e a parte da lixiviação que a chuva faz"]);
       L.push(["Radiação solar", "Rs/Rso média de " + fmt(r.et0.rs_rso_media, 2) + "; o termo de radiação responde por " + pct(f) + " da ET0",
         "É a energia que evapora a água: o resto da ET0 (" + pct(f === null ? null : 1 - f) + ") vem do vento e do ar seco"]);
+      L.push(["Vento", fmt(r.et0.u2_media, 1) + " m/s " + origemVento(r) + (r.et0.dias_corrigidos ? "; a NASA POWER dá " + fmt(r.et0.nasa.u2_media, 1) + " m/s" : ""),
+        r.et0.dias_corrigidos ? "Com o vento e o fator das estações, a ET0 média foi de " + fmt(r.et0.nasa.et0_media, 1) + " para " + fmt(r.et0.et0_media, 1) + " mm/dia; o vento também entra no Kc" :
+          "Entra na ET0 e no Kc; nenhuma estação corrigiu os dias desta série"]);
       L.push(["Cultura", e.cultura + (k ? ", fase " + ROT_FASE[k.fase] + ": Kc de " + fmt(k.kc, 2) + " (" + fmt(k.kc_tab, 2) + " na Tabela " + r.referencia.tabela_kc +
         (k.ajustado ? ", ajustado ao vento e à umidade do ar" : "") + ")" + (r.referencia.condicao ? "; condição da tabela: " + r.referencia.condicao : "") : ", sem linha nas tabelas da FAO"),
       k ? "O Kc converte a ET0 na água que a cultura usa; a Zr e o p dizem quanto do solo ela explora antes de sofrer" :
@@ -142,16 +159,17 @@
     }
 
     function blocoEt0(d, r, cit) {
-      var e = r.et0, s = e.serie, f = e.frac_rad_media, c = r.clima, semi = c.hipotese_fao29, tipica = "";
+      var e = r.et0, s = e.serie, f = e.frac_rad_media, c = r.clima, semi = c.hipotese_fao29, tipica = "", n = e.nasa, ok = e.dias_corrigidos > 0;
       d.subsecao("Condições meteorológicas e ET0 da série");
       d.paragrafo("A evapotranspiração de referência (ET0) é a água que um gramado baixo e bem suprido perderia para o ar em cada dia. Ela mede a " +
-        "demanda do clima e não depende do solo nem da cultura. Foi calculada pela equação de Penman-Monteith da FAO (Eq. 6 da edição de 1998 do Boletim 56), com a temperatura, " +
-        "o ponto de orvalho, o vento a 2 m e a radiação solar de cada dia " + cit.c("fao56") + ", na célula da NASA POWER que contém o ponto " +
-        cit.c("nasa_power") + ". O dia sem alguma dessas entradas fica sem ET0: nenhuma lacuna foi preenchida.");
+        "demanda do clima e não depende do solo nem da cultura. Foi calculada pela equação de Penman-Monteith da FAO (Eq. 6 da edição de 1998 do Boletim 56) " + cit.c("fao56") +
+        ", com a temperatura, o ponto de orvalho" + (ok ? "" : ", o vento a 2 m") + " e a radiação solar de cada dia na célula da NASA POWER que contém o ponto " + cit.c("nasa_power") +
+        (ok ? " e com o vento das estações automáticas do INMET " + cit.c("inmet") + ", pela correção descrita adiante" : "") +
+        ". O dia em que a NASA não tem algum dado fica sem ET0: nenhuma lacuna foi preenchida.");
       if (semi !== null) {
         tipica = " Como referência, " + cit.n("pereira2025") + " dão, para os trópicos " + (semi ? "áridos e semiáridos, de 4 a 6 mm/dia com média de 20 °C e de 6 a 8 mm/dia" :
           "úmidos e subúmidos, de 3 a 5 mm/dia com média de 20 °C e de 5 a 7 mm/dia") + " acima de 30 °C" +
-          (e.et0_media > (semi ? 8 : 7) ? "; a média da série passa dessa faixa, o que combina com a superestimativa descrita na nota do quadro." : ".");
+          (e.et0_media > (semi ? 8 : 7) ? "; a média da série passa dessa faixa." : ".");
       }
       d.paragrafo("A ET0 média da série foi de " + fmt(e.et0_media, 1) + " mm/dia, com máxima de " + fmt(e.et0_max, 1) + " mm/dia." + tipica +
         (e.et0_total > 0 && e.chuva_total !== null ? " A chuva do período somou " + fmt(e.chuva_total, 1) + " mm, ou " + pct(e.chuva_total / e.et0_total, 1) +
@@ -163,13 +181,86 @@
         ["Dias com ET0", e.com_et0 + " de " + e.dias + " dias; " + textoLacunas(e)],
         ["ET0 acumulada", milhar(e.et0_total) + " mm nos dias com dado"],
         ["ET0 média e máxima", fmt(e.et0_media, 2) + " mm/dia; " + fmt(e.et0_max, 2) + " mm/dia"],
+        ok ? ["ET0 só com a NASA POWER", fmt(n.et0_media, 2) + " mm/dia em média; máxima de " + fmt(n.et0_max, 2) + " mm/dia"] : null,
         ["Chuva acumulada", fmt(e.chuva_total, 1) + " mm em " + plural(e.chuva_dias, "dia", "dias") + " com dado"],
-        ["Vento médio a 2 m", fmt(e.u2_media, 1) + " m/s"],
-        ["Umidade relativa mínima média", fmt(e.rhmin_media, 0) + "% (Eq. 6.17, pelo ponto de orvalho e pela temperatura máxima)"],
+        ["Vento médio a 2 m", fmt(e.u2_media, 1) + " m/s " + origemVento(r) + (ok ? "; " + fmt(n.u2_media, 1) + " m/s na NASA POWER" : "")],
+        ["Umidade relativa mínima média", fmt(e.rhmin_media, 0) + "% " + (ok ? origemVento(r) + "; " + fmt(n.rhmin_media, 0) + "% na NASA POWER" : "") + (ok ? " (Eq. 6.17)" :
+          "(Eq. 6.17, pelo ponto de orvalho e pela temperatura máxima)")],
         ["Radiação relativa (Rs/Rso)", fmt(e.rs_rso_media, 2)],
         r.etc ? ["ETc de " + nomeCultura(r) + " (Kc × ET0)", milhar(r.etc.total) + " mm; média de " + fmt(r.etc.media, 1) + " mm/dia"] : null
-      ], { titulo: "Demanda do clima na série diária usada no balanço", fonte: "calculado pelo aplicativo com a série da NASA POWER " + cit.c("claro", "nasa_power") + ".",
-        notas: [minuscula(e.aviso)] });
+      ], { titulo: "Demanda do clima na série diária usada no balanço", fonte: "calculado pelo aplicativo com a série " + daNasa(r) + " " + citarClima(r, cit) + ".",
+        notas: ["a ET0 é uma estimativa, e não uma medição no imóvel."] });
+      blocoCorrecao(d, r, cit);
+    }
+
+    /* C6a: por que a ET0 da NASA é corrigida, com que estações, quanto muda em cada mês e com que erro; e o que se sabe da chuva dela. */
+    function blocoCorrecao(d, r, cit) {
+      var tab = u.dados().ajuste_et0, V = tab.validacao, q = tab.metodo, a = r.ajuste, e = r.et0, n = e.nasa;
+      if (corrigida(r)) {
+        d.subsubsecao("Correção da ET0 pelas estações do INMET");
+        d.paragrafo("A NASA POWER junta satélites e um modelo da atmosfera em células de cerca de 50 km, e o vento é o que ela mais erra. Em 21 estações, " + cit.n("rosa2023") +
+          " acharam no vento a maior diferença, com a NASA acima da medida nos climas secos e quentes (BSh e BWh) e nos subtropicais (Cfa e Cfb). Em ar seco, vento a mais na equação dá ET0 a mais. " +
+          "O Boletim 56 relata o mesmo em outros dados de grade: nos Estados Unidos, a ET0 de verão passou em 10 a 30% a de 100 estações agrícolas. Ele também dá o remédio: comparar com " +
+          "estações de dados completos e usar a razão entre as duas contas como fator de correção, mês a mês " + cit.c("pereira2025") + ".");
+        d.paragrafo("O aplicativo faz essa correção no ponto da coleta. Em cada mês, usa as " + q.vizinhas + " estações automáticas mais próximas com dado naquele mês e dá mais peso às mais perto: 1/(d + " +
+          q.d0_km + ")², com a distância d em km. Da média delas saem o vento a 2 m, a umidade relativa mínima e um fator. O vento das estações entra na Eq. 6 no lugar do da NASA. O fator multiplica o " +
+          "resultado e corrige o que sobra das outras entradas. A temperatura, o orvalho e a radiação de cada dia continuam os da NASA.");
+        d.paragrafo(textoEfeito(r));
+        tabelaEstacoes(d, r, cit);
+        tabelaMeses(d, r, cit);
+        blocoErro(d, r, V, cit);
+      } else d.paragrafo(a.aviso);
+      d.paragrafo(tab.textos.chuva + " Esses números vêm da comparação com as estações automáticas e com as normais de 1991 a 2020 " + cit.c("inmet") + ".");
+    }
+    /* O que a correção mudou nesta série e os meses que ficaram sem ela. */
+    function textoEfeito(r) {
+      var a = r.ajuste, e = r.et0, n = e.nasa, perto = a.estacoes[0], dif = e.et0_media / n.et0_media - 1;
+      var faltam = a.meses.map(function (m, i) { return m === null ? mes(i + 1) : null; }).filter(function (x) { return x !== null; });
+      var t = "A estação mais próxima é a de " + perto.nome + " (" + perto.uf + "), " + distancia(perto.distancia_km) + ". ";
+      if (!e.dias_corrigidos) t += "Nenhum dia da série caiu em mês com estação: a série ficou com a ET0 da NASA, e a correção vale para os outros meses do plano.";
+      else {
+        t += "Na série, o vento médio passou de " + fmt(n.u2_media, 1) + " para " + fmt(e.u2_media, 1) + " m/s, e a ET0 média, de " + fmt(n.et0_media, 1) + " para " + fmt(e.et0_media, 1) + " mm/dia" +
+          (Math.abs(dif) < 0.01 ? ": quase o mesmo valor." : ", " + pct(Math.abs(dif)) + (dif < 0 ? " a menos: sem a correção, o laudo mandaria irrigar mais do que o clima pede." :
+            " a mais: sem a correção, o laudo mandaria irrigar menos do que o clima pede."));
+      }
+      if (!faltam.length) return t;
+      return t + " Em " + listar(faltam) + " não há estação com dado a até " + u.dados().ajuste_et0.metodo.distancia_maxima_km + " km: " +
+        (faltam.length === 1 ? "esse mês ficou" : "esses meses ficaram") + " com a ET0 da NASA.";
+    }
+    function tabelaEstacoes(d, r, cit) {
+      d.tabela([{ t: "Estação (UF)", w: 0.4 }, { t: "Código", w: 0.14, a: "c" }, { t: "Distância (km)", w: 0.17, a: "d" }, { t: "Peso médio", w: 0.15, a: "d" }, { t: "Meses", w: 0.14, a: "d" }],
+        r.ajuste.estacoes.map(function (x) { return [{ t: x.nome + " (" + x.uf + ")", negrito: true }, x.codigo, fmt(x.distancia_km, 0), pct(x.peso, 1), String(x.meses)]; }),
+        { titulo: "Estações automáticas do INMET que corrigem a ET0 deste ponto", tam: 9, fonte: "dados históricos do INMET de " + r.ajuste.anos[0] + " a " + r.ajuste.anos[1] + " " + cit.c("inmet") + ".",
+          notas: ["os pesos somam 100%; meses: em quantos dos doze a estação entrou na média."] });
+    }
+    function tabelaMeses(d, r, cit) {
+      var a = r.ajuste, parcial = a.situacao === "parcial";
+      d.tabela([{ t: "Mês", w: 0.1 }, { t: "ET0 da NASA (mm/dia)", w: 0.16, a: "d" }, { t: "Vento da NASA (m/s)", w: 0.15, a: "d" }, { t: "Vento das estações (m/s)", w: 0.17, a: "d" },
+        { t: "Fator", w: 0.1, a: "d" }, { t: "ET0 corrigida (mm/dia)", w: 0.17, a: "d" }, { t: "URmín (%)", w: 0.15, a: "d" }],
+      r.clima.meses.map(function (m, i) {
+        var k = a.meses[i];
+        return [u.MESES_ABNT[i], fmt(m.et0_nasa_mm_dia, 1), fmt(m.u2_nasa, 1), k ? fmt(k.u2, 1) : NA, k ? fmt(k.fator, 2) : NA, { t: fmt(m.et0_mm_dia, 1), negrito: true }, k ? fmt(k.rhmin, 0) : NA];
+      }), { titulo: "Correção da ET0 em cada mês, com o clima médio de " + r.clima.anos[0] + " a " + r.clima.anos[1], tam: 9,
+        fonte: "calculado pelo aplicativo com os dados " + daNasa(r) + " " + citarClima(r, cit) + ".",
+        notas: ["vento a 2 m de altura; URmín: umidade relativa mínima média medida nas estações, usada no Kc." + (parcial ? " Sinal convencional: .. não se aplica, por falta de estação no mês." : "")] });
+    }
+    /* O erro medido com cada estação fora da própria conta: país, região do ponto, ano e estações que não entraram nos fatores. */
+    function blocoErro(d, r, V, cit) {
+      var reg = erroDaRegiao(r), anos = r.ajuste.anos, conv = V.convencionais.periodo;
+      function linha(nome, x) {
+        return [{ t: nome, negrito: true }, milhar(x.com.n), fmt(x.sem.vies_pct, 1), fmt(x.com.vies_pct, 1), fmt(x.sem.mediano_pct, 1), fmt(x.com.mediano_pct, 1)];
+      }
+      d.paragrafo("Para saber quanto essa conta erra, cada estação ficou fora da própria média, e a ET0 estimada para o lugar dela foi comparada com a calculada com o que ela mediu, de " + anos[0] + " a " + anos[1] +
+        ". Duas conferências usaram dados que não entraram nos fatores: o ano de " + V.ano_seguinte.ano + " e as normais das estações convencionais. Na Tabela " + (d.contagem.Tabela + 1) +
+        ", o viés é a diferença média: positivo, a conta dá ET0 a mais. O erro típico é a mediana dos erros, sem o sinal: metade dos meses erra menos do que isso.");
+      d.tabela([{ t: "Comparação", w: 0.34 }, { t: "Meses", w: 0.1, a: "d" }, { t: "Viés sem a correção (%)", w: 0.14, a: "d" }, { t: "Viés com a correção (%)", w: 0.14, a: "d" },
+        { t: "Erro típico sem (%)", w: 0.14, a: "d" }, { t: "Erro típico com (%)", w: 0.14, a: "d" }],
+      [linha("País, " + V.mes.estacoes + " estações", V.mes), linha(reg.nome + ", a região deste ponto", reg), linha(V.ano_seguinte.ano + ", ano fora dos fatores", V.ano_seguinte),
+        linha("Convencionais, " + conv[0] + " a " + conv[1], V.convencionais)],
+      { titulo: "Erro da ET0 média do mês, sem e com a correção pelas estações", tam: 9, fonte: "calculado pelo projeto do aplicativo com os dados da NASA POWER e as estações do INMET " + citarClima(r, cit) + "." });
+      d.paragrafo("Na região deste ponto, nove em cada dez meses erraram até " + fmt(reg.com.p90_pct, 1) + "%. Um dia isolado erra mais (erro típico de " + fmt(V.dia.com.mediano_pct, 1) +
+        "%) do que a média de sete dias (" + fmt(V.semana.com.mediano_pct, 1) + "%), e a decisão de irrigar usa a média dos últimos sete dias com dado. As estações ficam em terreno sem irrigação: sobre uma " +
+        "área irrigada o ar é mais frio e úmido, e a ET0 real pode ser menor do que a deste laudo na época seca " + cit.c("pereira2025") + ".");
     }
 
     // ------------------------------------------------------------ 2: água disponível --
@@ -193,9 +284,13 @@
       t += iguais ? (oficial ? "a do zoneamento é a mesma e vale para a lavoura sem irrigação." : "sem portaria do zoneamento, também na lavoura sem irrigação.") :
         "na lavoura sem irrigação, " + regra + ", " + metros(z.tabela[1]) + " m.";
       if (!res.length) return t;
-      var motivos = listar(res.map(function (x) {
-        return (ROT_RESTRICAO[x.motivo] || x.motivo) + " (" + (x.codigo ? x.codigo + ", " : "") + (ROT_FONTE[x.fonte] || x.fonte) + ")";
-      }));
+      // o mesmo impedimento em duas fontes sai uma vez, com as duas entre parênteses
+      var ordem = [], fontesDe = {};
+      res.forEach(function (x) {
+        if (!fontesDe[x.motivo]) { fontesDe[x.motivo] = []; ordem.push(x.motivo); }
+        fontesDe[x.motivo].push((x.codigo ? x.codigo + ", " : "") + (ROT_FONTE[x.fonte] || x.fonte));
+      });
+      var motivos = listar(ordem.map(function (m) { return (ROT_RESTRICAO[m] || m) + " (" + fontesDe[m].join(", e ") + ")"; }));
       if (z.zr_irrigacao === z.tabela[0] && z.zr_sequeiro === z.tabela[1]) return t + " Neste ponto há " + motivos + ", o que não muda essa profundidade.";
       return t + " Neste ponto, a zona " + (z.zr_irrigacao === z.tabela[0] ? "de sequeiro" : "das raízes") + " ficou em " + metros(z.zr_sequeiro) + " m por causa de " + motivos + ".";
     }
@@ -331,7 +426,7 @@
         item(function (a, b) { doc.linha(a, b - 3, a + 14, b - 3, { cor: EIXO, espessura: 0.8 }); }, 14, "TAW");
         item(function (a, b) { doc.retangulo(a, b - 6.5, 9, 7, { preencher: CINZA_LACUNA }); }, 9, "Sem ET0");
         return yl + 5 - topo;
-      }, { fonte: "calculado pelo aplicativo " + cit.c("claro") + " com a série da NASA POWER " + cit.c("nasa_power") + ".",
+      }, { fonte: "calculado pelo aplicativo com a série " + daNasa(r) + " " + citarClima(r, cit) + ".",
         notas: ["Dr de 0 mm (no alto) é o solo na capacidade de campo; Dr igual à TAW, de " + fmt(taw, 0) + " mm (embaixo), é o ponto de murcha. Abaixo da linha da RAW, a cultura " +
           "já transpira menos do que poderia."] });
     }
@@ -475,7 +570,7 @@
           a.evland.map(function (x) { return [{ t: x.rotulo, negrito: true }, periodo(x), fmt(x.total, 1), fmt(x.media, 2)]; }),
           { titulo: "Evapotranspiração da reanálise (EVLAND) por trecho", fonte: "NASA POWER " + cit.c("nasa_power") + ".", notas: [oque + "."] });
       } else if (tr.length) {
-        d.tabela([{ t: "Trecho", w: 0.13 }, { t: "Período", w: 0.37 }, { t: "EVLAND (mm)", w: 0.13, a: "d" }, { t: "Dias comparados", w: 0.13, a: "d" }, { t: "EVLAND nesses dias (mm)", w: 0.12, a: "d" },
+        d.tabela([{ t: "Trecho", w: 0.13 }, { t: "Período", w: 0.36 }, { t: "EVLAND (mm)", w: 0.12, a: "d" }, { t: "Dias comparados", w: 0.14, a: "d" }, { t: "EVLAND nesses dias (mm)", w: 0.13, a: "d" },
           { t: "ETa de sequeiro (mm)", w: 0.12, a: "d" }],
         a.evland.map(function (x) {
           var k = x.comparacao;
@@ -539,7 +634,7 @@
       d.tabela([{ t: "Mês", w: 0.09 }, { t: "ET0 (mm)", w: 0.1, a: "d" }, { t: "Kc", w: 0.08, a: "d" }, { t: "ETc (mm)", w: 0.1, a: "d" }, { t: "Chuva normal (mm)", w: 0.13, a: "d" },
         { t: "P80 (mm)", w: 0.1, a: "d" }, { t: "Necessidade (mm)", w: 0.16, a: "d" }, { t: "Lâmina (mm)", w: 0.11, a: "d" }, { t: "Turno (dias)", w: 0.13, a: "d" }], linhas,
       { titulo: "Planejamento mensal da irrigação de " + nomeCultura(r) + " pelas normais de " + anos[0] + " a " + anos[1], tam: 9,
-        fonte: "calculado pelo aplicativo com as normais da NASA POWER " + cit.c("claro", "nasa_power") + ".",
+        fonte: "calculado pelo aplicativo com as normais " + daNasa(r) + " " + citarClima(r, cit) + ".",
         notas: ["P80 não se soma entre meses, porque os anos secos de cada mês não são os mesmos; lâmina e turno são líquidos, sem lixiviação e sem perdas. Sinal convencional: .. não se aplica."] });
       if (crit) {
         d.paragrafo("O mês crítico é " + mes(p.mes_critico) + ", com necessidade de " + fmt(crit.necessidade, 0) + " mm (" + fmt(crit.necessidade / DIAS_MES[p.mes_critico - 1], 1) + " mm/dia). É ele que dimensiona a " +
@@ -649,12 +744,14 @@
       var ag = ctx.agua, r = ag.resultado;
       d.paragrafo("Esta seção junta o solo da amostra, o clima do ponto e a cultura para responder a três perguntas: quanta água o solo guarda, quanta falta agora e com que lâmina irrigar sem " +
         "desperdiçar água nem salinizar o solo. Os cálculos seguem o Boletim 56 da FAO, para a evapotranspiração e o balanço de água " + cit.c("pereira2025") + ", e o Boletim 29, para a qualidade da " +
-        "água " + cit.c("fao29") + ", com a série diária da NASA POWER" + (ag.revisao ? " congelada na revisão " + ag.revisao.numero : "") + " " + cit.c("nasa_power") + ". As tabelas e as equações citadas do Boletim 56 são " +
+        "água " + cit.c("fao29") + ", com a série diária da NASA POWER" + (ag.revisao ? " congelada na revisão " + ag.revisao.numero : "") + " " + cit.c("nasa_power") +
+        (corrigida(r) ? " e a correção da ET0 pelas estações do INMET " + cit.c("inmet") : "") + ". As tabelas e as equações citadas do Boletim 56 são " +
         "as da segunda edição, revisada em 2025, salvo indicação.");
       if (r.situacao === "sem_parametro") d.paragrafo(r.motivo);
       d.paragrafo("Os números foram recalculados para este ponto: o Quadro " + (d.contagem.Quadro + 1) + " mostra o que cada fator do local muda no resultado.");
       d.tabela([{ t: "Fator", w: 0.21 }, { t: "Neste ponto", w: 0.38 }, { t: "O que muda no cálculo", w: 0.41 }], linhasFatores(r),
-        { tipo: "Quadro", titulo: "Fatores do local que ajustam o cálculo da água no solo", tam: 9, fonte: "dados da amostra, do cartão da água no solo e da NASA POWER " + cit.c("claro", "nasa_power") + "." });
+        { tipo: "Quadro", titulo: "Fatores do local que ajustam o cálculo da água no solo", tam: 9, fonte: "dados da amostra, do cartão da água no solo" + (corrigida(r) ? ", da NASA POWER e do INMET " :
+          " e da NASA POWER ") + citarClima(r, cit) + "." });
       blocoEt0(d, r, cit);
       blocoAguaDisponivel(d, r, cit);
       blocoBalanco(d, doc, r, cit);
@@ -709,8 +806,9 @@
 
     // o cartão do app usa as mesmas frases, os mesmos nomes e os mesmos formatos
     return { secao: secao, fraseFinal: fraseFinal, fraseResumo: fraseResumo, linhaTexto: linhaTexto, semCalculo: semCalculo, textoDecisao: textoDecisao, textoRiscoAgua: textoRiscoAgua,
-      milhar: milhar, entre: entre, dia: dia, mes: mes, contar: plural, metros: metros, zonasIguais: zonasIguais, ROTULOS: { tema: ROT_TEMA, fase: ROT_FASE, origem: ROT_ORIGEM } };
+      corrigida: corrigida, erroDaRegiao: erroDaRegiao, distancia: distancia, milhar: milhar, entre: entre, dia: dia, mes: mes, contar: plural, metros: metros, zonasIguais: zonasIguais,
+      ROTULOS: { tema: ROT_TEMA, fase: ROT_FASE, origem: ROT_ORIGEM } };
   }
 
-  return { criar: criar, calculada: calculada };
+  return { criar: criar, calculada: calculada, corrigida: corrigida };
 });

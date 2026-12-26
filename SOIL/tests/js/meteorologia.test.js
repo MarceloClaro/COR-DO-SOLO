@@ -413,6 +413,26 @@ test("falha de rede na ponte nativa: repete uma vez e, se persistir, diz só que
   }
 });
 
+test("A67: servidor sobrecarregado na meteorologia: um segundo pedido; a recusa que ficar leva o código", async () => {
+  const antes = global.fetch, caiu = () => new TypeError("Failed to fetch");
+  async function pedir(respostas) {
+    let n = 0;
+    global.fetch = () => {
+      const r = respostas[n++], corpo = Buffer.from("resposta " + n);
+      return typeof r === "number" ? Promise.resolve({ status: r, arrayBuffer: () => Promise.resolve(corpo) }) : Promise.reject(r);
+    };
+    const r = await G.buscarPadrao("https://apitempo.inmet.gov.br/estacoes/T", { espera_ms: 1 });
+    return [r.status, r.texto, n];
+  }
+  try {
+    for (const codigo of [502, 503, 504]) assert.deepEqual(await pedir([codigo, 200]), [200, "resposta 2", 2]);
+    assert.deepEqual(await pedir([503, 504, 200]), [504, "resposta 2", 2]);
+    assert.deepEqual(await pedir([503, caiu(), 200]), [503, "resposta 1", 2], "o segundo pedido não chegou: fica a recusa do primeiro");
+    assert.deepEqual(await pedir([caiu(), 503, 200]), [503, "resposta 2", 2]);
+    for (const codigo of [400, 404, 429, 500]) assert.deepEqual(await pedir([codigo, 200]), [codigo, "resposta 1", 1]);
+  } finally { global.fetch = antes; }
+});
+
 test("imagem do CPTEC com outro tamanho: cena registrada, ponto não marcado", async () => {
   const { buscar } = buscador();
   const dec = () => Promise.resolve({ largura: 1000, altura: 1000, recortar: () => "x" });
@@ -694,9 +714,12 @@ test("aceite 5: coleta offline, consulta posterior e reabertura do laudo emitido
   hist = G.registrarConsulta(hist, p1, "2026-12-12T20:00:00Z");
   assert.equal(hist.revisoes.length, 1);
   assert.equal(G.podeEmitir(hist, "").ok, false, "rascunho precisa da aprovação do engenheiro");
+  // a tela só oferece "Aprovar e gerar o laudo" quando nada mais impede a emissão
+  assert.equal(G.podeEmitir(hist, "").falta_aprovar, true);
+  assert.equal(G.podeEmitir(hist, "Tornado no talhão.").falta_aprovar, false);
   hist = G.aprovar(hist, 1, "2026-12-12T20:05:00Z");
   const em = G.podeEmitir(hist, "");
-  assert.equal(em.ok, true);
+  assert.ok(em.ok === true && em.falta_aprovar === false);
   const emitido = { revisao: em.revisao.numero, resumo: em.revisao.resumo };
   // nova consulta com evidência diferente cria a revisão 2; a 1 continua igual
   const p2 = JSON.parse(JSON.stringify(p1));
@@ -732,7 +755,9 @@ test("revisão aprovada é imutável e a emissão bloqueia afirmações sem supo
   // a auditoria com bloqueio também impede a emissão
   const p = JSON.parse(JSON.stringify(await produtosDaVisita()));
   p.satelite.cena.fim = "2026-12-11T17:09:52.5Z";
-  let h2 = G.aprovar(G.registrarConsulta(G.historico(c), p, "2026-12-12T20:00:00Z"), 1, "2026-12-12T20:01:00Z");
+  let h2 = G.registrarConsulta(G.historico(c), p, "2026-12-12T20:00:00Z");
+  assert.equal(G.podeEmitir(h2, "").falta_aprovar, false, "com bloqueio na auditoria, aprovar não resolve");
+  h2 = G.aprovar(h2, 1, "2026-12-12T20:01:00Z");
   assert.equal(G.podeEmitir(h2, "").ok, false);
 });
 
@@ -1007,7 +1032,8 @@ test("água no solo (P5, P7, A14): a auditoria confere o produto nas cinco verif
   assert.deepEqual(de, GA.conferirProduto(p.agua_solo, c));   // a regra é a do módulo da água, sem cópia
   ["localizacao", "cronologia", "unidade", "cobertura", "procedencia"].forEach((v) => assert.ok(de.some((a) => a.verificacao === v), v));
   assert.deepEqual(de.filter((a) => a.resultado === "bloqueio"), []);
-  assert.ok(de.some((a) => a.verificacao === "cobertura" && a.resultado === "alerta" && /ALLSKY_SFC_SW_DWN sem valor em 3 dias/.test(a.mensagem)));
+  assert.ok(de.some((a) => a.verificacao === "cobertura" && a.resultado === "alerta" && /^Radiação solar \(ALLSKY_SFC_SW_DWN\) sem valor em 3 dias/.test(a.mensagem)));
+  assert.deepEqual(GA.PARAMETROS.filter((k) => !GA.NOMES_PARAMETROS[k]), []);
   assert.ok(de.some((a) => a.resultado === "alerta" && a.mensagem === GA.AVISO_GEOSIT));
   // uma alteração no produto vira bloqueio, e a revisão não pode ser emitida
   const longe = copiaJ(p);
@@ -1023,7 +1049,8 @@ test("água no solo (P5, P7, A14): a auditoria confere o produto nas cinco verif
   assert.equal(G.NOMES.agua_solo, GA.NOME);
   const lim = G.limitacoes(p);
   assert.ok(lim.some((l) => /^Água no solo \(NASA POWER\)/.test(l) && l.includes("0,5° × 0,625°") && /talhão/.test(l)), lim.join(" | "));
-  assert.ok(lim.some((l) => /^Água no solo \(NASA POWER\)/.test(l) && l.includes(GA.AVISO_GEOSIT)), lim.join(" | "));
+  const geosit = GA.AVISO_GEOSIT.charAt(0).toLowerCase() + GA.AVISO_GEOSIT.slice(1);   // depois dos dois-pontos, minúscula
+  assert.ok(lim.some((l) => /^Água no solo \(NASA POWER\)/.test(l) && l.includes(": " + geosit)), lim.join(" | "));
 });
 
 test("água no solo (P6, A15): produto indisponível ou revisão antiga sem ele não bloqueiam a emissão; o cálculo diz o que fazer", async () => {
@@ -1045,7 +1072,7 @@ test("água no solo (P6, A15): produto indisponível ou revisão antiga sem ele 
   // o cálculo da água mostra a mensagem de P6
   const { D } = iniciar();
   const r = GA.avaliar({ produto: null, revisao_aprovada: true, coleta: c, cultura: "Milho", granulometria: { areia: 400, silte: 400, argila: 200 } },
-    { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro });
+    { agua: D.agua, solos: D.classes, culturas: D.culturas, bases: D.bases_agro, ajuste: D.ajuste_et0 });
   assert.equal(r.situacao, "sem_produto");
   assert.equal(r.motivo, "A revisão aprovada não traz a série de água no solo; faça nova consulta \"Na coleta\" e aprove-a.");
 });

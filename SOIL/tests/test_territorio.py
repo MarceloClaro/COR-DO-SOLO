@@ -8,12 +8,17 @@ Os testes não usam a internet.
     cd SOIL && python -m pytest -q tests/test_territorio.py
 """
 import datetime
+import io
 import json
 import math
 import pathlib
+import random
 import re
 import shutil
+import ssl
 import subprocess
+import types
+import urllib.error
 import urllib.parse
 
 import numpy as np
@@ -22,7 +27,7 @@ from PIL import Image
 
 from geomaker_solo import AUTOR, analisar_pixels, gerar_laudo, recomendar
 from geomaker_solo import territorio as T
-from geomaker_solo.dados import TERRITORIO
+from geomaker_solo.dados import PERGUNTAS, TERRITORIO
 
 SOIL = pathlib.Path(__file__).resolve().parents[1]
 FIX = SOIL / "tests" / "territorio"
@@ -67,7 +72,7 @@ def test_fmt_arredonda_meio_para_longe_do_zero_e_usa_virgula():
     assert T.fmt(0.04, 1) == "0"
     assert T.fmt(-0.04, 1) == "0"
     assert T.fmt(1.5, 2) == "1,5"
-    assert T.fmt(1234.5678, 2) == "1234,57"
+    assert T.fmt(1234.5678, 2) == "1.234,57"
     assert T.texto_valor(None) == "—"
     assert T.texto_valor(True) == "—"
     assert T.texto_valor(2304103) == "2304103"
@@ -75,6 +80,8 @@ def test_fmt_arredonda_meio_para_longe_do_zero_e_usa_virgula():
     assert T.texto_valor(163.8851) == "163,9"
     assert T.texto_valor("  a \n b ") == "a b"
     assert T.texto_valor("   ") == "—"
+    assert T.texto_valor("muito fraco : até 50m") == "muito fraco: até 50 m"
+    assert T.texto_valor("de 50 a 100m; NP3m") == "de 50 a 100 m; NP3m"
 
 
 # -------------------------------------------------------------------- consultas --
@@ -135,6 +142,8 @@ def test_url_modis_usa_janela_recente_e_anos_completos():
     assert "band=250m_16_days_NDVI" in ndvi and "kmAboveBelow=0&kmLeftRight=0" in ndvi
     npp = T.url_fonte(T.POR_ID["npp"], LAT, LON, hoje=HOJE)
     assert "startDate=A2022001&endDate=A2026001" in npp
+    # o Terra (MOD13Q1, MOD17A3HGF) parou de observar em 1º/12/2026: as duas séries vêm do Aqua
+    assert "/MYD13Q1/subset?" in ndvi and "/MYD17A3HGF/subset?" in npp
 
 
 def test_url_soilgrids_pede_argila_ph_carbono_ate_1_metro():
@@ -174,6 +183,13 @@ def test_interpreta_as_respostas_reais_do_ponto_de_teste():
     npp = r["npp"]["dados"]
     assert npp["anos"] == ["2022", "2023", "2024", "2025"]
     assert npp["ms_t_ha_ano"] == pytest.approx(npp["media_kgc_m2"] * 10 / 0.47)
+
+
+def test_unidade_geologica_sem_litologia_termina_na_sigla():
+    """Sem a litologia na carta, o rótulo não termina num travessão solto."""
+    r = T.interpretar("geologia", {"features": [{"properties": {"nm_unidade": "Piauí", "letra_simb": "C2pi",
+                                                                "nm_lito1": None}}]})
+    assert r["texto"] == "No ponto: Piauí (C2pi)."
 
 
 def test_lista_longa_e_limitada_a_cinco_itens():
@@ -239,7 +255,7 @@ def test_sigef_vem_do_wfs_do_incra():
     # resposta real no ponto de controle (-5,414161, -40,919710), gravada em 18/12/2026
     parcela = json.loads((FIX / "sigef_controle.json").read_text(encoding="utf-8"))
     r = T.interpretar("sigef", parcela)
-    assert r["itens"] == ["parcela 7a94373b-c0a9-4e7f-bde9-c28b00744541 · REGISTRADA · Particular · 1358 ha · "
+    assert r["itens"] == ["parcela 7a94373b-c0a9-4e7f-bde9-c28b00744541 · REGISTRADA · Particular · 1.358 ha · "
                           "matrícula 5973"]
 
 
@@ -250,7 +266,12 @@ def test_erros_viram_falha_sem_excecao():
     assert T.interpretar("ucs", {"x": 1})["situacao"] == "falhou"
     assert T.interpretar("soilgrids", {"properties": {"layers": []}})["situacao"] == "falhou"
     so_nulos = {"subset": [{"calendar_date": "2026-01-01", "data": [-3000]}]}
-    assert T.interpretar("ndvi", so_nulos)["texto"].startswith("Sem resposta do serviço (sem dados no pixel)")
+    sem = T.interpretar("ndvi", so_nulos)
+    assert (sem["situacao"], sem["n"], sem["alerta"], sem["itens"]) == ("sem_dados", 0, False, [])
+    assert sem["texto"].startswith("O serviço respondeu, mas não há valor neste pixel: nenhuma composição do período")
+    assert T.interpretar("ndvi", {"subset": []})["texto"].startswith("Sem resposta do serviço (sem dados no pixel)")
+    lev = T.montar(LAT, LON, [sem, T.falha("npp", "HTTP 502")], "2026-12-11T12:00:00Z")
+    assert lev["falhas"] == 1, "só a falha conta como falha"
 
 
 def test_levantar_consulta_o_car_com_a_uf_do_municipio_e_nunca_falha():
@@ -259,7 +280,7 @@ def test_levantar_consulta_o_car_com_a_uf_do_municipio_e_nunca_falha():
     assert [r["id"] for r in lev["resultados"]] == [f["id"] for f in T.FONTES]
     assert lev["falhas"] == 0 and lev["alertas"] == 3
     assert lev["municipio"]["uf"] == "CE" and lev["pedologia"]["codigo"] == "PV"
-    assert dict(pedidas)["ndvi"] == 60 and dict(pedidas)["municipio"] == TERRITORIO["tempo_limite_s"]
+    assert dict(pedidas)["ndvi"] == 80 and dict(pedidas)["municipio"] == TERRITORIO["tempo_limite_s"]
     assert T.resumo(lev) == (
         "Atenção: Territórios quilombolas (1); Florestas públicas (CNFP) (2); Processos minerários (1)."
     )
@@ -271,7 +292,169 @@ def test_levantar_consulta_o_car_com_a_uf_do_municipio_e_nunca_falha():
     assert lev["falhas"] == len(T.FONTES) and lev["alertas"] == 0
     car = next(r for r in lev["resultados"] if r["id"] == "car")
     assert "UF do ponto desconhecida" in car["texto"]
-    assert T.resumo(lev).endswith(f"{len(T.FONTES)} serviço(s) sem resposta: confira no mapa do ONR.")
+    assert lev["resultados"][0]["texto"] == "Sem resposta do serviço (tempo esgotado). Confira no mapa do ONR."
+    # o mapa do ONR não tem NDVI, SoilGrids nem as cartas do IBGE: ali a saída é consultar de novo
+    for r in lev["resultados"]:
+        fora_do_onr = r["grupo"] in ("Meio físico", "Vegetação e biomassa")
+        saida = "Consulte de novo mais tarde." if fora_do_onr else "Confira no mapa do ONR."
+        assert r["texto"].endswith("). " + saida), r["id"]
+    assert T.resumo(lev).endswith(f"{len(T.FONTES)} serviços sem resposta: consulte de novo mais tarde.")
+    assert T.resumo({"resultados": [], "falhas": 1}).endswith(" 1 serviço sem resposta: consulte de novo mais tarde.")
+
+
+def test_motivo_da_falha_em_palavras():
+    """Quem lê o laudo não sabe o que é TimeoutError nem HTTPError; as palavras são as mesmas do app."""
+    casos = [(TimeoutError("x"), "tempo esgotado"), (urllib.error.URLError(TimeoutError("x")), "tempo esgotado"),
+             (urllib.error.HTTPError("http://x", 502, "x", None, None), "HTTP 502"),
+             (urllib.error.URLError("x"), "falha de rede"), (ConnectionResetError("x"), "falha de rede"),
+             (json.JSONDecodeError("x", "y", 0), "resposta que não se lê"), (KeyError("x"), "resposta que não se lê"),
+             (RuntimeError("x"), "erro na consulta")]
+    for erro, texto in casos:
+        assert T.motivo_do_erro(erro) == texto, erro
+
+
+def test_servidor_sobrecarregado_ou_rede_que_cai_ganham_um_segundo_pedido(monkeypatch):
+    """A67, como no app: um só, 1,5 s depois, no tempo que resta; outras recusas e tempo esgotado não se repetem."""
+    def pedir(respostas, gasto=0.0):
+        """O que a consulta trouxe e, de cada pedido, a hora (s desde o primeiro) e o tempo-limite."""
+        relogio, pedidos = [0.0], []
+
+        def abrir(req, timeout, **_):
+            pedidos.append((relogio[0], timeout))
+            relogio[0] += gasto
+            r = respostas[len(pedidos) - 1]
+            if isinstance(r, Exception):
+                raise r
+            if r != 200:
+                raise urllib.error.HTTPError(req.full_url, r, "x", None, io.BytesIO(b"recusa"))
+            return io.BytesIO(b'"corpo"')
+
+        def dormir(segundos):
+            relogio[0] += segundos
+        monkeypatch.setattr(T.urllib.request, "urlopen", abrir)
+        monkeypatch.setattr(T, "time", types.SimpleNamespace(sleep=dormir, monotonic=lambda: relogio[0]))
+        try:
+            saida = T._buscar_http("https://servico/", 60)  # pylint: disable=protected-access
+        except Exception as e:  # pylint: disable=broad-exception-caught  # o mesmo que levantar() faz
+            saida = T.motivo_do_erro(e)
+        return saida, pedidos
+
+    for passageiro in (502, 503, 504, urllib.error.URLError("x"), ConnectionResetError("x")):
+        assert pedir([passageiro, 200]) == ("corpo", [(0, 60), (1.5, 58.5)])
+    assert pedir([503, 200], gasto=15) == ("corpo", [(0, 60), (16.5, 43.5)])
+    assert pedir([503, 504, 200]) == ("HTTP 504", [(0, 60), (1.5, 58.5)])
+    assert pedir([503, 200], gasto=59) == ("HTTP 503", [(0, 60)])
+    for recusa in (400, 404, 429, 500):
+        assert pedir([recusa, 200]) == (f"HTTP {recusa}", [(0, 60)])
+    assert pedir([TimeoutError("x"), 200]) == ("tempo esgotado", [(0, 60)])
+    # o SICAR só negocia a criptografia antiga: o segundo aperto de mão faz parte do mesmo pedido
+    assert pedir([urllib.error.URLError(ssl.SSLError("x")), 200]) == ("corpo", [(0, 60), (0, 60)])
+
+
+# ------------------------------------------------------------------ série do MODIS --
+def _ornl(gravada, ruins, muda_desde=None):
+    """O serviço de séries do ORNL como ele é (o mesmo de tests/js/_ornl.js): composição com defeito derruba o pedido
+    que a inclui, e janela sem composição também volta como HTTP 400. A partir de muda_desde, HTTP 502."""
+    pedidos = []
+
+    def buscar(url, _limite):
+        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+        ini, fim = (datetime.datetime.strptime(q[k], "A%Y%j").date().isoformat() for k in ("startDate", "endDate"))
+        pedidos.append(f"{ini} a {fim}")
+        ruim = next((d for d in sorted(ruins) if ini <= d <= fim), None)
+        subset = [s for s in gravada["subset"] if ini <= s["calendar_date"] <= fim]
+        if muda_desde and ini >= muda_desde:
+            codigo, corpo = 502, "<title>Proxy Error</title>"
+        elif ruim:
+            codigo, corpo = 400, f"failed '…?modis_date={T.data_modis(datetime.date.fromisoformat(ruim))}&lat=-5.04'."
+        elif not subset:
+            codigo, corpo = 400, "No data available for time period"
+        else:
+            return {"subset": subset}
+        raise urllib.error.HTTPError(url, codigo, "x", None, io.BytesIO(json.dumps(corpo).encode("utf-8")))
+    return buscar, pedidos
+
+
+def _casos_de_serie(n):
+    """Janelas de 150 dias em 2026 e 2027, com até quatro composições com defeito e, às vezes, sem resposta no fim."""
+    sorteio, casos = random.Random(20261225), []
+    datas = [datetime.date(ano, 1, 1) + datetime.timedelta(days=d)
+             for ano in (2025, 2026, 2027) for d in range(8, 365, 16)]
+    gravada = {"subset": [{"calendar_date": d.isoformat(), "data": [sorteio.randint(2000, 9000)]} for d in datas]}
+    for _ in range(n):
+        hoje = datetime.date(2026, 6, 1) + datetime.timedelta(days=sorteio.randint(0, 560))
+        dentro = [d.isoformat() for d in datas if hoje - datetime.timedelta(days=150) <= d <= hoje]
+        ruins = sorted(sorteio.sample(dentro, sorteio.randint(0, 4)))
+        muda = sorteio.choice(dentro) if sorteio.random() < 0.3 else None
+        casos.append({"url": T.url_fonte(T.POR_ID["ndvi"], LAT, LON, None, hoje), "gravada": gravada, "ruins": ruins,
+                      "muda_desde": muda, "dentro": dentro})
+    return casos
+
+
+def _serie(caso):
+    buscar, pedidos = _ornl(caso["gravada"], caso["ruins"], caso["muda_desde"])
+    try:
+        r = T.interpretar("ndvi", T.buscar_serie(buscar, caso["url"], 60))
+    except urllib.error.HTTPError as e:
+        r = T.falha("ndvi", T.motivo_do_erro(e))
+    return {"r": r, "pedidos": sorted(pedidos)}
+
+
+def test_serie_do_modis_fica_sem_a_composicao_com_defeito_e_com_todas_as_outras():
+    """Nenhuma composição boa se perde: ou está na série, ou num período que o texto declara sem resposta."""
+    situacoes = set()
+    for caso in _casos_de_serie(300):
+        saida = _serie(caso)
+        r, dados = saida["r"], saida["r"].get("dados") or {}
+        assert len(saida["pedidos"]) == len(set(saida["pedidos"])) <= 15
+        puladas, mudos = dados.get("puladas", []), dados.get("sem_resposta", [])
+        situacoes.add((r["situacao"], bool(puladas), bool(mudos)))
+        if r["situacao"] == "ok":
+            assert set(puladas) <= set(caso["ruins"])
+            boas = [d for d in caso["dentro"] if d not in puladas and not any(a <= d <= b for a, b in mudos)]
+            assert dados["n"] == len(boas) and [dados["de"], dados["ate"]] == [boas[0], boas[-1]]
+            assert r["texto"].count("composição de ") == len(puladas) and r["texto"].count("período de ") == len(mudos)
+    assert {("ok", False, False), ("ok", True, False), ("ok", True, True), ("falhou", False, False)} <= situacoes
+
+
+def test_levantar_refaz_a_serie_e_o_periodo_vazio_nao_e_falha():
+    fixo, _ = _buscar_fixo()
+    gravada = {"subset": RESP["ndvi"]["subset"]}
+    com_defeito, pedidos = _ornl(gravada, ["2026-09-14"])
+    lev = T.levantar(LAT, LON, hoje=HOJE, buscar=lambda u, t: com_defeito(u, t) if "MYD13Q1" in u else fixo(u, t))
+    ndvi = next(r for r in lev["resultados"] if r["id"] == "ndvi")
+    assert lev["falhas"] == 0 and ndvi["dados"]["n"] == 6 and len(pedidos) == 3
+    assert ndvi["texto"].endswith(" Ficou de fora, por falha do serviço: composição de 14/09/2026.")
+    # nenhuma composição lida e uma parte sem resposta: é falha, não "sem composição no período"
+    mudo, _ = _ornl(gravada, ["2026-07-28"], "2026-07-29")
+    with pytest.raises(urllib.error.HTTPError, match="502"):
+        T.buscar_serie(mudo, T.url_fonte(T.POR_ID["ndvi"], LAT, LON, None, HOJE), 60)
+    vazio, _ = _ornl({"subset": []}, [])
+    r = T.interpretar("ndvi", T.buscar_serie(vazio, T.url_fonte(T.POR_ID["ndvi"], LAT, LON, None, HOJE), 60))
+    assert (r["situacao"], r["texto"]) == \
+        ("sem_dados", "O serviço respondeu, mas não há composição do satélite no período consultado.")
+
+
+def test_as_partes_de_uma_serie_ficam_com_o_que_resta_de_120_s(monkeypatch):
+    """A68, com o relógio parado: em Python as partes são pedidas uma depois da outra."""
+    gravada, url = {"subset": RESP["ndvi"]["subset"]}, T.url_fonte(T.POR_ID["ndvi"], LAT, LON, None, HOJE)
+    agora, limites = [1000.0], []
+    monkeypatch.setattr(T.time, "monotonic", lambda: agora[0])
+
+    def com_espera(esperas):
+        servico, _ = _ornl(gravada, ["2026-09-14"])
+        limites.clear()
+
+        def buscar(u, limite):
+            limites.append(limite)
+            agora[0] += esperas[len(limites) - 1]
+            return servico(u, limite)
+        T.buscar_serie(buscar, url, 80)
+        return list(limites)
+    assert com_espera([70, 45, 0]) == [80, 50, 5]
+    assert com_espera([15, 10, 0]) == [80, 80, 80]
+    assert com_espera([70, 60, 0]) == [80, 50, 1], "sem tempo, o último pedido leva o mínimo de 1 s"
+    assert [T.POR_ID[k]["tempo_limite_s"] for k in ("ndvi", "npp")] == [80, 80]
 
 
 # --------------------------------------------------------- cruzamento e inferência --
@@ -329,6 +512,7 @@ def test_declive_de_um_plano_inclinado():
     t = T.terreno(_plano(geo), geo)
     assert t["declive_ponto_pct"] == 0 and t["classe_relevo"] == "plano" and t["posicao"] == "área plana"
     assert t["orientacao"].startswith("sem orientação")
+    assert T.terreno(_plano(geo, base=1172.4), geo)["texto"].startswith("Altitude de 1.172 m. Declive")
 
 
 def test_topo_e_baixada_pela_posicao_topografica():
@@ -425,7 +609,7 @@ def test_paridade_python_javascript(tmp_path):
     pontos = [{"lat": LAT, "lon": LON, "uf": "CE"}, {"lat": -15.7801, "lon": -47.9292, "uf": None},
               {"lat": -29.123456, "lon": -51.000001, "uf": "RS"}]
     numeros = [0, 0.05, 0.15, 1.005, 2.5, -2.5, 12.345, 163.8851, 1e6 + 0.45, -0.004]
-    valores = [None, True, 0, 7, 2.0, 1.25, " x  y ", "", 2304103, -3.75]
+    valores = [None, True, 0, 7, 2.0, 1.25, " x  y ", "", 2304103, -3.75, "muito fraco : até 50m", "NP3m ; 100m, 20m."]
     ped = T.interpretar("pedologia", RESP["pedologia"])["dados"]
     geo = T.interpretar("geologia", RESP["geologia"])["dados"]
     extremos = [
@@ -434,6 +618,14 @@ def test_paridade_python_javascript(tmp_path):
         ["ucs", {"features": None}],
         ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [40000]}]}],
         ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [5000]}]}],
+        ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [-1000]}]}],
+        ["npp", {"subset": [{"calendar_date": "2024-01-01", "data": [32762]},
+                            {"calendar_date": "2025-01-01", "data": [32766]}]}],
+        ["npp", {"subset": [{"calendar_date": "2025-01-01", "data": [32767]}]}],
+        ["ndvi", {"subset": [{"calendar_date": "2025-01-01", "data": [-3000]}]}],
+        ["ndvi", {"subset": []}],
+        ["soilgrids", {"properties": {"layers": [{"name": "clay", "unit_measure": {"d_factor": 10},
+                                                  "depths": [{"label": "0-5cm", "values": {"mean": None}}]}]}}],
         [
             "soilgrids",
             {
@@ -496,9 +688,12 @@ def test_paridade_python_javascript(tmp_path):
                     (15, lambda i, j: 100.0)):
         g = {"lado": lado, "mpp": 31.7, "c": lado // 2}
         grades.append({"geo": g, "grade": [f(i, j) for i in range(lado) for j in range(lado)]})
+    relevos = json.loads((FIX / "relevo_blocos.json").read_text(encoding="utf-8"))["blocos"]
+    series = _casos_de_serie(80)
     im = Image.open(FIX / "legenda_pedologia.png").convert("RGBA")
     entrada = {"hoje": "2026-12-11", "pontos": pontos, "numeros": numeros, "valores": valores, "respostas": RESP,
-               "extremos": extremos, "cruzar": cruzar, "mineralogia": mineral, "grades": grades,
+               "extremos": extremos, "cruzar": cruzar, "mineralogia": mineral, "grades": grades, "relevos": relevos,
+               "series": series,
                "legenda": {"px": list(im.tobytes()), "larg": im.size[0], "alt": im.size[1]}}
     arq = tmp_path / "entrada.json"
     arq.write_text(json.dumps(entrada, ensure_ascii=False), encoding="utf-8")
@@ -517,12 +712,16 @@ def test_paridade_python_javascript(tmp_path):
     py_int = [T.interpretar(i, RESP[i]) for i in RESP]
     assert _aprox(js["interpretar"], py_int)
     assert _aprox(js["extremos"], [T.interpretar(i, x) for i, x in extremos])
+    assert _aprox(js["series"], [_serie(c) for c in series])
     assert js["cruzar"] == [T.cruzar_pedologia(u, c) for u, c in cruzar]
     assert js["mineralogia"] == [T.mineralogia(*m) for m in mineral]
     for gj, g in zip(js["terreno"], grades):
         assert _aprox(gj["terreno"], T.terreno(g["grade"], g["geo"]))
         assert gj["topografia"] == T.imagem_terreno(g["grade"], g["geo"], "topografia")
         assert gj["declive"] == T.imagem_terreno(g["grade"], g["geo"], "declive")
+    assert js["relevo"] == [T.corrigir_relevo(b["alturas"], b["lado"]) for b in relevos]
+    assert [r["trocadas"] > 0 for r in js["relevo"]] == [b["tipo"] != "paredao" for b in relevos]
+    assert _aprox(js["terreno_trocado"], [T.terreno(grades[0]["grade"], grades[0]["geo"], n) for n in (1, 7)])
     assert _aprox(js["tiles"], [T.tiles_terreno(p["lat"], p["lon"]) for p in pontos])
     y0 = T.inicio_ultima_secao(entrada["legenda"]["px"], im.size[0], im.size[1])
     assert js["legenda"] == y0 and js["largura_legenda"] == T.largura_util(
@@ -599,7 +798,8 @@ def test_laudo_markdown_identifica_o_autor_e_segue_embrapa_ibge_e_abnt():
     des, ordem = res["desempenho"], res["ordens"][0]
     assert f"- Ordem (1º nível): {ordem['ordem']} – {100 * ordem['prob']:.0f}%" in md
     assert f"acertou a classe em {100 * des['top1']:.0f}% e a ordem em {100 * des['ordem']:.0f}%" in md
-    assert "(Embrapa Solos, 2026)" in md and "a estrutura do torrão" in md
+    mais_util = next(p["pedido"] for p in PERGUNTAS if p["id"] == des["proximas"][0]["evidencia"])
+    assert "(Embrapa Solos, 2026)" in md and f"O que mais ajuda agora é informar {mais_util}." in md
     assert "- Não respondido no campo: profundidade até a rocha, drenagem, " in md
     assert ("- Cor do celular: sem folha branca na foto; erro considerado de 7,5 por canal CIELAB "
             "(Li *et al.*, 2025)") in md

@@ -139,7 +139,10 @@ input[type=range] { width: 100%; accent-color: var(--acento); min-height: 32px; 
 .fichas button[aria-checked=true] { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); font-weight: 700; }
 .ajuda { font-size: .85rem; background: var(--superficie-2); border-radius: 10px; padding: 10px 12px; }
 details.lab { min-width: 0; }
-details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; gap: 10px; }
+/* a seta mostra que o quadro abre: o display flex tira o marcador do navegador */
+details.lab summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--suave); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+details.lab[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
 .erro { margin: 0; color: var(--baixa); font-weight: 600; }
 
 .pergunta, #perguntas-campo, #area-calibracao { display: grid; gap: 12px; min-width: 0; }
@@ -183,7 +186,7 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
 .pill.Baixa, .pill.baixa { color: var(--baixa); }
 .pill.Inapta { color: var(--inapta); }
 .cores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.cor { display: grid; gap: 6px; font-size: .8rem; color: var(--suave); text-align: center; }
+.cor { display: grid; gap: 6px; align-content: start; font-size: .8rem; color: var(--suave); text-align: center; }
 .cor .amostra { height: 56px; border-radius: 10px; border: 1px solid var(--linha); }
 .cor b { color: var(--tinta); font-size: .95rem; }
 .cores.duas { grid-template-columns: 1fr 1fr; }
@@ -210,6 +213,8 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
 .correcao { background: var(--superficie-2); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
 .destaque { font-size: 1.25rem; font-weight: 800; color: var(--acento); }
 .alerta { border-left: 4px solid var(--media); padding: 8px 12px; background: var(--superficie-2); border-radius: 8px; font-size: .9rem; }
+.alerta p { margin: 0; }
+.alerta .acoes { margin-top: 10px; }
 .conjunto { border-left: 4px solid var(--alta, #1f8a4c); padding: 8px 12px; background: var(--superficie-2); border-radius: 8px; margin-top: 12px; font-size: .9rem; }
 .conjunto p { margin: 2px 0; }
 .conjunto.abster { border-left-color: var(--baixa, #b3261e); }
@@ -301,7 +306,8 @@ svg.mapa .ponto { stroke: #fff; stroke-width: .15; }
 
 /* calibrações da cor do celular: cada item abre com a fórmula, a conta e a contraprova */
 .nome-calibracao { flex: 1; min-width: 0; margin-right: 8px; }
-#sec-calibracao details.lab + details.lab { border-top: 1px solid var(--linha); }
+#sec-calibracao details.lab + details.lab, #integrada-resultado details.lab + details.lab, #horta-resultado details.lab + details.lab { border-top: 1px solid var(--linha); }
+#horta-resultado details.lab details.lab { margin-left: 12px; }
 .conta { margin: 0; display: grid; gap: 2px; font-size: .85rem; overflow-wrap: anywhere; }
 .conta dt { font-weight: 700; margin-top: 6px; }
 .conta dd { margin: 0; color: var(--suave); }
@@ -317,17 +323,28 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 .mapas-territorio img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--linha); }
 .mapas-territorio img.legenda { width: auto; max-width: 100%; border: 0; border-radius: 0; margin-top: 4px; background: #fff; }
 .mapas-territorio figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; }
-#territorio, #agua-resultado { min-width: 0; display: grid; gap: 10px; }
+#territorio, #agua-resultado, #imovel-resultado, #integrada-resultado, #horta-resultado { min-width: 0; display: grid; gap: 10px; }
 #agua-resultado .destaque { margin: 0; }
-#cartao-agua details.lab > .rotulo { margin-top: 12px; }
+#agua-resultado .grade-tabela th { white-space: normal; vertical-align: bottom; }
+#integrada-graus th, #integrada-graus td { font-size: .78rem; padding-right: 4px; }
+#integrada-graus th:last-child, #integrada-graus td:last-child { padding-right: 0; }
+details.lab > .rotulo { margin-top: 12px; }
+details.lab > .campo, details.lab > .chave { margin-top: 10px; }
+details.lab > .campo + .dica { margin-top: 6px; }
+.grade-tabela.camadas td:last-child { font-weight: 400; }
+/* o mapa síntese é uma folha: as cores das classes são as do laudo, nos dois temas */
+#cartao-imovel svg.mapa { background: #fff; }
+#cartao-imovel .grade-tabela th { white-space: normal; vertical-align: bottom; }
+#cartao-imovel .tabela:not(.grade-tabela) td { overflow-wrap: anywhere; }
 #territorio td { overflow-wrap: break-word; }
 /* tela estreita: cada camada ocupa a largura toda (nome em cima, resultado embaixo), sem partir palavras */
 @media (max-width: 560px) {
-  #territorio .grade-tabela thead { display: none; }
-  #territorio .grade-tabela, #territorio .grade-tabela tbody, #territorio .grade-tabela tr { display: block; width: 100%; }
-  #territorio .grade-tabela tr { padding: 8px 0 8px 8px; border-bottom: 1px solid var(--linha); border-left: 4px solid transparent; }
-  #territorio .grade-tabela td { display: block; padding: 0; border: 0; }
-  #territorio .grade-tabela td + td { margin-top: 2px; font-weight: 400; }
+  #cartao-onr .grade-tabela thead { display: none; }
+  #cartao-onr .grade-tabela, #cartao-onr .grade-tabela tbody, #cartao-onr .grade-tabela tr { display: block; width: 100%; }
+  #cartao-onr .grade-tabela tr { padding: 8px 0 8px 8px; border-bottom: 1px solid var(--linha); border-left: 4px solid transparent; }
+  #cartao-onr .grade-tabela td { display: block; padding: 0; border: 0; }
+  #cartao-onr .grade-tabela td + td { margin-top: 2px; font-weight: 400; }
+  .camadas td[data-rotulo]::before { content: attr(data-rotulo) ": "; font-weight: 600; }
   #territorio tr.camada-alerta { background: var(--acento-suave); border-left-color: var(--baixa); }
   #territorio tr.camada-alerta td { background: none; }
   #territorio tr.camada-alerta td:first-child { border-left: 0; }
@@ -344,6 +361,7 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 .auditoria .aud-alerta b { color: var(--media, #b07a00); }
 .auditoria .aud-bloqueio b { color: var(--baixa, #b3261e); }
 #cartao-meteo .segmentado { margin: 8px 0; }
+#meteo > .acoes { margin: 10px 0; }
 
 /* aba Estatística (1.6.0) */
 .correlacoes { margin: 8px 0; padding-left: 22px; font-size: .88rem; display: grid; gap: 6px; }

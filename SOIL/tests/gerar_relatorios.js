@@ -13,6 +13,7 @@ const saida = e.saida;
 const DATA = "2026-12-11T10:00:00Z";
 
 const registros = [], laudos = [];
+let primeiro = null;
 e.casos.forEach((c, i) => {
   const op = Object.assign({}, c.opcoes, { larg: c.larg, alt: c.alt, canais: 3 });
   const res = motor.analisarPixels(c.rgb, op);
@@ -28,6 +29,7 @@ e.casos.forEach((c, i) => {
     foto: c.foto ? { jpeg: new Uint8Array(Buffer.from(c.foto.jpeg_b64, "base64")), largura: c.foto.largura, altura: c.foto.altura } : null,
     app: D.autor,
   };
+  primeiro = primeiro || ctx;
   const pdf = R.laudoPDF(ctx);
   fs.writeFileSync(path.join(saida, `laudo_${i}.pdf`), pdf);
   fs.writeFileSync(path.join(saida, `laudo_${i}.txt`), R.laudoTexto(ctx));
@@ -59,5 +61,6 @@ fs.writeFileSync(path.join(saida, "metricas.json"), JSON.stringify(metricas));
 fs.writeFileSync(path.join(saida, "lote.csv"), P.paraCSV(registros));
 fs.writeFileSync(path.join(saida, "lote.geojson"), JSON.stringify(P.paraGeoJSON(registros)));
 // todas as referências que um laudo pode trazer: o teste confere que cada uma só aparece quando foi citada
-const referencias = R.referencias({ app: D.autor, data: DATA, territorio: true }).map((r) => ({ chave: r.chave, texto: r.partes.join("") }));
+const comAnalise = primeiro ? { res: primeiro.res, analise: primeiro.analise } : {};
+const referencias = R.referencias(Object.assign({ app: D.autor, data: DATA, territorio: true }, comAnalise)).map((r) => ({ chave: r.chave, texto: r.partes.join("") }));
 process.stdout.write(JSON.stringify({ laudos, n: registros.length, referencias }));

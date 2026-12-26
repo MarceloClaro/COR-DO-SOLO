@@ -426,8 +426,8 @@ def relatorio(info):
         "mesmas que a rede MLP do app usa) e avalie só nas linhas `teste`.",
         "2. Recalibre o conformal com um conjunto que o novo modelo não viu.",
         "3. Leve o modelo ao app (`ferramentas/sincronizar_web.py`) e gere o APK de novo.",
-        "4. Copie `conformal.json` para `SOIL/dados/` e rode `ferramentas/sincronizar_web.py`: o laudo passa a mostrar "
-        "o conjunto conformal calibrado, com cobertura garantida, no lugar do conjunto Monte Carlo.",
+        "4. Copie `conformal.json` para `SOIL/dados/` e rode `ferramentas/sincronizar_web.py`: o conjunto de 90% passa "
+        "a usar o corte medido nas suas análises, no lugar do corte medido nos perfis da Embrapa.",
         "",
         "## Referências",
         "",
@@ -520,7 +520,7 @@ def main(argv=None):
     c = resumo["conformal"]
     conformal = {
         "_sobre": "Predição conformal do GeoMaker Solo. Copie para SOIL/dados/conformal.json e rode "
-                  "ferramentas/sincronizar_web.py; qhat = null mantém o conjunto Monte Carlo (não calibrado).",
+                  "ferramentas/sincronizar_web.py; qhat = null mantém o corte medido nos perfis da Embrapa.",
         "alfa": args.alfa,
         "qhat": None if math.isinf(qhat) else qhat,
         "n_calibracao": len(treino),

@@ -1,15 +1,16 @@
 """Classificação do solo medida em perfis reais (docs/CLASSIFICACAO_ESPEC.md), espelhada em web/motor.js.
 
-P(classe) ∝ P(cor | classe)^w · P(classe | lugar)^w · Π P(evidência de campo | classe)^w, com as contagens de 5.390
-perfis do BDSolos (dados/referencia_solos.json) e os pesos ajustados para o erro de cor da foto. Também dá o acerto
-medido com as mesmas informações, as faixas de composição e química e os motivos de cada classe.
+Frequências: P(classe) ∝ P(cor | classe)^w · P(classe | lugar)^w · Π P(evidência de campo | classe)^w, com as contagens
+de 5.390 perfis do BDSolos (dados/referencia_solos.json) e os pesos ajustados para o erro de cor da foto. A chance final
+é a média geométrica dessa conta com a do modelo treinado nos mesmos perfis (arvores.py). Também dá o acerto medido com
+as mesmas informações, as faixas de composição e química e os motivos de cada classe.
 """
 import math
 
 import numpy as np
 
-from . import cor
-from .dados import CLASSES, PERGUNTAS, REFERENCIA
+from . import arvores, cor
+from .dados import CLASSES, MODELO_SOLOS, PERGUNTAS, REFERENCIA
 
 CODIGOS = list(CLASSES)                      # as 22 classes do app; a 23ª da referência é "outras"
 GRUPOS = REFERENCIA["classes"]
@@ -30,6 +31,8 @@ def _cores_medidas(horizonte):
 
 
 _CORES = {h: _cores_medidas(h) for h in ("A", "B")}
+_ARVORES = arvores.abrir(MODELO_SOLOS)
+_DO_MODELO = np.array([GRUPOS.index(c) for c in MODELO_SOLOS["classes"]])
 
 
 def interpolar(xs, ys, x):
@@ -106,8 +109,19 @@ def niveis_informados(op):
     return saida
 
 
+def _entrada_do_modelo(h, sigma, lugar, niveis):
+    """O que o modelo treinado recebe além da cor; NaN no que não foi informado."""
+    lat, lon, bioma = lugar
+    if bioma not in MODELO_SOLOS["biomas"]:   # fora do Brasil ou sem lugar informado: nem as coordenadas entram
+        lat = lon = bioma = None
+    else:
+        bioma = MODELO_SOLOS["biomas"].index(bioma)
+    return [sigma, float(h == "B"), *(math.nan if x is None else x for x in (lat, lon, bioma, *niveis.values()))]
+
+
 def contexto(**op):
-    """Tudo o que não depende da cor: os fatores informados, com o peso ajustado para o erro de cor `sigma`."""
+    """Tudo o que não depende da cor: os fatores informados, com o peso ajustado para o erro de cor `sigma`, e o que o
+    modelo treinado recebe (modelo=False deixa só as frequências)."""
     h, niveis = "A" if op.get("horizonte") == "A" else "B", niveis_informados(op)
 
     def peso(nome):
@@ -127,16 +141,30 @@ def contexto(**op):
         t = np.array([modelo.get(c, 1.0 / len(modelo)) + 0.01 for c in GRUPOS])
         fatores.append({"id": "modelo", "nivel": None, "peso": op.get("peso_modelo", 1.0), "valores": t, "geral": None})
     logs = sum(f["peso"] * np.log(f["valores"]) for f in fatores)
+    lugar = (op.get("lat"), op.get("lon"), op.get("bioma"))
+    entrada = None if op.get("modelo") is False else _entrada_do_modelo(h, op["sigma"], lugar, niveis)
     return {"horizonte": h, "sigma": op["sigma"], "peso_cor": peso("cor"), "niveis": niveis, "fatores": fatores,
-            "logs": logs}
+            "logs": logs, "entrada": entrada}
 
 
 def probabilidades(ctx, grupos):
-    """Probabilidade de cada classe da referência (as 22 do app e "outras") para as cores úmidas da foto."""
+    """Probabilidade de cada classe da referência (as 22 do app e "outras") para as cores úmidas da foto.
+
+    "frequencias" é a conta dos fatores; "modelo", a chance dada pelas árvores (None na classe que elas não avaliam); e
+    "p", a média geométrica das duas, com a "constante" que mantém a soma.
+    """
     classes, geral = densidade_cor(ctx["horizonte"], grupos)
     s = ctx["peso_cor"] * np.log(classes) + ctx["logs"]
-    p = np.exp(s - s.max())
-    return {"p": p / p.sum(), "cor": classes, "cor_geral": geral}
+    f = np.exp(s - s.max())
+    f /= f.sum()
+    saida = {"p": f, "frequencias": f, "modelo": None, "constante": None, "cor": classes, "cor_geral": geral}
+    if ctx["entrada"] is not None:
+        linhas = [[*coordenadas_cor(m), *ctx["entrada"]] for _, m in grupos]
+        q = np.array([prop for prop, _ in grupos]) @ arvores.chances(_ARVORES, linhas)
+        saida["p"], saida["constante"] = arvores.misturar(f, q, _DO_MODELO)
+        da_classe = dict(zip(_DO_MODELO.tolist(), q.tolist()))
+        saida["modelo"] = [da_classe.get(k) for k in range(len(f))]
+    return saida
 
 
 def desempenho_medido(horizonte, sigma, com_lugar, niveis):
@@ -268,6 +296,10 @@ def _vezes(r, igual, diferente):
             + " comum " + diferente)
 
 
+def _em_porcento(x):
+    return "menos de 1%" if x < 0.005 else f"{math.floor(100 * x + 0.5)}%"
+
+
 def motivos_da_classe(k, notacao, pr, ctx, op):
     """Por que a classe k recebeu essa probabilidade: cada fator comparado com a média dos perfis medidos."""
     na_classe = ("nesta classe quanto na média dos perfis", "nesta classe que na média dos perfis")
@@ -281,8 +313,8 @@ def motivos_da_classe(k, notacao, pr, ctx, op):
                 saida.append(f"{onde}, esta classe é "
                              + _vezes(f["valores"][k] / f["geral"][k], "quanto no país", "que no país"))
         elif f["id"] == "modelo":
-            saida.append(f"Modelo treinado (TensorFlow): {math.floor(100 * modelo[cod] + 0.5)}%" if cod in modelo
-                         else "Modelo treinado: classe sem fotos de treino")
+            saida.append("Modelo treinado com fotos (TensorFlow): "
+                         + (_em_porcento(modelo[cod]) if cod in modelo else "classe sem fotos de treino"))
         else:
             if f["id"] == "mosqueado":
                 nome = "Mosqueado na foto"
@@ -291,11 +323,18 @@ def motivos_da_classe(k, notacao, pr, ctx, op):
                          else rotulo_nivel(f["id"], REFERENCIA["niveis"][f["id"]][f["nivel"]]))
                 nome = f"{_PERGUNTA[f['id']]['rotulo']} ({nivel})"
             saida.append(f"{nome}: {_vezes(f['valores'][k] / f['geral'], *na_classe)}")
+    if pr["modelo"]:
+        chance = pr["modelo"][k]
+        saida.append("Modelo treinado em perfis: "
+                     + ("não avalia esta classe, que tem poucos perfis medidos" if chance is None
+                        else f"sozinho daria {_em_porcento(chance)} a esta classe; as frequências, "
+                             f"{_em_porcento(pr['frequencias'][k])}"))
     return saida
 
 
 def conta_da_classificacao(ctx, pr):
-    """Os fatores e pesos usados, para o laudo refazer a conta: P(k) = Π fator(k)^peso ÷ Σ."""
+    """Os fatores e pesos usados, para o laudo refazer a conta: frequências(k) = Π fator(k)^peso ÷ Σ; e, com o modelo
+    treinado, P(k) = constante · √(frequências(k) · modelo(k))."""
     def por_classe(xs):
         return dict(zip(GRUPOS, (float(x) for x in xs)))
 
@@ -304,4 +343,7 @@ def conta_da_classificacao(ctx, pr):
         niveis = REFERENCIA["niveis"].get(f["id"])
         fatores.append({"id": f["id"], "nivel": niveis[f["nivel"]] if niveis else None, "peso": f["peso"],
                         "valores": por_classe(f["valores"])})
-    return {"classes": list(GRUPOS), "horizonte": ctx["horizonte"], "erro_cor": ctx["sigma"], "fatores": fatores}
+    modelo = pr["modelo"] and {"constante": float(pr["constante"]), "frequencias": por_classe(pr["frequencias"]),
+                               "chance": dict(zip(GRUPOS, pr["modelo"]))}
+    return {"classes": list(GRUPOS), "horizonte": ctx["horizonte"], "erro_cor": ctx["sigma"], "fatores": fatores,
+            "modelo": modelo}

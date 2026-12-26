@@ -1,0 +1,27 @@
+{
+ "_sobre": "ET0 do app contra programas independentes. Gerado por ferramentas/conferir_programas.py.",
+ "et0": [
+  {
+   "programa": "RefET",
+   "versao": "0.5.0",
+   "dias_reais": 117,
+   "climas_sorteados": 400,
+   "maior_diferenca_mm": 0.0017,
+   "media_mm": 0.00077,
+   "maior_diferenca_pct": 0.035,
+   "media_et0_app": 5.4383,
+   "media_et0_programa": 5.439
+  },
+  {
+   "programa": "pyfao56",
+   "versao": "1.4.3",
+   "dias_reais": 117,
+   "climas_sorteados": 400,
+   "maior_diferenca_mm": 0.0017,
+   "media_mm": 0.00077,
+   "maior_diferenca_pct": 0.035,
+   "media_et0_app": 5.4383,
+   "media_et0_programa": 5.439
+  }
+ ]
+}

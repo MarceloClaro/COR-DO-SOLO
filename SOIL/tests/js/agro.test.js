@@ -387,6 +387,13 @@ test("4.9 triagem: camada ausente, que falhou ou vencida não vira ausência de 
   assert.throws(() => A.triagem(ucs, levantar({ ucs: arcgis([]) }), null));
 });
 
+test("4.9 triagem: a validade conta da consulta que trouxe a camada, e não da última (A66)", () => {
+  const nova = T.montar(-5.26, -40.78, [T.falha("ucs", "HTTP 502")], "2026-12-11T12:00:00Z");
+  const r = A.triagem(req("mcr_2_9_5"), T.completarCamadas(nova, levantar({ ucs: arcgis([]) }, "2026-10-01T12:00:00Z")), HOJE);
+  assert.deepEqual([r.estado, r.consultado_em, r.idade_dias], ["FONTE_INDISPONIVEL", "2026-10-01", 73]);
+  assert.match(r.nota, /feita em 01\/10\/2026/);
+});
+
 test("4.9 triagem: feição encontrada é indício; nada encontrado é pendência (ponto não é perímetro)", () => {
   const uc = { nome_uc: "APA Exemplo", categoria: "APA", grupo: "US", esfera: "federal", pl_manejo: "Sim" };
   const achou = A.triagem(req("mcr_2_9_5"), levantar({ ucs: arcgis([uc]) }), HOJE);

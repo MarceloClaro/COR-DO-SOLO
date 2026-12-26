@@ -25,6 +25,12 @@
   var TITULOS_MAPAS = { topografia: "Mapa topográfico", declive: "Mapa de declive", drenagem: "Mapa de drenagem",
     magnetismo: "Anomalia magnética a 4 km de altitude (EMAG2v3)" };
   var MAX_MAPAS = 30;
+  // o menor intervalo entre composições do MODIS, na virada do ano (dias)
+  var DIA = 864e5, ENTRE_COMPOSICOES = 13;
+  // s: os pedidos de uma série do MODIS cabem no que o laudo espera pelos mapas
+  var SERIE_INTEIRA = 120;
+  // o que costuma passar logo, nas palavras de motivoDoErro, e a pausa antes do segundo pedido (ms)
+  var PASSAGEIRO = /^(HTTP 50[234]|falha de rede)$/, ESPERA_REPETIR = 1500;
 
   function iniciar(dados, motor) {
     T = dados.territorio;
@@ -46,7 +52,7 @@
     casas = casas === undefined ? 1 : casas;
     var escala = Math.pow(10, casas), k = Math.floor(Math.abs(x) * escala + 0.5);
     var inteiro = Math.floor(k / escala), frac = k - inteiro * escala;
-    var s = (x < 0 && k ? "-" : "") + String(inteiro);
+    var s = (x < 0 && k ? "-" : "") + String(inteiro).replace(/\B(?=(\d{3})+$)/g, ".");
     if (casas && frac) s += "," + (String(frac).padStart(casas, "0")).replace(/0+$/, "");
     return s;
   }
@@ -59,7 +65,8 @@
       if (!isFinite(v)) return "—";
       return Number.isInteger(v) ? String(v) : fmt(v, 1);
     }
-    var s = espacos(v);
+    // as cartas trazem "muito fraco : até 50m": sem espaço antes da pontuação, e a unidade separada do número
+    var s = espacos(v).replace(/ ([:;,])(?= |$)/g, "$1").replace(/( \d+)m(?=[ ,;.)]|$)/g, "$1 m");
     return s || "—";
   }
 
@@ -78,6 +85,7 @@
 
   // ------------------------------------------------------------------- consultas --
   function coord(x) { return Number(x).toFixed(6); }
+  function mesmoPonto(a, b) { return !!a && !!b && coord(a.lat) === coord(b.lat) && coord(a.lon) === coord(b.lon); }
 
   function montarURL(base, pares) {
     return base + (base.indexOf("?") >= 0 ? "&" : "?") + pares.map(function (p) {
@@ -96,6 +104,9 @@
     var d = new Date(ms), ano = d.getUTCFullYear(), dia = Math.round((ms - Date.UTC(ano, 0, 1)) / 864e5) + 1;
     return "A" + ano + String(dia).padStart(3, "0");
   }
+
+  function diaDoModis(s) { return Date.UTC(Number(s.slice(1, 5)), 0, Number(s.slice(5))); }
+  function isoDia(ms) { return new Date(ms).toISOString().slice(0, 10); }
 
   function urlFonte(fonte, lat, lon, uf, hoje) {
     var x = coord(lon), y = coord(lat), pares;
@@ -145,10 +156,50 @@
   // --------------------------------------------------------------- interpretação --
   function base(f) { return { id: f.id, camada: f.camada, grupo: f.grupo, fonte: f.fonte, raio_m: f.raio_m }; }
 
+  /* Erro da consulta em palavras: o nome técnico (AbortError, HTTP502) não diz nada a quem lê o laudo. */
+  function motivoDoErro(e) {
+    var nome = (e && e.name) || "", msg = (e && e.message) || "", http = /^HTTP ?(\d{3})$/.exec(nome);
+    if (http) return "HTTP " + http[1];
+    if (/^(Abort|Timeout)Error$/.test(nome)) return "tempo esgotado";
+    if (/fetch|network|load failed/i.test(msg)) return "falha de rede";
+    return /^(Syntax|Type)Error$/.test(nome) ? "resposta que não se lê" : "erro na consulta";
+  }
+
+  /* O mapa do ONR não tem NDVI, SoilGrids nem as cartas do IBGE: para essas camadas, a saída é consultar de novo. */
+  function saidaDaFalha(grupo) {
+    return /^(Meio físico|Vegetação e biomassa)$/.test(grupo) ? "Consulte de novo mais tarde." : "Confira no mapa do ONR.";
+  }
+
   function falha(id, motivo) {
     var r = base(POR_ID[id]);
     r.situacao = "falhou"; r.n = null; r.itens = []; r.alerta = false;
-    r.texto = "Sem resposta do serviço (" + (espacos(motivo === null || motivo === undefined ? "" : motivo) || "erro") + "). Confira no mapa do ONR.";
+    r.texto = "Sem resposta do serviço (" + (espacos(motivo === null || motivo === undefined ? "" : motivo) || "erro") + "). " + saidaDaFalha(r.grupo);
+    return r;
+  }
+
+  /* O que o serviço não entregou de uma série do MODIS (buscarSerie), em frase para o fim do texto; vazia quando veio tudo. */
+  function lacunas(resposta, anual) {
+    var itens = (resposta.puladas || []).map(function (d) { return anual ? "ano de " + d.slice(0, 4) : "composição de " + dataBR(d); })
+      .concat((resposta.sem_resposta || []).map(function (p) { return "período de " + dataBR(p[0]) + " a " + dataBR(p[1]); }));
+    return itens.length ? " Ficou de fora, por falha do serviço: " + itens.join("; ") + "." : "";
+  }
+
+  /* O serviço respondeu, mas o pixel não tem valor (água, área urbana, solo exposto) ou o período não tem composição do satélite:
+   * não é falha, e o texto traz o motivo que a fonte informa. Sem leitura nenhuma do pixel na resposta, devolve nulo. */
+  function semValor(f, resposta) {
+    var camadas = (resposta.properties || {}).layers, lidas = 0, classe = null;
+    if (f.tipo === "soilgrids") lidas = Array.isArray(camadas) ? camadas.length : 0;
+    else if (Array.isArray(resposta.subset)) resposta.subset.forEach(function (s) {
+      var v = (s.data || [])[0];
+      if (typeof v !== "number") return;
+      lidas++;
+      classe = (f.classes_sem_valor || {})[v] || classe;
+    });
+    if (!lidas && !resposta.sem_composicao) return null;
+    var r = base(f);
+    r.situacao = "sem_dados"; r.n = 0; r.itens = []; r.alerta = false;
+    r.texto = "O serviço respondeu, mas não há " + (!lidas ? "composição do satélite no período consultado" : "valor neste pixel: " +
+      (classe ? "a NASA o classifica como " + classe + " e não calcula a produção primária ali" : f.sem_valor)) + "." + lacunas(resposta, f.anos);
     return r;
   }
 
@@ -158,7 +209,7 @@
       var v = attrs[k], tr = valores[k];
       if (tr && Object.prototype.hasOwnProperty.call(tr, String(v))) v = tr[String(v)];
       return textoValor(v);
-    });
+    }).replace(/: —$/, "");
   }
 
   /* Rótulo e fase de cada feição de uma camada com fase (dados.feicoes), sem repetir rótulo e sem cortar em cinco:
@@ -298,8 +349,9 @@
     var r = base(f);
     if (f.tipo === "soilgrids" || f.tipo === "modis") {
       var s = f.tipo === "soilgrids" ? resumoSoilgrids(resposta) : resumoModis(f, resposta);
-      if (!s) return falha(id, "sem dados no pixel");
-      r.situacao = "ok"; r.n = 1; r.itens = []; r.alerta = false; r.texto = s.texto; r.dados = s;
+      if (!s) return semValor(f, resposta) || falha(id, "sem dados no pixel");
+      ["puladas", "sem_resposta"].forEach(function (k) { if ((resposta[k] || []).length) s[k] = resposta[k]; });
+      r.situacao = "ok"; r.n = 1; r.itens = []; r.alerta = false; r.texto = s.texto + lacunas(resposta, f.anos); r.dados = s;
       return r;
     }
     var feicoes = resposta.features;
@@ -446,7 +498,7 @@
     var lev = { quando: quando, lat: lat, lon: lon, municipio: dados("municipio"), pedologia: dados("pedologia"),
       geologia: dados("geologia"), soilgrids: dados("soilgrids"),
       alertas: resultados.filter(function (r) { return r.alerta; }).length,
-      falhas: resultados.filter(function (r) { return r.situacao !== "ok"; }).length,
+      falhas: resultados.filter(function (r) { return r.situacao === "falhou"; }).length,
       resultados: resultados };
     lev.biomassa = biomassa(lev);
     return lev;
@@ -455,7 +507,7 @@
   function resumo(lev) {
     var partes = lev.resultados.filter(function (r) { return r.alerta; }).map(function (r) { return r.camada + " (" + r.n + ")"; });
     var t = partes.length ? "Atenção: " + partes.join("; ") + "." : "Nenhuma restrição encontrada nas camadas consultadas.";
-    if (lev.falhas) t += " " + lev.falhas + " serviço(s) sem resposta: confira no mapa do ONR.";
+    if (lev.falhas) t += " " + lev.falhas + (lev.falhas === 1 ? " serviço" : " serviços") + " sem resposta: consulte de novo mais tarde.";
     return t;
   }
 
@@ -536,6 +588,60 @@
     return out;
   }
 
+  /* Quantil de uma lista já em ordem crescente, com interpolação linear. */
+  function quantil(v, q) {
+    var p = (v.length - 1) * q, i = Math.floor(p);
+    return i + 1 < v.length ? v[i] + (v[i + 1] - v[i]) * (p - i) : v[i];
+  }
+  /* Falhas do radar no relevo público: poços e picos isolados, que o acabamento do SRTM tira quando passam de 100 m das oito vizinhas
+   * (Slater et al., 2006) e que o Terrain Tiles às vezes ainda traz. A altitude é comparada com a mediana das oito, que uma vizinha também
+   * estragada não puxa, e a célula só sai se nenhuma vizinha boa chega perto dela: num paredão de verdade, alguma chega. Saem junto as
+   * células em volta que a falha contaminou. Todas são refeitas pela média das vizinhas boas, com peso 1/d². O fundo do mar, que a base traz
+   * negativo, entra como 0 m. Parâmetros em dados/territorio.json. Devolve { alturas, trocadas }. */
+  function corrigirRelevo(grade, lado) {
+    var F = MAPAS.terreno.falhas, n = lado * lado, salto = [], ruim = [], trocadas = [], k, volta, novas;
+    function crescente(a, b) { return a - b; }
+    function vizinhas(c, r, fn) {
+      var i = Math.floor(c / lado), j = c % lado;
+      for (var a = Math.max(0, i - r); a <= Math.min(lado - 1, i + r); a++) {
+        for (var b = Math.max(0, j - r); b <= Math.min(lado - 1, j + r); b++) if (a !== i || b !== j) fn(a * lado + b, (a - i) * (a - i) + (b - j) * (b - j));
+      }
+    }
+    function saltou(c) {
+      var v = [], longe = false;
+      vizinhas(c, 1, function (q) { v.push(grade[q]); if (Math.abs(grade[q] - grade[c]) > F.salto_m) longe = true; });
+      return longe && Math.abs(grade[c] - quantil(v.sort(crescente), 0.5)) > F.salto_m;
+    }
+    function isolada(c) {
+      var so = true;
+      vizinhas(c, 1, function (q) { if (!salto[q] && Math.abs(grade[q] - grade[c]) < F.perto_m) so = false; });
+      return so;
+    }
+    function contaminada(c) {
+      var v = [];
+      vizinhas(c, F.raio, function (q) { if (!ruim[q]) v.push(grade[q]); });
+      if (v.length < F.minimo) return false;
+      v.sort(crescente);
+      return Math.abs(grade[c] - quantil(v, 0.5)) > Math.max(F.halo_m, F.halo_iq * (quantil(v, 0.75) - quantil(v, 0.25)));
+    }
+    function marcar(c) { ruim[c] = true; trocadas.push(c); }
+    for (k = 0; k < n; k++) salto.push(saltou(k));
+    novas = salto.map(function (s, c) { return s && isolada(c) ? c : -1; }).filter(function (c) { return c >= 0; });
+    for (volta = 0; novas.length; volta++) {
+      novas.forEach(marcar);
+      novas = [];
+      if (volta < F.voltas) trocadas.forEach(function (c) { vizinhas(c, 1, function (q) { if (!ruim[q] && novas.indexOf(q) < 0 && contaminada(q)) novas.push(q); }); });
+    }
+    var alturas = grade.slice();
+    trocadas.forEach(function (c) {
+      var soma, peso, boas, r = F.raio;
+      function somar(q, d2) { if (!ruim[q]) { soma += grade[q] / d2; peso += 1 / d2; boas++; } }
+      do { soma = 0; peso = 0; boas = 0; vizinhas(c, r, somar); r++; } while (boas < F.minimo && r < lado);
+      if (boas) alturas[c] = soma / peso;
+    });
+    return { alturas: alturas.map(function (h) { return h < 0 ? 0 : h; }), trocadas: trocadas.length };
+  }
+
   function gradiente(g, lado, mpp, i, j) {
     function z(a, b) { return g[Math.min(lado - 1, Math.max(0, a)) * lado + Math.min(lado - 1, Math.max(0, b))]; }
     var a = z(i - 1, j - 1), b = z(i - 1, j), c = z(i - 1, j + 1), d = z(i, j - 1), f = z(i, j + 1);
@@ -563,7 +669,7 @@
     return [mn, mx];
   }
 
-  function terreno(grade, geo) {
+  function terreno(grade, geo, trocadas) {
     var lado = geo.lado, mpp = geo.mpp, c = geo.c, cfg = MAPAS.terreno;
     var q = cfg.raio_media_m / mpp, r2 = q * q, somaD = 0, somaE = 0, n = 0, g;
     for (var i = 0; i < lado; i++) {
@@ -595,7 +701,10 @@
       texto: "Altitude de " + fmt(alt, 0) + " m. Declive de " + fmt(dPonto, 1) + "% no ponto e " + fmt(dMedio, 1) + "% em média num raio de " +
         fmt(cfg.raio_media_m, 0) + " m: relevo " + cl.classe + ". " + maiuscula(orient) + ". Posição na paisagem: " + pos +
         " (índice de posição topográfica " + fmt(tpi, 1) + " m). Amplitude de " + fmt(amp, 0) + " m na janela de " + km + " × " + km +
-        " km; curvas de nível a cada " + intv + " m." };
+        " km; curvas de nível a cada " + intv + " m." + (!trocadas ? "" : trocadas === 1 ?
+        " 1 célula do modelo de relevo tinha altitude impossível, falha do radar, e foi refeita pelas vizinhas." :
+        " " + trocadas + " células do modelo de relevo tinham altitude impossível, falha do radar, e foram refeitas pelas vizinhas."),
+      celulas_trocadas: trocadas || 0 };
   }
 
   function hipso(t) {
@@ -646,9 +755,9 @@
       var url = urlFonte(fonte, lat, lon, uf, hoje);
       if (url === null) return Promise.resolve(falha(fonte.id, "UF do ponto desconhecida"));
       var limite = op.tempo_limite || fonte.tempo_limite_s || T.tempo_limite_s;
-      return Promise.resolve().then(function () { return buscar(url, limite); })
+      return Promise.resolve().then(function () { return fonte.tipo === "modis" ? buscarSerie(buscar, url, limite) : buscar(url, limite); })
         .then(function (resp) { return interpretar(fonte.id, resp); })
-        .catch(function (e) { return falha(fonte.id, (e && e.name) || "erro"); });
+        .catch(function (e) { return falha(fonte.id, motivoDoErro(e)); });
     }
     var promessas = {}, lista = op.fontes ? FONTES.filter(function (f) { return op.fontes.indexOf(f.id) >= 0; }) : FONTES;
     lista.forEach(function (f) { if (f.id !== "car") promessas[f.id] = uma(f); });
@@ -663,15 +772,61 @@
     });
   }
 
+  /* Série do MODIS no serviço do ORNL (docs/GEOCIENCIAS_FONTES.md, seção 4). Uma composição com defeito derruba todo pedido cuja
+   * janela a inclui: o pedido é refeito sem ela, antes e depois da data, em até três datas seguidas e só dentro do primeiro
+   * tempo-limite. O que ficou de fora vai em `puladas` (datas) e `sem_resposta` (períodos). Período sem composição nenhuma é
+   * resposta, não falha (`sem_composicao`). buscar(url, limite) → Promise do JSON; o erro HTTP traz em `corpo` o que o serviço escreveu. */
+  function buscarSerie(buscar, url, limite) {
+    var comeco = Date.now(), puladas = [], mudos = [];
+    function decorrido() { return (Date.now() - comeco) / 1000; }
+    function pedir(a, b, vez) {
+      var u = url.replace(/startDate=A\d{7}/, "startDate=" + dataModis(a)).replace(/endDate=A\d{7}/, "endDate=" + dataModis(b));
+      var resta = Math.min(limite, SERIE_INTEIRA - decorrido());
+      return Promise.resolve().then(function () { return buscar(u, resta); }).catch(function (e) {
+        var corpo = String((e && e.corpo) || ""), m = /modis_date=(A\d{7})/.exec(corpo), ruim = m ? diaDoModis(m[1]) : NaN, partes = [];
+        if (corpo.indexOf("No data available") >= 0) return { subset: [], sem_composicao: true };
+        if (!(ruim >= a && ruim <= b) || vez === 3 || decorrido() > limite) throw e;
+        puladas.push(isoDia(ruim));
+        if (ruim > a) partes.push([a, ruim - DIA]);
+        if (b - ruim >= ENTRE_COMPOSICOES * DIA) partes.push([ruim + DIA, b]);
+        return Promise.all(partes.map(function (p) {
+          return pedir(p[0], p[1], vez + 1).then(function (r) { return r.subset.slice(); })
+            .catch(function (erro) { mudos.push({ de: isoDia(p[0]), ate: isoDia(p[1]), erro: erro }); return []; });
+        })).then(function (series) { return { subset: [].concat.apply([], series) }; });
+      });
+    }
+    var datas = ["startDate", "endDate"].map(function (k) { return diaDoModis(new RegExp(k + "=(A\\d{7})").exec(url)[1]); });
+    return pedir(datas[0], datas[1], 0).then(function (r) {
+      if (!puladas.length) return r;
+      mudos.sort(function (x, y) { return x.de < y.de ? -1 : 1; });
+      if (!r.subset.length && mudos.length) throw mudos[0].erro;
+      return { subset: r.subset, sem_composicao: !r.subset.length, puladas: puladas.sort(),
+        sem_resposta: mudos.map(function (x) { return [x.de, x.ate]; }) };
+    });
+  }
+
+  /* Pedido com tempo-limite. O erro HTTP leva em `corpo` o começo do que o serviço escreveu. Servidor sobrecarregado e falha de
+   * rede ganham um segundo pedido, dentro do mesmo tempo-limite (docs/AGUA_SOLO_ESPEC.md, M10). */
   function comTempo(url, tempoLimiteS, tipo) {
     var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, tempoLimiteS * 1000) : null;
-    return fetch(url, { signal: ctl ? ctl.signal : undefined, credentials: "omit", referrerPolicy: "no-referrer" })
-      .then(function (r) {
-        if (!r.ok) { var e = new Error("HTTP " + r.status); e.name = "HTTP" + r.status; throw e; }
-        return tipo === "json" ? r.json() : r.blob();
-      })
-      .finally(function () { if (timer) clearTimeout(timer); });
+    function pedir() {
+      return fetch(url, { signal: ctl ? ctl.signal : undefined, credentials: "omit", referrerPolicy: "no-referrer" })
+        .then(function (r) {
+          if (r.ok) return tipo === "json" ? r.json() : r.blob();
+          var e = new Error("HTTP " + r.status);
+          e.name = "HTTP" + r.status;
+          return r.text().then(function (t) { e.corpo = t.slice(0, 1000); }, function () { /* sem o corpo, vale o código */ })
+            .then(function () { throw e; });
+        });
+    }
+    return pedir().catch(function (e) {
+      if (!PASSAGEIRO.test(motivoDoErro(e))) throw e;
+      return new Promise(function (ok) { setTimeout(ok, ESPERA_REPETIR); }).then(function () {
+        if (ctl && ctl.signal.aborted) throw e;
+        return pedir();
+      });
+    }).finally(function () { if (timer) clearTimeout(timer); });
   }
 
   function buscarHTTP(url, tempoLimiteS) { return comTempo(url, tempoLimiteS, "json"); }
@@ -697,7 +852,9 @@
     var geo = tilesTerreno(lat, lon);
     var relevo = gradeDoPonto(geo, img).then(function (grade) {
       if (!grade) return;
-      resultado.terreno = terreno(grade, geo);
+      var certo = corrigirRelevo(grade, geo.lado);
+      grade = certo.alturas;
+      resultado.terreno = terreno(grade, geo, certo.trocadas);
       // a grade de altitudes vai para a divisão do imóvel (web/imovel.js); não vai para o banco
       resultado.grade = { geo: { z: geo.z, mpp: geo.mpp, x0: geo.x0, y0: geo.y0, lado: geo.lado }, alturas: grade };
       ["topografia", "declive"].forEach(function (k) {
@@ -763,6 +920,19 @@
     return ims;
   }
 
+  /* M9: a camada sem resposta na consulta nova continua com a da consulta anterior do mesmo ponto, com a data dela. O que sai do
+   * conjunto (município, alertas, falhas, biomassa) é refeito. Sem o que completar, devolve o próprio levantamento. */
+  function completarCamadas(lev, anterior) {
+    var antes = {}, completou = false;
+    if (mesmoPonto(lev, anterior)) anterior.resultados.forEach(function (r) { if (r.situacao !== "falhou") antes[r.id] = r; });
+    var resultados = lev.resultados.map(function (r) {
+      if (r.situacao !== "falhou" || !tem(antes, r.id)) return r;
+      completou = true;
+      return Object.assign({}, antes[r.id], { consulta_em: antes[r.id].consulta_em || anterior.quando });
+    });
+    return completou ? montar(lev.lat, lev.lon, resultados, lev.quando) : lev;
+  }
+
   /* M1: registro da loja "mapas" para um levantamento "pronto". op = { sha256(bytes) → hex, salvo_em, app_versao }. */
   function registroMapas(atual, op) {
     if (!atual || atual.situacao !== "pronto" || !atual.chave) return null;
@@ -771,7 +941,7 @@
       if (temBytes(ims[k])) imagens[k] = copiaImagem(ims[k], function (x) { return { sha256: op.sha256(x.jpeg) }; });
     });
     return { id: atual.chave, ponto: atual.ponto, lat: atual.lat, lon: atual.lon, ref: atual.ref || null, salvo_em: op.salvo_em,
-      app_versao: op.app_versao, lev: atual.lev || null, terreno: atual.terreno || null, geo: atual.geo || null, imagens: imagens };
+      app_versao: op.app_versao, lev: atual.lev || null, terreno: atual.terreno || null, geo: atual.geo || null, imovel: atual.imovel || null, imagens: imagens };
   }
 
   /* Retenção: os ids que saem, ficando os `limite` registros mais recentes (30 por padrão). */
@@ -792,7 +962,7 @@
     });
     return { chave: registro.id, ponto: registro.ponto, lat: registro.lat, lon: registro.lon, ref: registro.ref || null,
       situacao: "pronto", origem: "salvo", salvo_em: registro.salvo_em || null, lev: registro.lev || null,
-      terreno: registro.terreno || null, geo: registro.geo || null, analises: [], imagens: imagens };
+      terreno: registro.terreno || null, geo: registro.geo || null, imovel: registro.imovel || null, analises: [], imagens: imagens };
   }
 
   /* M3: o que a emissão faz com os mapas. A primeira linha da tabela que se aplica decide. */
@@ -869,7 +1039,7 @@
     ["terr_sg_argila_30_100_pct", "Argila em 30–100 cm (SoilGrids)", "%", "numero", "covariavel", SG, SG_RES],
     ["terr_sg_ph_agua", "pH em água em 0–30 cm (SoilGrids)", "", "numero", "covariavel", SG, SG_RES],
     ["terr_sg_carbono_g_kg", "Carbono orgânico em 0–30 cm (SoilGrids)", "g/kg", "numero", "covariavel", SG, SG_RES],
-    ["terr_npp_ms_t_ha_ano", "Produção primária líquida (matéria seca)", "t/ha por ano", "numero", "covariavel", "NASA MODIS MOD17A3HGF", "500 m"],
+    ["terr_npp_ms_t_ha_ano", "Produção primária líquida (matéria seca)", "t/ha por ano", "numero", "covariavel", "NASA MODIS MYD17A3HGF (até a 1.7.0, MOD17A3HGF)", "500 m"],
     ["terr_altitude_m", "Altitude do ponto", "m", "numero", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"],
     ["terr_declive_ponto_pct", "Declive no ponto", "%", "numero", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"],
     ["terr_declive_medio_pct", "Declive médio num raio de 500 m", "%", "numero", "covariavel", "Terrain Tiles (SRTM e outros)", "cerca de 38 m"],
@@ -926,13 +1096,15 @@
 
   return {
     iniciar: iniciar, fmt: fmt, textoValor: textoValor, urlFonte: urlFonte, consultas: consultas, dataModis: dataModis,
-    interpretar: interpretar, falha: falha, unidadePedologica: unidadePedologica, resumoSoilgrids: resumoSoilgrids,
+    buscarSerie: buscarSerie, buscarHTTP: buscarHTTP, comTempo: comTempo, lacunas: lacunas,
+    interpretar: interpretar, falha: falha, motivoDoErro: motivoDoErro, unidadePedologica: unidadePedologica, resumoSoilgrids: resumoSoilgrids,
     resumoModis: resumoModis, cruzarPedologia: cruzarPedologia, mineralogia: mineralogia, biomassa: biomassa,
     montar: montar, resumo: resumo, janela: janela, urlMapa: urlMapa, urlLegenda: urlLegenda,
     inicioUltimaSecao: inicioUltimaSecao, larguraUtil: larguraUtil, tilesTerreno: tilesTerreno, gradeTerreno: gradeTerreno,
-    terreno: terreno, classeRelevo: classeRelevo, intervaloCurvas: intervaloCurvas, imagemTerreno: imagemTerreno,
+    corrigirRelevo: corrigirRelevo, terreno: terreno, classeRelevo: classeRelevo, intervaloCurvas: intervaloCurvas, imagemTerreno: imagemTerreno,
     levantar: levantar, mapas: mapas, relevo: relevo, hosts: hosts,
     ORDEM_MAPAS: ORDEM_MAPAS, TITULOS_MAPAS: TITULOS_MAPAS, MAX_MAPAS: MAX_MAPAS, registroMapas: registroMapas, completarMapas: completarMapas,
+    completarCamadas: completarCamadas, mesmoPonto: mesmoPonto,
     excedentesMapas: excedentesMapas, restaurarMapas: restaurarMapas, proximoPassoMapas: proximoPassoMapas,
     situacaoMapas: situacaoMapas, metadadosMapas: metadadosMapas,
     FONTES_VARIAVEIS: FONTES_VARIAVEIS, VARIAVEIS: VARIAVEIS, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, variaveis: variaveis,

@@ -15,7 +15,7 @@
   "use strict";
 
   var CAMPOS = ["profundidade", "drenagem", "estrutura", "cerosidade", "relevo"];
-  var GRUPO = { textura: "Textura", cores: "Grupos de cor", lugar: "Lugar", luz: "Cor da foto", campo: "Resposta de campo" };
+  var GRUPO = { textura: "Textura", cores: "Grupos de cor", metodo: "Método", lugar: "Lugar", luz: "Cor da foto", campo: "Resposta de campo" };
   var SITUACAO = { ok: "feita e conferida", atencao: "com ressalva", nao_usada: "não usada" };
 
   function criar(u) {
@@ -63,7 +63,7 @@
         " para o espaço CIELAB " + cit.c("cie2018") + ", em que distâncias iguais são diferenças de cor parecidas para o olho, e foram reunidas em " + res.grupos.length +
         " grupos pelo algoritmo k-médias. As correções feitas por causa do celular estão na subseção seguinte.");
       d.paragrafo("A cor de cada grupo foi lida na carta de cores de Munsell para solos " + cit.c("munsell") + ", com as coordenadas da renotação Munsell " + cit.c("newhall") +
-        ": a notação é a da ficha mais próxima, e a diferença até ela é conferida pelo ΔE2000 " + cit.c("sharma") + ". O SiBCS trabalha com as cores úmidas dos horizontes de baixo " +
+        ": a notação é a da ficha mais próxima, e a diferença até ela é conferida pela fórmula CIEDE2000 " + cit.c("sharma") + ". O SiBCS trabalha com as cores úmidas dos horizontes de baixo " +
         cit.c("santos2025") + ". " + (e.umidade === "umido" ? "A amostra foi fotografada úmida, e por isso a cor medida já é a cor úmida." :
           "Como a amostra estava seca, a cor úmida foi estimada por uma regressão medida em " + inteiro(U.n) + " horizontes lidos seco e úmido " + cit.c("bdsolos") +
           ", que erra em média " + fmt(U.umido.erro_medio.v, 1) + " de valor e " + fmt(U.umido.erro_medio.c, 1) + " de croma.") +
@@ -73,8 +73,11 @@
         "frequente nos perfis daquela classe: a cor úmida, " + (p.ctx.res.bioma.nome ? "a frequência das classes em volta do ponto e no bioma " + res.bioma.nome + " " + cit.c("ibge2004") :
           "a frequência das classes no país, porque a análise está sem coordenadas") + (evidencias(res) ? " e o que foi informado no campo (" + evidencias(res) + ")" : "") +
         ". Cada informação entra com um peso ajustado nos mesmos perfis " + cit.c("zaidi2013") + ", e o que não foi informado não entra na conta. Os nomes e os critérios das classes são os do " +
-        "SiBCS " + cit.c("santos2025") + (e.modelo_treinado ? "; as probabilidades do modelo treinado em TensorFlow entraram como mais uma informação" : "") +
+        "SiBCS " + cit.c("santos2025") + (e.modelo_treinado ? "; as probabilidades de um modelo treinado com fotos, em TensorFlow, entraram como mais uma informação" : "") +
         ". As respostas de campo seguem os procedimentos de descrição de solo " + cit.c("ibge2015", "santos2015") + ".");
+      d.paragrafo("Essa conta trata cada informação como se não dependesse das outras. Para contar também o efeito de uma sobre a outra, um modelo de árvores de decisão com reforço de " +
+        "gradiente " + cit.c("friedman2001") + ", treinado nos mesmos perfis com o programa scikit-learn " + cit.c("pedregosa2011") + ", dá uma segunda chance a cada classe; nele, o que não foi " +
+        "informado também fica de fora. A chance final é a média geométrica das duas " + cit.c("genest1986") + ", ajustada para a soma não mudar. " + ganhoDoModelo(res, H));
       if (inc) {
         d.paragrafo("A incerteza foi estimada por simulação de Monte Carlo: a cor medida recebeu " + inteiro(inc.n) + " vezes um erro aleatório gaussiano com desvio de " +
           fmt(inc.sigma_lab, 1) + " unidades CIELAB por canal, " + (e.perfil_cor ? "o medido na calibração deste aparelho" : e.balanco_branco ? "o de celulares com referência na foto " +
@@ -90,6 +93,20 @@
         "combina o solo e o clima do bioma em cada classe possível e soma as chances; o que foi visto no campo vale no lugar do típico da classe. A necessidade de calagem segue o método da " +
         "saturação por bases " + cit.c("raij", "sousa") + ", e a mineralogia provável foi inferida da classe, da cor e, quando disponíveis, do mapa de solos e da geologia " +
         cit.c("ker", "melo") + ".");
+    }
+
+    /* Erro de cor medido mais próximo do desta foto, nas tabelas de resumo do acerto. */
+    function erroMaisProximo(resumo, res) {
+      return Object.keys(resumo).sort(function (a, b) { return Math.abs(a - res.erro_cor.total) - Math.abs(b - res.erro_cor.total); })[0];
+    }
+    /* Quanto o modelo treinado melhora o acerto em perfis de teste, e as classes que ele não avalia. */
+    function ganhoDoModelo(res, H) {
+      var D = u.dados(), des = D.referencia.desempenho[H], s = erroMaisProximo(des.resumo, res), com = des.resumo[s], sem = des.sem_modelo[s];
+      function de(tipo, campo) { return pct(sem[tipo][campo], 1) + " para " + pct(com[tipo][campo], 1); }
+      return "Nos perfis de teste, com todas as respostas de campo e erro de cor de " + fmt(Number(s), 1) + ", juntar o modelo levou o acerto da classe de " + de("completo", "top1") + " e o da ordem de " +
+        de("completo", "ordem") + "; só com a foto e o lugar, o da classe foi de " + de("cor", "top1") + ". O modelo não avalia " + listar(D.modelo_solos.fora.map(function (x) {
+          return "o " + D.classes[x.codigo].nome + ", com só " + x.perfis + " perfis";
+        })) + ": ali vale a chance pelas frequências.";
     }
 
     // ---------------------------------------------- calibrações por causa do celular --
@@ -131,13 +148,13 @@
     function rotuloFator(f, res) {
       if (f.id === "cor") return "Cor úmida " + u.munsell(res.grupos[0].umida.notacao) + (res.grupos.length > 1 ? " e mais " + (res.grupos.length - 1) + (res.grupos.length > 2 ? " grupos" : " grupo") : "");
       if (f.id === "lugar") return res.entrada.lat !== null ? "Lugar (perfis em volta do ponto)" : res.bioma.nome ? "Lugar (bioma " + res.bioma.nome + ")" : "Frequência no país";
-      if (f.id === "modelo") return "Modelo treinado (TensorFlow)";
+      if (f.id === "modelo") return "Modelo treinado com fotos (TensorFlow)";
       if (f.id === "mosqueado") return "Mosqueado na foto";
       return pergunta(f.id).rotulo + ": " + (f.id === "gradiente" ? fmt(res.perfil.relacao, 2) : nivel(f.id, f.nivel));
     }
     function classificacao(p) {
       var d = p.d, res = p.res, cit = p.cit, top = res.classes[0], des = res.desempenho, viz = res.vizinhanca, D = u.dados();
-      var seis = res.classes.slice(0, 6), resto = res.classes.slice(6), cinco = res.ordens.slice(0, 5), outras = res.ordens.slice(5), tres = res.classes.slice(0, 3);
+      var seis = res.classes.slice(0, 6), resto = res.classes.slice(6), cinco = res.ordens.slice(0, 5), outras = res.ordens.slice(5), tres = res.classes.slice(0, 3), mod = res.conta.modelo;
       function soma(v) { return v.reduce(function (s, x) { return s + x.prob; }, 0); }
       function linha(nome, simbolo, x, maior, forte) { return [{ t: nome, negrito: forte }, simbolo, { t: fmt(100 * x, 1), barra: x / maior, negrito: forte }]; }
       d.subsecao("Classificação provável (SiBCS)");
@@ -167,10 +184,16 @@
       d.tabela([{ t: "Informação da amostra", w: 0.46 }, { t: "Peso", w: 0.12, a: "d" }].concat(tres.map(function (c) { return { t: c.codigo + " (%)", w: 0.14, a: "d" }; })),
         res.conta.fatores.map(function (f) {
           return [rotuloFator(f, res), fmt(f.peso, 2)].concat(tres.map(function (c) { return fmt(100 * f.valores[c.codigo], 1); }));
-        }).concat([[{ t: "Chance da classe", negrito: true }, NA].concat(tres.map(function (c) { return { t: fmt(100 * c.prob, 1), negrito: true }; }))]),
+        }).concat([
+          ["Chance pelas frequências", NA].concat(tres.map(function (c) { return fmt(100 * mod.frequencias[c.codigo], 1); })),
+          ["Chance pelo modelo treinado", NA].concat(tres.map(function (c) { return mod.chance[c.codigo] === null ? NA : fmt(100 * mod.chance[c.codigo], 1); })),
+          [{ t: "Chance da classe", negrito: true }, NA].concat(tres.map(function (c) { return { t: fmt(100 * c.prob, 1), negrito: true }; }))
+        ]),
         { tipo: "Quadro", titulo: "Conta da classificação das três classes mais prováveis", fonte: p.doApp("com as frequências medidas em " + cit.n("bdsolos")),
           notas: ["cada número é a porcentagem dos perfis da classe com aquela característica; na cor, é a semelhança média com as cores da classe (100 = iguais), e no lugar, a parte da classe entre " +
-            "os perfis em volta.", "a chance é o produto dos números da coluna, cada um elevado ao seu peso, dividido pela soma desse produto nas " + res.conta.classes.length + " classes da conta."] });
+            "os perfis em volta.", "a chance pelas frequências é o produto dos números da coluna, cada um elevado ao seu peso, dividido pela soma desse produto nas " + res.conta.classes.length +
+            " classes da conta.", "a chance da classe é " + fmt(mod.constante, 4) + " × √(frequências × modelo); o número " + fmt(mod.constante, 4) + " mantém a soma das classes."].concat(
+            tres.some(function (c) { return mod.chance[c.codigo] === null; }) ? ["sinal convencional utilizado: .. classe com poucos perfis, que o modelo não avalia; vale a chance pelas frequências."] : []) });
       d.tabela([{ t: "Classe", w: 0.3 }, { t: "Fundamentos", w: 0.7 }], tres.map(function (c) {
         return [{ t: u.nomeSiBCS(c), negrito: true }, u.emFrase(c.motivos.map(function (m) { return m.replace(/^(critério do SiBCS: )(.)/, function (_, a, b) { return a + b.toLowerCase(); }); }))];
       }),
@@ -194,8 +217,7 @@
     function faixasDeConfianca(res, resumo) {
       var ev = res.desempenho.evidencias, tipo = !ev.length ? "cor" : ev.length === 1 && ev[0] === "textura" ? "cor_textura" : "completo";
       var como = { cor: "só com a foto", cor_textura: "com a foto e a textura", completo: "com todas as respostas" }[tipo], partes = [];
-      var chave = Object.keys(resumo).sort(function (a, b) { return Math.abs(a - res.erro_cor.total) - Math.abs(b - res.erro_cor.total); })[0];
-      resumo[chave][tipo].confianca.forEach(function (c, i) {
+      resumo[erroMaisProximo(resumo, res)][tipo].confianca.forEach(function (c, i) {
         if (c[0] >= 30) partes.push(pct(c[1]) + " na confiança " + ["baixa", "moderada", "alta"][i]);
       });
       return "Nos perfis de teste " + como + ", a classe apontada estava certa em " + listar(partes) + ".";
@@ -213,7 +235,8 @@
       d.pares([
         ["Estabilidade da classe", pct(inc.estabilidade, 1) + " das simulações mantêm " + top.codigo + " em 1º lugar (IC 95% de Wilson: " + u.ic(ix.ic95_estabilidade, 1) + ")"],
         ["Chance da classe", pct(top.prob, 1) + " (intervalo de 90% nas simulações: " + u.ic(inc.prob_intervalo, 1) + ")"],
-        ["Cor úmida (faixa de 90%)", "matiz " + fmt(mu.h[0], 1) + "–" + fmt(mu.h[1], 1) + "; valor " + fmt(mu.v[0], 1) + "–" + fmt(mu.v[1], 1) + "; croma " + fmt(mu.c[0], 1) + "–" + fmt(mu.c[1], 1)],
+        ["Cor úmida (faixa de 90%)", "matiz de " + u.matizMunsell(mu.h[0]) + " a " + u.matizMunsell(mu.h[1]) + "; valor " + fmt(mu.v[0], 1) + "–" + fmt(mu.v[1], 1) + "; croma " + fmt(mu.c[0], 1) + "–" +
+          fmt(mu.c[1], 1)],
         ["Erro de cor considerado", fmt(res.erro_cor.camera, 1) + " da câmera" + (res.erro_cor.conversao ? " e " + fmt(res.erro_cor.conversao, 1) + " da passagem de seco para úmido; total de " + fmt(res.erro_cor.total, 1) : "") +
           " por canal CIELAB"],
         ["Margem entre a 1ª e a 2ª classe", fmt(100 * ix.margem, 1) + " pontos percentuais"],
@@ -244,7 +267,7 @@
     function textoComposicao(p) {
       var e = p.res.entrada, c = u.dados().referencia.faixas_cobertura;
       return "Os números são os valores de laboratório dos perfis das classes possíveis " + p.cit.c("bdsolos") + ", ponderados pela chance de cada classe: a estimativa é a mediana, e a faixa vai do " +
-        "percentil 10 ao 90" + (e.argila_a !== null && e.argila_b !== null ? "; a argila é a informada para o horizonte" : e.textura ? "; a argila fica dentro da textura " +
+        "percentil 10 ao 90" + ((p.res.conta.horizonte === "A" ? e.argila_a : e.argila_b) !== null ? "; a argila é a informada para o horizonte" : e.textura ? "; a argila fica dentro da textura " +
           (e.textura_origem === "argila" ? "dada pela argila informada" : "ao tato") : "") + ". Em perfis de teste, o valor do laboratório caiu dentro da faixa em " + pct(c.argila[1]) +
         " dos casos na argila, " + pct(c.ph[1]) + " no pH e " + pct(c.v_pct[1]) + " na saturação por bases. Não são medições desta amostra: confirme com a análise de laboratório.";
     }
@@ -254,7 +277,7 @@
       var e = res.entrada, ev = evidencias(res);
       return "A cor foi medida na área central da fotografia" + (e.balanco_branco ? ", corrigida pela folha branca" : "") + " e convertida para a notação Munsell; a classificação comparou a cor úmida" +
         (res.bioma.nome ? ", o lugar" : "") + (ev ? " e as respostas de campo (" + ev + ")" : "") + " com " + inteiro(res.conta.horizonte === "A" ? u.dados().referencia.perfis.usados_a : u.dados().referencia.perfis.usados) +
-        " perfis descritos por pedólogos e reunidos pela Embrapa.";
+        " perfis descritos por pedólogos e reunidos pela Embrapa, pelas frequências medidas e por um modelo de árvores de decisão treinado neles.";
     }
     function fraseAcerto(res) {
       var d = res.desempenho;

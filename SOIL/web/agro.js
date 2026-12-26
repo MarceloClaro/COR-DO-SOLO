@@ -492,7 +492,8 @@
     if (!objeto(lev)) return { falha: saida("FONTE_INDISPONIVEL", "Sem levantamento do território do ponto: faça a consulta antes de encaminhar.") };
     var r = resultadoCamada(lev, camada);
     if (!r) return { falha: saida("FONTE_INDISPONIVEL", "Esta camada não foi consultada no levantamento do ponto: refaça a consulta do território.") };
-    var dia = typeof lev.quando === "string" ? lev.quando.slice(0, 10) : "";
+    // a camada pode ter ficado da consulta anterior, quando o serviço não respondeu na última (docs/AGUA_SOLO_ESPEC.md, M9)
+    var quando = r.consulta_em || lev.quando, dia = typeof quando === "string" ? quando.slice(0, 10) : "";
     var extra = { consultado_em: dataValida(dia) ? dia : null, raio_m: finito(r.raio_m) ? r.raio_m : null, idade_dias: null };
     if (extra.consultado_em) extra.idade_dias = Math.round((diaUTC(hoje) - diaUTC(dia)) / DIA_MS);
     if (r.situacao !== "ok") return { falha: saida("FONTE_INDISPONIVEL", texto(r.texto) || "Sem resposta do serviço.", extra) };
@@ -1189,9 +1190,9 @@
   var CAMPOS_POWER = ["tmax", "tmin", "tdew", "u2", "rs", "ps", "chuva_mm_dia"];
   var DIAS_MES = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   var PRIMEIRO_ANO_POWER = 1984;
-  var AVISO_POWER = "Reanálise da NASA POWER, com células de cerca de 50 km: não é medição no imóvel. Em Crateús, a ET0 assim " +
-    "calculada ficou cerca de 17% acima da calculada com as normais do INMET de 1981 a 2010. Use o valor como estimativa " +
-    "editável na demanda de irrigação.";
+  var AVISO_POWER = "Reanálise da NASA POWER, com células de cerca de 50 km e sem a correção pelas estações do INMET: não é medição no " +
+    "imóvel.";
+  var ERRO_AJUSTE = "tabela das estações do INMET: use dados/ajuste_et0.json";
   var ERRO_ANOS_POWER = "anos da série: use de 1 a 30 anos completos, de 1984 até o ano passado";
   var ERRO_CLIMA = "clima mensal: use a saída de climaPower (situação ok, 12 meses)";
 
@@ -1242,40 +1243,92 @@
       fim: anoDe(cab.end), meses: meses };
   }
 
+  /* Distância de grande círculo (haversine), em km. */
+  function grandeCirculo(lat1, lon1, lat2, lon2, raio) {
+    var r = Math.PI / 180, a = Math.sin((lat2 - lat1) * r / 2), b = Math.sin((lon2 - lon1) * r / 2);
+    return 2 * raio * Math.asin(Math.sqrt(a * a + Math.cos(lat1 * r) * Math.cos(lat2 * r) * b * b));
+  }
+
+  /* Vento, umidade mínima e fator do mês i: média das estações mais próximas com dado naquele mês, com peso 1/(d + d0)^expoente.
+   * null quando nem a mais próxima está dentro da distância máxima. `perto` vem em ordem de distância. */
+  function mesDasEstacoes(perto, i, q) {
+    var v = perto.filter(function (e) { return e.fator[i] !== null; }).slice(0, q.vizinhas);
+    if (!v.length || v[0].distancia_km > q.distancia_maxima_km) return null;
+    var pesos = v.map(function (e) {
+      var w = 1;
+      for (var k = 0; k < q.expoente; k++) w /= e.distancia_km + q.d0_km;
+      return w;
+    }), total = somar(pesos);
+    function media(campo) { return somar(v.map(function (e, k) { return pesos[k] * e[campo][i]; })) / total; }
+    v.forEach(function (e, k) { e.peso += pesos[k] / total; e.meses++; });
+    return { mes: i + 1, fator: media("fator"), u2: media("u2"), rhmin: media("rhmin"), estacoes: v.length, distancia_km: v[0].distancia_km };
+  }
+
+  /* C6a (docs/AGUA_SOLO_ESPEC.md): o que as estações do INMET mais próximas do ponto corrigem na ET0 da POWER, mês a mês.
+   * tab = dados/ajuste_et0.json. */
+  function ajusteInmet(lat, lon, tab) {
+    latitude(lat);
+    longitude(lon);
+    if (!objeto(tab) || !objeto(tab.metodo) || !Array.isArray(tab.estacoes) || !tab.estacoes.length) erro(ERRO_AJUSTE);
+    var q = tab.metodo, meses = [], perto = tab.estacoes.map(function (e) {
+      return { codigo: e[0], nome: e[1], uf: e[2], distancia_km: grandeCirculo(lat, lon, e[3], e[4], q.raio_terra_km), fator: e[7], u2: e[8],
+        rhmin: e[9], peso: 0, meses: 0 };
+    }).sort(function (a, b) { return a.distancia_km - b.distancia_km || (a.codigo < b.codigo ? -1 : 1); });
+    for (var i = 0; i < 12; i++) meses.push(mesDasEstacoes(perto, i, q));
+    var n = meses.filter(function (m) { return m !== null; }).length, T = tab.textos;
+    var usadas = perto.filter(function (e) { return e.meses > 0; }).map(function (e) {
+      return { codigo: e.codigo, nome: e.nome, uf: e.uf, distancia_km: e.distancia_km, peso: e.peso / n, meses: e.meses };
+    });
+    var regioes = tab.validacao.regioes, regiao = !n ? null : Object.keys(regioes).filter(function (r) {
+      return regioes[r].ufs.indexOf(usadas[0].uf) >= 0;
+    })[0];
+    return { situacao: n === 12 ? "ok" : n ? "parcial" : "sem_estacao",
+      aviso: n === 12 ? T.corrigida : n ? T.corrigida + " " + T.parcial : T.sem_estacao,
+      versao: tab.versao, anos: tab.anos.slice(), regiao: regiao, meses: meses, estacoes: usadas };
+  }
+
   function tmediaMes(m) { return objeto(m) && finito(m.tmax) && finito(m.tmin) ? (m.tmax + m.tmin) / 2 : null; }
 
-  /* ET0 do mês i (0 a 11) no dia 15, com o G dos meses vizinhos; um mês que o FAO-56 recusa sai com ET0 nula. */
-  function et0DoMes(meses, i, lat, altitude) {
-    var m = meses[i], alertas = [], g, et0;
+  /* ET0 do mês i (0 a 11) no dia 15, com o G dos meses vizinhos: Eq. 6 com o vento das estações, vezes o fator do mês (aj), ou só com
+   * a POWER, que sai sempre em et0_nasa. Um mês que o FAO-56 recusa sai com ET0 nula. */
+  function et0DoMes(meses, i, lat, altitude, aj) {
+    var m = meses[i], alertas = [], g, et0 = null, nasa = null, vento = finito(m.u2) ? m.u2 : null;
     var tAnt = tmediaMes(meses[(i + 11) % 12]), t = tmediaMes(m);
     if (tAnt === null) { g = 0; alertas.push("G = 0: falta o mês anterior."); }
     else if (t === null) g = null;
     else g = gMensal(tAnt, t, tmediaMes(meses[(i + 1) % 12]));
     try {
-      var r = et0Fao56({ tmax: m.tmax, tmin: m.tmin, tdew: m.tdew, u2: m.u2, rs: m.rs, lat: lat, dia_ano: DIAS_15[i],
-        altitude: altitude, pressao_kpa: m.ps, g: g });
-      et0 = r.et0;
+      var clima = { tmax: m.tmax, tmin: m.tmin, tdew: m.tdew, u2: m.u2, rs: m.rs, lat: lat, dia_ano: DIAS_15[i],
+        altitude: altitude, pressao_kpa: m.ps, g: g }, r = et0Fao56(clima);
+      nasa = et0 = r.et0;
+      if (aj) {
+        clima.u2 = aj.u2;
+        r = et0Fao56(clima);
+        et0 = r.et0 * aj.fator;
+      }
       alertas = alertas.concat(r.alertas);
     } catch (e) {
-      et0 = null;
       alertas.push(e.message);
     }
-    return { mes: i + 1, et0_mm_dia: et0, et0_mm: et0 === null ? null : et0 * DIAS_MES[i],
-      chuva_mm: finito(m.chuva_mm) ? m.chuva_mm : null, alertas: alertas };
+    return { mes: i + 1, et0_mm_dia: et0, et0_mm: et0 === null ? null : et0 * DIAS_MES[i], et0_nasa_mm_dia: nasa,
+      et0_nasa_mm: nasa === null ? null : nasa * DIAS_MES[i], fator: aj ? aj.fator : null, u2: aj ? aj.u2 : vento, u2_nasa: vento,
+      tmed: t, tmin: finito(m.tmin) ? m.tmin : null, chuva_mm: finito(m.chuva_mm) ? m.chuva_mm : null, alertas: alertas };
   }
 
   /* Soma dos 12 meses, ou null se faltar algum. */
   function total12(valores) { return valores.every(function (v) { return finito(v); }) ? somar(valores) : null; }
 
-  function et0Mensal(clima) {
+  /* ajuste = saída de ajusteInmet no ponto; sem ele, a ET0 é a da POWER. */
+  function et0Mensal(clima, ajuste) {
     var meses = objeto(clima) && clima.situacao === "ok" ? clima.meses : null;
     if (!Array.isArray(meses) || meses.length !== 12 || meses.some(function (m) { return m !== null && !objeto(m); })) erro(ERRO_CLIMA);
     var lat = latitude(clima.lat);
     function num(k) { return finito(clima[k]) ? clima[k] : null; }
-    var lista = meses.map(function (m, i) { return m === null ? null : et0DoMes(meses, i, lat, num("altitude_m")); });
+    var lista = meses.map(function (m, i) { return m === null ? null : et0DoMes(meses, i, lat, num("altitude_m"), ajuste ? ajuste.meses[i] : null); });
+    function total(k) { return total12(lista.map(function (m) { return m ? m[k] : null; })); }
     return { situacao: "ok", lat: lat, lon: num("lon"), altitude_m: num("altitude_m"), inicio: num("inicio"), fim: num("fim"),
-      meses: lista, total_et0_mm: total12(lista.map(function (m) { return m ? m.et0_mm : null; })),
-      total_chuva_mm: total12(lista.map(function (m) { return m ? m.chuva_mm : null; })), aviso: AVISO_POWER };
+      meses: lista, total_et0_mm: total("et0_mm"), total_et0_nasa_mm: total("et0_nasa_mm"), total_chuva_mm: total("chuva_mm"),
+      aviso: ajuste ? ajuste.aviso : AVISO_POWER };
   }
 
   // --------------------------------------------------------------- 10.3 SoilGrids --
@@ -1535,7 +1588,7 @@
     contextoMunicipio: contextoMunicipio, diaDoMes15: diaDoMes15, radiacaoExtraterrestre: radiacaoExtraterrestre, gMensal: gMensal,
     et0Fao56: et0Fao56, zarcJanela: zarcJanela, pressaoVapor: pressaoVapor,
     PARAMETROS_POWER: PARAMETROS_POWER, DIAS_MES: DIAS_MES, AVISO_POWER: AVISO_POWER, VARIAVEIS_PAM: VARIAVEIS_PAM, SERIES_SGS: SERIES_SGS, urlListaMma: urlListaMma,
-    lerListaMma: lerListaMma, urlPowerMensal: urlPowerMensal, climaPower: climaPower, et0Mensal: et0Mensal,
+    lerListaMma: lerListaMma, urlPowerMensal: urlPowerMensal, climaPower: climaPower, ajusteInmet: ajusteInmet, et0Mensal: et0Mensal,
     urlSoilgridsAgua: urlSoilgridsAgua, aguaSoilgrids: aguaSoilgrids, urlPam: urlPam, lerPam: lerPam, urlSgs: urlSgs, lerSgs: lerSgs
   };
 });

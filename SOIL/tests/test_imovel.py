@@ -194,6 +194,9 @@ def _casos_zoneamento():
             [_lev(_resultado("car", [dict(p["ativo"], modulos_fiscais=6)])), _e(terreno=_terreno(PLAT, PLON, 0.1),
                                                                                 trechos=RIO)],
             [_lev(_resultado("car", [minusculo])), _e(terreno=ond, trechos=RIO)],
+            # o raio da BHO: cobre a janela (4,3 km) ou deixa uma parte de fora (0,5 km)
+            [_vazio(), _e(terreno=ond, trechos=RIO, raio_drenagem_m=4300)],
+            [_vazio(), _e(terreno=ond, trechos=RIO, raio_drenagem_m=500)],
         ],
         "zonear": [[_e(imovel=dict(janela, area_ha=None), terreno=_terreno(PLAT, PLON, 0.07), trechos=RIO)]],
     }
@@ -323,7 +326,11 @@ def test_paridade_python_javascript(tmp_path):
     """I15: os mesmos casos nos dois lados, com saídas iguais (números com tolerância relativa de 1e-9)."""
     _, py = _comparar_com_js(tmp_path, "imovel_paridade.js", _casos(), _python)
     zc = [r["ok"] for r in py["zonear_cadastro"]]
-    assert [z["situacao"] for z in zc].count("ok") == 10 and zc[10]["situacao"] == "sem_celulas"
+    assert [z["situacao"] for z in zc].count("ok") == 12 and zc[10]["situacao"] == "sem_celulas"
+    assert not any("raio de" in a for a in zc[11]["alertas"]) and any("raio de 0,5 km" in a for a in zc[12]["alertas"])
+    glebas = [z["glebas"] for z in zc if z["situacao"] == "ok"]
+    assert sum(len(g["lista"]) for g in glebas) > 30 and any(g["demais"]["n"] for g in glebas)
+    assert {x["codigo"] for g in glebas for x in g["lista"]} >= {1, 4, 5, 6, 7}
     assert zc[6]["fonte"] == "sigef" and zc[7]["fonte"] == "sigef" and zc[8]["fonte"] == "car"
     assert zc[7]["celula_m"] == 11 and zc[7]["cobertura_relevo_pct"] < 100
     assert sum(1 for c in zc[4]["classes"] if c["celulas"]) >= 5, "o relevo ondulado passa por várias classes"

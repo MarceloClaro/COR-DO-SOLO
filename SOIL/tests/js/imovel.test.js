@@ -302,3 +302,225 @@ test("I14: desenho em SVG só com números e cores da tabela", () => {
   assert.ok(d.retangulos.length > 0 && d.contorno.length === 1 && d.drenagem.length === 1);
   assert.ok(Math.abs(d.ponto[0] - 50) < 1e-6 && Math.abs(d.ponto[1] - 50) < 1e-6, String(d.ponto));
 });
+
+/* ------------------------------------------------- glebas, GeoJSON, entrada do app e curvas (I17 a I20) -- */
+/* Relevo com colinas, para as classes de declive formarem manchas. */
+function colinas(lat, lon) {
+  const t = terreno(lat, lon, 0);
+  for (let i = 0; i < t.geo.lado; i++) {
+    for (let j = 0; j < t.geo.lado; j++) t.alturas[i * t.geo.lado + j] = 300 + 22 * Math.sin(i / 3.1) * Math.cos(j / 3.7) + 0.4 * j;
+  }
+  return t;
+}
+/* Manchas da grade por união de vizinhos de lado, sem usar o código do módulo: [{ codigo, celulas: Set de "i,j" }]. */
+function manchas(g) {
+  const pai = new Map(), chave = (i, j) => i + "," + j;
+  const raiz = (k) => { while (pai.get(k) !== k) { pai.set(k, pai.get(pai.get(k))); k = pai.get(k); } return k; };
+  g.forEach((lin, i) => lin.forEach((c, j) => { if (c >= 1 && c <= 7) pai.set(chave(i, j), chave(i, j)); }));
+  g.forEach((lin, i) => lin.forEach((c, j) => {
+    if (c < 1 || c > 7) return;
+    if (j && lin[j - 1] === c) pai.set(raiz(chave(i, j)), raiz(chave(i, j - 1)));
+    if (i && g[i - 1][j] === c) pai.set(raiz(chave(i, j)), raiz(chave(i - 1, j)));
+  }));
+  const out = new Map();
+  pai.forEach((_, k) => {
+    const r = raiz(k), [i, j] = k.split(",").map(Number);
+    if (!out.has(r)) out.set(r, { codigo: g[i][j], celulas: new Set() });
+    out.get(r).celulas.add(k);
+  });
+  return Array.from(out.values());
+}
+function zonaVariada(extra) { return zona(Object.assign({ trechos: RIO, terreno: colinas(PLAT, PLON) }, extra || {})); }
+
+test("I17: glebas são as manchas de mesma classe ligadas pelos lados, da maior para a menor, com os fragmentos somados", () => {
+  const z = zonaVariada(), g = grade(z), ms = manchas(g), G = z.glebas;
+  assert.equal(TAB.glebas.minimo_ha, 1);
+  assert.equal(G.minimo_ha, 1);
+  const grandes = ms.filter((m) => m.celulas.size >= 100).sort((a, b) => b.celulas.size - a.celulas.size);
+  assert.ok(grandes.length >= 4 && ms.length > grandes.length, "o caso tem manchas e fragmentos: " + grandes.length + " de " + ms.length);
+  assert.equal(G.lista.length, Math.min(grandes.length, TAB.glebas.maximo));
+  assert.deepEqual(G.lista.map((x) => x.celulas), grandes.slice(0, G.lista.length).map((m) => m.celulas.size));
+  assert.deepEqual(G.lista.map((x) => x.n), G.lista.map((_, i) => i + 1));
+  const listadas = G.lista.reduce((s, x) => s + x.celulas, 0), todas = ms.reduce((s, m) => s + m.celulas.size, 0);
+  assert.equal(G.demais.n, ms.length - G.lista.length);
+  assert.ok(Math.abs(G.demais.ha - (todas - listadas) / 100) < 1e-9);
+  G.lista.forEach((x) => {
+    assert.ok(Math.abs(x.ha - x.celulas / 100) < 1e-9);
+    assert.ok(Math.abs(x.pct - x.celulas / 100) < 1e-9, "a janela tem 10.000 células: pct = células ÷ 100");
+    const i = Math.floor((z.grade.lat0 - x.lat) / z.grade.dlat), j = Math.floor((x.lon - z.grade.lon0) / z.grade.dlon);
+    const m = ms.find((k) => k.celulas.has(i + "," + j));
+    assert.equal(m.codigo, x.codigo, "o ponto de referência cai numa célula da classe");
+    assert.equal(m.celulas.size, x.celulas, "e na própria gleba");
+    // folga: o maior quadrado de células em volta que cabe na gleba, e nenhum outro ponto da gleba tem quadrado maior
+    const cabe = (a, b, r) => { for (let p = -r; p <= r; p++) for (let q = -r; q <= r; q++) if (!m.celulas.has((a + p) + "," + (b + q))) return false; return true; };
+    const r = Math.round(x.folga_m / 10 - 0.5);
+    assert.ok(Math.abs(x.folga_m - (r + 0.5) * 10) < 1e-9, "folga = (d − 0,5) × célula, com d = raio + 1");
+    assert.ok(cabe(i, j, r) && !cabe(i, j, r + 1), "gleba " + x.n + ", raio " + r);
+    m.celulas.forEach((k) => { const [a, b] = k.split(",").map(Number); assert.ok(!cabe(a, b, r + 1), "não há ponto mais interno"); });
+    if ([4, 5, 6].includes(x.codigo)) assert.equal(x.amostras, Math.ceil(x.ha / 10 - 1e-9));
+    else assert.equal(x.amostras, null, "APP, uso restrito e Reserva Legal não pedem amostra de fertilidade");
+    assert.ok(x.declive_medio_pct >= 0);
+  });
+  // o ponto da amostra está no centro da janela, a 2 m do rio: APP
+  assert.equal(z.ponto_classe, 1);
+  assert.deepEqual(G.lista.filter((x) => x.com_ponto).map((x) => x.codigo), [1]);
+});
+
+test("I17: imóvel pequeno baixa o mínimo para 10% da área; sem relevo não há gleba; o limite de 20 vale", () => {
+  const pequeno = { codigo: "P", situacao: "AT", area_declarada_ha: null, modulos_fiscais: 0.1, geometria: quadrado(PLON - 0.0009, PLAT - 0.0009, 0.0018) };
+  const z = zona({ imovel: I.escolher(lev(resultado("car", [pequeno]), null), PLAT, PLON, TAB) });
+  assert.ok(z.area_ha > 3 && z.area_ha < 5, String(z.area_ha));
+  assert.ok(Math.abs(z.glebas.minimo_ha - 0.1 * z.area_celulas_ha) < 1e-9);
+  assert.equal(z.glebas.lista.reduce((s, x) => s + x.celulas, 0), z.classes.reduce((s, c) => s + c.celulas, 0));
+  const sem = zona({ terreno: null });
+  assert.deepEqual(sem.glebas.lista, []);
+  assert.deepEqual(sem.glebas.demais, { n: 0, ha: 0 });
+  assert.equal(sem.ponto_classe, 8);
+  const TAB3 = Object.assign({}, TAB, { glebas: Object.assign({}, TAB.glebas, { maximo: 3 }) });
+  const base = { imovel: janela(PLAT, PLON), lat: PLAT, lon: PLON, terreno: colinas(PLAT, PLON), trechos: RIO, uf: "CE", semiarido: true, vegetacao: null };
+  const tres = I.zonear(base, TAB3), todas = I.zonear(base, TAB);
+  assert.equal(tres.glebas.lista.length, 3);
+  assert.deepEqual(tres.glebas.lista, todas.glebas.lista.slice(0, 3));
+  assert.equal(tres.glebas.demais.n, todas.glebas.demais.n + todas.glebas.lista.length - 3);
+});
+
+test("I23: a consulta nova só perde para a anterior quando um serviço não respondeu", () => {
+  const nova = (op) => Object.assign({ situacao: "ok", fonte: "car", imovel: { motivos: { car: null, sigef: TAB.textos.motivo_nenhum } }, declive: { medio_pct: 5 }, drenagem_disponivel: true }, op);
+  const anterior = nova({ marca: "anterior" }), fica = (n, a = anterior) => I.preferir(n, a, TAB) === a, SEM = TAB.textos.motivo_sem_resposta;
+  const janelaPor = (motivo) => nova({ fonte: "janela", imovel: { motivos: { car: motivo, sigef: TAB.textos.motivo_nenhum } } });
+  // sem perda, ou sem anterior que sirva, vale a nova
+  assert.ok(!fica(nova()));
+  for (const a of [null, undefined, { situacao: "falhou" }, { situacao: "sem_celulas" }]) assert.notEqual(I.preferir(janelaPor(SEM), a, TAB), a);
+  // o SICAR respondeu que não há polígono: a mudança é do cadastro, e não uma falha
+  assert.ok(!fica(janelaPor(TAB.textos.motivo_nenhum)));
+  assert.ok(fica(janelaPor(SEM)));
+  assert.ok(fica(nova({ fonte: "sigef", imovel: { motivos: { car: SEM, sigef: null } } })), "o CAR vem antes do SIGEF e não respondeu");
+  assert.ok(!fica(nova({ fonte: "sigef", imovel: { motivos: { car: TAB.textos.motivo_fora, sigef: null } } })));
+  assert.ok(fica(nova({ declive: null })));
+  assert.ok(fica(nova({ drenagem_disponivel: false })));
+  assert.ok(fica({ situacao: "falhou", motivo: "x" }));
+  assert.ok(!fica(nova({ declive: null }), nova({ declive: null })), "a anterior também não tinha relevo");
+  assert.ok(!fica({ situacao: "sem_celulas" }), "polígono novo menor que uma célula é resposta do cadastro");
+});
+
+/* Área com sinal de um anel em graus (positiva no sentido anti-horário, com o norte para cima). */
+const sinal = (a) => a.slice(1).reduce((s, p, i) => s + a[i][0] * p[1] - p[0] * a[i][1], 0) / 2;
+
+test("I18: GeoJSON do imóvel, das glebas, dos fragmentos e dos pontos, com a área das glebas conferida no elipsoide", () => {
+  const z = zonaVariada(), j = JSON.parse(JSON.stringify(I.geojson(z, { criado_em: "2026-12-16T15:00:00Z", app: "GeoMaker Solo" })));
+  assert.equal(j.type, "FeatureCollection");
+  const tipo = (t) => j.features.filter((f) => f.properties.tipo === t);
+  assert.equal(tipo("imovel").length, 1);
+  assert.equal(tipo("gleba").length, z.glebas.lista.length);
+  assert.equal(tipo("ponto_de_referencia").length, z.glebas.lista.length);
+  assert.equal(tipo("curso_dagua").length, 1);
+  assert.equal(tipo("amostra").length, 1);
+  assert.deepEqual(tipo("amostra")[0].geometry.coordinates, [PLON, PLAT]);
+  // o QGIS mostra o campo "name" como título de cada feição
+  j.features.forEach((f) => assert.ok(typeof f.properties.name === "string" && f.properties.name.length > 3, f.properties.tipo));
+  assert.equal(tipo("gleba")[0].properties.name, "Gleba 1: " + classe(z, z.glebas.lista[0].codigo).nome);
+  assert.match(j.nota, /não é desmembramento, loteamento nem georreferenciamento/);
+  let soma = 0;
+  tipo("gleba").forEach((f, k) => {
+    const x = z.glebas.lista[k];
+    assert.equal(f.geometry.type, "Polygon");
+    f.geometry.coordinates.forEach((a, i) => {
+      assert.ok(a.length >= 5 && a[0][0] === a[a.length - 1][0] && a[0][1] === a[a.length - 1][1], "anel fechado");
+      assert.ok(i ? sinal(a) < 0 : sinal(a) > 0, "externo anti-horário, buraco horário (RFC 7946)");
+      a.forEach((p) => p.forEach((v) => assert.equal(v, Number(v.toFixed(7)))));
+    });
+    const ha = I.areaHa([f.geometry.coordinates], TAB.elipsoide);
+    assert.ok(Math.abs(ha / x.ha - 1) < 1e-3, "gleba " + x.n + ": " + ha + " × " + x.ha);
+    assert.ok(I.contem([f.geometry.coordinates], x.lon, x.lat), "o ponto de referência fica dentro do contorno");
+    assert.equal(f.properties.n, x.n);
+    assert.equal(f.properties.classe, x.codigo);
+    assert.equal(f.properties.uso, classe(z, x.codigo).nome);
+    soma += ha;
+  });
+  tipo("fragmentos").forEach((f) => { assert.equal(f.geometry.type, "MultiPolygon"); soma += I.areaHa(f.geometry.coordinates, TAB.elipsoide); });
+  assert.ok(Math.abs(soma / z.area_celulas_ha - 1) < 1e-3, "glebas e fragmentos cobrem a área: " + soma);
+});
+
+test("I18: gleba com buraco que encosta na borda sai como anel externo e buraco, sem anel que se cruza", () => {
+  // moldura 3 × 3 com o centro de outra classe e uma ponta que toca só pela quina
+  const g = [[6, 6, 6, 0], [6, 5, 6, 0], [6, 6, 0, 6], [0, 0, 6, 6]];
+  const aneis = I.contornos(g.map((l) => l.map((c) => [c, 1])), 4, 4);
+  const seis = aneis.filter((a) => a.codigo === 6).sort((a, b) => b.celulas - a.celulas);
+  assert.deepEqual(seis.map((a) => a.celulas), [7, 3], "ligação só pelos lados: a quina não junta");
+  assert.equal(seis[0].aneis.length, 2);
+  const area = (a) => a.slice(1).reduce((s, p, i) => s + a[i][0] * p[1] - p[0] * a[i][1], 0) / 2;
+  assert.equal(area(seis[0].aneis[0]), -8, "em células com y para o sul, o anel externo é horário na conta e anti-horário no mapa");
+  assert.equal(area(seis[0].aneis[1]), 1);
+  seis[0].aneis.concat(seis[1].aneis).forEach((a) => {
+    const v = a.slice(1).map(String);
+    assert.equal(new Set(v).size, v.length, "nenhum vértice repetido no anel: " + v.join(" "));
+  });
+});
+
+test("I19: analisar monta a entrada com o levantamento, o relevo e a bacia, e avisa do raio da BHO", () => {
+  const veg = { id: "vegetacao", situacao: "ok", n: 1, dados: { legenda: "Agropecuária", original: "Savana-Estépica Arborizada" } };
+  const cadastro = { codigo: "CE-1", situacao: "AT", area_declarada_ha: 490, modulos_fiscais: 6, geometria: quadrado(PLON - 0.01, PLAT - 0.01, 0.02) };
+  const bacia = { situacao: "ok", trechos_ok: true, trechos: RIO, raio_m: 4300 };
+  const relevo = colinas(PLAT, PLON);
+  const t = { lat: PLAT, lon: PLON, lev: { municipio: { nome: "Crateús", uf: "CE", ibge: "2304103" }, resultados: [resultado("car", [cadastro]), veg] },
+    geo: { bacia }, grade: relevo };
+  const z = I.analisar(t, { semiarido: true }, TAB);
+  assert.equal(z.situacao, "ok");
+  assert.equal(z.fonte, "car");
+  const direto = I.zonear({ imovel: I.escolher(t.lev, PLAT, PLON, TAB), lat: PLAT, lon: PLON, terreno: relevo, trechos: RIO, raio_drenagem_m: 4300,
+    uf: "CE", semiarido: true, vegetacao: "Savana-Estépica Arborizada" }, TAB);
+  assert.ok(z.curvas.linhas.length > 0);
+  const semCurvas = Object.assign({}, z);
+  delete semCurvas.curvas;
+  assert.deepEqual(semCurvas, direto);
+  assert.ok(!z.alertas.some((a) => /raio/.test(a)), "o imóvel cabe no raio da BHO");
+  const curto = I.analisar(Object.assign({}, t, { geo: { bacia: Object.assign({}, bacia, { raio_m: 1000 }) } }), { semiarido: true }, TAB);
+  assert.ok(curto.alertas.some((a) => /raio de 1 km do ponto/.test(a) && /cursos d'água/.test(a)), curto.alertas.join(" | "));
+  // a BHO que não respondeu não vira "sem rio"
+  [null, { bacia: null }, { bacia: Object.assign({}, bacia, { trechos_ok: false }) }, { bacia: { situacao: "falhou" } }].forEach((geo) => {
+    const s = I.analisar(Object.assign({}, t, { geo }), {}, TAB);
+    assert.equal(s.drenagem_disponivel, false);
+    assert.ok(s.limitacoes.includes(TAB.textos.limitacoes.sem_drenagem));
+  });
+  // sem camadas e sem relevo: janela, com os motivos
+  const nada = I.analisar({ lat: PLAT, lon: PLON, lev: null, geo: null, grade: null }, {}, TAB);
+  assert.equal(nada.fonte, "janela");
+  assert.deepEqual(nada.imovel.motivos, { car: "não consultado", sigef: "não consultado" });
+  assert.equal(nada.curvas, null);
+  assert.equal(nada.rl.percentual, null);
+});
+
+test("I20: curvas de nível: retas no plano inclinado e anéis fechados no cone", () => {
+  const t = terreno(PLAT, PLON, 0.05), G = t.geo, n2 = 256 * 2 ** G.z, caixa = janela(PLAT, PLON).geometria[0][0];
+  const cx = [caixa[0][0], caixa[0][1], caixa[2][0], caixa[2][1]];
+  const c = I.curvas(t, cx, TAB);
+  assert.equal(c.intervalo_m, TAB.curvas.intervalos[0]);
+  const lonDe = (j) => (G.x0 + j + 0.5) / n2 * 360 - 180;
+  assert.ok(c.linhas.length >= 5);
+  c.linhas.forEach((l) => {
+    assert.equal(l.altitude_m % c.intervalo_m, 0);
+    const esperado = lonDe((l.altitude_m - 300) / (0.05 * G.mpp));
+    l.pontos.forEach((p) => assert.ok(Math.abs(p[0] - esperado) < 2e-6, l.altitude_m + " m: " + p[0] + " × " + esperado));
+    const lats = l.pontos.map((p) => p[1]);
+    assert.ok(Math.max(...lats) >= cx[3] && Math.min(...lats) <= cx[1], "a curva atravessa a caixa");
+  });
+  // cone com o topo no meio da janela do relevo
+  const cone = terreno(PLAT, PLON, 0), m = Math.floor(G.lado / 2);
+  for (let i = 0; i < G.lado; i++) for (let j = 0; j < G.lado; j++) cone.alturas[i * G.lado + j] = 500 - 4 * Math.hypot(i - m, j - m);
+  const latDe = (i) => Math.atan(Math.sinh(Math.PI * (1 - 2 * (G.y0 + i + 0.5) / n2))) / RAD;
+  const larga = [lonDe(m - 20), latDe(m + 20), lonDe(m + 20), latDe(m - 20)];
+  const k = I.curvas(cone, larga, TAB), aneis = k.linhas.filter((l) => l.altitude_m >= 440 && l.altitude_m < 500);
+  assert.ok(aneis.length >= 3, k.linhas.map((l) => l.altitude_m).join(" "));
+  aneis.forEach((l) => {
+    assert.deepEqual(l.pontos[0], l.pontos[l.pontos.length - 1], "anel fechado");
+    const raio = (500 - l.altitude_m) / 4;
+    l.pontos.forEach((p) => {
+      const x = (p[0] + 180) / 360 * n2 - G.x0 - 0.5, la = p[1] * RAD;
+      const y = (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n2 - G.y0 - 0.5;
+      assert.ok(Math.abs(Math.hypot(x - m, y - m) - raio) < 0.13, "raio de " + raio + " pixels");
+    });
+  });
+  assert.equal(I.curvas(null, cx, TAB), null);
+  const plano = I.curvas(terreno(PLAT, PLON, 0), cx, TAB);
+  assert.deepEqual(plano.linhas, []);
+});

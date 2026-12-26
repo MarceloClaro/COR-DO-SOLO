@@ -57,7 +57,7 @@ Ausência é nulo em todas as colunas. Análise sem levantamento fica com as col
 | `terr_sg_argila_0_30_pct`, `terr_sg_argila_30_100_pct` | SoilGrids 2.0, 250 m | % | covariável (estimativa global, nunca alvo) |
 | `terr_sg_ph_agua` | SoilGrids 2.0, 250 m | — | covariável (idem) |
 | `terr_sg_carbono_g_kg` | SoilGrids 2.0, 250 m | g/kg | covariável (idem) |
-| `terr_npp_ms_t_ha_ano` | MODIS MOD17A3HGF, 500 m | t de matéria seca/ha por ano | covariável |
+| `terr_npp_ms_t_ha_ano` | MODIS MYD17A3HGF, 500 m (até a 1.7.0, MOD17A3HGF) | t de matéria seca/ha por ano | covariável |
 | `terr_altitude_m` | modelo de elevação (pixel de cerca de 38 m) | m | covariável |
 | `terr_declive_ponto_pct`, `terr_declive_medio_pct` | idem; médio num raio de 500 m | % | covariável |
 | `terr_tpi_m` | idem (índice de posição topográfica) | m | covariável |
@@ -165,7 +165,7 @@ Fonte que falhou aparece como limitação, com o motivo. As referências novas s
 
 ## 9. Ponta a ponta
 
-O teste de ponta a ponta simula a ANA, a NOAA e o ORNL (por banda) com as respostas gravadas em `tests/geociencias/respostas.json` e confere: as linhas das geociências e os 8 mapas no cartão do território; os dois levantamentos da amostra no banco, com a data de referência e a mesma altitude no território e no IGRF; o laudo com as três subseções e os mapas de drenagem e magnético; os valores de laboratório gravados com a análise (vírgula decimal aceita, "<1" recusado com o motivo, correção guardada no histórico, foto nova sem alterar a análise mostrada); o resumo do lote com o valor recusado da planilha; a aba Estatística (completar 6 levantamentos, importar a planilha do laboratório com linha sem análise e valor não numérico, correlações, grupos, componentes, espacial e preditores, cada cálculo gravado com o mesmo SHA-256 da tabela); a tabela e o dicionário exportados; e o JSON `geomaker-auditoria-2` com as lojas novas. Com `GEOMAKER_CAPTURAS=pasta`, o script grava capturas da aba e do cartão do território para revisão visual.
+O teste de ponta a ponta simula a ANA, a NOAA e o ORNL (pela banda e pela janela pedidas) com as respostas gravadas em `tests/geociencias/respostas.json` e confere: as linhas das geociências e os 8 mapas no cartão do território; os dois levantamentos da amostra no banco, com a data de referência e a mesma altitude no território e no IGRF; o laudo com as três subseções e os mapas de drenagem e magnético; os valores de laboratório gravados com a análise (vírgula decimal aceita, "<1" recusado com o motivo, correção guardada no histórico, foto nova sem alterar a análise mostrada); o resumo do lote com o valor recusado da planilha; a aba Estatística (completar 6 levantamentos, importar a planilha do laboratório com linha sem análise e valor não numérico, correlações, grupos, componentes, espacial e preditores, cada cálculo gravado com o mesmo SHA-256 da tabela); a tabela e o dicionário exportados; e o JSON `geomaker-auditoria-2` com as lojas novas. Com `GEOMAKER_CAPTURAS=pasta`, o script grava capturas da aba e do cartão do território para revisão visual.
 
 ## 10. Casos de aceite (`variaveis.js`)
 

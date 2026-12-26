@@ -25,6 +25,21 @@ test("quebra parágrafos dentro da largura disponível", () => {
   assert.deepEqual(d.quebrar("", 100, 10), [""]);
   const enorme = d.quebrar("a".repeat(500), 100, 10);
   enorme.forEach((l) => assert.ok(d.largura(l, 10) <= 100 + 1e-9));
+  // nome composto maior que a coluna separa no hífen
+  assert.deepEqual(d.quebrar("Espinafre-da-nova-zelândia", 100, 10), ["Espinafre-da-nova-", "zelândia"]);
+});
+
+test("endereço comprido separa depois da última barra que cabe, nunca no hífen nem em https://", () => {
+  const d = GeoPDF.documento(), url = "https://www.infoteca.cnptia.embrapa.br/bitstream/doc/887213/1/Catalogohortalicas.pdf";
+  assert.deepEqual(d.quebrar(url, 453, 12), ["https://www.infoteca.cnptia.embrapa.br/bitstream/doc/887213/1/", "Catalogohortalicas.pdf"]);
+  // depois da barra, o pedaço que ainda não cabe separa por caracteres: o hífen poderia ser do endereço
+  const comHifen = "https://exemplo.br/a-b-c-" + "d".repeat(40), partes = d.quebrar(comHifen, 100, 10);
+  assert.equal(partes[0], "https://exemplo.br/");
+  assert.ok(d.largura(comHifen.slice(19, 19 + partes[1].length + 1), 10) > 100, partes[1]);
+  assert.equal(partes.join(""), comHifen);
+  // sem barra no caminho, a primeira linha não fica só com "https://"
+  const semBarra = "https://exemplo-" + "d".repeat(40) + ".br", primeira = d.quebrar(semBarra, 100, 10)[0];
+  assert.ok(d.largura(semBarra.slice(0, primeira.length + 1), 10) > 100, primeira);
 });
 
 test("gera um PDF 1.4 válido, com xref correto, várias páginas, texto acentuado, desenho e JPEG", () => {
@@ -80,6 +95,18 @@ test("desenha o mapa dos biomas no PDF com o ponto da amostra", () => {
   assert.ok(s.length < 400000, "mapa simplificado para o PDF ficar leve");
 });
 
+test("o nome do ponto fica dentro da moldura do mapa: à esquerda do ponto quando não cabe à direita", () => {
+  const nomes = [[-7.1, -34.9, "Ponto na Paraíba"], [-5.04, -42.8, "DEMO-TERESINA-01"], [-9.9, -67.8, "Ponto no Acre"]];
+  nomes.forEach(([lat, lon, rotulo]) => {
+    const d = GeoPDF.documento(), escritos = [], texto = d.texto;
+    d.pagina();
+    d.texto = function (x, y, s, o) { if (s === rotulo) escritos.push({ x: o.alinhar === "direita" ? x - d.largura(s, o.tam, true) : x, w: d.largura(s, o.tam, true) }); return texto.apply(d, arguments); };
+    const caixa = mapa.desenharPDF(d, 40, 40, 450, 290, [{ lat, lon, cor: "#b3261e", rotulo }]);
+    assert.equal(escritos.length, 1, rotulo);
+    assert.ok(escritos[0].x >= caixa.x && escritos[0].x + escritos[0].w <= caixa.x + caixa.largura, `${rotulo}: de ${escritos[0].x} a ${escritos[0].x + escritos[0].w}`);
+  });
+});
+
 test("escreve itálico, texto justificado e palavras-chave nos metadados", () => {
   const d = GeoPDF.documento({ titulo: "Teste", palavras: "solos; SiBCS" });
   d.pagina();
@@ -125,4 +152,48 @@ test("espaço fixo na linha justificada: sai como o código 160, que não recebe
   assert.match(s, /\(\\?\xa0=\\?\xa00,46, com 103\) Tj|\(\\240=\\2400,46, com 103\) Tj/);
   assert.match(s, /\(10(\xa0|\\240)000 kg\) Tj/);
   assert.equal(GeoPDF.larguraTexto("a\u00a0b", 12), GeoPDF.larguraTexto("a b", 12), "mesma largura do espaço comum");
+});
+
+test("imagem indexada: grade de células exata, comprimida por corridas e com o fundo transparente", () => {
+  const d = GeoPDF.documento();
+  d.pagina();
+  // 5 × 3 células; o código 0 é o fundo
+  const linhas = [[[0, 2], [1, 3]], [[2, 1], [1, 4]], [[0, 5]]], paleta = [[255, 255, 255], [168, 210, 120], [70, 130, 200]];
+  d.imagemIndexada(linhas, paleta, 100, 200, 50, 30);
+  const s = latin1(d.bytes()), obj = /<< \/Type \/XObject \/Subtype \/Image \/Width (\d+) \/Height (\d+) ([^\n]*)>>\nstream\n([\s\S]*?)\nendstream/.exec(s);
+  assert.ok(obj, "um XObject de imagem");
+  const [, w, h, resto, fluxo] = obj, f = Number(w) / 5;
+  assert.ok(Number.isInteger(f) && f >= 1 && Number(h) === 3 * f, "cada célula vira um quadrado de " + f + " pixels");
+  assert.ok(Number(w) >= 600, "ampliada antes, para o leitor não borrar a borda das células");
+  assert.match(resto, /\/ColorSpace \[\/Indexed \/DeviceRGB 2 <FFFFFFA8D2784682C8>\]/);
+  assert.match(resto, /\/BitsPerComponent 8 \/Mask \[0 0\] \/Filter \/RunLengthDecode/);
+  assert.equal(Number(/\/Length (\d+)/.exec(resto)[1]), fluxo.length);
+  // decodifica o RunLengthDecode e compara com a grade
+  const pixels = [];
+  let i = 0;
+  while (fluxo.charCodeAt(i) !== 128) {
+    const n = fluxo.charCodeAt(i++);
+    if (n < 128) for (let k = 0; k <= n; k++) pixels.push(fluxo.charCodeAt(i++));
+    else { const v = fluxo.charCodeAt(i++); for (let k = 0; k < 257 - n; k++) pixels.push(v); }
+  }
+  assert.equal(i, fluxo.length - 1, "termina no marcador de fim");
+  assert.equal(pixels.length, w * h);
+  const grade = linhas.map((l) => [].concat(...l.map(([c, n]) => Array(n).fill(c))));
+  for (let y = 0; y < h; y += Math.max(1, f - 1)) for (let x = 0; x < w; x++) assert.equal(pixels[y * w + x], grade[Math.floor(y / f)][Math.floor(x / f)]);
+  assert.match(s, /q 50 0 0 30 100 [\d.]+ cm \/Im1 Do Q/);
+  assert.ok(fluxo.length < 40000, "leve: " + fluxo.length);
+  // junto com um JPEG, cada imagem continua com o seu dicionário
+  d.imagemJPEG(new Uint8Array(fs.readFileSync(path.join(RAIZ, "..", "imagens", "solo1.jpg"))), 40, 300, 60, 80);
+  const s2 = latin1(d.bytes());
+  assert.match(s2, /\/XObject << \/Im1 \d+ 0 R \/Im2 \d+ 0 R >>/);
+  assert.match(s2, /\/Filter \/DCTDecode/);
+  assert.throws(() => d.imagemIndexada([[[0, 2]], [[1, 3]]], paleta, 0, 0, 1, 1), /linhas de tamanhos diferentes/);
+});
+
+test("linha com vários pontos num traço só", () => {
+  const d = GeoPDF.documento();
+  d.pagina();
+  d.poligonal([[10, 10], [20, 30], [40, 15]], { cor: [0, 0, 1], espessura: 1.2 });
+  const s = latin1(d.bytes());
+  assert.match(s, /q 0 0 1 RG 1\.2 w 1 J 1 j 10 [\d.]+ m 20 [\d.]+ l 40 [\d.]+ l S Q/);
 });

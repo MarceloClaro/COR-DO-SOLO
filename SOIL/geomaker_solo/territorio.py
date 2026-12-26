@@ -25,6 +25,7 @@ import json
 import math
 import re
 import ssl
+import time
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -44,6 +45,10 @@ _SEGURO = "-_.!~*'()"          # o mesmo conjunto que encodeURIComponent não co
 MAX_ITENS = 5
 _LUZ = (-0.5, 0.5, 0.7071067811865476)   # sol a noroeste (azimute 315°), 45° de altura
 _SETORES = ["norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"]
+_ENTRE_COMPOSICOES = 13        # dias: o menor intervalo entre composições do MODIS, na virada do ano
+_SERIE_INTEIRA = 120           # segundos: os pedidos de uma série do MODIS cabem no que o laudo espera pelos mapas
+_PASSAGEIRO = re.compile(r"HTTP 50[234]|falha de rede")   # costuma passar logo, nas palavras de motivo_do_erro
+_ESPERA_REPETIR = 1.5          # segundos antes do segundo pedido
 
 
 # ------------------------------------------------------------------ formatação --
@@ -53,26 +58,27 @@ def arred(x):
 
 
 def fmt(x, casas=1):
-    """Número com vírgula, arredondado meio para longe do zero; zeros finais saem (82,0 vira "82")."""
+    """Número com vírgula e ponto de milhar, arredondado meio para longe do zero; zeros finais saem (82,0 vira "82")."""
     escala = 10 ** casas
     k = math.floor(abs(x) * escala + 0.5)
     inteiro, frac = divmod(k, escala)
-    s = ("-" if x < 0 and k else "") + str(inteiro)
+    s = ("-" if x < 0 and k else "") + f"{inteiro:,}".replace(",", ".")
     if casas and frac:
         s += "," + str(frac).rjust(casas, "0").rstrip("0")
     return s
 
 
 def texto_valor(v):
-    """Valor em texto para o laudo: travessão se vazio, número com vírgula decimal, texto sem espaços repetidos."""
+    """Valor em texto para o laudo: travessão se vazio, número com vírgula decimal, texto sem espaços repetidos.
+    As cartas trazem "muito fraco : até 50m": sai sem espaço antes da pontuação e com a unidade separada do número."""
     if v is None or isinstance(v, bool):
         return "—"
     if isinstance(v, (int, float)):
         if not math.isfinite(v):
             return "—"
         return str(int(v)) if float(v).is_integer() else fmt(v, 1)
-    s = " ".join(str(v).split())
-    return s or "—"
+    s = re.sub(r" ([:;,])(?= |$)", r"\1", " ".join(str(v).split()))
+    return re.sub(r"( \d+)m(?=[ ,;.)]|$)", r"\1 m", s) or "—"
 
 
 def _normal(s):
@@ -155,6 +161,24 @@ def _base(f):
     return {"id": f["id"], "camada": f["camada"], "grupo": f["grupo"], "fonte": f["fonte"], "raio_m": f["raio_m"]}
 
 
+def motivo_do_erro(e):
+    """Erro da consulta em palavras: o nome técnico (TimeoutError, HTTPError) não diz nada a quem lê o laudo."""
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError):
+        return "tempo esgotado"
+    if isinstance(e, OSError):
+        return "falha de rede"
+    return "resposta que não se lê" if isinstance(e, (ValueError, KeyError, TypeError)) else "erro na consulta"
+
+
+def _saida_da_falha(grupo):
+    """O mapa do ONR não tem NDVI, SoilGrids nem as cartas do IBGE: para essas camadas, a saída é consultar de novo."""
+    if grupo in ("Meio físico", "Vegetação e biomassa"):
+        return "Consulte de novo mais tarde."
+    return "Confira no mapa do ONR."
+
+
 def falha(fonte_id, motivo):
     """Resultado de uma fonte que não respondeu (situação "falhou", com o motivo no texto)."""
     r = _base(POR_ID[fonte_id])
@@ -166,7 +190,8 @@ def falha(fonte_id, motivo):
             "alerta": False,
             "texto": "Sem resposta do serviço ("
             + (" ".join(str(motivo).split()) or "erro")
-            + "). Confira no mapa do ONR.",
+            + "). "
+            + _saida_da_falha(r["grupo"]),
         }
     )
     return r
@@ -179,7 +204,7 @@ def _rotulo(fonte, attrs):
     def campo(m):
         v = attrs.get(m.group(1))
         return texto_valor((valores.get(m.group(1)) or {}).get(str(v), v))
-    return re.sub(r"\{(\w+)\}", campo, fonte["rotulo"])
+    return re.sub(": —$", "", re.sub(r"\{(\w+)\}", campo, fonte["rotulo"]))
 
 
 def _fase(v):
@@ -343,6 +368,37 @@ def resumo_modis(fonte, resposta):
     return {"media_kgc_m2": media, "ms_t_ha_ano": ms, "anos": anos, "texto": texto}
 
 
+def lacunas(resposta, anual=False):
+    """O que o serviço não entregou de uma série do MODIS (buscar_serie), em frase para o fim do texto."""
+    itens = [f"ano de {d[:4]}" if anual else f"composição de {_data_br(d)}" for d in resposta.get("puladas", [])]
+    itens += [f"período de {_data_br(de)} a {_data_br(ate)}" for de, ate in resposta.get("sem_resposta", [])]
+    return " Ficou de fora, por falha do serviço: " + "; ".join(itens) + "." if itens else ""
+
+
+def _sem_valor(f, resposta):
+    """O serviço respondeu, mas o pixel não tem valor (água, área urbana, solo exposto) ou o período não tem composição
+    do satélite: não é falha, e o texto traz o motivo que a fonte informa. Sem leitura nenhuma, devolve None."""
+    lidas, classe = 0, None
+    if f["tipo"] == "soilgrids":
+        camadas = (resposta.get("properties") or {}).get("layers")
+        lidas = len(camadas) if isinstance(camadas, list) else 0
+    elif isinstance(resposta.get("subset"), list):
+        for s in resposta["subset"]:
+            v = (s.get("data") or [None])[0]
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                continue
+            lidas += 1
+            classe = f.get("classes_sem_valor", {}).get(str(v)) or classe
+    if not lidas and not resposta.get("sem_composicao"):
+        return None
+    motivo = f"a NASA o classifica como {classe} e não calcula a produção primária ali" if classe else f["sem_valor"]
+    falta = f"valor neste pixel: {motivo}" if lidas else "composição do satélite no período consultado"
+    r = _base(f)
+    r.update({"situacao": "sem_dados", "n": 0, "itens": [], "alerta": False,
+              "texto": f"O serviço respondeu, mas não há {falta}." + lacunas(resposta, f.get("anos"))})
+    return r
+
+
 def interpretar(fonte_id, resposta):
     """Resumo de uma camada: quantas feições, até 5 rótulos e um texto pronto para o laudo."""
     f = POR_ID[fonte_id]
@@ -355,8 +411,10 @@ def interpretar(fonte_id, resposta):
     if f["tipo"] in ("soilgrids", "modis"):
         s = resumo_soilgrids(resposta) if f["tipo"] == "soilgrids" else resumo_modis(f, resposta)
         if not s:
-            return falha(fonte_id, "sem dados no pixel")
-        r.update({"situacao": "ok", "n": 1, "itens": [], "alerta": False, "texto": s["texto"], "dados": s})
+            return _sem_valor(f, resposta) or falha(fonte_id, "sem dados no pixel")
+        s.update({k: resposta[k] for k in ("puladas", "sem_resposta") if resposta.get(k)})
+        r.update({"situacao": "ok", "n": 1, "itens": [], "alerta": False,
+                  "texto": s["texto"] + lacunas(resposta, f.get("anos")), "dados": s})
         return r
     feicoes = resposta.get("features")
     if not isinstance(feicoes, list):
@@ -566,7 +624,7 @@ def montar(lat, lon, resultados, quando):
            "geologia": (por.get("geologia") or {}).get("dados"),
            "soilgrids": (por.get("soilgrids") or {}).get("dados"),
            "alertas": sum(1 for r in resultados if r["alerta"]),
-           "falhas": sum(1 for r in resultados if r["situacao"] != "ok"),
+           "falhas": sum(1 for r in resultados if r["situacao"] == "falhou"),
            "resultados": resultados}
     lev["biomassa"] = biomassa(lev)
     return lev
@@ -578,7 +636,7 @@ def resumo(lev):
     partes = [f"{r['camada']} ({r['n']})" for r in atencao]
     t = ("Atenção: " + "; ".join(partes) + "." if partes else "Nenhuma restrição encontrada nas camadas consultadas.")
     if lev["falhas"]:
-        t += f" {lev['falhas']} serviço(s) sem resposta: confira no mapa do ONR."
+        t += f" {lev['falhas']} serviço{'' if lev['falhas'] == 1 else 's'} sem resposta: consulte de novo mais tarde."
     return t
 
 
@@ -694,6 +752,69 @@ def grade_terreno(geo, tiles):
     return out
 
 
+def _quantil(v, q):
+    """Quantil de uma lista já em ordem crescente, com interpolação linear."""
+    p = (len(v) - 1) * q
+    i = math.floor(p)
+    return v[i] + (v[i + 1] - v[i]) * (p - i) if i + 1 < len(v) else v[i]
+
+
+def corrigir_relevo(grade, lado):
+    """Tira os poços e picos do radar do relevo público e os refaz pelas vizinhas; o fundo do mar entra como 0 m.
+
+    Regra do acabamento do SRTM (Slater et al., 2006): sai a célula a mais de 100 m das oito vizinhas. Aqui conta a
+    mediana das oito, e a célula só sai se nenhuma vizinha boa chega perto dela: num paredão de verdade, alguma chega.
+    Saem junto as células em volta que a falha contaminou. Devolve {"alturas", "trocadas"}, como web/territorio.js.
+    """
+    par = MAPAS["terreno"]["falhas"]
+    ruim, trocadas = set(), []
+
+    def vizinhas(c, r):
+        i, j = divmod(c, lado)
+        for a in range(max(0, i - r), min(lado - 1, i + r) + 1):
+            for b in range(max(0, j - r), min(lado - 1, j + r) + 1):
+                if (a, b) != (i, j):
+                    yield a * lado + b, (a - i) ** 2 + (b - j) ** 2
+
+    def saltou(c):
+        v = [grade[q] for q, _ in vizinhas(c, 1)]
+        return (any(abs(x - grade[c]) > par["salto_m"] for x in v)
+                and abs(grade[c] - _quantil(sorted(v), 0.5)) > par["salto_m"])
+
+    def contaminada(c):
+        v = sorted(grade[q] for q, _ in vizinhas(c, par["raio"]) if q not in ruim)
+        if len(v) < par["minimo"]:
+            return False
+        folga = par["halo_iq"] * (_quantil(v, 0.75) - _quantil(v, 0.25))
+        return abs(grade[c] - _quantil(v, 0.5)) > max(par["halo_m"], folga)
+
+    salto = [saltou(c) for c in range(lado * lado)]
+    novas = [c for c, s in enumerate(salto) if s and all(
+        salto[q] or abs(grade[q] - grade[c]) >= par["perto_m"] for q, _ in vizinhas(c, 1))]
+    volta = 0
+    while novas:
+        ruim.update(novas)
+        trocadas += novas
+        novas = []
+        if volta < par["voltas"]:
+            for c in trocadas:
+                novas += [q for q, _ in vizinhas(c, 1) if q not in ruim and q not in novas and contaminada(q)]
+        volta += 1
+    alturas = list(grade)
+    for c in trocadas:
+        r, boas = par["raio"], []
+        while len(boas) < par["minimo"] and r < max(lado, par["raio"] + 1):
+            boas = [(grade[q], d2) for q, d2 in vizinhas(c, r) if q not in ruim]
+            r += 1
+        soma = peso = 0
+        for h, d2 in boas:
+            soma += h / d2
+            peso += 1 / d2
+        if boas:
+            alturas[c] = soma / peso
+    return {"alturas": [0 if h < 0 else h for h in alturas], "trocadas": len(trocadas)}
+
+
 def _gradiente(g, lado, mpp, i, j):
     """Gradiente de Horn (leste, norte) com as bordas repetidas."""
     def z(a, b):
@@ -722,8 +843,11 @@ def intervalo_curvas(amplitude):
     return 500
 
 
-def terreno(grade, geo):
-    """Altitude, declive no ponto e médio, classe de relevo do SiBCS, orientação e posição na paisagem."""
+def terreno(grade, geo, trocadas=0):
+    """Altitude, declive no ponto e médio, classe de relevo do SiBCS, orientação e posição na paisagem.
+
+    trocadas: quantas células corrigir_relevo refez (o texto conta).
+    """
     lado, mpp, c = geo["lado"], geo["mpp"], geo["c"]
     q = MAPAS["terreno"]["raio_media_m"] / mpp
     r2 = q * q
@@ -766,6 +890,12 @@ def terreno(grade, geo):
         f"paisagem: {pos} (índice de posição topográfica {fmt(tpi, 1)} m). Amplitude de {fmt(amp, 0)} m na janela de "
         f"{km} × {km} km; curvas de nível a cada {intv} m."
     )
+    if trocadas == 1:
+        texto += (" 1 célula do modelo de relevo tinha altitude impossível, falha do radar, e foi refeita pelas "
+                  "vizinhas.")
+    elif trocadas:
+        texto += (f" {trocadas} células do modelo de relevo tinham altitude impossível, falha do radar, e foram "
+                  "refeitas pelas vizinhas.")
     return {
         "altitude_m": alt,
         "declive_ponto_pct": d_ponto,
@@ -779,6 +909,7 @@ def terreno(grade, geo):
         "amplitude_m": amp,
         "intervalo_curvas_m": intv,
         "texto": texto,
+        "celulas_trocadas": trocadas,
     }
 
 
@@ -826,7 +957,21 @@ def imagem_terreno(grade, geo, modo="topografia"):
 
 # ---------------------------------------------------------------------- consulta --
 def _abrir(url, tempo_limite, accept="*/*"):
+    """O corpo da resposta. Servidor sobrecarregado e falha de rede ganham um segundo pedido, dentro do mesmo
+    tempo-limite (docs/AGUA_SOLO_ESPEC.md, M10)."""
     req = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": "GeoMakerSolo"})
+    comeco = time.monotonic()
+    try:
+        return _pedir(req, tempo_limite)
+    except OSError as e:
+        resta = tempo_limite - (time.monotonic() - comeco) - _ESPERA_REPETIR
+        if not _PASSAGEIRO.fullmatch(motivo_do_erro(e)) or resta <= 0:
+            raise
+    time.sleep(_ESPERA_REPETIR)
+    return _pedir(req, resta)
+
+
+def _pedir(req, tempo_limite):
     try:
         with urllib.request.urlopen(req, timeout=tempo_limite) as resp:
             return resp.read()
@@ -848,6 +993,56 @@ def _baixar(url, tempo_limite=30):
     return _abrir(url, tempo_limite)
 
 
+def _dia_do_modis(s):
+    """A2026329 é 25/11/2026: ano e dia do ano."""
+    return datetime.datetime.strptime(s, "A%Y%j").date()
+
+
+def buscar_serie(buscar, url, limite):
+    """Série do MODIS no serviço do ORNL (docs/GEOCIENCIAS_FONTES.md, seção 4).
+
+    Uma composição com defeito derruba todo pedido cuja janela a inclui (HTTP 400, com a data no corpo): o pedido é
+    refeito sem ela, antes e depois da data, em até três datas seguidas e só dentro do primeiro tempo-limite. O que
+    ficou de fora vai em "puladas" (datas) e "sem_resposta" (períodos). Período sem composição nenhuma é resposta, não
+    falha ("sem_composicao")."""
+    comeco, puladas, mudos, erros = time.monotonic(), [], [], []
+
+    def pedir(a, b, vez):
+        u = re.sub(r"startDate=A\d{7}", "startDate=" + data_modis(a), url)
+        resta = max(1, min(limite, _SERIE_INTEIRA - (time.monotonic() - comeco)))
+        try:
+            return buscar(re.sub(r"endDate=A\d{7}", "endDate=" + data_modis(b), u), resta)
+        except urllib.error.HTTPError as e:
+            corpo = e.fp.read(1000).decode("utf-8", "replace") if e.fp else ""
+            if "No data available" in corpo:
+                return {"subset": [], "sem_composicao": True}
+            m = re.search(r"modis_date=(A\d{7})", corpo)
+            ruim = _dia_do_modis(m.group(1)) if m else None
+            if ruim is None or not a <= ruim <= b or vez == 3 or time.monotonic() - comeco > limite:
+                raise
+        puladas.append(ruim.isoformat())
+        partes, subset, um_dia = [], [], datetime.timedelta(days=1)
+        if ruim > a:
+            partes.append((a, ruim - um_dia))
+        if (b - ruim).days >= _ENTRE_COMPOSICOES:
+            partes.append((ruim + um_dia, b))
+        for de, ate in partes:
+            try:
+                subset += pedir(de, ate, vez + 1)["subset"]
+            except Exception as e:  # pylint: disable=broad-exception-caught  # a parte sem resposta fica declarada
+                mudos.append([de.isoformat(), ate.isoformat()])
+                erros.append(e)
+        return {"subset": subset}
+
+    resposta = pedir(*(_dia_do_modis(re.search(k + r"=(A\d{7})", url).group(1)) for k in ("startDate", "endDate")), 0)
+    if not puladas:
+        return resposta
+    if not resposta["subset"] and erros:
+        raise erros[0]
+    return {"subset": resposta["subset"], "sem_composicao": not resposta["subset"], "puladas": sorted(puladas),
+            "sem_resposta": mudos}
+
+
 def levantar(lat, lon, buscar=None, tempo_limite=None, hoje=None):
     """Consulta todas as camadas no ponto. Nunca lança erro: cada serviço que falha vira uma linha "falhou"."""
     buscar = buscar or _buscar_http
@@ -859,9 +1054,10 @@ def levantar(lat, lon, buscar=None, tempo_limite=None, hoje=None):
             return falha(fonte["id"], "UF do ponto desconhecida")
         try:
             limite = tempo_limite or fonte.get("tempo_limite_s") or TERRITORIO["tempo_limite_s"]
-            return interpretar(fonte["id"], buscar(url, limite))
+            resposta = buscar_serie(buscar, url, limite) if fonte["tipo"] == "modis" else buscar(url, limite)
+            return interpretar(fonte["id"], resposta)
         except Exception as e:  # pylint: disable=broad-exception-caught  # rede, tempo, JSON: vira linha "falhou"
-            return falha(fonte["id"], type(e).__name__)
+            return falha(fonte["id"], motivo_do_erro(e))
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
         futuros = {f["id"]: ex.submit(uma, f) for f in FONTES if f["id"] != "car"}
@@ -912,7 +1108,9 @@ def mapas(lat, lon, baixar=None):
         }
         grade = grade_terreno(geo, tiles)
         if grade:
-            est = terreno(grade, geo)
+            certo = corrigir_relevo(grade, geo["lado"])
+            grade = certo["alturas"]
+            est = terreno(grade, geo, certo["trocadas"])
             fonte = MAPAS["terreno"]["fonte"]
             for modo, titulo in (("topografia", "Mapa topográfico"), ("declive", "Mapa de declive")):
                 im = Image.frombytes("RGBA", (geo["lado"], geo["lado"]), bytes(imagem_terreno(grade, geo, modo)))

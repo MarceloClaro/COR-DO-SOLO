@@ -282,6 +282,14 @@ async function baixar(page, seletor, nome) {
   credito.modulos_car = await cr("#cr-modulos-car");
   credito.ponto_msg_agora = await consultar("#cr-consultar-territorio", "#cr-ponto-msg");
   credito.car = await page.inputValue("#cr-car");
+  // outra consulta, agora sem o SICAR e sem o relevo: os dois continuam sendo os da consulta anterior
+  servicos.controle.antes = (u) => (u.hostname === "geoserver.car.gov.br" ? { status: 200, body: JSON.stringify({ error: "fora do ar" }) } :
+    u.hostname === "s3.amazonaws.com" ? { status: 200, body: "" } : null);
+  credito.ponto_msg_sem_car = await consultar("#cr-consultar-territorio", "#cr-ponto-msg");
+  servicos.controle.antes = null;
+  credito.relevo_sem_servico = await page.evaluate(() => GeoApp.banco.listarLevantamentos().then((l) => l.filter((x) => x.tipo === "territorio")
+    .sort((a, b) => (a.consultado_em < b.consultado_em ? 1 : -1))[0].resultado.terreno));
+  credito.ponto_sem_car = await cr("#cr-ponto");
   // lista do MMA/INPE com o CAR do ponto: resposta 200 com corpo vazio, "não consta"
   credito.lista_mma = await consultar("#cr-lista-mma", "#cr-lista-mma-resultado");
   // evidência: só o tipo, o SHA-256, o tamanho e a data
@@ -329,6 +337,20 @@ async function baixar(page, seletor, nome) {
   await consultar("#cr-irr-power", "#cr-power-resultado");
   credito.et0 = await page.$$eval('#cr-irr-meses input[data-campo="et0"]', (l) => l.map((i) => i.value));
   credito.power = await cr("#cr-power-resultado");
+  // dossiê preenchido por uma versão até a 1.7.0: a ET0 da NASA sem a correção, com o Kc de um mês, é apontada depois do cálculo
+  const alertaEt0 = () => page.evaluate(() => { const p = document.querySelector("#cr-power-resultado .alerta"); return p ? p.textContent : ""; });
+  credito.et0_antiga = { antes: await alertaEt0() };
+  const crua = JSON.parse(fs.readFileSync(path.join(__dirname, "agro", "online", "power_mensal_2001_2025.json"), "utf8"));
+  const daNasa = await page.evaluate((r) => GeoAgro.et0Mensal(GeoAgro.climaPower(r)).meses.map((m) => String(Math.round(m.et0_mm * 10) / 10).replace(".", ",")), crua);
+  for (let m = 1; m <= 12; m++) await page.fill(`#cr-irr-meses input[data-mes="${m}"][data-campo="et0"]`, daNasa[m - 1]);
+  await page.fill('#cr-irr-meses input[data-mes="7"][data-campo="kc"]', "1,05");
+  await page.click("#cr-irr-calcular");
+  await page.waitForSelector("#cr-power-resultado .alerta", { timeout: 10000 });
+  credito.et0_antiga.aviso = await alertaEt0();
+  await page.click("#cr-irr-power");
+  await page.waitForFunction(() => !document.querySelector("#cr-power-resultado .alerta"), null, { timeout: 20000 });
+  credito.et0_antiga.depois = await alertaEt0();
+  credito.et0_antiga.valores = await page.$$eval('#cr-irr-meses input[data-campo="et0"]', (l) => l.map((i) => i.value));
   for (let m = 7; m <= 12; m++) await page.fill(`#cr-irr-meses input[data-mes="${m}"][data-campo="kc"]`, "1,05");
   await page.click("#cr-irr-calcular");
   await page.waitForFunction(() => document.getElementById("cr-irr-resultado").textContent.trim(), null, { timeout: 10000 });

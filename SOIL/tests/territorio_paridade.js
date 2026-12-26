@@ -3,6 +3,7 @@
  */
 const fs = require("fs");
 const { iniciar } = require("./js/_iniciar");
+const ORNL = require("./js/_ornl");
 
 const { territorio: T } = iniciar();
 const e = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
@@ -21,6 +22,8 @@ const saida = {
     topografia: Array.from(T.imagemTerreno(g.grade, g.geo, "topografia")),
     declive: Array.from(T.imagemTerreno(g.grade, g.geo, "declive")),
   })),
+  relevo: e.relevos.map((r) => T.corrigirRelevo(r.alturas, r.lado)),
+  terreno_trocado: [1, 7].map((n) => T.terreno(e.grades[0].grade, e.grades[0].geo, n)),
   tiles: e.pontos.map((p) => T.tilesTerreno(p.lat, p.lon)),
   legenda: T.inicioUltimaSecao(e.legenda.px, e.legenda.larg, e.legenda.alt),
   largura_legenda: T.larguraUtil(e.legenda.px, e.legenda.larg, e.legenda.alt, T.inicioUltimaSecao(e.legenda.px, e.legenda.larg, e.legenda.alt)),
@@ -29,4 +32,8 @@ const resultados = Object.keys(e.respostas).map((id) => T.interpretar(id, e.resp
 const lev = T.montar(e.pontos[0].lat, e.pontos[0].lon, resultados, "2026-12-11T12:00:00Z");
 saida.montar = lev;
 saida.resumo = T.resumo(lev);
-process.stdout.write(JSON.stringify(saida));
+Promise.all(e.series.map((c) => {
+  const s = ORNL.buscador(c.gravada, c.ruins, (ini) => (c.muda_desde && ini >= c.muda_desde ? 502 : 0));
+  return T.buscarSerie(s.buscar, c.url, 60).then((r) => T.interpretar("ndvi", r), (err) => T.falha("ndvi", T.motivoDoErro(err)))
+    .then((r) => ({ r, pedidos: s.pedidos.sort() }));
+})).then((series) => { process.stdout.write(JSON.stringify(Object.assign(saida, { series }))); });

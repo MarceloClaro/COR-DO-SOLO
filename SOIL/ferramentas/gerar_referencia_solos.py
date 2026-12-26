@@ -1,4 +1,5 @@
-"""Mede em perfis reais de solo as tabelas do classificador e grava dados/referencia_solos.json.
+"""Mede em perfis reais de solo as tabelas do classificador, treina o modelo de árvores e grava os dois arquivos:
+dados/referencia_solos.json e dados/modelo_solos.json (e os casos de teste do modelo, com entradas sorteadas).
 
 Fonte: BDSolos (Embrapa), arquivo "Dados morfológicos e analíticos de solos do Brasil", doi:10.48432/DDBVFO, licença
 Embrapa CC BY-NC 4.0. O arquivo fica fora do repositório: aqui só entram contagens, médias e quantis agregados, sem
@@ -7,7 +8,8 @@ nome de pessoa, sem número de perfil e sem coordenada de perfil (a vizinhança 
     python3 -I ferramentas/gerar_referencia_solos.py bdsolos.csv municipios.csv estados.csv
 
 Os dois últimos são a tabela de municípios e a de estados do IBGE com o centro de cada município (usada só quando o
-perfil não tem coordenada). A especificação está em docs/CLASSIFICACAO_ESPEC.md. Leva cerca de um minuto.
+perfil não tem coordenada). A especificação está em docs/CLASSIFICACAO_ESPEC.md. Precisa do scikit-learn e leva de
+cinco a seis minutos: o modelo é treinado dez vezes sem os levantamentos em que é testado e uma vez com todos.
 """
 import collections
 import csv
@@ -26,12 +28,16 @@ import numpy as np
 from scipy.optimize import minimize
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ))  # com -I a pasta do script não entra no caminho; o pacote geomaker_solo fica em SOIL/
+# com -I a pasta do script não entra no caminho; o pacote geomaker_solo fica em SOIL/
+sys.path[:0] = [str(RAIZ), str(RAIZ / "ferramentas")]
 
-from geomaker_solo import cor  # noqa: E402  # pylint: disable=wrong-import-position
+import modelo_solos  # noqa: E402  # pylint: disable=wrong-import-position
+from geomaker_solo import arvores, cor  # noqa: E402  # pylint: disable=wrong-import-position
 from geomaker_solo.biomas import detectar_bioma  # noqa: E402  # pylint: disable=wrong-import-position
 
 SAIDA = RAIZ / "dados" / "referencia_solos.json"
+MODELO = RAIZ / "dados" / "modelo_solos.json"
+CASOS = RAIZ / "tests" / "modelo_solos" / "casos.json"
 SEMENTE = 20261224
 PARTES = 10          # validação cruzada: 10 partes, e um levantamento nunca aparece dos dois lados
 
@@ -74,7 +80,8 @@ COM_PAPEL = 4.0
 QUANTIS = [0.0, 0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 1.0]
 ALFA = 0.1
 LIMITES_CONFIANCA = (0.45, 0.70)           # probabilidade da 1ª classe: baixa, moderada, alta
-RESUMOS = {"cor": [], "cor_textura": ["textura"], "completo": [e for e, _ in EVIDENCIAS]}
+NOMES_EVIDENCIAS = [e for e, _ in EVIDENCIAS]
+RESUMOS = {"cor": [], "cor_textura": ["textura"], "completo": NOMES_EVIDENCIAS}
 
 COL = {"trab": 0, "pa": 8, "npa": 9, "uf": 21, "mun": 22, "lat": 26, "lon": 30, "relevo": 41, "sub": 59, "ordem": 60,
        "dren": 85, "simbolo": 104, "de": 105, "ate": 106, "umida": 110, "seca": 118, "grau": 125, "forma": 131,
@@ -408,16 +415,22 @@ def coordenadas(m):
 
 
 def ruido_da_camera(cores, neutras, sigma, rng, depois=lambda m, i: m):
-    """Cores como o app as leria com um erro gaussiano de sigma unidades CIELAB por canal."""
-    if not sigma:
+    """Cores como o app as leria com um erro gaussiano de sigma unidades CIELAB por canal (um só ou um por cor)."""
+    if not np.any(sigma):
         return np.array(cores, float)
-    cache, saida = {}, np.zeros((len(cores), 3))
+    sigma, cache, saida = np.broadcast_to(sigma, len(cores)), {}, np.zeros((len(cores), 3))
     for i, (h, v, c) in enumerate(cores):
         ficha = ficha_mais_parecida(h, v, c, neutras[i])
         if ficha not in cache:
             cache[ficha] = cor.rgb_para_lab(np.array(cor.rgb_da_notacao(ficha), float))
-        saida[i] = coordenadas(depois(cor.munsell_de_lab(cache[ficha] + rng.normal(0, sigma, 3)), i))
+        saida[i] = coordenadas(depois(cor.munsell_de_lab(cache[ficha] + rng.normal(0, sigma[i], 3)), i))
     return saida
+
+
+def cores_lidas(dados, sigma):
+    """A cor de cada perfil como o app a leria com esse erro; o sorteio é sempre o mesmo."""
+    return ruido_da_camera(dados.cor, dados.neutra, sigma,
+                           np.random.default_rng(SEMENTE + int(100 * sigma) + (dados.horizonte == "A")))
 
 
 def logs_da_cor(dados, consulta):
@@ -429,15 +442,14 @@ def logs_da_cor(dados, consulta):
     return log
 
 
-def logs_fora_da_amostra(dados, base, sigma):
+def logs_fora_da_amostra(dados, base, leitura):
     """Logaritmo de cada fator, sempre com tabelas feitas sem o levantamento do próprio perfil.
 
     A cor e a textura vêm do horizonte da amostra; o lugar e as outras evidências, sempre da base do horizonte B,
     que é como o app as guarda.
     """
-    rng = np.random.default_rng(SEMENTE + int(100 * sigma) + (dados.horizonte == "A"))
     logs = {f: np.zeros((dados.n, len(CLASSES))) for f in ["local", "geral", "mosqueado", *NIVEIS]}
-    logs["cor"] = logs_da_cor(dados, ruido_da_camera(dados.cor, dados.neutra, sigma, rng))
+    logs["cor"] = logs_da_cor(dados, leitura)
     for parte in range(PARTES):
         teste, treino = np.flatnonzero(dados.parte == parte), np.flatnonzero(base.parte != parte)
         logs["local"][teste] = np.log(priori_local(base, treino, dados, teste))
@@ -518,6 +530,9 @@ def resumir(dados, p):
     m, maior = acertos(p, dados.classe), p.max(1)
     certo, com_registro = p.argmax(1) == dados.classe, dados.registrada >= 0
     saida = {c: round(float(m[c]), 3) for c in ("top1", "top3", "ordem", "logloss", "ece")}
+    # pontos percentuais entre a chance média das classes e a frequência real delas (0 = nenhuma classe exagerada)
+    real = np.bincount(dados.classe, minlength=len(CLASSES)) / dados.n
+    saida["desvio"] = round(float(50 * np.abs(p.mean(0) - real).sum()), 1)
     saida["top1_registrada"] = round(float((p.argmax(1) == dados.registrada)[com_registro].mean()), 3)
     saida["cobertura"] = cobertura_em_metades(dados, np.arange(dados.n), p)
     corte = corte_conformal(m["p_certa"])
@@ -530,9 +545,11 @@ def resumir(dados, p):
 
 
 def medir(caso):
-    """Pesos e desempenho de um horizonte num erro de cor. Os pesos de cada parte são ajustados sem ela."""
-    dados, base, sigma = caso
-    logs, tudo = logs_fora_da_amostra(dados, base, sigma), np.arange(dados.n)
+    """Pesos e desempenho de um horizonte num erro de cor, com a mistura das frequências e do modelo treinado. Os pesos
+    e o modelo de cada parte são ajustados sem ela."""
+    dados, base, sigma, modelos = caso
+    leitura = cores_lidas(dados, sigma)
+    logs, tudo = logs_fora_da_amostra(dados, base, leitura), np.arange(dados.n)
     saida = {"pesos": ajustar_pesos(dados, logs, tudo)}
     if not sigma:
         return saida
@@ -540,22 +557,28 @@ def medir(caso):
     completos = np.flatnonzero(np.all([dados.nivel[e] >= 0 for e, _ in EVIDENCIAS], axis=0))
     saida["n"], saida["completos"] = dados.n, len(completos)
 
-    def prever(nomes, linhas, local=True):
+    def prever(nomes, linhas, local=True, com_modelo=True):
         p = np.zeros((len(linhas), len(CLASSES)))
-        for parte, pesos in enumerate(por_parte):
+        visivel = np.tile([float(e in nomes) for e in NOMES_EVIDENCIAS], (dados.n, 1))
+        x = modelo_solos.entradas(dados, leitura, sigma, visivel, np.full(dados.n, local), NOMES_EVIDENCIAS)[linhas]
+        for parte, (pesos, modelo) in enumerate(zip(por_parte, modelos)):
             nesta = np.flatnonzero(dados.parte[linhas] == parte)
             p[nesta] = posteriori(logs, pesos, nomes, linhas[nesta], local)
+            if com_modelo and len(nesta):
+                p[nesta] = arvores.misturar(p[nesta], modelo.predict_proba(x[nesta]), modelo.classes_)[0]
         return p
 
     for rotulo_local, local in (("com_local", True), ("sem_local", False)):
         tabela = []
         for bits in range(2 ** len(EVIDENCIAS)):
-            nomes = [e for i, (e, _) in enumerate(EVIDENCIAS) if bits >> i & 1]
+            nomes = [e for i, e in enumerate(NOMES_EVIDENCIAS) if bits >> i & 1]
             m = acertos(prever(nomes, completos, local), dados.classe[completos])
             tabela.append([round(1000 * m["top1"]), round(1000 * m["top3"]), round(1000 * m["ordem"]),
                            math.floor(1000 * corte_conformal(m["p_certa"]))])
         saida[rotulo_local] = tabela
     saida["resumo"] = {nome: resumir(dados, prever(nomes, tudo)) for nome, nomes in RESUMOS.items()}
+    saida["sem_modelo"] = {nome: {c: v for c, v in resumir(dados, prever(nomes, tudo, com_modelo=False)).items()
+                                  if c not in ("confianca", "top1_registrada")} for nome, nomes in RESUMOS.items()}
     if sigma == COM_PAPEL and dados.horizonte == "B":
         saida["faixas"] = cobertura_das_faixas(dados, prever([], tudo), prever(["textura"], tudo))
     return saida
@@ -759,8 +782,44 @@ def concordancia_do_rotulo(perfis):
     return saida
 
 
+def casos_do_modelo(modelo, biomas):
+    """Entradas sorteadas (nenhuma é de um perfil real) e as chances que o scikit-learn dá, para testar o app."""
+    rng, n = np.random.default_rng(SEMENTE), 400
+    x = np.column_stack([rng.uniform(0, 15, n), rng.uniform(1.5, 8.5, n), rng.uniform(0, 8, n), rng.uniform(2, 10, n),
+                         rng.integers(0, 2, n), rng.uniform(-33, 5, n), rng.uniform(-73, -35, n),
+                         rng.integers(0, len(biomas), n), *(rng.integers(0, k, n) for _, k in EVIDENCIAS)]).round(4)
+    x[rng.random(n) < 0.15, 5:8] = np.nan                  # sem o lugar
+    x[:, 8:][rng.random((n, len(EVIDENCIAS))) < 0.4] = np.nan
+    return x, modelo.predict_proba(x)
+
+
+def gravar_modelo(modelo, conjuntos, fonte):
+    """dados/modelo_solos.json e os casos de teste; confere se o arquivo dá as chances do scikit-learn."""
+    b = conjuntos["B"]
+    exportado = modelo_solos.exportar(modelo, CLASSES, [*modelo_solos.ENTRADAS_FIXAS, *NOMES_EVIDENCIAS])
+    n = np.min([np.bincount(d.classe, minlength=len(CLASSES)) for d in conjuntos.values()], axis=0)
+    saida = {"_sobre": "Gerado por ferramentas/gerar_referencia_solos.py; não editar. Árvores de decisão, sem dado de "
+                       "perfil.", "fonte": fonte, "gerado_em": datetime.date.today().isoformat(),
+             "fora": [{"codigo": c, "perfis": int(n[k])} for k, c in enumerate(CLASSES)
+                      if c not in exportado["classes"]],
+             "biomas": b.biomas, **exportado}
+    x, p = casos_do_modelo(modelo, b.biomas)
+    diferenca = float(np.abs(arvores.chances(arvores.abrir(saida), x) - p).max())
+    if diferenca > 1e-3:
+        raise ValueError(f"o arquivo do modelo não repete o scikit-learn: {diferenca}")
+    texto = json.dumps(saida, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    MODELO.write_text(re.sub(r',(?="[a-z_]+":)', ",\n", texto) + "\n", encoding="utf-8")
+    CASOS.parent.mkdir(exist_ok=True)
+    casos = {"_sobre": "Entradas sorteadas e chances do scikit-learn; gerado por ferramentas/gerar_referencia_solos.py",
+             "entradas": [[None if math.isnan(v) else v for v in li] for li in x.tolist()],
+             "chances": p.round(6).tolist()}
+    CASOS.write_text(json.dumps(casos, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"{MODELO.name}: {MODELO.stat().st_size // 1024} KB; maior diferença para o scikit-learn {diferenca:.1e}")
+    return modelo_solos.sha256(exportado)
+
+
 def main():
-    """Lê a base, mede tudo e grava o JSON."""
+    """Lê a base, treina, mede tudo e grava os arquivos."""
     bdsolos, municipios, estados = sys.argv[1:4]
     total, perfis = ler_perfis(bdsolos)
     pelo_municipio = localizar(perfis, municipios, estados)
@@ -769,26 +828,31 @@ def main():
     dados = {h: montar_conjunto(perfis, h) for h in "AB"}
     b, umidade = dados["B"], regressao_umidade(perfis)
     casos = [(h, s) for h in "BA" for s in SIGMAS]
+    fonte = {"citacao": "EMBRAPA SOLOS. Dados morfológicos e analíticos de solos do Brasil. Versão 2. Brasília, DF: "
+                        "Redape, 2026.", "doi": "10.48432/DDBVFO", "url": "https://doi.org/10.48432/DDBVFO",
+             "licenca": "Embrapa CC BY-NC 4.0 (atribuição, uso não comercial)",
+             "md5": hashlib.md5(pathlib.Path(bdsolos).read_bytes()).hexdigest()}
+    linhas = modelo_solos.linhas_de_treino(dados.values(), ruido_da_camera, NOMES_EVIDENCIAS)
+    dentro = modelo_solos.classes_do_modelo(dados.values(), len(CLASSES))
     with multiprocessing.Pool(min(4, multiprocessing.cpu_count())) as grupo:
         conversao = grupo.apply_async(erro_da_conversao, (b, umidade))
-        medidas = dict(zip(casos, grupo.map(medir, [(dados[h], b, s) for h, s in casos], chunksize=1)))
+        partes = [(linhas, dentro, p) for p in [*range(PARTES), None]]
+        modelos = grupo.starmap(modelo_solos.treinar, partes, chunksize=1)
+        impressao = gravar_modelo(modelos.pop(), dados, fonte)  # antes da medição: um erro de gravação aparece logo
+        medidas = dict(zip(casos, grupo.map(medir, [(dados[h], b, s, modelos) for h, s in casos], chunksize=1)))
         umidade["conversao"] = conversao.get()
     contagens = {e: contar(b.classe, b.nivel[e], n).astype(int).tolist() for e, n in [*EVIDENCIAS, ("mosqueado", 2)]}
     contagens["textura_a"] = contar(dados["A"].classe, dados["A"].nivel["textura"], 4).astype(int).tolist()
     com_erro = SIGMAS[1:]
     saida = {
         "_sobre": "Gerado por ferramentas/gerar_referencia_solos.py; não editar. Só contagens e quantis agregados.",
-        "fonte": {
-            "citacao": "EMBRAPA SOLOS. Dados morfológicos e analíticos de solos do Brasil. Versão 2. Brasília, DF: "
-                       "Redape, 2026.", "doi": "10.48432/DDBVFO", "url": "https://doi.org/10.48432/DDBVFO",
-            "licenca": "Embrapa CC BY-NC 4.0 (atribuição, uso não comercial)",
-            "md5": hashlib.md5(pathlib.Path(bdsolos).read_bytes()).hexdigest()},
-        "gerado_em": datetime.date.today().isoformat(),
+        "fonte": fonte, "gerado_em": datetime.date.today().isoformat(),
+        "modelo_sha256": impressao,
         "perfis": {"na_base": total, "classificados": len(perfis), "usados": b.n, "usados_a": dados["A"].n,
                    "levantamentos": len({p["trab"] for p in b.perfis}), "coordenada_do_municipio": pelo_municipio},
         "classes": CLASSES, "ordens": {c: ORDEM[c[0]] for c in CLASSES},
         "n": {h: np.bincount(d.classe, minlength=len(CLASSES)).tolist() for h, d in dados.items()},
-        "parametros": PARAMETROS, "evidencias": [e for e, _ in EVIDENCIAS], "niveis": NIVEIS,
+        "parametros": PARAMETROS, "evidencias": NOMES_EVIDENCIAS, "niveis": NIVEIS,
         "cortes_gradiente": CORTES_GRADIENTE, "alfa": ALFA, "limites_confianca": LIMITES_CONFIANCA,
         "cores": {h: tabela_de_cores(d) for h, d in dados.items()},
         "biomas": {n: np.bincount(b.classe[b.bioma == i], minlength=len(CLASSES)).tolist()
@@ -799,7 +863,8 @@ def main():
         "desempenho": {h: {"n": medidas[(h, COM_PAPEL)]["n"], "completos": medidas[(h, COM_PAPEL)]["completos"],
                            "sigmas": com_erro,
                            **{q: [medidas[(h, s)][q] for s in com_erro] for q in ("com_local", "sem_local")},
-                           "resumo": {str(s): medidas[(h, s)]["resumo"] for s in com_erro}} for h in "AB"},
+                           **{q: {str(s): medidas[(h, s)][q] for s in com_erro} for q in ("resumo", "sem_modelo")}}
+                       for h in "AB"},
         "rotulos": concordancia_do_rotulo(perfis),
         "quantis": QUANTIS, "faixas": faixas_medidas(perfis),
         "faixas_cobertura": medidas[("B", COM_PAPEL)]["faixas"], "umidade": umidade,

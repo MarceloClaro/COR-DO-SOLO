@@ -43,6 +43,13 @@ test("resumo: o dia da fotografia é o da coleta, e o da análise só aparece qu
   assert.ok(!R.resumo(ctx).texto.includes("fotografada"));
 });
 
+test("as repetições da simulação saem com o ponto de milhar, como no resto do laudo", () => {
+  const ctx = contexto();
+  ctx.res.incerteza.n = 1000;
+  assert.match(R.resumo(ctx).texto, /, com 1\.000 repetições/);
+  assert.match(R.laudoTexto(ctx), /Monte Carlo \(1\.000 simulações\)/);
+});
+
 test("a tabela da cor não repete a cor medida, e toda notação usa vírgula", () => {
   assert.equal(motor.formatarMunsell("7.5YR 2.5/1"), "7,5YR 2,5/1");
   assert.equal(motor.formatarMunsell("N2.5"), "N 2,5/");
@@ -122,9 +129,11 @@ test("laudo em PDF: margens de 3 e 2 cm, corpo 12 com tamanho menor uniforme e a
   s.replace(/\/F[1245] ([\d.]+) Tf/g, (_, t) => { tamanhos[t] = (tamanhos[t] || 0) + 1; return ""; });
   assert.ok(tamanhos["12"] > 100 && tamanhos["10"] > 100, JSON.stringify(tamanhos));
   assert.ok(Object.keys(tamanhos).every((t) => Number(t) <= 12), "fonte 12 em todo o documento, sem títulos maiores");
-  const texto = Object.keys(tamanhos).filter((t) => Number(t) >= 9.5).reduce((a, t) => a + tamanhos[t], 0);
+  // 12 no texto; 10 em legendas, fontes, notas e quadros; 9 nos quadros de muitas colunas; abaixo disso, só rótulos internos das figuras
+  assert.deepEqual(Object.keys(tamanhos).filter((t) => Number(t) >= 8.5).sort(), ["10", "12", "9"], JSON.stringify(tamanhos));
+  const rotulos = Object.keys(tamanhos).filter((t) => Number(t) < 8.5).reduce((a, t) => a + tamanhos[t], 0);
   const total = Object.values(tamanhos).reduce((a, b) => a + b, 0);
-  assert.ok(texto / total > 0.85, "só rótulos internos das figuras ficam abaixo do tamanho menor uniforme");
+  assert.ok(rotulos / total < 0.05, "só rótulos internos das figuras ficam abaixo dos tamanhos menores uniformes");
   assert.match(s, /\/Author <FEFF0050.*?>/, "autor nos metadados");
   assert.match(s, /\/Keywords <FEFF/);
   assert.match(s, /\/F4 1[02] Tf \(et al\./, "et al. em itálico");
@@ -251,8 +260,6 @@ test("tabela maior que a página: continua, continuação e conclusão, com tít
   const antes = doc.numeroDePaginas();
   d.espaco(d.BASE - d.y - 120);
   const curta = Array.from({ length: 12 }, (_, i) => ["linha " + (i + 1), "1"]);
-  const altura = d.tabela([{ t: "Item", w: 0.7 }, { t: "Valor", w: 0.3, a: "d" }], curta, { titulo: "Tabela curta", fonte: "dados de teste.", medir: true });
-  assert.ok(altura > 120 && d.contagem.Tabela === 1, "medir não desenha nem numera");
   d.tabela([{ t: "Item", w: 0.7 }, { t: "Valor", w: 0.3, a: "d" }], curta, { titulo: "Tabela curta", fonte: "dados de teste." });
   const u = paginas(doc.bytes()).map(textos);
   assert.equal(u.length, antes + 1);
@@ -264,6 +271,7 @@ test("tabela maior que a página: continua, continuação e conclusão, com tít
 const fs = require("fs");
 const path = require("path");
 const { RAIZ } = require("./_iniciar");
+const ORNL = require("./_ornl");
 const Terr = require(path.join(RAIZ, "web", "territorio.js"));
 const Geo = require(path.join(RAIZ, "web", "geociencias.js"));
 Geo.iniciar(D);
@@ -276,7 +284,7 @@ async function levantamentos(semRede) {
   Terr.consultas(GLAT, GLON, "CE", "2026-12-11").forEach((c) => { porUrlT[c.url] = c.id; });
   const lev = await Terr.levantar(GLAT, GLON, { buscar: (u) => Promise.resolve(RESP_T[porUrlT[u]]), hoje: "2026-12-11", agora: "2026-12-11T12:00:00Z" });
   const porUrlG = {}, resp = { divisoes: RESP_G.divisoes.p1, ottobacia: RESP_G.ottobacia.p1, trechos: RESP_G.trechos.p1, magnetismo: RESP_G.magnetismo.p1 };
-  Object.keys(RESP_G.modis).forEach((k) => { resp[k] = RESP_G.modis[k]; });
+  resp.espectral = ORNL.todas(RESP_G.modis);
   Geo.consultas(GLAT, GLON, { data: "2026-11-30" }).forEach((c) => { porUrlG[c.url] = c.id; });
   const erro = () => Promise.reject(Object.assign(new Error("x"), { name: "AbortError" }));
   const geo = await Geo.levantar(GLAT, GLON, { buscar: semRede ? erro : (u) => Promise.resolve(JSON.parse(JSON.stringify(resp[porUrlG[u]]))),
@@ -315,12 +323,71 @@ test("laudo com geociências: bacia, campo magnético e índices espectrais, com
   assert.match(txt, /\nÍndices espectrais: /);
 });
 
+test("A68: a nota da tabela dos índices só fala em confiabilidade conferida quando a banda de qualidade veio", async () => {
+  const laudo = (tl) => [].concat(...paginas(R.laudoPDF(contexto({ lat: GLAT, lon: GLON }, { territorio: tl }))).map(textos)).join(" ");
+  const tl = await levantamentos(false), a = laudo(tl);
+  assert.match(a, /4 composições de 16 dias com confiabilidade boa ou marginal; pixel de 250 m/);
+  const sem = ORNL.todas(Object.assign({}, RESP_G.modis, { confiabilidade: null })), b = laudo(Object.assign({}, tl, { geo: Object.assign({}, tl.geo,
+    { espectral: Geo.interpretarEspectral(sem) }) }));
+  assert.match(b, /6 composições de 16 dias, sem a conferência de qualidade do pixel \(a banda de confiabilidade não veio\); pixel de 250 m/);
+  assert.ok(!/confiabilidade boa ou marginal/.test(b));
+  const uma = Object.assign({}, tl.geo.espectral, { n: 1 });
+  assert.match(laudo(Object.assign({}, tl, { geo: Object.assign({}, tl.geo, { espectral: uma }) })), /1 composição de 16 dias com confiabilidade/);
+});
+
+test("MODIS no laudo: a consulta nova cita o satélite Aqua, e a análise salva antes da 1.8.0 continua com o Terra", async () => {
+  const laudo = (tl) => [].concat(...paginas(R.laudoPDF(contexto({ lat: GLAT, lon: GLON }, { territorio: tl }))).map(textos)).join(" ");
+  const chaves = (tl) => R.referencias({ app: D.autor, data: "2026-12-11T10:00:00Z", territorio: tl }).map((r) => r.partes.join("")).join("\n");
+  const novo = await levantamentos(false), a = laudo(novo);
+  assert.match(a, /As composições de 16 dias são do produto MYD13Q1, do satélite Aqua \(Didan, 2021\)/);
+  assert.match(a, /MYD13Q1 MODIS\/Aqua vegetation indices/);
+  assert.match(a, /MYD17A3HGF MODIS\/Aqua net primary production/);
+  assert.ok(!/MOD1[37]|MODIS\/Terra|satélite Terra/.test(a), "nada do Terra na consulta nova");
+  const antigo = JSON.parse(JSON.stringify(novo).replace(/MYD1/g, "MOD1")), b = laudo(antigo);
+  assert.match(b, /são do produto MOD13Q1, do satélite Terra \(Didan, 2021\)/);
+  assert.match(b, /MOD13Q1 MODIS\/Terra vegetation indices/);
+  assert.match(b, /MOD17A3HGF MODIS\/Terra net primary production/);
+  assert.ok(!/MYD1|MODIS\/Aqua|satélite Aqua/.test(b), "os números salvos são do Terra, e a referência também");
+  // os dois satélites no mesmo laudo: o ano leva letra, na ordem da lista (NBR 10520)
+  const m = laudo(Object.assign({}, novo, { geo: antigo.geo }));
+  assert.match(m, /satélite Terra \(Didan, 2021a\)/);
+  assert.match(m, /\(Didan, 2021b[;)]/);
+  assert.match(m, /MOD13Q1 MODIS\/Terra.{0,90}V061.{0,6}Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021a\./);
+  assert.match(m, /MYD13Q1 MODIS\/Aqua.{0,90}V061.{0,6}Sioux Falls: NASA EOSDIS Land Processes DAAC, 2021b\./);
+  assert.ok(/MYD13Q1/.test(chaves(novo)) && !/MOD13Q1/.test(chaves(novo)));
+  assert.ok(/MOD13Q1/.test(chaves(antigo)) && !/MYD13Q1/.test(chaves(antigo)));
+});
+
+test("camada que respondeu sem valor no pixel sai como “sem valor”, conta como resposta e não deixa conta sem número", async () => {
+  const tl = await levantamentos(false), n = tl.lev.resultados.length;
+  const urbano = Terr.interpretar("npp", { subset: [{ calendar_date: "2025-01-01", data: [32762] }] });
+  tl.lev = Terr.montar(GLAT, GLON, tl.lev.resultados.map((r) => (r.id === "npp" ? urbano : r)), tl.lev.quando);
+  const t = [].concat(...paginas(R.laudoPDF(contexto({ lat: GLAT, lon: GLON }, { territorio: tl }))).map(textos)), junto = t.join(" ");
+  assert.match(junto, new RegExp("obteve resposta de " + n + " das " + n + " camadas"));
+  assert.ok(t.includes("sem valor") && !t.includes("sem resposta"));
+  assert.match(junto, /O NDVI vem de satélite \(MODIS, com pixel de 250 m\) e mistura o que há no pixel \(Didan, 2021\)\./);
+  assert.ok(!/A biomassa anual é estimada|MYD17A3HGF/.test(junto), "sem produção primária, nem a conta nem a referência dela");
+});
+
+test("A66: a camada que a consulta nova não trouxe sai com a resposta anterior e a data dela, no PDF e no texto", async () => {
+  const antes = await levantamentos(false), sem = await levantamentos(true);
+  const nova = Terr.montar(GLAT, GLON, antes.lev.resultados.map((r) => (/^(car|quilombolas)$/.test(r.id) ? Terr.falha(r.id, "HTTP 502") : r)), "2026-12-20T12:00:00Z");
+  const tl = Object.assign({}, antes, { lev: Terr.completarCamadas(nova, antes.lev), geo: Geo.completar(sem.geo, antes.geo) });
+  const ctx = contexto({ lat: GLAT, lon: GLON }, { territorio: tl });
+  const junto = [].concat(...paginas(R.laudoPDF(ctx)).map(textos)).join(" "), texto = R.laudoTexto(ctx);
+  const conta = (s) => (s.match(/Resposta da consulta de 11\/12\/2026 \d\d:\d\d; a consulta seguinte não trouxe esta camada\./g) || []).length;
+  assert.equal(conta(junto), 5, "CAR e quilombolas no quadro; bacia, magnetismo e índices nos parágrafos");
+  assert.equal(conta(texto), 4, "o alerta dos quilombolas e as três geociências");
+  assert.ok(!/sem resposta|Sem resposta/.test(junto + texto));
+  assert.ok(!/a consulta seguinte/.test(R.laudoTexto(contexto({ lat: GLAT, lon: GLON }, { territorio: antes }))));
+});
+
 test("laudo com geociências sem resposta: a falha vira limitação com o motivo, sem tabela vazia", async () => {
   const tl = await levantamentos(true);
   const ctx = contexto({ lat: GLAT, lon: GLON }, { territorio: tl });
   const t = [].concat(...paginas(R.laudoPDF(ctx)).map(textos)), junto = t.join(" ");
-  assert.match(junto, /Sem resposta dos serviços da ANA \(AbortError\)/);
-  assert.match(junto, /Sem resposta do serviço da NOAA \(AbortError\)/);
+  assert.match(junto, /Sem resposta dos serviços da ANA \(tempo esgotado\)/);
+  assert.match(junto, /Sem resposta do serviço da NOAA \(tempo esgotado\)/);
   assert.ok(!t.some((x) => /^Tabela \d+ – Índices espectrais/.test(x)), "sem índices, sem tabela");
   assert.match(junto, /a 301 m de altitude/, "o IGRF não depende de rede");
   assert.ok(!/undefined|NaN|null/.test(junto));

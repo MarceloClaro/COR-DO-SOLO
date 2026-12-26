@@ -19,15 +19,16 @@ import pytest
 
 from geomaker_solo import agro as A
 from geomaker_solo import agua as G
-from geomaker_solo.dados import AGUA as TAB, BASES_AGRO, CLASSES, CULTURAS
+from geomaker_solo.dados import AGUA as TAB, AJUSTE_ET0, BASES_AGRO, CLASSES, CULTURAS
 from test_agro import _comparar_com_js
 
 SOIL = pathlib.Path(__file__).resolve().parents[1]
 FIX = SOIL / "tests" / "agua"
 NODE = shutil.which("node")
-TABELAS = {"agua": TAB, "solos": CLASSES, "culturas": CULTURAS, "bases": BASES_AGRO}
+TABELAS = {"agua": TAB, "solos": CLASSES, "culturas": CULTURAS, "bases": BASES_AGRO, "ajuste": AJUSTE_ET0}
 T = "2026-12-16T13:00:00Z"
 LAT, LON = -5.178, -40.678
+AJUSTE = A.ajuste_inmet(LAT, LON, AJUSTE_ET0)
 COLETA = {"lat": LAT, "lon": LON, "data_hora_utc": T}
 CRATEUS, SAO_PAULO = 2304103, 3550308
 MILHO = TAB["culturas"]["Milho"]
@@ -104,7 +105,7 @@ def _dias(n, chuva, et0):
 
 def _serie_fixture():
     """ET0 da fixture e os dias (data, chuva, ET0) que o avaliar passa ao balanço."""
-    e = G.et0_diaria(G.ler_power_diario(DIARIO_RESP))
+    e = G.et0_diaria(G.ler_power_diario(DIARIO_RESP), AJUSTE)
     return e, [{"data": d["data"], "chuva": d["chuva"], "et0": d["et0"]} for d in e["dias"]]
 
 
@@ -167,7 +168,7 @@ def test_auditoria_do_produto():
     assert lista and all(x["produto"] == "agua_solo" for x in lista)
     assert [x for x in lista if x["resultado"] == "bloqueio"] == []
     alertas = " | ".join(x["mensagem"] for x in lista if x["resultado"] == "alerta")
-    assert "ALLSKY_SFC_SW_DWN sem valor em 3 dias: 05/11/2026" in alertas and "GEOS-IT" in alertas
+    assert "Radiação solar (ALLSKY_SFC_SW_DWN) sem valor em 3 dias: 05/11/2026" in alertas and "GEOS-IT" in alertas
     bloqueios = [((("diario", "ponto_fonte", "lat"), LAT + 0.02), "localizacao"),
                  ((("normais", "ponto_fonte", "lon"), LON - 0.02), "localizacao"),
                  ((("diario", "inicio"), "2026-08-17"), "cronologia"),
@@ -180,6 +181,13 @@ def test_auditoria_do_produto():
     for mudanca, verificacao in bloqueios:
         b = [x for x in G.conferir_produto(_alterado(p, mudanca), COLETA) if x["resultado"] == "bloqueio"]
         assert any(x["verificacao"] == verificacao for x in b), (mudanca, b)
+    # a mensagem diz o parâmetro em palavras, com a sigla da NASA entre parênteses
+    for mudanca, trecho in (((("normais", "unidades", "T2M_MAX_AVG"), "K"),
+                             "Média das temperaturas máximas (T2M_MAX_AVG) em K (esperada C)"),
+                            ((("diario", "valores", "PRECTOTCORR", 0), -1), "Chuva (PRECTOTCORR) com valor negativo"),
+                            ((("diario", "valores", "GWETTOP", 0), 1.2),
+                             "Umidade da superfície do solo (GWETTOP) fora de 0 a 1")):
+        assert any(trecho in x["mensagem"] for x in G.conferir_produto(_alterado(p, mudanca), COLETA)), trecho
     ind = G.conferir_produto({"estado": "indisponivel", "motivo": "sem internet", "modo": "coleta", "T": T}, COLETA)
     assert [(x["verificacao"], x["resultado"]) for x in ind] == [("procedencia", "alerta")]
     assert "sem internet" in ind[0]["mensagem"]
@@ -329,8 +337,14 @@ def test_et0_diaria_da_fixture_igual_ao_oraculo():
         _relativo(r[k], o[ko], 1e-12, k)
     _relativo(e["dias"][0]["et0"], o["primeiro"], 1e-12, "primeiro dia")
     assert e["dias"][79]["et0"] is None and "ALLSKY_SFC_SW_DWN" in e["dias"][79]["motivo"]
-    assert r["aviso"] == A.AVISO_POWER
+    assert r["aviso"] == AJUSTE["aviso"] and r["dias_corrigidos"] == o["com_et0"]
     _relativo(G.kc_fase(MILHO, "intermediaria", r["u2_media"], r["rhmin_media"])["kc"], OR["kc"], 1e-12, "Kc")
+    cru = G.et0_diaria(G.ler_power_diario(DIARIO_RESP))
+    assert cru["resumo"]["aviso"] == A.AVISO_POWER and cru["resumo"]["dias_corrigidos"] == 0
+    for k, ko in (("et0_total", "total"), ("et0_media", "media"), ("et0_max", "maxima"), ("u2_media", "u2_media"),
+                  ("rhmin_media", "rhmin_media")):
+        _relativo(r["nasa"][k], o["nasa"][ko], 1e-12, k)
+        assert cru["resumo"][k] == cru["resumo"]["nasa"][k] == r["nasa"][k]
 
 
 # ------------------------------------------------------------ Parte C: balanço --
@@ -509,7 +523,7 @@ def test_plano_mensal_com_a_chuva_de_ano_seco():
     assert (p["mes_critico"], p["meses_lixiviacao"]) == (o["mes_critico"], o["meses_lixiviacao"])
     _relativo(p["total_liquido"], o["total_liquido"], 1e-12)
     for m, om in zip(p["meses"], o["meses"]):
-        for k in ("kc", "et0_mm", "etc_mm", "chuva_normal", "p80", "necessidade"):
+        for k in ("kc", "u2", "rhmin", "et0_mm", "etc_mm", "chuva_normal", "p80", "necessidade"):
             _relativo(m[k], om[k], 1e-12, f"{k} mês {m['mes']}")
         if om["lamina"] is None:
             assert m["lamina"] is None and m["intervalo"] is None
@@ -525,12 +539,14 @@ def test_plano_mensal_com_a_chuva_de_ano_seco():
 
 def test_contexto_climatico_semiarido_oficial_e_indicadores():
     n = G.ler_normais(MENSAL_RESP)
-    com = G.contexto_clima(n, CRATEUS, BASES_AGRO, TAB)
+    com = G.contexto_clima(n, CRATEUS, BASES_AGRO, TAB, AJUSTE)
     assert com["oficial"]["semiarido"] is OR["semiarido_crateus"] and com["oficial"]["fontes"]
     _relativo(com["chuva_anual"], OR["plano"]["chuva_anual"], 1e-12)
     _relativo(com["et0_anual"], OR["plano"]["et0_anual"], 1e-12)
     _relativo(com["razao"], OR["plano"]["chuva_anual"] / OR["plano"]["et0_anual"], 1e-12)
-    assert com["rotulo_razao"] == "Penman-Monteith, POWER; não é o índice de Thornthwaite"
+    _relativo(com["et0_nasa_anual"], OR["plano"]["et0_nasa_anual"], 1e-12)
+    assert com["meses"] == A.et0_mensal(n, AJUSTE)["meses"], "a mesma conta da aba Crédito rural"
+    assert com["rotulo_razao"] == "Penman-Monteith; não é o índice de Thornthwaite"
     assert com["indicador_800"] is (OR["plano"]["chuva_anual"] <= 800) and com["hipotese_fao29"] is True
     sem = G.contexto_clima(n, None, BASES_AGRO, TAB)
     assert sem["oficial"] is None and sem["hipotese_fao29"] == sem["indicador_800"]
@@ -635,7 +651,7 @@ def test_culturas_sem_parametro_arroz_e_limitacoes():
         G.avaliar(_entrada(cultura="Uva"), TABELAS)
     for r in (euc, arroz, G.avaliar(_entrada(produto=None), TABELAS), G.avaliar(_entrada(), TABELAS)):
         assert r["limitacoes"] == TAB["textos"]["limitacoes"], r["situacao"]
-    assert len(TAB["textos"]["limitacoes"]) == 11
+    assert len(TAB["textos"]["limitacoes"]) == 12
 
 
 def test_avaliar_de_ponta_a_ponta_na_fixture():
@@ -820,7 +836,8 @@ def _casos_clima():
            _alterado(s, (("valores", "T2M_MAX"), [None] * 120)), _alterado(s, (("ponto_fonte",), None)),
            _alterado(s, (("valores", "PRECTOTCORR"), [None] * 120)), _alterado(s, (("valores", "WS2M", 6), -1)),
            _alterado(s, (("valores", "T2MDEW", 5), v["T2M_MAX"][5] + 3))]
-    return {"kc_fase": kc, "et0_diaria": [[x] for x in et0],
+    parcial = {**AJUSTE, "meses": [None if m["mes"] in (9, 11) else m for m in AJUSTE["meses"]]}
+    return {"kc_fase": kc, "et0_diaria": [[x, aj] for x in et0 for aj in (None, AJUSTE, parcial)] + [[s]],
             "ur_minima": [[30, 15], [20, 22], [35.5, 10.2], [0, -5], [-10, -20], [45, 30]]}
 
 
@@ -921,9 +938,13 @@ def _casos_plano():
               [_alterado(n, (("chuva_anos", "2001"), "x"), (("chuva_anos", "abcd"), [10.0] * 12)), MILHO,
                "intermediaria", op],
               [n, MILHO, "intermediaria", {**op, "sistema": "xyz"}]]
+    parcial = {**AJUSTE, "meses": [None if m["mes"] in (2, 9) else m for m in AJUSTE["meses"]]}
+    plano += [[n_, param, fase, {**op, "ajuste": aj}] for aj in (AJUSTE, parcial) for n_ in (
+        n, _alterado(n, (("meses", 4), None), (("meses", 7, "u2"), None))) for param in (MILHO, TAB["culturas"]["Caju"])
+              for fase in G.FASES]
     contexto = [[n, CRATEUS], [n, None], [n, SAO_PAULO], [n, "2304103"], [n, " 2304103 "], [n, 9999999], [n, 123],
                 [n, True], [_alterado(n, (("situacao",), "falha")), CRATEUS],
-                [_alterado(n, (("meses", 4, "chuva_mm"), None)), None]]
+                [_alterado(n, (("meses", 4, "chuva_mm"), None)), None], [n, CRATEUS, AJUSTE], [n, None, parcial]]
     return {"plano_mensal": plano, "contexto_clima": contexto}
 
 
@@ -1033,7 +1054,7 @@ _FUNCOES = {
     "trechos": G.trechos,
     "concordancia": G.concordancia, "percentil_seco": G.percentil_seco,
     "plano_mensal": lambda normais, param, fase, op: G.plano_mensal(normais, param, fase, {**op, "TAB": TAB}),
-    "contexto_clima": lambda normais, cod: G.contexto_clima(normais, cod, BASES_AGRO, TAB),
+    "contexto_clima": lambda normais, cod, ajuste=None: G.contexto_clima(normais, cod, BASES_AGRO, TAB, ajuste),
     "classes_agua": lambda a: G.classes_agua(a, TAB),
     "salinidade": lambda e, cult, sistema, rhmin: G.salinidade(e, cult, sistema, TAB, rhmin),
     "cruzamentos": lambda e: G.cruzamentos(e, TABELAS), "conferir_entrada": lambda e: G.conferir_entrada(e, TABELAS),

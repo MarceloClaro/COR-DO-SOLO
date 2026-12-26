@@ -18,6 +18,11 @@ const { chromium } = require('playwright');
       p.on('requestfailed', r => { if (r.url().startsWith(base)) falhas.push(`falhou ${r.url()}`); });
       await p.goto(base + rota, { waitUntil: 'load' });
       if (rota === '') {
+        // as imagens aparecem na proporção do estilo, e não esticadas pela altura do atributo "height"
+        const proporcoes = await p.evaluate(() => [['.video img', 16 / 9], ['.pagina img', 4 / 3]].flatMap(([s, r]) =>
+          Array.from(document.querySelectorAll(s)).map((i) => [s, i.clientWidth / i.clientHeight / r])));
+        assert.equal(proporcoes.length, 4);
+        proporcoes.forEach(([s, r]) => assert(Math.abs(r - 1) < 0.02, `${s} em ${w}px: ${r}`));
         assert(await p.locator('.leitura-medida').isVisible());
         await p.locator('label[for="cor-umida"]').click();
         assert(await p.locator('.leitura-umida').isVisible());

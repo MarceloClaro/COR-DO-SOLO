@@ -161,12 +161,26 @@ test("ordens: as cinco mais prováveis e o resto, somando o total", () => {
 });
 
 test("conta aberta: um fator por linha, com o peso e a frequência nas três primeiras classes", () => {
-  const res = analisar({ drenagem: "boa", relevo: "plano" }), h = T.conta(res), t = texto(h);
-  assert.equal(contar(h, /<tr>/g), 1 + res.conta.fatores.length + 1);          // cabeçalho, fatores e a chance
+  const res = analisar({ drenagem: "boa", relevo: "plano" }), h = T.conta(res), t = texto(h), m = res.conta.modelo;
+  assert.equal(contar(h, /<tr>/g), 1 + res.conta.fatores.length + 3);          // cabeçalho, fatores, as duas chances e a final
   for (const c of res.classes.slice(0, 3)) assert.ok(t.includes(c.codigo));
+  const p1 = (x) => (100 * x).toFixed(1).replace(".", ","), tres = res.classes.slice(0, 3).map((c) => c.codigo);
+  assert.ok(t.replace(/\s/g, "").includes("Chancepelasfrequências–" + tres.map((c) => p1(m.frequencias[c])).join("")), t);
+  assert.ok(t.replace(/\s/g, "").includes("Chancepelomodelotreinado–" + tres.map((c) => p1(m.chance[c])).join("")), t);
+  assert.match(t, /média geométrica/);
   assert.match(t, /Drenagem: Boa/);
   assert.match(t, /Relevo: Plano/);
   limpo(h);
+});
+
+test("conta aberta: a classe que o modelo não avalia aparece com traço, e a chance dela é a das frequências", () => {
+  const res = analisar({}), i = res.classes.findIndex((c) => res.conta.modelo.chance[c.codigo] === null);
+  assert.ok(i >= 0, "o Vertissolo Háplico fica fora do modelo");
+  const trocado = Object.assign({}, res, { classes: [res.classes[i]].concat(res.classes.filter((_, j) => j !== i)) });
+  const t = texto(T.conta(trocado));
+  assert.match(t.replace(/\s/g, ""), /Chancepelomodelotreinado––/);
+  assert.match(t, /poucos perfis medidos/);
+  limpo(T.conta(trocado));
 });
 
 test("calibrações: os dez itens com situação, fórmula, conta, resultado, contraprova e fonte", () => {

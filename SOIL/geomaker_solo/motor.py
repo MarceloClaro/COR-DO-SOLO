@@ -2,8 +2,8 @@
 
 Fluxo: recorte central -> correção da luz pela folha branca (opcional) e pelo perfil do aparelho (opcional) ->
 remoção de pixels que não são solo -> k-means em CIELAB -> cor Munsell de cada grupo -> cor úmida e seca ->
-probabilidade de cada classe do SiBCS medida em perfis reais (classificacao.py: cor x lugar x respostas de campo x
-modelo treinado opcional) -> incerteza por Monte Carlo -> composição medida -> aptidão das culturas.
+probabilidade de cada classe do SiBCS medida em perfis reais (classificacao.py: cor x lugar x respostas de campo, junto
+com o modelo treinado nos mesmos perfis) -> incerteza por Monte Carlo -> composição medida -> aptidão das culturas.
 """
 import math
 
@@ -14,7 +14,7 @@ from . import cor
 from .biomas import detectar_bioma
 from .dados import CALIBRACAO, CLASSES, CONFORMAL, CULTURAS, PERFIL_TEXTURAL, REFERENCIA
 
-VERSAO_MOTOR = "2.0.0"  # classificação medida em perfis reais: docs/CLASSIFICACAO_ESPEC.md
+VERSAO_MOTOR = "2.1.0"  # classificação medida em perfis reais: docs/CLASSIFICACAO_ESPEC.md
 MAX_PONTOS = 12000
 HORIZONTES = ("A", "B")
 N_SIMULACOES = 100
@@ -207,6 +207,12 @@ def _numero(x):
     return v if math.isfinite(v) else None
 
 
+def _teor_argila(x):
+    """Teor de argila informado, em %, ou None."""
+    v = _numero(x)
+    return v if v is not None and 0 < v <= 100 else None
+
+
 def relacao_textural(argila_a, argila_b, transicao_abrupta=False, regras=None):
     """Gradiente textural entre os horizontes A e B pelos critérios do SiBCS.
 
@@ -216,8 +222,8 @@ def relacao_textural(argila_a, argila_b, transicao_abrupta=False, regras=None):
     se atende ao gradiente do B textural e se há mudança textural abrupta.
     """
     regras = regras or PERFIL_TEXTURAL
-    a, b = _numero(argila_a), _numero(argila_b)
-    if a is None or b is None or not (0 < a <= 100 and 0 < b <= 100):
+    a, b = _teor_argila(argila_a), _teor_argila(argila_b)
+    if a is None or b is None:
         return None
     lim, dec = regras["limites"], cls.numero
     if a > 40:
@@ -380,7 +386,7 @@ def _aptidao_nas_classes(nome, probs, bioma, visto):
 def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=0.7,
                     k=4, ref_branco=None, modelo_probs=None, peso_modelo=1.0, bioma=None,
                     horizonte=None, profundidade_cm=None, simulacoes=N_SIMULACOES,
-                    argila_a=None, argila_b=None, transicao_abrupta=False, luz=None, perfil_cor=None,
+                    argila_a=None, argila_b=None, transicao_abrupta=False, luz=None, perfil_cor=None, modelo=True,
                     profundidade_solo=None, drenagem=None, estrutura=None, cerosidade=None, relevo=None):
     """Analisa uma imagem (array H x W x 3, 0-255) e retorna o resultado completo.
 
@@ -389,6 +395,8 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
     argila_a, argila_b, transicao_abrupta: perfil com dois horizontes (relacao_textural()).
     ref_branco, luz: cor da folha branca na foto e a luz do local ('ar_livre' ou 'interior').
     perfil_cor: calibração do aparelho ({id, A, b, sigma}); só vale com a folha branca.
+    modelo_probs, peso_modelo: chances de um modelo de fotos (TensorFlow). modelo: False deixa de fora o modelo
+    treinado em perfis (só as frequências).
     profundidade_solo, drenagem, estrutura, cerosidade, relevo: respostas de campo (códigos de dados.PERGUNTAS).
     """
     niveis = REFERENCIA["niveis"]
@@ -400,7 +408,8 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
     h, bioma = "A" if horizonte == "A" else "B", detectar_bioma(lat, lon) if bioma is None else bioma
     bnome, alertas, tato = bioma["nome"], [], escolha("textura", textura)
     perfil = relacao_textural(argila_a, argila_b, bool(transicao_abrupta))
-    argila_medida = perfil["argila_a" if h == "A" else "argila_b"] if perfil else None
+    argila_a, argila_b = _teor_argila(argila_a), _teor_argila(argila_b)
+    argila_medida = argila_a if h == "A" else argila_b   # a do horizonte da foto vale mesmo sem a do outro
     textura = tato or (None if argila_medida is None else cls.textura_da_argila(argila_medida))
     visto = {"profundidade_solo": escolha("profundidade", profundidade_solo), "drenagem": escolha("drenagem", drenagem),
              "estrutura": escolha("estrutura", estrutura), "cerosidade": escolha("cerosidade", cerosidade),
@@ -428,7 +437,7 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
 
     pedido = {"horizonte": h, "sigma": erro["total"], "lat": lat, "lon": lon, "bioma": bnome, "textura": textura,
               "gradiente": perfil["relacao"] if perfil else None, **visto, "mosqueado": mosqueado,
-              "modelo_probs": modelo_probs, "peso_modelo": peso_modelo}
+              "modelo_probs": modelo_probs, "peso_modelo": peso_modelo, "modelo": modelo}
     ctx = cls.contexto(**pedido)
     pr = cls.probabilidades(ctx, [(g["prop"], g["umida"]) for g in grupos])
     probs, fora_lista = dict(zip(cls.CODIGOS, (float(x) for x in pr["p"]))), float(pr["p"][-1])
@@ -475,7 +484,7 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
         alertas.append("Coordenadas fora do Brasil ou não informadas: a classificação não usou o lugar.")
     if confianca == "baixa":
         falta = desempenho["proximas"]
-        alertas.append("Confiança baixa: pela foto, várias classes são possíveis."
+        alertas.append("Confiança baixa: com o que foi informado, várias classes são possíveis."
                        + (f" A informação que mais ajuda agora é {cls.pedido_de(falta[0]['evidencia'])}." if falta
                           else " Confirme no campo com um profissional."))
 
@@ -484,8 +493,7 @@ def analisar_pixels(rgb, lat=None, lon=None, umidade="seco", textura=None, area=
         "entrada": {"lat": lat, "lon": lon, "umidade": estado, "textura": textura,
                     "textura_origem": "tato" if tato else "argila" if textura else None,
                     "horizonte": horizonte, "profundidade_cm": profundidade_cm,
-                    "argila_a": perfil["argila_a"] if perfil else None,
-                    "argila_b": perfil["argila_b"] if perfil else None,
+                    "argila_a": argila_a, "argila_b": argila_b,
                     "transicao_abrupta": bool(transicao_abrupta) if perfil else None, **visto,
                     "area": area, "k": k, "balanco_branco": com_folha,
                     "ref_branco": [float(v) for v in ref_branco[:3]] if com_folha else None, "luz": luz,

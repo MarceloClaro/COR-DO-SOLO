@@ -127,6 +127,7 @@
   function pct(x, casas) { return finito(x) ? numero(100 * x, casas === undefined ? 1 : casas) + "%" : ND; }
   function pctCurto(x) { return finito(x) ? curto(100 * x, 2) + "%" : ND; }
   function variacao(x) { return (x > 0 ? "+" : "") + curto(100 * x, 2) + "%"; }
+  function periodos(x, casas) { return numero(x, casas) + (Math.abs(x) >= 2 ? " períodos" : " período"); }
 
   function partesData(s) {
     var m = typeof s === "string" ? /^(\d{4})-(\d{2})-(\d{2})/.exec(s) : null;
@@ -328,6 +329,12 @@
     return out;
   }
 
+  /* A consulta que trouxe a camada: a última ou, quando o serviço não respondeu nela, a anterior (docs/AGUA_SOLO_ESPEC.md, M9). */
+  function quandoCamada(lev, id) {
+    var r = (Array.isArray(lev.resultados) ? lev.resultados : []).filter(function (x) { return objeto(x) && x.id === id; })[0];
+    return dataHoraUTC(r && r.consulta_em || lev.quando);
+  }
+
   function preparar(ctx) {
     if (!objeto(ctx) || !objeto(ctx.dossie)) erro("dossiê inválido");
     var av = ctx.avaliacao;
@@ -335,6 +342,7 @@
     var data = ctx.data === undefined || ctx.data === null ? new Date().toISOString() : ctx.data;
     if (typeof data !== "string" || !RE_HORA.test(data) || !Agro.dataValida(data.slice(0, 10))) erro("data da minuta: use ISO 8601 com fuso");
     if (!objeto(ctx.registro) || !Array.isArray(ctx.registro.perfis)) erro("registro de normas ausente");
+    if (!objeto(ctx.ajuste)) erro("tabela das estações do INMET ausente");
     var d = Dossie.normalizar(ctx.dossie), registro = ctx.registro, lev = objeto(d.levantamento) ? d.levantamento : null;
     var p = { d: d, av: av, registro: registro, bases: objeto(ctx.bases) ? ctx.bases : null, app: objeto(ctx.app) ? ctx.app : {},
       data: data, ano: data.slice(0, 4), codigo: Dossie.codigo(d), lev: lev, mun: municipioDe(lev), car: lev ? Agro.carDoPonto(lev) : null,
@@ -350,7 +358,10 @@
     p.solo = soloDe(d.calculos.solo);
     p.irr = irrigacaoDe(d.calculos.irrigacao);
     p.viab = viabilidadeDe(d.calculos.viabilidade);
-    p.et0 = ok(p.fontes.power) ? tente(function () { return Agro.et0Mensal(p.fontes.power.resultado); }) : null;
+    p.et0 = ok(p.fontes.power) ? tente(function () {
+      var c = p.fontes.power.resultado;
+      return Agro.et0Mensal(c, Agro.ajusteInmet(c.lat, c.lon, ctx.ajuste));
+    }) : null;
     return p;
   }
 
@@ -569,11 +580,11 @@
       d.paragrafo("Nenhum levantamento do território no dossiê: o CAR do ponto e a classe do imóvel não foram verificados. Escolha a " +
         "análise do ponto na aba “Crédito rural” ou consulte o território.");
     } else if (!p.car) {
-      d.paragrafo("O levantamento do território de " + dataHoraUTC(p.lev.quando) + " não encontrou um CAR só no ponto." +
+      d.paragrafo("O levantamento do território de " + quandoCamada(p.lev, "car") + " não encontrou um CAR só no ponto." +
         (lCar && objeto(lCar.triagem) && texto(lCar.triagem.nota) ? " Triagem do aplicativo: " + texto(lCar.triagem.nota, 900) : ""));
     } else {
       var car = p.car, cl = p.classe, cf = p.conferencia;
-      d.paragrafo(com("O levantamento do território de " + dataHoraUTC(p.lev.quando) + " encontrou um cadastro do CAR no ponto, com os " +
+      d.paragrafo(com("O levantamento do território de " + quandoCamada(p.lev, "car") + " encontrou um cadastro do CAR no ponto, com os " +
         "dados da consulta pública do SICAR", cc("reg:sicar_dic")) + "." + (cl ? com(" A classe do imóvel segue a área declarada no CAR e o " +
         "módulo fiscal do município", cc("reg:lei_8629", fontesMf)) + "." : "") + " O " + proximo("Quadro") + " resume o cadastro.");
       pares([
@@ -588,7 +599,7 @@
         cf ? ["Conferência dos módulos fiscais", cf.divergente ? "a área dividida pelo módulo fiscal dá " + numero(cf.calculados, 4) +
           ", e o CAR declara " + numero(cf.car, 4) + ": diferença de " + pct(cf.diferenca_rel, 1) + ", confira no SICAR" :
           "a área dividida pelo módulo fiscal (" + numero(cf.calculados, 4) + ") confere com o CAR (diferença de " + pct(cf.diferenca_rel, 1) + ")"] : null
-      ], { titulo: "CAR do ponto e classe do imóvel", fonte: "levantamento do território de " + dataHoraUTC(p.lev.quando) +
+      ], { titulo: "CAR do ponto e classe do imóvel", fonte: "levantamento do território de " + quandoCamada(p.lev, "car") +
         " (SICAR) e bases oficiais do aplicativo.", notas: cl ? cl.alertas.slice() : [] });
     }
     d.subsecao("Verificação de supressão de vegetação nativa");
@@ -775,22 +786,23 @@
     }
     var pw = p.fontes.power;
     if (pw) {
-      d.subsecao("ET0 e chuva da NASA POWER");
+      d.subsecao("ET0 e chuva no ponto");
       if (p.et0) {
-        var e0 = p.et0;
-        d.paragrafo(com(com("A ET0 de referência pode ser preenchida com as médias mensais da NASA POWER no ponto, de " +
-          (finito(e0.inicio) ? e0.inicio : ND) + " a " + (finito(e0.fim) ? e0.fim : ND), cc("web:nasa")) + ", com a ET0 pelo método de " +
-          "Penman-Monteith da FAO-56", cc("min:fao56")) + ": " + (finito(e0.total_et0_mm) ? numero(e0.total_et0_mm, 0) + " mm" : ND) + " de ET0 e " +
-          (finito(e0.total_chuva_mm) ? numero(e0.total_chuva_mm, 0) + " mm" : ND) + " de chuva no ano médio. É reanálise com células de " +
-          "cerca de 50 km, não medição no imóvel: a ET0 entra na calculadora como estimativa editável, e a chuva efetiva é escolha de " +
-          "quem faz o projeto.");
+        var e0 = p.et0, anos = (finito(e0.inicio) ? e0.inicio : ND) + " a " + (finito(e0.fim) ? e0.fim : ND);
+        var corrigida = e0.meses.some(function (m) { return m && m.fator !== null; });   // há estação do INMET a até 250 km em algum mês
+        var emMm = function (x) { return finito(x) ? numero(x, 0) + " mm" : ND; };
+        d.paragrafo(com(com("A ET0 de referência pode ser preenchida com as médias mensais no ponto, de " + anos + ", calculadas com os dados da NASA POWER", cc("web:nasa")) +
+          " pelo método de Penman-Monteith da FAO-56", cc("min:fao56")) + (corrigida ? com(", com o vento e um fator mensal das estações automáticas do INMET mais próximas", cc("inmet")) : "") +
+          ". No ano médio são " + emMm(e0.total_et0_mm) + " de ET0" + (corrigida ? " (seriam " + emMm(e0.total_et0_nasa_mm) + " sem a correção pelas estações)" : "") + " e " + emMm(e0.total_chuva_mm) +
+          " de chuva. " + e0.aviso + " A ET0 entra na calculadora como estimativa editável, e a chuva efetiva é escolha de quem faz o projeto.");
         var lsP = e0.meses.map(function (m, i) {
-          return [MESES[i], m ? numero(m.et0_mm, 1) : ND, m ? numero(m.chuva_mm, 1) : ND];
+          return [MESES[i]].concat(corrigida ? [m ? numero(m.et0_nasa_mm, 1) : ND] : [], [m ? numero(m.et0_mm, 1) : ND, m ? numero(m.chuva_mm, 1) : ND]);
         });
-        lsP.push([{ t: "Ano", negrito: true }, { t: numero(e0.total_et0_mm, 1), negrito: true }, { t: numero(e0.total_chuva_mm, 1), negrito: true }]);
-        tabela([{ t: "Mês", w: 0.34 }, { t: "ET0 (mm)", w: 0.33, a: "d" }, { t: "Chuva (mm)", w: 0.33, a: "d" }], lsP, {
-          titulo: "ET0 e chuva mensais da NASA POWER no ponto, médias de " + (finito(e0.inicio) ? e0.inicio : ND) + " a " + (finito(e0.fim) ? e0.fim : ND),
-          fonte: "NASA POWER, consulta de " + dataHoraUTC(pw.consultado_em) + "; ET0 calculada pelo aplicativo (FAO-56)." });
+        lsP.push([{ t: "Ano", negrito: true }].concat((corrigida ? [e0.total_et0_nasa_mm] : []).concat([e0.total_et0_mm, e0.total_chuva_mm]).map(function (x) { return { t: numero(x, 1), negrito: true }; })));
+        tabela(corrigida ? [{ t: "Mês", w: 0.25 }, { t: "ET0 sem correção (mm)", w: 0.25, a: "d" }, { t: "ET0 corrigida (mm)", w: 0.25, a: "d" }, { t: "Chuva (mm)", w: 0.25, a: "d" }] :
+          [{ t: "Mês", w: 0.34 }, { t: "ET0 (mm)", w: 0.33, a: "d" }, { t: "Chuva (mm)", w: 0.33, a: "d" }], lsP, {
+          titulo: "ET0 e chuva mensais no ponto, médias de " + anos,
+          fonte: "NASA POWER, consulta de " + dataHoraUTC(pw.consultado_em) + (corrigida ? "; INMET, estações automáticas" : "") + "; ET0 calculada pelo aplicativo (FAO-56)." });
       } else d.paragrafo("A consulta à NASA POWER de " + dataHoraUTC(pw.consultado_em) + " não deu a ET0 (" + motivoFalha(pw) + ").");
     }
 
@@ -806,8 +818,8 @@
       d.paragrafo("O fluxo do projeto em cada período é a receita menos o custo e o investimento; o do mutuário soma a liberação do crédito " +
         "e desconta o serviço da dívida. À taxa de " + pctCurto(v.taxa) + " por período, o valor presente líquido (VPL) do projeto é " +
         numero(v.vpl, 2) + " e a taxa interna de retorno (TIR) é " + tirTexto + ". O payback simples é de " +
-        (finito(v.payback) ? numero(v.payback, 2) + " período(s)" : "mais que o horizonte do projeto") + ", e o descontado, de " +
-        (finito(v.payback_descontado) ? numero(v.payback_descontado, 2) + " período(s)" : "mais que o horizonte do projeto") + ". " +
+        (finito(v.payback) ? periodos(v.payback, 2) : "mais que o horizonte do projeto") + ", e o descontado, de " +
+        (finito(v.payback_descontado) ? periodos(v.payback_descontado, 2) : "mais que o horizonte do projeto") + ". " +
         (finito(v.dscr_min) ? "O menor índice de cobertura do serviço da dívida (DSCR) é " + numero(v.dscr_min, 2) +
           (v.dscr_abaixo_de_1.length ? ", abaixo de 1 nos períodos " + emLista(v.dscr_abaixo_de_1.map(String)) : "") + ". " :
           "Não há serviço da dívida informado, e o DSCR não se aplica. ") +
@@ -830,7 +842,7 @@
           if (c.preco) vs.push("preço " + variacao(c.preco));
           if (c.producao) vs.push("produção " + variacao(c.producao));
           if (c.custo) vs.push("custo " + variacao(c.custo));
-          if (c.atraso) vs.push("receita com " + c.atraso + " período(s) de atraso");
+          if (c.atraso) vs.push("receita com " + periodos(c.atraso, 0) + " de atraso");
           return [c.nome, vs.join("; ") || "nenhuma", numero(c.vpl, 2), finito(c.tir) ? pct(c.tir, 2) : NA, finito(c.dscr_min) ? numero(c.dscr_min, 2) : NA];
         }), { titulo: "Cenários de sensibilidade do projeto", fonte: "cálculo do aplicativo com os dados do dossiê." });
       } else if (vb.erroCenarios) d.paragrafo("Os cenários guardados não passam na validação: " + texto(vb.erroCenarios, 300) + ".");
@@ -881,9 +893,11 @@
     var consultas = [];
     if (p.lev) {
       var rs = (Array.isArray(p.lev.resultados) ? p.lev.resultados : []).filter(objeto);
-      var okCam = rs.filter(function (x) { return x.situacao === "ok"; }).length;
+      var okCam = rs.filter(function (x) { return x.situacao === "ok" || x.situacao === "sem_dados"; }).length;
       consultas.push(["Levantamento do território do ponto (seção 3)", rs.map(function (x) {
-        return (texto(x.camada, 80) || texto(x.id, 40)) + (x.situacao === "ok" ? "" : " (sem resposta)");
+        var notas = (x.situacao === "ok" ? [] : [x.situacao === "sem_dados" ? "sem valor no ponto" : "sem resposta"])
+          .concat(x.consulta_em ? ["consulta de " + dataHoraUTC(x.consulta_em)] : []);
+        return (texto(x.camada, 80) || texto(x.id, 40)) + (notas.length ? " (" + notas.join("; ") + ")" : "");
       }).join("; ") || ND, dataHoraUTC(p.lev.quando) + "; " + okCam + " de " + rs.length + " camadas com resposta"]);
     }
     ["lista_mma", "power", "soilgrids", "pam"].concat(SERIES.map(function (n) { return "sgs_" + n; })).forEach(function (id) {
@@ -937,13 +951,14 @@
     return r ? texto(r.motivo, 200) || "sem motivo registrado" : "resposta não registrada";
   }
 
+  function contados(lista, um, varios) { var n = Array.isArray(lista) ? lista.length : 0; return n + " " + (n === 1 ? um : varios); }
   function situacaoConsulta(id, f) {
     if (!ok(f)) return "falha: " + motivoFalha(f);
     var r = f.resultado;
     if (id === "lista_mma") return r.consta === true ? "consta da lista" : r.consta === false ? "não consta" : "ok";
     if (id === "power") return finito(r.inicio) && finito(r.fim) ? "ok, " + (r.fim - r.inicio + 1) + " anos (" + r.inicio + " a " + r.fim + ")" : "ok";
-    if (id === "pam") return "ok, " + (Array.isArray(r.produtos) ? r.produtos.length : 0) + " produto(s)";
-    if (id.indexOf("sgs_") === 0) return "ok, " + (Array.isArray(r.valores) ? r.valores.length : 0) + " valor(es)";
+    if (id === "pam") return "ok, " + contados(r.produtos, "produto", "produtos");
+    if (id.indexOf("sgs_") === 0) return "ok, " + contados(r.valores, "valor", "valores");
     return "ok";
   }
 

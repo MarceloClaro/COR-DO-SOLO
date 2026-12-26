@@ -39,9 +39,11 @@ ESCALA = 10 ** 30
 FUNCOES = {
     "agua.js": ["limitar", "extremos", "maiorEt0", "propagarFaixa", "fracaoP", "pDoDia", "pDoLimiar",
                 "balancoIntervalo", "decisao", "balancoIrrigado", "evaporacaoIntervalo", "caminhoSuperficie",
-                "evaporacaoFaixa", "classeTextural", "brutos", "percentilSeco", "planoMensal", "salinidade"],
-    "agro.js": ["zarcAD", "et0Fao56"],
-    "motor.js": ["recomendar"],
+                "evaporacaoFaixa", "classeTextural", "brutos", "percentilSeco", "planoMensal", "salinidade",
+                "et0Diaria"],
+    "agro.js": ["zarcAD", "et0Fao56", "mesDasEstacoes"],
+    "motor.js": ["recomendar", "probabilidades"],
+    "criterios.js": ["calagem", "observar"],
 }
 
 
@@ -247,6 +249,14 @@ def casos(serie, tab, limiares):
             "tmin": tmin, "tmax": round(tmin + rng.uniform(2, 18), 1), "tdew": round(tmin - rng.uniform(0, 8), 1),
             "u2": round(rng.uniform(0, 7), 1), "rs": round(rng.uniform(5, 29), 1), "lat": round(rng.uniform(-33, 5), 2),
             "altitude": rng.randint(0, 1200), "dia_ano": rng.randint(1, 365), "g": 0}})
+    # correção da ET0: a série de Crateús e uma grade de pontos do país
+    lista.append({"conta": "corrigida"})
+    lista += [{"conta": "estacoes", "lat": la + 0.31, "lon": lo + 0.17} for la in range(-33, 6, 4)
+              for lo in range(-73, -34, 4)]
+    for _ in range(400):
+        lista.append({"conta": "calagem_al", "prnt": rng.randint(50, 100), "analise": {
+            "v_pct": round(rng.uniform(1, 95), 1), "ctc_t": round(rng.uniform(1, 25), 1), "argila": rng.randint(3, 70),
+            "m_pct": round(rng.uniform(0, 90), 1), "k": rng.choice([None, rng.randint(5, 300)])}})
     return lista
 
 
@@ -271,6 +281,12 @@ def _pares_plano(c, js):
     return [*meses, (_linha("comLixiviacao", js["total"], c["lr"]), [js["total_lr"]]), *sistemas]
 
 
+def _par_calagem_al(c, js):
+    a, (areia, por_mg, alvo, *resposta) = c["analise"], js
+    return [(_linha("calagemAluminio", str(int(areia)), a["v_pct"], a["ctc_t"], a["m_pct"], a["k"] or 0, por_mg, alvo,
+                    c["prnt"]), resposta)]
+
+
 # conta -> linhas para o Lean e o número do app que cada campo da resposta tem de reproduzir
 PARES = {
     "fracaoP": lambda c, js: [(_linha("fracaoP", c["p_tab"], c["fator"], c["etc"]), [js])],
@@ -284,7 +300,10 @@ PARES = {
     "sais": _pares_sais,
     "plano": _pares_plano,
     "calagem": lambda c, js: [(_linha("calagem", c["t"], c["v1"], js[0], c["prnt"], c["camada"]), [js[1]])],
+    "calagem_al": _par_calagem_al,
     "et0": lambda c, js: [(_linha("et0", *js[:8]), [js[8]])],
+    "corrigida": lambda c, js: [(_linha("et0Corrigida", *d[:9]), [d[9]]) for d in js],
+    "estacoes": lambda c, js: [(_linha("mediaEstacoes", 50, _dias(v)), [media]) for v, media in js],
     "ad": lambda c, js: [(_linha("baseAD", c["areia"], c["silte"], c["argila"]), js)],
 }
 

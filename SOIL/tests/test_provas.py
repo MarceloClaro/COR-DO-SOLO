@@ -17,8 +17,8 @@ PROVAS = SOIL / "provas"
 PERMITIDOS = {"propext", "Classical.choice", "Quot.sound"}
 
 
-def _ferramenta():
-    spec = importlib.util.spec_from_file_location("conferir_provas", SOIL / "ferramentas" / "conferir_provas.py")
+def _ferramenta(nome="conferir_provas"):
+    spec = importlib.util.spec_from_file_location(nome, SOIL / "ferramentas" / f"{nome}.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -52,7 +52,10 @@ def test_certificado_acompanha_as_fontes(cert):
     principais = {t["nome"] for t in cert["teoremas"] if t["titulo"]}
     assert {"faixa_contem_o_real", "irrigar_vale_sempre", "aguardar_vale_sempre", "medir_so_quando_preciso",
             "conta_da_agua_fecha", "irrigacao_ate_o_consumo", "classe_textural_correta", "limiar_exato",
-            "evaporacao_garantida_no_periodo", "evaporacao_garantida_nos_ultimos_dias"} <= principais
+            "evaporacao_garantida_no_periodo", "evaporacao_garantida_nos_ultimos_dias", "media_das_estacoes_entre",
+            "et0_e_o_vento", "et0_corrigida_entre", "conjunto_de_90", "juncao_guarda_a_soma",
+            "juncao_respeita_o_acordo", "cor_em_um_grupo_so", "folga_nao_troca_a_resposta",
+            "segunda_calagem_basta"} <= principais
 
 
 def test_paridade_exata_registrada(cert):
@@ -61,8 +64,21 @@ def test_paridade_exata_registrada(cert):
     assert par["casos"] >= 6000 and par["maior_diferenca"] < 1e-9
     contas = {c["conta"]: c for c in par["por_conta"]}
     for conta in ("fracaoP", "pDoLimiar", "balanco", "evaporacao", "evaporacaoFaixa", "manejo", "decisao", "textura",
-                  "baseAD", "lixiviacao", "comLixiviacao", "bruta", "rendimento", "necessidade", "calagem", "et0"):
+                  "baseAD", "lixiviacao", "comLixiviacao", "bruta", "rendimento", "necessidade", "calagem", "et0",
+                  "et0Corrigida", "mediaEstacoes", "calagemAluminio"):
         assert contas[conta]["casos"] > 0 and contas[conta]["divergencias"] == 0, conta
+
+
+def test_et0_igual_a_de_programas_independentes():
+    """RefET e pyfao56 chegam à ET0 do app; se a conta do app mudar sem nova comparação, o teste falha."""
+    lista, reais = _ferramenta("conferir_programas").casos()
+    app = _ferramenta("conferir_programas").do_app(lista)
+    grava = json.loads((SOIL / "dados" / "programas.json").read_text(encoding="utf-8"))["et0"]
+    assert [p["programa"] for p in grava] == ["RefET", "pyfao56"]
+    for prog in grava:
+        assert prog["dias_reais"] == reais >= 100 and prog["climas_sorteados"] == len(lista) - reais >= 400
+        assert prog["maior_diferenca_mm"] < 0.005 and prog["maior_diferenca_pct"] < 0.1
+        assert prog["media_et0_app"] == round(sum(app) / len(app), 4), "rode ferramentas/conferir_programas.py"
 
 
 def test_hipoteses_dos_teoremas_valem_em_todas_as_tabelas():
@@ -90,6 +106,9 @@ def test_hipoteses_dos_teoremas_valem_em_todas_as_tabelas():
         assert 0.1 * (campo - murcha) <= (1 - limiar) * campo <= 0.8 * (campo - murcha), linha
     assert 0 <= const["kcb_solo"] <= const["kc_max_solo"] and const["few"] >= 0
     assert all(0 < s["eficiencia"] <= 1 for s in tab["sistemas"])
+    # conjunto_de_90: a parte que pode ficar de fora é 10%, e os perfis medidos bastam para um corte (⌊a (n + 1)⌋ ≥ 1)
+    ref = json.loads((SOIL / "dados" / "referencia_solos.json").read_text(encoding="utf-8"))
+    assert ref["alfa"] == 0.1 and all(ref["desempenho"][h]["completos"] >= 9 for h in "AB")
 
 
 @pytest.mark.skipif(shutil.which("lake") is None or not (PROVAS / ".lake").exists(),

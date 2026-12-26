@@ -166,7 +166,11 @@ test("análise de sensibilidade tira ou troca uma informação por vez", () => {
   const base = motor.analisarPixels(img.rgb, Object.assign({}, op, { simulacoes: 0 }));
   const s = P.sensibilidade(img.rgb, op, base.classes[0].codigo);
   assert.deepEqual(s.cenarios.map((c) => c.cenario), ["Textura arenosa", "Textura média", "Textura argilosa", "Textura muito argilosa",
-    "3 cores (k-means)", "4 cores (k-means)", "5 cores (k-means)", "Sem o lugar"]);
+    "3 cores (k-means)", "4 cores (k-means)", "5 cores (k-means)", "Sem o modelo treinado", "Sem o lugar"]);
+  const sem = s.cenarios.find((c) => c.cenario === "Sem o modelo treinado"), f = base.conta.modelo.frequencias;
+  const melhor = Object.keys(D.classes).reduce((a, b) => (f[b] > f[a] ? b : a));
+  assert.equal(sem.codigo, melhor);
+  perto(sem.prob, f[melhor], 1e-12);
   s.cenarios.forEach((c) => { assert.ok(c.codigo && c.nome && c.prob > 0 && c.prob <= 1); assert.equal(typeof c.igual, "boolean"); });
   const arg = s.cenarios.find((c) => c.cenario === "Textura argilosa");
   assert.equal(arg.codigo, base.classes[0].codigo);
@@ -177,9 +181,9 @@ test("análise de sensibilidade tira ou troca uma informação por vez", () => {
   const cheio = Object.assign({}, op, { ref_branco: [240, 238, 230], luz: "ar_livre", drenagem: "ma", estrutura: "macica", argila_a: 20, argila_b: 45,
     perfil_cor: { id: "x", A: [[1, 0, 0], [0, 1.1, 0], [0, 0, 1]], b: [0, 0, 0], sigma: 3 } });
   const t = P.sensibilidade(img.rgb, cheio, "GX"), por = Object.fromEntries(t.cenarios.map((c) => [c.cenario, c]));
-  assert.deepEqual(t.cenarios.slice(7).map((c) => c.cenario), ["Sem o lugar", "Sem a folha branca", "Folha em local fechado",
+  assert.deepEqual(t.cenarios.slice(7).map((c) => c.cenario), ["Sem o modelo treinado", "Sem o lugar", "Sem a folha branca", "Folha em local fechado",
     "Sem a calibração do celular", "Sem a resposta de estrutura do torrão", "Sem a resposta de drenagem", "Sem a argila das duas camadas"]);
-  assert.deepEqual([...new Set(t.cenarios.map((c) => c.grupo))], ["textura", "cores", "lugar", "luz", "campo"]);
+  assert.deepEqual([...new Set(t.cenarios.map((c) => c.grupo))], ["textura", "cores", "metodo", "lugar", "luz", "campo"]);
   const semDrenagem = motor.analisarPixels(img.rgb, Object.assign({}, cheio, { drenagem: null, simulacoes: 0 })).classes[0];
   perto(por["Sem a resposta de drenagem"].prob, semDrenagem.prob, 1e-12);
   const outraLuz = motor.analisarPixels(img.rgb, Object.assign({}, cheio, { luz: "interior", simulacoes: 0 })).classes[0];

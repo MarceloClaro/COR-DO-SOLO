@@ -3,7 +3,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("crypto");
-const { iniciar } = require("./_iniciar");
+const fs = require("fs");
+const path = require("path");
+const { iniciar, RAIZ } = require("./_iniciar");
 
 const { territorio: T } = iniciar();
 
@@ -38,7 +40,7 @@ function atualPronto(chaves) {
     ref: { data: "2026-12-16", origem: "exif" }, situacao: "pronto", inicio: 1, analises: ["a1", "a2"],
     lev: { quando: "2026-12-16T15:00:00Z", resultados: [{ id: "municipio", situacao: "ok" }], falhas: 0 },
     terreno: { altitude_m: 301, texto: "Relevo suave ondulado." }, geo: { quando: "2026-12-16T15:01:00Z", resultados: [] },
-    imagens, registros: [{ id: "territorio|x" }], promessa: Promise.resolve(),
+    imovel: { situacao: "ok", fonte: "janela", area_ha: 100 }, imagens, registros: [{ id: "territorio|x" }], promessa: Promise.resolve(),
   };
 }
 const OP = { sha256: sha, salvo_em: SALVO, app_versao: "1.8.0" };
@@ -48,7 +50,7 @@ test("A1: o registro dos mapas tem o SHA-256 de cada JPEG e da legenda, sem ende
   const atual = atualPronto();
   const reg = T.registroMapas(atual, OP);
   assert.deepEqual(Object.keys(reg).sort(),
-    ["app_versao", "geo", "id", "imagens", "lat", "lev", "lon", "ponto", "ref", "salvo_em", "terreno"]);
+    ["app_versao", "geo", "id", "imagens", "imovel", "lat", "lev", "lon", "ponto", "ref", "salvo_em", "terreno"]);
   assert.equal(reg.id, atual.chave);
   assert.equal(reg.ponto, atual.ponto);
   assert.equal(reg.lat, -5.178);
@@ -59,6 +61,7 @@ test("A1: o registro dos mapas tem o SHA-256 de cada JPEG e da legenda, sem ende
   assert.deepEqual(reg.lev, atual.lev);
   assert.deepEqual(reg.terreno, atual.terreno);
   assert.deepEqual(reg.geo, atual.geo);
+  assert.deepEqual(reg.imovel, atual.imovel);
   assert.deepEqual(Object.keys(reg.imagens), ORDEM, "na ordem do laudo");
   ORDEM.forEach((k) => {
     const im = reg.imagens[k], orig = atual.imagens[k];
@@ -127,6 +130,11 @@ test("A3: a restauração refaz os endereços data: e marca a origem 'salvo'", (
   assert.deepEqual(t.lev, atual.lev);
   assert.deepEqual(t.terreno, atual.terreno);
   assert.deepEqual(t.geo, atual.geo);
+  assert.deepEqual(t.imovel, atual.imovel);
+  // registro gravado antes da divisão do imóvel (docs/IMOVEL_USO_ESPEC.md, A5)
+  const antigo = T.registroMapas(atual, OP);
+  delete antigo.imovel;
+  assert.equal(T.restaurarMapas(antigo, { base64: b64 }).imovel, null);
   assert.deepEqual(t.analises, []);
   assert.deepEqual(Object.keys(t.imagens), ORDEM);
   ORDEM.forEach((k) => {
@@ -161,6 +169,36 @@ test("A45: a consulta nova não perde mapa: o que não veio fica com a data da c
   // sem consulta anterior, ou com imagem sem bytes, não inventa nada
   assert.deepEqual(Object.keys(T.completarMapas(terceira, null)), ["pedologia"]);
   assert.deepEqual(Object.keys(T.completarMapas(terceira, { imagens: { ndvi: { titulo: "x" } } })), ["pedologia"]);
+});
+
+/* --------------------------------------------------------------- A65 -- */
+test("A65: a camada que não respondeu agora continua com a resposta e a data da consulta anterior", () => {
+  const RESP = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "respostas.json"), "utf8"));
+  const IDS = ["municipio", "car", "ndvi", "npp", "quilombolas"], D1 = "2026-12-16T15:00:00Z", D2 = "2026-12-20T10:00:00Z";
+  const lido = (id) => T.interpretar(id, RESP[id]), sem = (id) => T.falha(id, "HTTP 502");
+  const levantar = (resultados, quando) => T.montar(-5.26, -40.78, resultados, quando);
+  const datas = (lev) => lev.resultados.map((r) => [r.id, r.situacao, r.consulta_em]);
+  const antes = levantar(IDS.map(lido), D1), copia = structuredClone(antes);
+  const urbano = T.interpretar("npp", { subset: [{ calendar_date: "2025-01-01", data: [32762] }] });
+  const nova = levantar([sem("municipio"), sem("car"), lido("ndvi"), urbano, sem("quilombolas")], D2);
+  const lev = T.completarCamadas(nova, antes);
+  assert.deepEqual(datas(lev), [["municipio", "ok", D1], ["car", "ok", D1], ["ndvi", "ok", undefined], ["npp", "sem_dados", undefined],
+    ["quilombolas", "ok", D1]], "sem valor no ponto é resposta: vale a nova");
+  // o que sai do conjunto das camadas é refeito, e a data do levantamento é a da consulta nova
+  assert.deepEqual([lev.municipio.nome, lev.falhas, lev.alertas, lev.quando], ["Crateús", 0, 1, D2]);
+  assert.ok(lev.biomassa.ndvi && !lev.biomassa.npp);
+  assert.deepEqual(lev.resultados[1].dados, antes.resultados[1].dados);
+  assert.deepEqual(antes, copia, "o levantamento anterior não muda");
+  assert.equal(nova.falhas, 3, "nem o novo");
+  // a data é a da consulta que trouxe a camada, mesmo depois de outra consulta sem ela e de guardar e restaurar
+  const atual = Object.assign(atualPronto(), { lev }), volta = T.restaurarMapas(structuredClone(T.registroMapas(atual, OP)), { base64: b64 });
+  const fim = T.completarCamadas(levantar(IDS.map(sem), "2026-12-22T10:00:00Z"), volta.lev);
+  assert.deepEqual(datas(fim), [["municipio", "ok", D1], ["car", "ok", D1], ["ndvi", "ok", D2], ["npp", "sem_dados", D2], ["quilombolas", "ok", D1]]);
+  // sem o que completar, o levantamento volta como veio
+  assert.equal(T.completarCamadas(nova, null), nova);
+  assert.equal(T.completarCamadas(nova, levantar(IDS.map(sem), D1)), nova);
+  assert.equal(T.completarCamadas(antes, nova), antes);
+  assert.equal(T.completarCamadas(nova, Object.assign({}, antes, { lat: -5.260001 })), nova, "outro ponto não completa nada");
 });
 
 /* ---------------------------------------------------------------- A4 -- */

@@ -689,7 +689,8 @@
           base.fontes.push(x.item.url);
         });
         if (falhas.length) {
-          return Object.assign(base, { estado: "indisponivel", motivo: falhas.length + " aviso(s) do período não puderam ser conferidos" });
+          return Object.assign(base, { estado: "indisponivel",
+            motivo: falhas.length === 1 ? "1 aviso do período não pôde ser conferido" : falhas.length + " avisos do período não puderam ser conferidos" });
         }
         if (!base.cobertura.verificavel) {
           return Object.assign(base, { estado: "historico_nao_verificavel", motivo: "o feed de avisos começa em " + (base.cobertura.inicio_mais_antigo ? dataBR(ms(base.cobertura.inicio_mais_antigo)) : "—") + ", menos de 7 dias antes" });
@@ -1183,13 +1184,15 @@
     var revs = (h && h.revisoes) || [], ultima = revs[revs.length - 1], motivos = [];
     var produtos = ultima ? ultima.produtos : {};
     var aud = ultima ? auditar(h.coleta, ultima.produtos) : [];
-    if (ultima && !ultima.aprovada_em) motivos.push("A revisão " + ultima.numero + " das condições meteorológicas ainda não foi aprovada pelo engenheiro.");
+    var rascunho = !!ultima && !ultima.aprovada_em;
+    if (rascunho) motivos.push("A revisão " + ultima.numero + " das condições meteorológicas ainda não foi aprovada pelo engenheiro.");
     aud.filter(function (a) { return a.resultado === "bloqueio"; }).forEach(function (a) { motivos.push("Auditoria (" + a.verificacao + "): " + a.mensagem); });
     var val = validarTexto(texto || "", produtos);
     val.filter(function (v) { return v.resultado === "bloqueio"; }).forEach(function (v) {
       motivos.push("Afirmação sem suporte (" + v.afirmacao + "): \"" + v.trecho + "\" – " + v.motivo + ".");
     });
-    return { ok: motivos.length === 0, motivos: motivos, revisao: ultima ? { numero: ultima.numero, resumo: ultima.resumo } : null, auditoria: aud, validacao: val };
+    // falta_aprovar: nada além da aprovação impede o laudo, e a tela pode oferecer o botão que resolve
+    return { ok: motivos.length === 0, falta_aprovar: rascunho && motivos.length === 1, motivos: motivos, revisao: ultima ? { numero: ultima.numero, resumo: ultima.resumo } : null, auditoria: aud, validacao: val };
   }
   function limitacoes(p) {
     var L = [];
@@ -1218,7 +1221,7 @@
     if (ag && ag.estado === "ok") {
       L.push(NOMES.agua_solo + ": a série diária e as normais descrevem a célula de 0,5° × 0,625° da reanálise que contém o ponto " +
         "(dezenas de quilômetros de lado), não o talhão.");
-      if (Agua && ag.diario && (ag.diario.fontes_dados || []).indexOf("GEOSIT") >= 0) L.push(NOMES.agua_solo + ": " + Agua.AVISO_GEOSIT);
+      if (Agua && ag.diario && (ag.diario.fontes_dados || []).indexOf("GEOSIT") >= 0) L.push(NOMES.agua_solo + ": " + Agua.AVISO_GEOSIT.charAt(0).toLowerCase() + Agua.AVISO_GEOSIT.slice(1));
     }
     return L;
   }
@@ -1332,7 +1335,8 @@
     return x;
   }
   /* Busca padrão: no APK pela ponte nativa (identifica o app pelo nome; sem CORS); no navegador, fetch.
-     Uma falha de rede imediata é repetida uma vez (redes móveis oscilam); tempo esgotado não se repete. */
+     Falha de rede (redes móveis oscilam) e servidor sobrecarregado (HTTP 502, 503 ou 504) ganham um segundo pedido
+     (docs/AGUA_SOLO_ESPEC.md, M10); tempo esgotado não se repete. */
   function buscarPadrao(url, op) {
     op = op || {};
     if (!permitido(url)) return Promise.reject(new Error("endereço não permitido"));
@@ -1349,10 +1353,13 @@
       }) : fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", headers: faixa ? { Range: faixa } : {} })
         .then(function (r) { return r.arrayBuffer().then(function (ab) { return { status: r.status, bytes: new Uint8Array(ab) }; }); });
     }
-    return pedir().catch(function (e) {
+    function deNovo() { return new Promise(function (ok) { setTimeout(ok, espera); }).then(pedir); }
+    return pedir().then(function (r) {
+      return /^50[234]$/.test(String(r.status)) ? deNovo().catch(function () { return r; }) : r;
+    }, function (e) {
       var x = erroDeRede(e);
       if (x.tempo) throw x;
-      return new Promise(function (ok) { setTimeout(ok, espera); }).then(pedir).catch(function (e2) { throw erroDeRede(e2); });
+      return deNovo().catch(function (e2) { throw erroDeRede(e2); });
     }).then(function (r) {
       if (op.tipo !== "binario") r.texto = textoDeBytes(r.bytes);
       return r;

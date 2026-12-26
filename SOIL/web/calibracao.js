@@ -443,7 +443,7 @@
       itens.push(item("branco", "Branco e exposição", dE <= K.limites.delta_folha ? "ok" : "atencao", MOTIVO_BRANCO,
         [FORM_BRANCO, CANAIS.map(function (c, i) { return c + " " + n(alvo[i], 3) + " ÷ " + n(lin[i], 3) + " = " + n(e.ganhos[i], 2); }).join("; "),
           "cada canal da foto foi multiplicado pelo seu ganho (folha " + K.folha[e.luz].rotulo + ")",
-          "a folha corrigida fica em " + lab3(volta) + ", a " + n(dE, 2) + " de ΔE da cor conhecida" + (sem ? "; sem a folha, a cor úmida seria " +
+          "a folha corrigida fica em " + lab3(volta) + ", a " + n(dE, 2) + " de distância da cor conhecida" + (sem ? "; sem a folha, a cor úmida seria " +
             M.formatarMunsell(sem.grupos[0].umida.notacao) + " e a classe, " + sem.classes[0].codigo + " (" + pct(sem.classes[0].prob) + ")" : "")],
         ["bvdm", "li2025", "fan2017"], { delta_e: dE, ganhos: e.ganhos }));
     } else {
@@ -465,11 +465,11 @@
     var ficha = D.fichas.filter(function (f) { return f.n === dom.medida.notacao; })[0], labFicha = M.rgbParaLab(ficha.rgb[0], ficha.rgb[1], ficha.rgb[2]);
     var outra = fichaPorCIEDE2000(dom.lab), igual = outra.notacao === dom.medida.notacao;
     itens.push(item("munsell", "Ficha de Munsell", igual ? "ok" : "atencao", "Os critérios de cor do SiBCS são escritos na carta de Munsell.",
-      ["ficha com a menor distância √(ΔL*² + Δa*² + Δb*²), entre as " + D.fichas.length + " da carta",
+      ["ficha com a menor distância √(d(L*)² + d(a*)² + d(b*)²), em que d é a diferença em cada eixo, entre as " + D.fichas.length + " da carta",
         "√(" + [0, 1, 2].map(function (i) { return n(Math.abs(dom.lab[i] - labFicha[i]), 1) + "²"; }).join(" + ") + ") = " + n(distancia(dom.lab, labFicha), 1),
         "cor medida: " + M.formatarMunsell(dom.medida.notacao),
         "pela CIEDE2000, outra fórmula de diferença de cor, a mais próxima é " + (igual ? "a mesma" : M.formatarMunsell(outra.notacao) + ": a cor fica entre as duas") +
-          " (ΔE " + n(outra.d, 1) + ")"], ["munsell", "newhall", "sharma"], { ficha: dom.medida.notacao, ficha_2000: outra.notacao }));
+          " (diferença de " + n(outra.d, 1) + ")"], ["munsell", "newhall", "sharma"], { ficha: dom.medida.notacao, ficha_2000: outra.notacao }));
 
     // 5. seco para úmido
     var U = D.referencia.umidade, MOTIVO_UMIDO = "Os critérios de cor do SiBCS valem para o solo úmido.";

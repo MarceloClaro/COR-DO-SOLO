@@ -145,10 +145,13 @@ def barra_lateral():
             e.transicao_abrupta = st.checkbox("A passagem do A para o B ocupa até 7,5 cm (transição abrupta)")
 
         with st.expander("Análise de laboratório (opcional)"):
-            st.caption("Com V% e CTC a calagem usa os dados reais do seu solo.")
+            st.caption("Camada de 0 a 20 cm: com V% e CTC, a calagem usa os dados reais do seu solo.")
             e.analise = {"ph": campo("pH (água)"), "v_pct": campo("V% (saturação por bases)"),
                          "ctc_t": campo("CTC (T), cmolc/dm³"), "argila": campo("Argila (%)"),
                          "m_pct": campo("m% (saturação por Al)")}
+            st.caption("Camada de 20 a 60 cm: decide o gesso.")
+            e.analise.update({"m_b": campo("m% da camada de baixo"),
+                              "ca_b": campo("Cálcio da camada de baixo, cmolc/dm³")})
         e.prnt = st.number_input("PRNT do calcário (%)", 40, 140, 80)
 
         e.disp = modelo_tf.modelos_disponiveis()
@@ -366,7 +369,7 @@ def aba_composicao(res):
     """Granulometria e química prováveis, pelos perfis das classes possíveis (não são medições da amostra)."""
     cp, q, rr = res["composicao"], res["quimica"], res["indice_avermelhamento"]
     fig = go.Figure()
-    for nome, cor in (("argila", "#8c3b1c"), ("silte", "#a77a52"), ("areia", "#c9a227")):
+    for nome, cor in (("argila", "#8c3b1c"), ("silte", "#8f6a47"), ("areia", "#c9a227")):
         fig.add_trace(go.Bar(y=["Granulometria"], x=[cp[nome]["est"]], name=nome.capitalize(), orientation="h",
                              marker_color=cor, text=f"{nome.capitalize()} {cp[nome]['est']:.0f}%",
                              textposition="inside", hoverinfo="skip"))
@@ -417,8 +420,8 @@ def aba_culturas(res, analise, prnt):
     if cal.get("faixa_t_ha") and cal["dose_t_ha"] > 0:
         st.caption(f"Faixa provável sem análise: {br(cal['faixa_t_ha'][0])}–{br(cal['faixa_t_ha'][1])} t/ha. "
                    f"{cal['formula']} · V1={cal['v1']:.0f}%, T={br(cal['ctc_t'])}, PRNT={cal['prnt']:.0f}%")
-    if rec["gessagem"]:
-        st.write(f"**Gessagem:** {rec['gessagem']['texto']}")
+    st.write("**Gessagem:** " + (rec["gessagem"]["texto"] if rec["gessagem"] else
+                                 f"não indicada: {rec['gessagem_motivo']}."))
     st.table({"Nutriente": ["N (kg/ha)", "P₂O₅ (kg/ha)", "K₂O (kg/ha)", "Micronutrientes"],
               "Recomendação": [rec["npk"]["N"], rec["npk"]["P2O5"], rec["npk"]["K2O"],
                                ", ".join(rec["micronutrientes"])]})

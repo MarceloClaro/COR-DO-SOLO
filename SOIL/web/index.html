@@ -152,7 +152,8 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
         <summary>Perfil com dois horizontes (opcional)</summary>
         <p class="dica">Argila do horizonte A e do B, do laboratório ou estimada ao tato (arenosa ≈ 10%, média ≈ 25%, argilosa ≈ 45%,
           muito argilosa ≈ 70%). O app calcula a relação textural B/A e aplica os limites do SiBCS para o B textural
-          (mais de 1,5, 1,7 ou 1,8 conforme a argila do A): ajuda a separar Argissolos de Latossolos, o que a cor sozinha não faz.</p>
+          (mais de 1,5, 1,7 ou 1,8 conforme a argila do A): ajuda a separar Argissolos de Latossolos, o que a cor sozinha não faz.
+          Uma só já ajuda: a argila do horizonte da foto vale como textura.</p>
         <div class="grade">
           <label class="campo"><span>Argila do A (%)</span><input id="argila-a" inputmode="decimal" placeholder="ex.: 18"></label>
           <label class="campo"><span>Argila do B (%)</span><input id="argila-b" inputmode="decimal" placeholder="ex.: 42"></label>
@@ -166,14 +167,15 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
         <select id="simulacoes">
           <option value="100">100 · rápido</option>
           <option value="500">500</option>
-          <option value="1000" selected>1000 · rigoroso</option>
-          <option value="2000">2000 · máximo</option>
+          <option value="1000" selected>1.000 · rigoroso</option>
+          <option value="2000">2.000 · máximo</option>
         </select>
       </label>
       <details class="lab">
         <summary>Tenho análise de laboratório (opcional)</summary>
         <p class="dica">Com estes valores a calagem é calculada com os dados reais do seu solo. Os valores ficam gravados com a análise, só no aparelho,
           para a estatística e a validação (não vão para a pesquisa). Use as unidades indicadas: o app não converte unidade nem interpreta “&lt;1”.</p>
+        <p class="rotulo">Camada de cima, de 0 a 20 cm</p>
         <div class="grade">
           <label class="campo"><span>pH (água)</span><input id="lab-ph" inputmode="decimal"></label>
           <label class="campo"><span>V% (sat. bases)</span><input id="lab-v" inputmode="decimal"></label>
@@ -183,6 +185,17 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
           <label class="campo"><span>Matéria orgânica, g/dm³</span><input id="lab-mo" inputmode="decimal"></label>
           <label class="campo"><span>Fósforo (P), mg/dm³</span><input id="lab-p" inputmode="decimal"></label>
           <label class="campo"><span>Potássio (K), mg/dm³</span><input id="lab-k" inputmode="decimal"></label>
+        </div>
+        <p class="rotulo">Camada de baixo, de 20 a 60 cm (horizonte B)</p>
+        <p class="dica">Decide o gesso e os critérios do SiBCS que dependem do B. A argila desta camada vai em “Perfil com dois horizontes”, acima.</p>
+        <div class="grade">
+          <label class="campo"><span>V% (sat. bases)</span><input id="b-v" inputmode="decimal"></label>
+          <label class="campo"><span>CTC (T), cmolc/dm³</span><input id="b-t" inputmode="decimal"></label>
+          <label class="campo"><span>m% (sat. Al)</span><input id="b-m" inputmode="decimal"></label>
+          <label class="campo"><span>Cálcio (Ca), cmolc/dm³</span><input id="b-ca" inputmode="decimal"></label>
+        </div>
+        <p class="rotulo">Calcário e colheita</p>
+        <div class="grade">
           <label class="campo"><span>Produtividade da área, kg/ha</span><input id="lab-prod" inputmode="decimal"></label>
           <label class="campo"><span>PRNT do calcário (%)</span><input id="prnt" inputmode="decimal" value="80"></label>
         </div>
@@ -246,7 +259,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
         <label class="campo"><span>Horizonte</span>
           <select id="lote-horizonte"><option value="">Não sei</option><option value="A">A · superfície</option><option value="B">B · subsolo</option></select></label>
         <label class="campo"><span>Simulações por foto</span>
-          <select id="lote-simulacoes"><option value="100">100 · rápido</option><option value="500">500</option><option value="1000" selected>1000 · rigoroso</option></select></label>
+          <select id="lote-simulacoes"><option value="100">100 · rápido</option><option value="500">500</option><option value="1000" selected>1.000 · rigoroso</option></select></label>
         <label class="campo"><span>Folha branca nas fotos</span>
           <select id="lote-folha"><option value="">Só onde a planilha informa</option><option value="procurar">Todas têm: procurar</option></select></label>
         <label class="campo"><span>Luz das fotos com a folha</span>
@@ -481,7 +494,7 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
       </table></div>
       <p class="dica">Mês sem ET0 ou sem Kc fica fora do cálculo. No mês que entra, chuva efetiva ou contribuição vazia vira 0.</p>
       <div class="acoes">
-        <button class="botao" id="cr-irr-power">Preencher a ET0 com a NASA POWER</button>
+        <button class="botao" id="cr-irr-power">Preencher a ET0 com a NASA POWER e o INMET</button>
         <button class="botao primario" id="cr-irr-calcular">Calcular a demanda</button>
       </div>
       <div id="cr-irr-msg" aria-live="polite"></div>
@@ -646,6 +659,17 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
       <p>O app refaz a classificação de 100 a 2000 vezes (padrão: 1000) com o erro de cor da câmera. A <b>estabilidade</b> é a fração das vezes em que a mesma classe fica em primeiro lugar, com intervalo de confiança de 95% (Wilson). Ela mede só o efeito da cor. A análise de sensibilidade refaz a conta com outra textura, outro número de cores, outra luz, sem o lugar e sem as respostas de campo.</p>
       <p>O <b>laudo em PDF</b> segue a estrutura de relatório técnico da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, referências e formulário de identificação), as normas de apresentação tabular do IBGE (tabelas, quadros, fontes e sinais convencionais) e a nomenclatura do SiBCS (Embrapa). Reúne foto, mapas, calibrações da cor com a contraprova, classificação com a conta aberta, acerto medido, sensibilidade, composição provável, aptidão de 22 culturas, correção do solo (calagem, gessagem, NPK e micronutrientes) e água no solo. O modo <b>Lote e validação</b> processa várias fotos com uma planilha de referência e calcula acurácia, kappa de Cohen, matriz de confusão, precisão, revocação e F1.</p>
       <p>A análise funciona sem internet. O levantamento do território, as geociências (bacia hidrográfica, anomalia magnética e índices espectrais do MODIS) e as condições meteorológicas usam a internet quando houver; sem ela, o laudo diz o que não foi consultado.</p>
+      <h3>Água no solo e irrigação</h3>
+      <p>Com a revisão das condições meteorológicas aprovada, o app calcula quanta água resta na zona das raízes, quanto o solo evapora e se já é hora de irrigar. Usa o método do Boletim 56 da FAO com o solo da análise, a cultura, a fase e a série diária da NASA POWER, com a evapotranspiração corrigida pelas estações do INMET. A qualidade da água entra pelo Boletim 29 da FAO: a lâmina já inclui a parte que lava os sais. A umidade deve ser conferida no campo antes de irrigar.</p>
+      <h3>Imóvel e melhor uso da área</h3>
+      <p>O app procura no CAR e no SIGEF o polígono do imóvel que contém o ponto; se não achar, usa 1 km × 1 km em volta da amostra. Cruza o polígono com o relevo e com os cursos d'água da ANA, separa o que a Lei nº 12.651/2012 reserva, indica o uso que o declive permite em cada parte e numera as glebas, cada uma com o ponto para a próxima amostra. O mapa sai no laudo e num arquivo GeoJSON. É uma divisão de triagem: não é desmembramento, loteamento nem georreferenciamento.</p>
+      <h3>Análise integrada do solo</h3>
+      <p>O app cruza a cor, a classe, as respostas de campo, o laboratório, o clima, o relevo, os mapas e o satélite. Daí saem a aptidão agrícola da terra pelo sistema da Embrapa, os meses sem água no perfil, o risco de erosão e de sais, o método de irrigação que o terreno aceita e a leitura do fósforo, do potássio, do alumínio e da matéria orgânica conforme a textura. Cada cruzamento diz o que os dados mostram juntos e o que fazer. Onde falta um dado, o app diz qual.</p>
+      <h3>Hortaliças</h3>
+      <p>Para horta escolar e agricultura familiar, o app compara 48 hortaliças com a época de plantio da região, a temperatura do ciclo inteiro na altitude do terreno, a textura, a drenagem, a profundidade, o declive, o sal e o sódio do ponto. Diz o que plantar em cada mês, o cuidado que o local pede, as doses por metro quadrado e a rega. A que fica de fora vem com o motivo. As épocas e as doses são da Embrapa e de outras instituições de pesquisa; os limites de temperatura, da FAO.</p>
+      <h3>Contas conferidas</h3>
+      <p>Antes do laudo, o app refaz as contas principais por um caminho diferente do que gerou cada número e mostra quais conferem. As regras da água no solo, da irrigação, da lixiviação e da calagem foram provadas em Lean 4, um programa que verifica demonstrações matemáticas, e a ET0 foi comparada com dois programas de outras equipes. Isso garante a conta, não o dado: a foto, a reanálise da NASA e as tabelas continuam com o erro que o laudo mostra.</p>
+      <p>A classe também é conferida com o que o SiBCS exige de cada uma, critério por critério e com a página do livro. Essa conferência avisa, mas não troca a classe: em perfis reais, trocar por ela erraria mais. Com a análise do laboratório, a dose de calcário é refeita por um segundo método.</p>
       <h3>Estatística no aparelho</h3>
       <p>A aba <b>Estatística</b> cruza as variáveis guardadas no banco do aparelho: correlações de Spearman, Pearson e Kendall com intervalo de confiança e p ajustado por Benjamini-Hochberg, comparação entre grupos (Kruskal-Wallis), componentes principais, I de Moran e semivariograma, e a busca de preditores para resultados de laboratório e produtividade (regressão ridge e floresta aleatória, com validação cruzada em blocos espaciais, importância por permutação e intervalo de predição). Associação não é causa, e a estimativa de um modelo não é análise de laboratório.</p>
       <h3>Crédito rural</h3>
@@ -710,11 +734,21 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
   <script src="agua.js"></script>
   <script src="meteorologia.js"></script>
   <script src="geociencias.js"></script>
+  <script src="imovel.js"></script>
+  <script src="cruzamentos.js"></script>
+  <script src="hortalicas.js"></script>
   <script src="preditores.js"></script>
   <script src="variaveis.js"></script>
   <script src="pdf.js"></script>
   <script src="laudo_agua.js"></script>
   <script src="laudo_solo.js"></script>
+  <script src="laudo_imovel.js"></script>
+  <script src="laudo_cruzamentos.js"></script>
+  <script src="laudo_hortalicas.js"></script>
+  <script src="verificacao.js"></script>
+  <script src="laudo_memorial.js"></script>
+  <script src="criterios.js"></script>
+  <script src="laudo_criterios.js"></script>
   <script src="relatorio.js"></script>
   <script src="dossie.js"></script>
   <script src="minuta.js"></script>
@@ -724,6 +758,11 @@ https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
   <script src="aba_credito.js"></script>
   <script src="tela_calibracao.js"></script>
   <script src="tela_agua.js"></script>
+  <script src="tela_imovel.js"></script>
+  <script src="tela_cruzamentos.js"></script>
+  <script src="tela_hortalicas.js"></script>
+  <script src="tela_memorial.js"></script>
+  <script src="tela_criterios.js"></script>
   <script src="guardados.js"></script>
   <script src="app.js"></script>
 </body>

@@ -113,12 +113,13 @@ Pesquisa feita de 13 a 18/12/2026 com requisições reais, o User-Agent do proje
 
 | Fonte | Destino |
 |---|---|
-| NASA POWER, endpoint mensal (`power.larc.nasa.gov/api/temporal/monthly/point`), CORS `*` | online (especificação, seção 10.2): médias das máximas e mínimas diárias (`T2M_MAX_AVG` e `T2M_MIN_AVG`; no endpoint mensal, `T2M_MAX` é a máxima absoluta do mês), ponto de orvalho, vento a 2 m, radiação solar e pressão para a ET0 FAO-56, e a chuva PRECTOTCORR. É reanálise de cerca de 50 km: em Crateús, a ET0 calculada fica 17% acima da calculada com as normais do INMET 1981–2010. A climatologia pronta não serve, porque a máxima dela é a média dos máximos do mês |
+| NASA POWER, endpoint mensal (`power.larc.nasa.gov/api/temporal/monthly/point`), CORS `*` | online (especificação, seção 10.2): médias das máximas e mínimas diárias (`T2M_MAX_AVG` e `T2M_MIN_AVG`; no endpoint mensal, `T2M_MAX` é a máxima absoluta do mês), ponto de orvalho, vento a 2 m, radiação solar e pressão para a ET0 FAO-56, e a chuva PRECTOTCORR. É reanálise de cerca de 50 km, com vento acima do medido em boa parte do país: a ET0 é corrigida com as estações do INMET (linha `ajuste_et0` abaixo; docs/AGUA_SOLO_FONTES.md, seção 2a). A climatologia pronta não serve, porque a máxima dela é a média dos máximos do mês |
 | SoilGrids 2.0 (`wv0033` e `wv1500`), host já liberado | online (especificação, seção 10.3): água disponível = θ33 − θ1500, por camada, como estimativa de 250 m |
 | Embrapa GeoInfo, `geonode:ad_brasil` (WFS com CORS `*`) | link nesta versão: a licença CC BY-NC 3.0 BR exige aviso de uso não comercial em toda saída (especificação, seção 10.6) |
 | SNIRH: outorgas federais (`SRE/OutorgasDireitodeUso/FeatureServer/0`) e subterrâneas do CNARH (`SFI/cnarh_dados_abertos_v31082022/FeatureServer/5`), CORS `*` | link nesta versão (especificação, seção 10.6). Quando entrar, sem `NOME_DO_REQUERENTE` nem `NOME_EMPREENDIMENTO`. Não constar no mapa não prova que não existe outorga |
 | FUNCEME, API de pluviometria (Ceará), CORS `*`, não documentada | link nesta versão: a API não é documentada (especificação, seção 10.6) |
-| INMET: normais 1991–2020 | descartada: o método da evapotranspiração não é documentado, e Crateús não tem dados no período |
+| INMET: normais 1991–2020 | descartada como fonte da ET0: o método da evapotranspiração não é documentado, e Crateús não tem dados no período. Os dados medidos (temperatura, orvalho, vento e insolação) serviram para conferir a correção abaixo |
+| INMET: dados históricos das estações automáticas | snapshot `ajuste_et0` (1.8.0): fatores mensais que corrigem a ET0 da NASA POWER, com o erro medido em estações deixadas de fora (docs/AGUA_SOLO_FONTES.md, seção 2a) |
 | HidroWeb, SAR, Portal Hidrológico do Ceará, CEMADEN, BDMEP e Dados Históricos do INMET | link (login, sem CORS ou arquivo grande demais) |
 | SmartSolos Expert (Embrapa) | descartada: exige conta e o perfil completo do solo |
 

@@ -71,7 +71,7 @@ function completo(opcoes) {
   const janela = A.zarcJanela(ZARC, { geocodigo: "2304103", cultura: "12013560093041", solo: 2 });
   d = G.calculo(d, "solo", { entrada: solo, resultado: A.zarcSolo(50, 30, 20, solo),
     janela: { cultura: "12013560093041", solo: 2, resultado: janela, fonte: fonteZarc(janela.fonte) } }, AGORA);
-  const clima = A.climaPower(json("power_mensal_2001_2025.json")), et0 = A.et0Mensal(clima);
+  const clima = A.climaPower(json("power_mensal_2001_2025.json")), et0 = A.et0Mensal(clima, A.ajusteInmet(clima.lat, clima.lon, D.ajuste_et0));
   const meses = et0.meses.filter((m) => m.mes !== 7).map((m) => ({ mes: m.mes, et0_mm: Math.round(m.et0_mm * 10) / 10, kc: 1,
     chuva_efetiva_mm: 0, contribuicao_solo_mm: 0 }));
   const irr = { area_ha: 2, eficiencia: 0.85, meses: meses, excluidos: [7] };
@@ -97,7 +97,7 @@ function completo(opcoes) {
   return d;
 }
 function contexto(d) {
-  return { dossie: d, avaliacao: A.avaliarDossie(d, REG, HOJE), registro: REG, bases: BASES, app: D.autor, data: DATA };
+  return { dossie: d, avaliacao: A.avaliarDossie(d, REG, HOJE), registro: REG, bases: BASES, ajuste: D.ajuste_et0, app: D.autor, data: DATA };
 }
 const vazio = () => G.novo("mcr_2_9", AGORA, "00ff00", REG);
 
@@ -129,6 +129,24 @@ test("11.5 folha de rosto: título, perfil, código, responsável técnico em br
   assert.match(rosto, /Crateús – CE\n2026\n/);
   // o vazio não tem ponto: sem município, só o ano
   assert.match(ler(contexto(vazio())).t[0].join("\n"), /\n2026\nMINUTA$/);
+});
+
+test("11.5 fontes consultadas: o pixel sem valor conta como resposta, e só a falha sai como sem resposta", () => {
+  const lev = T.montar(-5.26, -40.78, [T.interpretar("municipio", RESP.municipio), T.falha("ndvi", "HTTP 502"),
+    T.interpretar("npp", { subset: [{ calendar_date: "2025-01-01", data: [32762] }] })], "2026-12-11T12:00:00Z");
+  const corpo = ler(contexto(G.ponto(vazio(), "a1b2c3d4e5f6a1b2c3d4e5f6", lev, AGORA))).corpo;
+  assert.match(corpo, /\(NDVI, MODIS 250 m\) \(sem resposta\)/);
+  assert.match(corpo, /líquida \(MODIS 500 m\) \(sem valor no ponto\)/);
+  assert.match(corpo, /2 de 3 camadas com resposta/);
+});
+
+test("11.5 a camada que ficou da consulta anterior sai com a data dela (A66)", () => {
+  const nova = T.montar(-5.26, -40.78, [T.interpretar("municipio", RESP.municipio), T.falha("car", "HTTP 502"), T.falha("ucs", "HTTP 502")], "2026-12-17T10:00:00Z");
+  const { corpo } = ler(contexto(G.ponto(vazio(), "a1b2c3d4e5f6a1b2c3d4e5f6", T.completarCamadas(nova, LEV), AGORA)));
+  assert.match(corpo, /O levantamento do território de 11\/12\/2026 12:00 UTC encontrou um cadastro do CAR no ponto/);
+  assert.match(corpo, /levantamento do território de 11\/12\/2026 12:00 UTC \(SICAR\)/);
+  assert.equal((corpo.match(/\(consulta de 11\/12\/2026 12:00 UTC\)/g) || []).length, 2, "o CAR e as unidades de conservação");
+  assert.match(corpo, /17\/12\/2026 10:00 UTC; 3 de 3 camadas com resposta/);
 });
 
 test("11.5 resumo, sumário com as páginas certas, seções na ordem e numeração só nas páginas textuais", () => {
@@ -245,6 +263,17 @@ test("11.5 dossiê completo: evidências com o SHA-256 inteiro, CAR, cálculos e
   assert.ok(!/calculadora de/.test(s10));
 });
 
+test("a ET0 da minuta é a corrigida pelas estações do INMET, com a da NASA ao lado", () => {
+  const ctx = contexto(completo()), r = ler(ctx), c = ctx.dossie.fontes.power.resultado, n = Mi.numero;
+  const e = A.et0Mensal(c, A.ajusteInmet(c.lat, c.lon, D.ajuste_et0)), i = r.todos.lastIndexOf("ET0 e chuva no ponto");
+  assert.ok(i > 0 && e.total_et0_mm < e.total_et0_nasa_mm);
+  const s = r.todos.slice(i, r.todos.indexOf("VIABILIDADE E CENÁRIOS", i)), corrido = s.join(" ");
+  assert.ok(corrido.includes(n(e.total_et0_mm, 0) + " mm") && corrido.includes(n(e.total_et0_nasa_mm, 0) + " mm sem a"), corrido.slice(0, 900));
+  e.meses.forEach((m) => assert.ok(s.some((x, k) => x === n(m.et0_nasa_mm, 1) && s[k + 1] === n(m.et0_mm, 1) && s[k + 2] === n(m.chuva_mm, 1)), "mês " + m.mes));
+  assert.match(corrido, /não é medição no imóvel/);
+  assert.ok(Mi.referencias(ctx).some((x) => x.partes.join("").includes("https://portal.inmet.gov.br")));
+});
+
 test("11.5 referências (NBR 6023): ordem alfabética, data de conferência, letras para autor e ano repetidos e todas citadas", () => {
   const ctx = contexto(completo()), refs = Mi.referencias(ctx), r = ler(ctx);
   const chaves = refs.map((x) => x.chave);
@@ -338,6 +367,7 @@ test("11.5 entrada inválida: contexto sem dossiê ou sem avaliação é erro em
   assert.throws(() => Mi.minutaPDF({}), /dossiê inválido/);
   const d = vazio();
   assert.throws(() => Mi.minutaPDF({ dossie: d, registro: REG, bases: BASES, app: D.autor, data: DATA }), /avaliação do dossiê ausente/);
+  assert.throws(() => Mi.minutaPDF({ ...contexto(d), ajuste: undefined }), /tabela das estações do INMET ausente/);
   assert.throws(() => Mi.minutaPDF({ dossie: d, avaliacao: A.avaliarDossie(d, REG, HOJE), registro: REG, bases: BASES, app: D.autor,
     data: "ontem" }), /data da minuta: use ISO 8601/);
 });

@@ -3,21 +3,22 @@
  *
  * Bacia hidrográfica (ANA: divisões hidrográficas e Base Hidrográfica Ottocodificada), anomalia magnética
  * (NOAA NCEI, EMAG2v3), campo magnético principal (IGRF-14, calculado no aparelho) e índices espectrais do
- * MODIS (MOD13Q1, via ORNL DAAC). Também monta o mapa magnético e desenha a rede de drenagem sobre o relevo.
+ * MODIS (MYD13Q1, via ORNL DAAC). Também monta o mapa magnético e desenha a rede de drenagem sobre o relevo.
  *
  * Só as coordenadas e a data saem do aparelho. Nenhuma função rejeita por falha de serviço: o que não responde
  * vira um item "falhou", com o motivo. Ausência é nulo, nunca zero.
  */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica();
-  else raiz.GeoCiencias = fabrica();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./territorio.js"));
+  else raiz.GeoCiencias = fabrica(raiz.GeoTerritorio);
+})(typeof self !== "undefined" ? self : this, function (Territorio) {
   "use strict";
 
   var C = null, IGRF = null;
   var RAD = Math.PI / 180, GRAU = 180 / Math.PI, RAIO_M = 6371008.8, METROS_GRAU = 111320;
   var BANDAS = ["ndvi", "evi", "vermelho", "nir", "mir", "confiabilidade"];
   var INDICES = ["ndvi", "evi", "savi", "msavi", "nbr"];
+  var BANDAS_DO_INDICE = { ndvi: ["ndvi"], evi: ["evi"], savi: ["vermelho", "nir"], msavi: ["vermelho", "nir"], nbr: ["nir", "mir"] };
 
   function iniciar(dados) {
     C = dados.geociencias;
@@ -29,7 +30,7 @@
     casas = casas === undefined ? 1 : casas;
     var escala = Math.pow(10, casas), k = Math.floor(Math.abs(x) * escala + 0.5);
     var inteiro = Math.floor(k / escala), frac = k - inteiro * escala;
-    var s = (x < 0 && k ? "-" : "") + String(inteiro);
+    var s = (x < 0 && k ? "-" : "") + String(inteiro).replace(/\B(?=(\d{3})+$)/g, ".");
     if (casas && frac) s += "," + (String(frac).padStart(casas, "0")).replace(/0+$/, "");
     return s;
   }
@@ -122,10 +123,10 @@
     return identificar(m.url, lat, lon, [m.camadas.anomalia, m.camadas.codigo, m.camadas.erro]);
   }
 
-  /* Janela de dias que termina na data da coleta (nada depois da coleta). */
-  function urlEspectral(chave, lat, lon, data) {
+  /* Janela de dias que termina na data da coleta (nada depois da coleta). Sem dizer a banda, o serviço devolve todas de uma vez. */
+  function urlEspectral(lat, lon, data) {
     var e = C.espectral, fim = instante(data === undefined ? new Date() : data), ini = fim - e.janela_dias * 864e5;
-    return montarURL(e.url, [["latitude", coord(lat)], ["longitude", coord(lon)], ["band", e.bandas[chave]],
+    return montarURL(e.url, [["latitude", coord(lat)], ["longitude", coord(lon)],
       ["startDate", dataModis(ini)], ["endDate", dataModis(fim)], ["kmAboveBelow", "0"], ["kmLeftRight", "0"]]);
   }
 
@@ -147,8 +148,8 @@
   function consultas(lat, lon, op) {
     var data = (op || {}).data;
     return [{ id: "divisoes", url: urlDivisoes(lat, lon) }, { id: "ottobacia", url: urlOttobacia(lat, lon) },
-      { id: "trechos", url: urlTrechos(lat, lon) }, { id: "magnetismo", url: urlMagnetismo(lat, lon) }]
-      .concat(BANDAS.map(function (k) { return { id: k, url: urlEspectral(k, lat, lon, data) }; }));
+      { id: "trechos", url: urlTrechos(lat, lon) }, { id: "magnetismo", url: urlMagnetismo(lat, lon) },
+      { id: "espectral", url: urlEspectral(lat, lon, data) }];
   }
 
   function hosts() {
@@ -453,15 +454,17 @@
     nbr: function (nir, swir) { return razao(nir, swir); }
   };
 
-  function serie(resp) {
-    if (!valido(resp) || !Array.isArray(resp.subset)) return null;
-    var por = {};
-    resp.subset.forEach(function (s) {
-      var d = s && s.calendar_date ? String(s.calendar_date).slice(0, 10) : null;
-      var v = s && Array.isArray(s.data) && s.data.length ? s.data[0] : null;
+  /* Os valores de uma banda na resposta do serviço, que traz todas juntas: { data: valor }. Nula quando a banda não veio; vazia
+   * quando o período não tem composição nenhuma. */
+  function serie(registros, banda) {
+    var por = {}, veio = !registros.length;
+    registros.forEach(function (s) {
+      if (!s || s.band !== banda) return;
+      var d = s.calendar_date ? String(s.calendar_date).slice(0, 10) : null, v = Array.isArray(s.data) && s.data.length ? s.data[0] : null;
+      veio = true;
       if (d && typeof v === "number" && isFinite(v)) por[d] = v;
     });
-    return por;
+    return veio ? por : null;
   }
 
   function estatisticas(valores) {
@@ -472,7 +475,7 @@
   }
 
   function textoEspectral(r) {
-    if (r.situacao === "sem_dados") return "MODIS sem composição válida no pixel do ponto na janela de " + C.espectral.janela_dias + " dias.";
+    if (r.situacao === "sem_dados") return "MODIS sem composição válida no pixel do ponto na janela de " + C.espectral.janela_dias + " dias." + Territorio.lacunas(r);
     var d = r.descartadas, fora = [], nomes = { ndvi: "NDVI", evi: "EVI", savi: "SAVI", msavi: "MSAVI", nbr: "NBR" };
     var vals = INDICES.filter(function (k) { return r.medias[k] !== null; }).map(function (k) { return nomes[k] + " " + fmt(r.medias[k], 2); });
     var s = "Índices espectrais do MODIS (pixel de 250 m) em " + r.n + (r.n === 1 ? " composição" : " composições") + " de 16 dias, de " +
@@ -483,14 +486,18 @@
     if (d.desencontradas) fora.push(d.desencontradas + " em que o NDVI calculado das bandas destoou do oficial");
     if (d.invalidas) fora.push(d.invalidas + " sem valor válido");
     if (fora.length) s += " Ficaram de fora: " + fora.join("; ") + ".";
+    s += Territorio.lacunas(r);
+    var sem = INDICES.filter(function (k) { return BANDAS_DO_INDICE[k].some(function (b) { return r.bandas_faltando.indexOf(b) >= 0; }); });
+    if (sem.length) s += " O serviço não trouxe as bandas destes índices: " + sem.map(function (k) { return nomes[k]; }).join(", ") + ".";
     if (r.sem_controle_qualidade) s += " Atenção: resultado sem controle de qualidade (a banda de confiabilidade do pixel não respondeu).";
     return s;
   }
 
-  /* respostas: { ndvi, evi, vermelho, nir, mir, confiabilidade } (cada uma pode ser nula). */
-  function interpretarEspectral(respostas) {
+  /* resposta: a do serviço a um pedido sem a banda, com todas elas em `subset`, ou a série que buscarSerie refez. */
+  function interpretarEspectral(resposta) {
     var e = C.espectral, esc = e.escala, vi = e.validos_indice, vr = e.validos_refletancia, s = {}, faltando = [];
-    BANDAS.forEach(function (k) { s[k] = serie(respostas && respostas[k]); if (!s[k]) faltando.push(k); });
+    var registros = valido(resposta) && Array.isArray(resposta.subset) ? resposta.subset : null;
+    BANDAS.forEach(function (k) { s[k] = registros && serie(registros, e.bandas[k]); if (!s[k]) faltando.push(k); });
     var r = { situacao: "falhou", n: 0, de: null, ate: null, medias: {}, minimos: {}, maximos: {}, composicoes: [],
       descartadas: { nuvem: 0, neve: 0, sem_confiabilidade: 0, desencontradas: 0, invalidas: 0 },
       sem_controle_qualidade: !s.confiabilidade, bandas_faltando: faltando, texto: "Sem resposta do serviço do ORNL (MODIS)." };
@@ -522,24 +529,13 @@
     });
     r.situacao = r.n ? "ok" : "sem_dados";
     if (r.n) { r.de = aceitas[0].data; r.ate = aceitas[r.n - 1].data; }
+    // o que o serviço não entregou da série
+    ["puladas", "sem_resposta"].forEach(function (k) { if ((resposta[k] || []).length) r[k] = resposta[k]; });
     r.texto = textoEspectral(r);
     return r;
   }
 
   // ---------------------------------------------------------------- consulta --
-  function comTempo(url, tempoLimiteS, tipo) {
-    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function () { ctl.abort(); }, tempoLimiteS * 1000) : null;
-    return fetch(url, { signal: ctl ? ctl.signal : undefined, credentials: "omit", referrerPolicy: "no-referrer" })
-      .then(function (r) {
-        if (!r.ok) { var e = new Error("HTTP " + r.status); e.name = "HTTP" + r.status; throw e; }
-        return tipo === "json" ? r.json() : r.blob();
-      })
-      .finally(function () { if (timer) clearTimeout(timer); });
-  }
-
-  function buscarHTTP(url, tempoLimiteS) { return comTempo(url, tempoLimiteS, "json"); }
-
   var CAMADAS = {
     bacia: ["Bacia hidrográfica e drenagem", "bacia"],
     magnetismo: ["Anomalia magnética", "magnetismo"],
@@ -556,11 +552,12 @@
    * op.altitude_m; op.agora (ISO). Nunca rejeita. */
   function levantar(lat, lon, op) {
     op = op || {};
-    var buscar = op.buscar || buscarHTTP, data = op.data === undefined ? new Date() : op.data;
+    var buscar = op.buscar || Territorio.buscarHTTP, data = op.data === undefined ? new Date() : op.data;
     var lim = op.tempo_limite || C.tempo_limite_s, limE = op.tempo_limite || C.espectral.tempo_limite_s || lim;
-    function pegar(url, limite) {
-      return Promise.resolve().then(function () { return buscar(url, limite); })
-        .then(function (r) { return { ok: true, r: r }; }, function (e) { return { ok: false, motivo: (e && e.name) || "erro" }; });
+    function serieDoModis(url, limite) { return Territorio.buscarSerie(buscar, url, limite); }
+    function pegar(url, limite, por) {
+      return Promise.resolve().then(function () { return (por || buscar)(url, limite); })
+        .then(function (r) { return { ok: true, r: r }; }, function (e) { return { ok: false, motivo: Territorio.motivoDoErro(e) }; });
     }
     function corpo(x) { return x.ok ? x.r : null; }
     function motivos(lista) {
@@ -569,22 +566,42 @@
       return m.join(", ") || "resposta inválida";
     }
     var pedidos = [pegar(urlDivisoes(lat, lon), lim), pegar(urlOttobacia(lat, lon), lim), pegar(urlTrechos(lat, lon), lim),
-      pegar(urlMagnetismo(lat, lon), lim)].concat(BANDAS.map(function (k) { return pegar(urlEspectral(k, lat, lon, data), limE); }));
+      pegar(urlMagnetismo(lat, lon), lim), pegar(urlEspectral(lat, lon, data), limE, serieDoModis)];
     return Promise.all(pedidos).then(function (p) {
       var bacia = interpretarBacia(corpo(p[0]), corpo(p[1]), corpo(p[2]), lat, lon);
       if (bacia.situacao === "falhou") bacia.texto = "Sem resposta dos serviços da ANA (" + motivos(p.slice(0, 3)) + ").";
       var mag = interpretarMagnetismo(corpo(p[3]));
       if (mag.situacao === "falhou") mag.texto = "Sem resposta do serviço da NOAA (" + motivos([p[3]]) + ").";
-      var resp = {};
-      BANDAS.forEach(function (k, i) { resp[k] = corpo(p[4 + i]); });
-      var esp = interpretarEspectral(resp);
-      if (esp.situacao === "falhou") esp.texto = "Sem resposta do serviço do ORNL (MODIS) (" + motivos(p.slice(4)) + ").";
+      var esp = interpretarEspectral(corpo(p[4]));
+      if (esp.situacao === "falhou") esp.texto = "Sem resposta do serviço do ORNL (MODIS) (" + motivos([p[4]]) + ").";
       var campo = igrf(lat, lon, op.altitude_m || 0, data);
       var resultados = [linha("bacia", bacia), linha("magnetismo", mag), linha("campo", campo), linha("espectral", esp)];
       return { quando: op.agora || new Date().toISOString().slice(0, 19) + "Z", lat: lat, lon: lon, data: isoDia(instante(data)),
         altitude_m: op.altitude_m || 0, bacia: bacia, magnetismo: mag, campo: campo, espectral: esp, resultados: resultados,
-        falhas: resultados.filter(function (r) { return r.situacao === "falhou"; }).length };
+        falhas: contarFalhas(resultados) };
     });
+  }
+
+  function contarFalhas(resultados) { return resultados.filter(function (r) { return r.situacao === "falhou"; }).length; }
+
+  /* M9 (docs/AGUA_SOLO_ESPEC.md): a parte que não respondeu agora, ou voltou mais incompleta, continua com a da consulta anterior do
+   * mesmo ponto e data de referência, com a data e a fonte dela. Sem o que completar, devolve o próprio levantamento. */
+  function completar(lev, anterior) {
+    if (!Territorio.mesmoPonto(lev, anterior) || lev.data !== anterior.data) return lev;
+    var partes = {};
+    // o que falta: na bacia, as consultas dela; nos índices, as bandas e, com as mesmas bandas, os períodos
+    function faltam(r) {
+      return r.situacao === "falhou" ? Infinity : (r.bandas_faltando || []).length * 100 + (r.falhas || r.sem_resposta || []).length;
+    }
+    function guardada(r) { return Object.assign({}, r, { consulta_em: r.consulta_em || anterior.quando }); }
+    ["bacia", "magnetismo", "espectral"].forEach(function (k) { if (faltam(anterior[k]) < faltam(lev[k])) partes[k] = guardada(anterior[k]); });
+    if (!Object.keys(partes).length) return lev;
+    var out = Object.assign({}, lev, partes);
+    out.resultados = lev.resultados.map(function (r) {
+      return partes[r.id] ? guardada(anterior.resultados.filter(function (x) { return x.id === r.id; })[0]) : r;
+    });
+    out.falhas = contarFalhas(out.resultados);
+    return out;
   }
 
   /* O mesmo levantamento com o campo principal (IGRF) refeito na altitude do ponto, quando o relevo chega depois. */
@@ -592,7 +609,7 @@
     if (!lev || typeof altitude_m !== "number" || !isFinite(altitude_m)) return lev;
     var campo = igrf(lev.lat, lev.lon, altitude_m, lev.data), out = Object.assign({}, lev, { altitude_m: altitude_m, campo: campo });
     out.resultados = lev.resultados.map(function (r) { return r.id === "campo" ? linha("campo", campo) : r; });
-    out.falhas = out.resultados.filter(function (r) { return r.situacao === "falhou"; }).length;
+    out.falhas = contarFalhas(out.resultados);
     return out;
   }
 
@@ -616,7 +633,7 @@
   function mapas(lat, lon, op) {
     op = op || {};
     var m = C.magnetismo, imagens = {}, decodificar = op.decodificar;
-    var baixar = op.baixar || function (url) { return comTempo(url, 40, "blob"); }, buscar = op.buscar || buscarHTTP;
+    var baixar = op.baixar || function (url) { return Territorio.comTempo(url, 40, "blob"); }, buscar = op.buscar || Territorio.buscarHTTP;
     var mapa = Promise.resolve().then(function () { return baixar(urlMapaMagnetico(lat, lon)); }).then(decodificar);
     var legenda = Promise.resolve().then(function () { return buscar(urlLegendaMagnetica(), C.tempo_limite_s); }).then(function (j) {
       var l = legendaMagnetica(j);
@@ -680,6 +697,7 @@
   }
 
   // ---------------------------------------------------------------- estatística --
+  var FONTE_ESP = "MODIS MYD13Q1 (até a 1.7.0, MOD13Q1)";
   var VARIAVEIS = [
     ["geo_consulta_utc", "Consulta das geociências (UTC)", "", "texto", "contexto", "", ""],
     ["bacia_micro", "Micro-região hidrográfica", "", "categoria", "covariavel", "ANA/IBGE", "divisão nacional"],
@@ -694,12 +712,12 @@
     ["igrf_declinacao_graus", "Declinação magnética", "°", "numero", "contexto", "IGRF-14", "modelo global"],
     ["igrf_inclinacao_graus", "Inclinação magnética", "°", "numero", "contexto", "IGRF-14", "modelo global"],
     ["igrf_intensidade_nT", "Intensidade do campo principal", "nT", "numero", "contexto", "IGRF-14", "modelo global"],
-    ["esp_ndvi", "NDVI médio", "", "numero", "covariavel", "MODIS MOD13Q1", "250 m"],
-    ["esp_evi", "EVI médio", "", "numero", "covariavel", "MODIS MOD13Q1", "250 m"],
-    ["esp_savi", "SAVI médio", "", "numero", "covariavel", "MODIS MOD13Q1", "250 m"],
-    ["esp_msavi", "MSAVI médio", "", "numero", "covariavel", "MODIS MOD13Q1", "250 m"],
-    ["esp_nbr", "NBR médio", "", "numero", "covariavel", "MODIS MOD13Q1", "250 m"],
-    ["esp_composicoes", "Composições MODIS aceitas", "", "numero", "contexto", "MODIS MOD13Q1", "250 m"]
+    ["esp_ndvi", "NDVI médio", "", "numero", "covariavel", FONTE_ESP, "250 m"],
+    ["esp_evi", "EVI médio", "", "numero", "covariavel", FONTE_ESP, "250 m"],
+    ["esp_savi", "SAVI médio", "", "numero", "covariavel", FONTE_ESP, "250 m"],
+    ["esp_msavi", "MSAVI médio", "", "numero", "covariavel", FONTE_ESP, "250 m"],
+    ["esp_nbr", "NBR médio", "", "numero", "covariavel", FONTE_ESP, "250 m"],
+    ["esp_composicoes", "Composições MODIS aceitas", "", "numero", "contexto", FONTE_ESP, "250 m"]
   ].map(function (v) { return { campo: v[0], rotulo: v[1], unidade: v[2], tipo: v[3], uso: v[4], fonte: v[5], resolucao: v[6] }; });
   var CAMPOS_VARIAVEIS = VARIAVEIS.map(function (v) { return v.campo; });
 
@@ -736,7 +754,7 @@
     consultas: consultas, hosts: hosts,
     interpretarBacia: interpretarBacia, interpretarMagnetismo: interpretarMagnetismo, igrf: igrf,
     interpretarEspectral: interpretarEspectral, indices: indices,
-    levantar: levantar, comAltitude: comAltitude, mapas: mapas, legendaMagnetica: legendaMagnetica, imagemDrenagem: imagemDrenagem,
+    levantar: levantar, completar: completar, comAltitude: comAltitude, mapas: mapas, legendaMagnetica: legendaMagnetica, imagemDrenagem: imagemDrenagem,
     VARIAVEIS: VARIAVEIS, CAMPOS_VARIAVEIS: CAMPOS_VARIAVEIS, variaveis: variaveis
   };
 });

@@ -1,5 +1,6 @@
-/* Motor 2.0: classificação medida em perfis reais (docs/CLASSIFICACAO_ESPEC.md). A pontuação é refeita aqui por um
- * terceiro caminho (produto de potências, direto do JSON), sem usar nenhuma função do motor. */
+/* Classificação medida em perfis reais (docs/CLASSIFICACAO_ESPEC.md). A conta das frequências é refeita aqui por um
+ * terceiro caminho (produto de potências, direto do JSON), sem usar nenhuma função do motor. O modelo treinado, que
+ * entra depois dela, é conferido em modelo_solos.test.js. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { iniciar, imagemFicha } = require("./_iniciar");
@@ -69,10 +70,11 @@ test("a pontuação do app repete a conta da especificação por outro caminho",
     const ctx = motor.contexto({ horizonte: c.H || "B", sigma: c.sigma, lat: c.lat, lon: c.lon, bioma: c.bioma, mosqueado: !!c.mosqueado, gradiente: razao,
       textura: nivel("textura"), profundidade_solo: nivel("profundidade"), drenagem: nivel("drenagem"), estrutura: nivel("estrutura"),
       cerosidade: nivel("cerosidade"), relevo: nivel("relevo") });
-    const p = motor.probabilidades(ctx, [[1, Object.assign({ gley: false }, c.cor)]]).p, q = refeita(c);
-    assert.equal(p.length, R.classes.length);
-    perto(soma(p), 1, 1e-12);
-    p.forEach((x, k) => perto(x, q[k], 1e-12, R.classes[k]));
+    const pr = motor.probabilidades(ctx, [[1, Object.assign({ gley: false }, c.cor)]]), q = refeita(c);
+    assert.equal(pr.p.length, R.classes.length);
+    perto(soma(pr.p), 1, 1e-12);
+    perto(soma(pr.frequencias), 1, 1e-12);
+    pr.frequencias.forEach((x, k) => perto(x, q[k], 1e-12, R.classes[k]));
   }
 });
 
@@ -98,25 +100,29 @@ test("as probabilidades das classes mais fora_lista somam 1, e as ordens somam a
     assert.ok(r.classes.every((c, i) => c.prob >= 0 && (i === 0 || c.prob <= r.classes[i - 1].prob)));
     perto(soma(r.ordens.map((o) => o.prob)) + r.fora_lista, 1, 1e-12);
     for (const o of r.ordens) perto(o.prob, soma(r.classes.filter((c) => D.classes[c.codigo].ordem === o.ordem).map((c) => c.prob)), 1e-12);
-    // o memorial traz os fatores e os pesos: o produto das potências devolve as mesmas probabilidades
-    const pontos = r.conta.classes.map((cod) => r.conta.fatores.reduce((p, f) => p * f.valores[cod] ** f.peso, 1)), total = soma(pontos);
+    // o memorial traz os fatores e os pesos: o produto das potências devolve as frequências, e com o modelo, as chances
+    const pontos = r.conta.classes.map((cod) => r.conta.fatores.reduce((p, f) => p * f.valores[cod] ** f.peso, 1)), total = soma(pontos), m = r.conta.modelo;
     r.conta.classes.forEach((cod, i) => {
-      const esperado = cod === "outras" ? r.fora_lista : r.classes.find((c) => c.codigo === cod).prob;
-      perto(pontos[i] / total, esperado, 1e-9, cod);
+      const final = cod === "outras" ? r.fora_lista : r.classes.find((c) => c.codigo === cod).prob, f = pontos[i] / total;
+      perto(f, m.frequencias[cod], 1e-9, cod);
+      perto(m.chance[cod] === null ? f : m.constante * Math.sqrt(f * m.chance[cod]), final, 1e-9, cod);
     });
+    const sem = motor.analisarPixels(img.rgb, opcoes(img, Object.assign({ modelo: false }, extra)));
+    assert.equal(sem.conta.modelo, null);
+    sem.classes.forEach((c) => perto(c.prob, m.frequencias[c.codigo], 1e-12, c.codigo));
   }
 });
 
 test("evidência igual em todas as classes não muda o resultado; evidência ausente não entra", () => {
   const guardadas = JSON.parse(JSON.stringify(R.contagens.relevo));
   const base = { horizonte: "B", sigma: 4, lat: -15.8, lon: -47.9, bioma: "Cerrado" }, g = [[1, { h: 5, v: 4, c: 6 }]];
-  const sem = motor.probabilidades(motor.contexto(base), g).p;
+  const sem = motor.probabilidades(motor.contexto(base), g);
   try {
     R.contagens.relevo = guardadas.map(() => [40, 40, 40, 40, 40]);
     motor.iniciar(D);
-    motor.probabilidades(motor.contexto(Object.assign({ relevo: "ondulado" }, base)), g).p.forEach((x, k) => perto(x, sem[k], 1e-12));
+    motor.probabilidades(motor.contexto(Object.assign({ relevo: "ondulado" }, base)), g).frequencias.forEach((x, k) => perto(x, sem.frequencias[k], 1e-12));
   } finally { R.contagens.relevo = guardadas; motor.iniciar(D); }
-  motor.probabilidades(motor.contexto(Object.assign({ relevo: "inexistente", drenagem: "" }, base)), g).p.forEach((x, k) => perto(x, sem[k], 0));
+  motor.probabilidades(motor.contexto(Object.assign({ relevo: "inexistente", drenagem: "" }, base)), g).p.forEach((x, k) => perto(x, sem.p[k], 0));
 });
 
 test("casos típicos: a classe esperada sai na frente e o motivo mostra a razão medida", () => {
@@ -124,7 +130,7 @@ test("casos típicos: a classe esperada sai na frente e o motivo mostra a razão
     ["2.5YR 3/6", { textura: "argilosa", lat: -17.8, lon: -51 }, "LV"],
     ["10YR 5/6", { textura: "argilosa", lat: -3.1, lon: -60 }, "LA"],
     ["10YR 7/3", { textura: "arenosa", lat: -12, lon: -45.5 }, "RQ"],
-    ["5GY 5/1", { drenagem: "ma", relevo: "plano", lat: -30, lon: -52 }, "GX"],
+    ["5GY 5/1", { drenagem: "ma", relevo: "plano", lat: -15.8, lon: -47.9 }, "GX"],
     ["10YR 4/3", { profundidade_solo: "ate_50", relevo: "forte_ondulado", lat: -5.18, lon: -40.68 }, "RL"],
   ];
   for (const [ficha, extra, esperada] of casos) {
@@ -132,6 +138,24 @@ test("casos típicos: a classe esperada sai na frente e o motivo mostra a razão
     assert.equal(r.classes[0].codigo, esperada, ficha + " " + r.classes.slice(0, 3).map((c) => c.codigo + c.prob.toFixed(2)));
     assert.match(r.classes[0].motivos.join(" "), /vezes mais comum nesta classe/);
     assert.match(r.classes[0].motivos.join(" "), /Critério do SiBCS/);
+  }
+});
+
+test("cor cinza-esverdeada, mal drenado e plano: Gleissolo na frente em quase todo o país, com e sem o modelo treinado", () => {
+  // um ponto por grau; onde ele não é o primeiro, a classe da frente é a que foi descrita ali (Planossolos no Semiárido,
+  // Organossolos e Gleissolos Melânicos no Sul)
+  const gx = R.classes.indexOf("GX"), cor = { gley: true, notacao: "5GY 5/1", h: 0, v: 5, c: 1 };
+  for (const modelo of [true, false]) {
+    let n = 0, primeiro = 0, entreTres = 0;
+    for (let lat = -33; lat <= 4; lat++) for (let lon = -73; lon <= -35; lon++) {
+      const bioma = motor.detectarBioma(lat, lon).nome;
+      if (!bioma) continue;
+      const p = motor.probabilidades(motor.contexto({ horizonte: "B", sigma: 7.5, lat, lon, bioma, drenagem: "ma", relevo: "plano", modelo }), [[1, cor]]).p;
+      const antes = p.filter((x) => x > p[gx]).length;
+      n++; primeiro += antes === 0; entreTres += antes < 3;
+    }
+    assert.ok(n > 700, "pontos " + n);
+    assert.ok(primeiro / n > 0.85 && entreTres / n > 0.92, `modelo ${modelo}: ${primeiro} em primeiro e ${entreTres} entre os três, de ${n}`);
   }
 });
 

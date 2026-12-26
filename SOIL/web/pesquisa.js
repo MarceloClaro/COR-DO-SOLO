@@ -403,6 +403,7 @@
     }
     M.TEXTURAS.forEach(function (t) { rodar("textura", "Textura " + ROTULO_TEXTURA[t], { textura: t }); });
     [3, 4, 5].forEach(function (k) { rodar("cores", k + " cores (k-means)", { k: k }); });
+    rodar("metodo", "Sem o modelo treinado", { modelo: false });
     if (tem(op.lat) || tem(op.bioma)) rodar("lugar", "Sem o lugar", { lat: null, lon: null, bioma: null });
     if (op.ref_branco) {
       var outra = M.luzValida(op.luz) === "interior" ? "ar_livre" : "interior";
@@ -416,7 +417,8 @@
       sem[campo] = null;
       rodar("campo", "Sem a resposta de " + p.rotulo.toLowerCase(), sem);
     });
-    if (tem(op.argila_a) && tem(op.argila_b)) rodar("campo", "Sem a argila das duas camadas", { argila_a: null, argila_b: null, transicao_abrupta: false });
+    var duas = M.teorArgila(op.argila_a) !== null && M.teorArgila(op.argila_b) !== null, daFoto = M.teorArgila(op.horizonte === "A" ? op.argila_a : op.argila_b);
+    if (duas || daFoto !== null) rodar("campo", duas ? "Sem a argila das duas camadas" : "Sem a argila do horizonte da foto", { argila_a: null, argila_b: null, transicao_abrupta: false });
     var iguais = cenarios.filter(function (c) { return c.igual; }).length;
     return { base: codigoBase, cenarios: cenarios, concordancia: iguais / cenarios.length };
   }

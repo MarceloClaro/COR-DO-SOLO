@@ -127,7 +127,7 @@ test("10.2 clima mensal e ET0 em Crateús (2001 a 2025)", () => {
   perto(r.meses[8].et0_mm_dia, 8.8, 0.001, "setembro");
   perto(r.total_et0_mm, 2342.2, 0.1, "ano");
   perto(r.total_chuva_mm, 673.7, 0.1, "chuva do ano");
-  assert.ok(r.aviso.indexOf("17%") >= 0 && r.aviso.indexOf("50 km") >= 0);
+  assert.equal(r.aviso, A.AVISO_POWER);
   const t = c.meses.map((m) => (m.tmax + m.tmin) / 2);
   const jan = A.et0Fao56({ tmax: c.meses[0].tmax, tmin: c.meses[0].tmin, tdew: c.meses[0].tdew, u2: c.meses[0].u2, rs: c.meses[0].rs,
     lat: -5.26, dia_ano: 15, altitude: 438.57, pressao_kpa: c.meses[0].ps, g: A.gMensal(t[11], t[0], t[1]) });

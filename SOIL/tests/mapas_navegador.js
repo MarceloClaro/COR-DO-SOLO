@@ -16,6 +16,7 @@ async function campoEReabertura(browser) {
   const s = await abrir(browser), { page, servicos } = s, campo = {}, reaberta = {};
   await s.entrar();
   const mapas = espera(), meteo = espera();
+  servicos.controle.com_defeito = ["2026-11-25"];   // como o serviço da NASA estava em dezembro de 2026
   servicos.controle.antes = (u) => (wms(u) || relevo(u) ? mapas.promessa.then(() => null) : u.hostname === "power.larc.nasa.gov" ? meteo.promessa.then(() => null) : null);
   await s.analisar("campo.jpg", { "id-amostra": "CRA-01", obs: "Barranco de estrada", "lab-ph": "5,4", prnt: "90" });
   await page.click('[data-cultura="Milho"]');
@@ -28,11 +29,13 @@ async function campoEReabertura(browser) {
   await page.waitForSelector('#meteo [role="alert"]', { timeout: 30000 });
   campo.bloqueio = await s.texto('#meteo [role="alert"]');
   campo.livre_no_bloqueio = !(await page.isDisabled("#laudo-pdf"));
-  await page.click("#meteo-aprovar");
+  await s.capturar("falta_aprovar", '#meteo [role="alert"]');
   let baixados = 0;
   page.on("download", () => { baixados++; });
   const pronto = page.waitForEvent("download", { timeout: 30000 }), naBarra = '#barra-resultado [data-acao="laudo"]';
-  await page.click(naBarra);
+  // o botão do próprio aviso aprova a revisão e já segue com o laudo
+  await page.click('#meteo [role="alert"] [data-acao="aprovar"]');
+  campo.aprovada = await s.texto("#meteo");
   await s.esperar((sel) => /Aguardando os mapas/.test(document.querySelector(sel).textContent), naBarra);
   await page.waitForTimeout(400);
   campo.espera = { texto: await s.texto(naBarra), baixados, desabilitados: await page.locator('[data-acao="laudo"]:disabled').count() };
@@ -45,6 +48,12 @@ async function campoEReabertura(browser) {
   await s.mapasProntos();
   await s.esperar(() => /guardados neste aparelho/.test(document.getElementById("territorio").textContent));
   campo.cartao = await s.texto("#territorio");
+  // em 360 px, com os quadros abertos: a auditoria em palavras, a tabela das camadas inteira e a barra da granulometria legível
+  await page.evaluate(() => document.querySelectorAll("#cartao-onr details, #meteo details").forEach((d) => { d.open = true; }));
+  campo.auditoria = await page.evaluate(() => [...document.querySelectorAll("#meteo .auditoria li")].map((li) => li.textContent));
+  campo.sobra_camadas = await page.evaluate(() => [...document.querySelectorAll("#cartao-onr .rolagem")].map((el) => el.scrollWidth - el.clientWidth));
+  campo.granulo = await page.evaluate(() => [...document.querySelectorAll(".granulo span")].map((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]));
+  await s.capturar("camadas_onr", "#cartao-onr details");
 
   // consulta que falha por inteiro: fica o levantamento anterior
   const consultarDeNovo = async (aviso) => {
@@ -55,16 +64,26 @@ async function campoEReabertura(browser) {
   servicos.controle.antes = () => ({ status: 503, body: "" });
   campo.falhou = await consultarDeNovo("Nenhum serviço respondeu agora");
   await s.capturar("territorio_falhou", "#territorio");
-  // consulta sem os quatro mapas WMS: eles continuam sendo os da consulta anterior
-  servicos.controle.antes = (u) => (wms(u) ? { status: 503, body: "" } : null);
+  // consulta sem os quatro mapas WMS, o CAR, a bacia e o MODIS: eles continuam sendo os da consulta anterior
+  const mudos = ["geoserver.car.gov.br", "www.snirh.gov.br", "modis.ornl.gov"];
+  servicos.controle.antes = (u) => (wms(u) || mudos.includes(u.hostname) ? { status: 503, body: "" } : null);
   await page.click("#territorio-levantar");
   await s.esperar(() => GeoApp.estado.territorio.situacao === "pronto" && Object.values(GeoApp.estado.territorio.imagens).some((im) => im.consulta_em));
   await s.mapasProntos();
   campo.parcial = { figuras: await s.figuras(), antigos: await page.evaluate(() => {
     const ims = GeoApp.estado.territorio.imagens;
     return Object.keys(ims).filter((k) => ims[k].consulta_em);
-  }) };
+  }), camadas: await page.evaluate(() => {
+    const t = GeoApp.estado.territorio;
+    return t.lev.resultados.concat(t.geo.resultados).filter((r) => r.situacao === "falhou" || r.consulta_em).map((r) => [r.id, r.situacao]);
+  }), cartao: await s.texto("#territorio") };
+  await s.capturar("territorio_completado", "#territorio");
   await s.laudo("laudo_parcial.pdf");
+  // consulta sem o relevo: o campo magnético continua calculado na altitude do ponto, que é a da consulta anterior
+  servicos.controle.antes = (u) => (relevo(u) ? { status: 503, body: "" } : null);
+  await page.click("#territorio-levantar");
+  await s.esperar(() => GeoApp.estado.territorio.situacao === "pronto" && GeoApp.estado.territorio.imagens.topografia.consulta_em);
+  campo.sem_relevo = await page.evaluate(() => [GeoApp.estado.territorio.geo.altitude_m, GeoApp.estado.territorio.terreno.altitude_m]);
   servicos.controle.antes = null;
 
   // outra foto escolhida: a análise na tela continua sendo a da primeira

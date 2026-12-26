@@ -1,0 +1,258 @@
+{
+  "schema_version": "1",
+  "created": "2026-12-25",
+  "shape": {
+    "n_rows": 5390,
+    "n_cols": 17,
+    "memory_mb": 0.8,
+    "sampled": false,
+    "sample_rows": null
+  },
+  "target": {
+    "name": "classe",
+    "task": "multiclass",
+    "n_classes": 23,
+    "class_balance": {
+      "LA": 0.1184,
+      "PA": 0.1167,
+      "LV": 0.0826,
+      "PVA": 0.0814,
+      "PV": 0.0731,
+      "CX": 0.0655,
+      "LVA": 0.0531,
+      "FF": 0.0518,
+      "RL": 0.0514,
+      "outras": 0.0479,
+      "RQ": 0.0399,
+      "RY": 0.0362,
+      "NV": 0.0291,
+      "GX": 0.0258,
+      "M": 0.0228,
+      "NX": 0.0208,
+      "TC": 0.0187,
+      "SX": 0.018,
+      "E": 0.0143,
+      "SN": 0.0121,
+      "RR": 0.01,
+      "O": 0.0074,
+      "VX": 0.0032
+    },
+    "minority_frac": 0.0032
+  },
+  "columns": {
+    "levantamento": {
+      "kind": "numeric",
+      "missing_frac": 0.0,
+      "n_unique": 199,
+      "unique_frac": 0.0369,
+      "min": 0.0,
+      "median": 103.0,
+      "max": 198.0,
+      "skew": -0.0442,
+      "outlier_frac": 0.0
+    },
+    "matiz": {
+      "kind": "numeric",
+      "missing_frac": 0.0,
+      "n_unique": 27,
+      "unique_frac": 0.005,
+      "min": -5.0,
+      "median": 7.5,
+      "max": 20.0,
+      "skew": -0.2644,
+      "outlier_frac": 0.0019
+    },
+    "valor": {
+      "kind": "numeric",
+      "missing_frac": 0.0,
+      "n_unique": 15,
+      "unique_frac": 0.0028,
+      "min": 0.0,
+      "median": 4.0,
+      "max": 53.0,
+      "skew": 9.611,
+      "outlier_frac": 0.0531
+    },
+    "croma": {
+      "kind": "numeric",
+      "missing_frac": 0.0,
+      "n_unique": 16,
+      "unique_frac": 0.003,
+      "min": 0.0,
+      "median": 5.0,
+      "max": 9.0,
+      "skew": -0.1262,
+      "outlier_frac": 0.0
+    },
+    "neutra": {
+      "kind": "numeric",
+      "missing_frac": 0.0,
+      "n_unique": 2,
+      "unique_frac": 0.0004,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 1.0,
+      "skew": 18.2774,
+      "outlier_frac": 0.0
+    },
+    "lat": {
+      "kind": "numeric",
+      "missing_frac": 0.0026,
+      "n_unique": 2486,
+      "unique_frac": 0.4612,
+      "min": -33.525,
+      "median": -12.5059,
+      "max": 4.7,
+      "skew": -0.1215,
+      "outlier_frac": 0.0
+    },
+    "lon": {
+      "kind": "numeric",
+      "missing_frac": 0.0026,
+      "n_unique": 2500,
+      "unique_frac": 0.4638,
+      "min": -73.7833,
+      "median": -47.886,
+      "max": -34.8151,
+      "skew": -0.6348,
+      "outlier_frac": 0.002
+    },
+    "bioma": {
+      "kind": "categorical",
+      "missing_frac": 0.0037,
+      "n_unique": 6,
+      "unique_frac": 0.0011,
+      "n_levels": 6,
+      "top": {
+        "Mata Atl\u00e2ntica": 0.3434,
+        "Amaz\u00f4nia": 0.2905,
+        "Cerrado": 0.1881,
+        "Caatinga": 0.1529,
+        "Pampa": 0.0149
+      }
+    },
+    "textura": {
+      "kind": "numeric",
+      "missing_frac": 0.0353,
+      "n_unique": 4,
+      "unique_frac": 0.0007,
+      "min": 0.0,
+      "median": 2.0,
+      "max": 3.0,
+      "skew": -0.1248,
+      "outlier_frac": 0.0
+    },
+    "gradiente": {
+      "kind": "numeric",
+      "missing_frac": 0.1323,
+      "n_unique": 5,
+      "unique_frac": 0.0009,
+      "min": 0.0,
+      "median": 1.0,
+      "max": 4.0,
+      "skew": 0.7261,
+      "outlier_frac": 0.0
+    },
+    "profundidade": {
+      "kind": "numeric",
+      "missing_frac": 0.0,
+      "n_unique": 3,
+      "unique_frac": 0.0006,
+      "min": 0.0,
+      "median": 2.0,
+      "max": 2.0,
+      "skew": -1.4785,
+      "outlier_frac": 0.0
+    },
+    "drenagem": {
+      "kind": "numeric",
+      "missing_frac": 0.0213,
+      "n_unique": 4,
+      "unique_frac": 0.0007,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 3.0,
+      "skew": 1.3872,
+      "outlier_frac": 0.0582
+    },
+    "estrutura": {
+      "kind": "numeric",
+      "missing_frac": 0.1536,
+      "n_unique": 5,
+      "unique_frac": 0.0009,
+      "min": 0.0,
+      "median": 2.0,
+      "max": 4.0,
+      "skew": 0.3975,
+      "outlier_frac": 0.16
+    },
+    "cerosidade": {
+      "kind": "numeric",
+      "missing_frac": 0.1484,
+      "n_unique": 3,
+      "unique_frac": 0.0006,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 2.0,
+      "skew": 1.4568,
+      "outlier_frac": 0.0
+    },
+    "relevo": {
+      "kind": "numeric",
+      "missing_frac": 0.2083,
+      "n_unique": 5,
+      "unique_frac": 0.0009,
+      "min": 0.0,
+      "median": 1.0,
+      "max": 4.0,
+      "skew": 0.8177,
+      "outlier_frac": 0.0
+    },
+    "mosqueado": {
+      "kind": "numeric",
+      "missing_frac": 0.0,
+      "n_unique": 2,
+      "unique_frac": 0.0004,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 1.0,
+      "skew": 2.6102,
+      "outlier_frac": 0.0
+    },
+    "classe": {
+      "kind": "categorical",
+      "missing_frac": 0.0,
+      "n_unique": 23,
+      "unique_frac": 0.0043,
+      "n_levels": 23,
+      "top": {
+        "LA": 0.1184,
+        "PA": 0.1167,
+        "LV": 0.0826,
+        "PVA": 0.0814,
+        "PV": 0.0731
+      }
+    }
+  },
+  "duplicates": {
+    "exact_row_frac": 0.0052
+  },
+  "constant_columns": [],
+  "high_cardinality_categoricals": [],
+  "datetime_columns": [],
+  "time_col": null,
+  "group_col": "levantamento",
+  "entity_candidates": [],
+  "leakage_suspects": [],
+  "traits": {
+    "n_rows": 5390,
+    "n_features": 16,
+    "task": "multiclass",
+    "minority_frac": 0.0032,
+    "has_datetime": false,
+    "has_groups": true,
+    "small_data": false,
+    "imbalanced": true,
+    "high_card_categoricals": []
+  }
+}

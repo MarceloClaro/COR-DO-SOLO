@@ -95,7 +95,7 @@
   function consumir(e, n) {
     if (!inteiroValido(n) || n <= 0) return { ok: false, estado: e, mensagem: "Quantidade de análises inválida." };
     if (e.saldo < n) {
-      return { ok: false, estado: e, mensagem: "Créditos insuficientes: " + n + " análise(s) necessária(s), saldo " + e.saldo +
+      return { ok: false, estado: e, mensagem: "Créditos insuficientes: " + n + (n === 1 ? " análise necessária" : " análises necessárias") + ", saldo " + e.saldo +
         ". Insira a próxima chave para liberar mais " + CREDITOS_POR_CHAVE + " análises." };
     }
     var c = copiar(e);

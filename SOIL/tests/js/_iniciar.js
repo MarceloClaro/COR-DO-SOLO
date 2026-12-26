@@ -14,11 +14,12 @@ function dados() {
   return {
     autor: ler("autor.json"), fichas: ler("munsell_fichas.json"), classes: solos.classes,
     perfil_textural: solos.perfil_textural, perguntas: solos.perguntas, conformal: ler("conformal.json"),
-    referencia: ler("referencia_solos.json"), calibracao: ler("calibracao.json"),
+    referencia: ler("referencia_solos.json"), modelo_solos: ler("modelo_solos.json"), calibracao: ler("calibracao.json"),
     culturas: ler("culturas.json").culturas, biomas: biomas.biomas, fonte_biomas: biomas.fonte,
     territorio: ler("territorio.json"), geociencias: ler("geociencias.json"), agro: ler("agro.json"),
-    bases_agro: ler("bases_agro.json"), agua: ler("agua.json"), imovel: ler("imovel.json"),
-    provas: ler("provas.json"),
+    bases_agro: ler("bases_agro.json"), agua: ler("agua.json"), ajuste_et0: ler("ajuste_et0.json"), imovel: ler("imovel.json"),
+    cruzamentos: ler("cruzamentos.json"), hortalicas: ler("hortalicas.json"), provas: ler("provas.json"), programas: ler("programas.json"),
+    criterios_sibcs: ler("criterios_sibcs.json"), criterios_validacao: ler("criterios_validacao.json"),
   };
 }
 

@@ -169,8 +169,9 @@ importa para fundação, pavimento e drenagem (seção 4).
 
 #### Ambiental: APP, biomas, CAR, desmatamento, exploração florestal e incêndios
 
-- **Biomas:** o app usa o mapa de biomas do IBGE (1:5.000.000) para os prioris das classes. Perto de um limite
-  entre biomas, o laudo avisa a distância. Confira no mapa do ONR qual bioma vale para o imóvel.
+- **Biomas:** o app usa o mapa de biomas do IBGE (1:5.000.000) na aptidão das culturas e, onde há poucos perfis
+  descritos por perto, na chance das classes. Perto de um limite entre biomas, o laudo avisa a distância. Confira no
+  mapa do ONR qual bioma vale para o imóvel.
 - **Desmatamento recente:** além do problema legal, desmatamento recente muda o solo. A superfície exposta perde
   matéria orgânica e erode, e a cor do horizonte A deixa de representar o solo estabilizado.
 - **Incêndios:** o fogo escurece o horizonte A com carvão e cinza. As cinzas elevam o pH e os teores de K, Ca e
@@ -315,8 +316,10 @@ Os endereços abaixo foram testados em 11/12/2026, num ponto em Crateús (CE).
 | Áreas militares | ANM/SIGMINE, `informacao_militar/0` | no ponto |
 | Geologia, geomorfologia, solos e vegetação | IBGE, BDiA 1:250.000 (WFS e WMS) | no ponto |
 | Propriedades do solo | ISRIC SoilGrids 2.0 (argila, pH e carbono até 1 m) | pixel de 250 m |
-| NDVI e produção primária | NASA MODIS (MOD13Q1 e MOD17A3HGF), via ORNL DAAC e GIBS | pixel de 250 e 500 m |
+| NDVI e produção primária | NASA MODIS, satélite Aqua (MYD13Q1 e MYD17A3HGF; até a 1.7.0, Terra), via ORNL DAAC e GIBS | pixel de 250 e 500 m |
 | Relevo e declive | Terrain Tiles (AWS Open Data), modelo de elevação de cerca de 38 m | janela de 6 × 6 km |
+
+**Pixel sem valor.** O SoilGrids não estima o solo em área urbana, corpo d'água, geleira nem superfície exposta ([ISRIC](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_01.html)), e a NASA não calcula a produção primária em área urbana, água, brejo nem solo exposto: no lugar do número vem um código de cobertura (32761 a 32766; [guia do MOD17](https://lpdaac.usgs.gov/documents/972/MOD17_User_Guide_V61.pdf)). Nesses casos o serviço respondeu. A camada fica com a situação `sem_dados`, sai no laudo como “sem valor”, com o motivo, conta como resposta e não entra em `falhas`. A resposta sem leitura nenhuma do pixel continua sendo falha. A produção primária aceita a faixa oficial inteira (−30000 a 32700): um ano seco pode ter valor negativo. O período sem composição do satélite também sai como `sem_dados`. A composição que o serviço não consegue ler fica de fora, e a série vale com as outras, com a data no texto ([GEOCIENCIAS_FONTES.md](GEOCIENCIAS_FONTES.md), seção 4).
 
 O laudo em PDF ganha estas seções:
 
@@ -327,9 +330,35 @@ O laudo em PDF ganha estas seções:
 - o mapa geológico;
 - os mapas **topográfico** (cores pela altitude, sombreado e curvas de nível) e **de declive** (classes de
   relevo do SiBCS), com o declive pelo método de Horn, a orientação da vertente e a posição na paisagem;
+  O relevo passa antes pela correção das falhas do radar (seção seguinte);
 - a **mineralogia provável**, pela cor, pela classe e pela rocha de origem;
 - o mapa de vegetação, o NDVI e a **biomassa** produzida por ano, que é a produção primária líquida
   dividida pela fração de carbono de 0,47 do IPCC.
+
+**Falhas do radar no relevo público (`corrigirRelevo`).** O Terrain Tiles traz, em alguns lugares, poços e picos
+que o SRTM não deveria ter mais: em Teresina (PI), −316 m ao lado de 271 m, com 69 m em volta. Uma célula dessas
+estraga a amplitude, o intervalo das curvas, as cores do mapa e, dentro do imóvel, inventaria encosta de uso restrito.
+A regra, com os parâmetros em `dados/territorio.json`:
+
+1. sai a célula a mais de 100 m das oito vizinhas, o limite do acabamento do SRTM (Slater et al., 2006), repetido no
+   NASADEM. Aqui conta a **mediana** das oito, que uma vizinha também estragada não puxa, e a célula só sai se
+   nenhuma vizinha boa está a menos de 50 m dela: num paredão de verdade, alguma está;
+2. em até três passos, sai a vizinha de célula trocada que difere da mediana da janela de 5 × 5 mais que 30 m e mais
+   que 1,5 vez a distância entre quartis: é o que a falha contaminou em volta;
+3. a célula é refeita pela média das vizinhas boas, com peso 1/d²;
+4. o fundo do mar, que a base traz negativo, entra como 0 m.
+
+O texto do relevo e o laudo dizem quantas células foram trocadas. Conferência em 25/12/2026, com a altitude do
+Copernicus DEM GLO-30, de outro satélite, no centro de cada célula trocada:
+
+- em 400 sedes municipais sorteadas (janela de 6 km), 15 tinham a falha: 233 células, com o erro mediano caindo de
+  150 m para 8 m e nenhuma piorando mais de 5 m;
+- em 20 lugares de relevo muito íngreme (Monte Roraima, Pico Paraná, Itaimbezinho, Dedo de Deus e outros), 17 ficaram
+  intactos. Nos outros três houve troca: Pão de Açúcar (8 células, erro médio de 112 m para 2 m), Corcovado (5, de 97 m
+  para 11 m) e Pedra da Gávea (7, de 79 m para 197 m).
+
+Limites: num paredão como o da Pedra da Gávea, os próprios modelos discordam em centenas de metros, e a troca não
+melhora o dado. Uma falha menor que 100 m também fica.
 
 **O que ainda exige o ONR ou o órgão:**
 

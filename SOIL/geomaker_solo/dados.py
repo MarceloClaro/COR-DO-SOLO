@@ -17,13 +17,17 @@ CLASSES = _SOLOS["classes"]
 PERFIL_TEXTURAL = _SOLOS["perfil_textural"]
 PERGUNTAS = _SOLOS["perguntas"]
 REFERENCIA = _ler("referencia_solos.json")
+MODELO_SOLOS = _ler("modelo_solos.json")
 CALIBRACAO = _ler("calibracao.json")
 CONFORMAL = _ler("conformal.json")
 TERRITORIO = _ler("territorio.json")
 AGRO = _ler("agro.json")
 BASES_AGRO = _ler("bases_agro.json")
 AGUA = _ler("agua.json")
+AJUSTE_ET0 = _ler("ajuste_et0.json")
 IMOVEL = _ler("imovel.json")
+CRUZAMENTOS = _ler("cruzamentos.json")
+HORTALICAS = _ler("hortalicas.json")
 # A tábua do ZARC fica em web/ porque o app só a lê quando a calculadora precisa (no APK, entre os arquivos do app)
 ZARC_CE = json.loads((RAIZ / "web" / "zarc_ce.json").read_text(encoding="utf-8"))
 CULTURAS = _ler("culturas.json")["culturas"]

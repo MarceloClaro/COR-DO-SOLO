@@ -1,0 +1,109 @@
+{
+  "_sobre": "Regras da análise integrada do solo (docs/CRUZAMENTOS_ESPEC.md). Os quadros-guia são as Tabelas 9, 10 e 11 de Ramalho Filho e Beek (1995); o grau de cada fator é um número: 0 nulo, 1 ligeiro, 2 moderado, 3 forte, 4 muito forte, 5 extremamente forte, com meio ponto nos intermediários.",
+  "graus": { "0": "nulo", "0.5": "nulo a ligeiro", "1": "ligeiro", "1.5": "ligeiro a moderado", "2": "moderado", "2.5": "moderado a forte", "3": "forte", "3.5": "forte a muito forte", "4": "muito forte", "5": "extremamente forte" },
+  "fatores": { "f": "Deficiência de fertilidade", "h": "Deficiência de água", "o": "Excesso de água", "e": "Suscetibilidade à erosão", "m": "Impedimentos à mecanização" },
+  "regioes": { "semiarido": "tropical semiárido", "tropical_umido": "tropical úmido", "subtropical": "subtropical" },
+  "tropico_capricornio": -23.4366,
+  "quadro_guia": {
+    "subtropical": {
+      "tabela": 9,
+      "erosao_forte_fertilidade": 1.5,
+      "lavoura": {
+        "boa": { "f": [0.5, 0.5, 0], "h": [1, 1, 1], "o": [1, 1, 0], "e": [1.5, 0.5, 0], "m": [2, 1, 0] },
+        "regular": { "f": [1, 1, 1], "h": [2, 2, 2], "o": [2, 1.5, 1], "e": [2, 1, 0.5], "m": [2.5, 2, 1] },
+        "restrita": { "f": [2, 1.5, 1], "h": [2.5, 2.5, 2.5], "o": [2.5, 2, 2], "e": [3, 2, 1], "m": [3, 2.5, 2] }
+      },
+      "pastagem_plantada": {
+        "boa": { "f": 2, "h": 2, "o": 3, "e": 2.5, "m": 2.5 },
+        "regular": { "f": 2.5, "h": 2.5, "o": 3, "e": 3, "m": 3 },
+        "restrita": { "f": 3, "h": 3, "o": 4, "e": 4, "m": 3 }
+      },
+      "silvicultura": {
+        "boa": { "f": 2.5, "h": 2, "o": 1, "e": 3, "m": 2.5 },
+        "regular": { "f": 3, "h": 2.5, "o": 1, "e": 3, "m": 3 },
+        "restrita": { "f": 4, "h": 3, "o": 2, "e": 4, "m": 3 }
+      },
+      "pastagem_natural": {
+        "boa": { "f": 2.5, "h": 2, "o": 2.5, "e": 3, "m": 4 },
+        "regular": { "f": 3, "h": 2.5, "o": 3, "e": 3, "m": 4 },
+        "restrita": { "f": 4, "h": 3, "o": 4, "e": 3, "m": 4 }
+      }
+    },
+    "tropical_umido": {
+      "tabela": 10,
+      "erosao_forte_fertilidade": 1.5,
+      "lavoura": {
+        "boa": { "f": [0.5, 0.5, 0], "h": [1.5, 1.5, 1.5], "o": [1, 1, 0.5], "e": [1.5, 0.5, 0], "m": [2, 1, 0] },
+        "regular": { "f": [1.5, 1, 1], "h": [2, 2, 2], "o": [2, 1.5, 1], "e": [2, 1.5, 0.5], "m": [2.5, 2, 1] },
+        "restrita": { "f": [2.5, 2, 1.5], "h": [2.5, 2.5, 2.5], "o": [2.5, 2, 1.5], "e": [3, 2, 1], "m": [3, 2.5, 2] }
+      },
+      "pastagem_plantada": {
+        "boa": { "f": 2, "h": 2, "o": 3, "e": 2.5, "m": 2.5 },
+        "regular": { "f": 2.5, "h": 2.5, "o": 3, "e": 3, "m": 3 },
+        "restrita": { "f": 3, "h": 3, "o": 3, "e": 4, "m": 3 }
+      },
+      "silvicultura": {
+        "boa": { "f": 2.5, "h": 2, "o": 1, "e": 3, "m": 2.5 },
+        "regular": { "f": 3, "h": 2.5, "o": 1, "e": 3, "m": 3 },
+        "restrita": { "f": 4, "h": 3, "o": 1.5, "e": 4, "m": 3 }
+      },
+      "pastagem_natural": {
+        "boa": { "f": 2.5, "h": 2.5, "o": 2.5, "e": 3, "m": 4 },
+        "regular": { "f": 3, "h": 3, "o": 3, "e": 3, "m": 4 },
+        "restrita": { "f": 4, "h": 4, "o": 3, "e": 3, "m": 4 }
+      }
+    },
+    "semiarido": {
+      "tabela": 11,
+      "erosao_forte_fertilidade": null,
+      "lavoura": {
+        "boa": { "f": [0.5, 0, 0], "h": [1.5, 1.5, 1.5], "o": [1, 1, 0.5], "e": [1, 0.5, 0], "m": [2, 1.5, 0] },
+        "regular": { "f": [1, 1, 1], "h": [2, 2, 2], "o": [2, 1.5, 1], "e": [1.5, 1, 0.5], "m": [2.5, 2, 1] },
+        "restrita": { "f": [2, 1.5, 1.5], "h": [2.5, 2.5, 2.5], "o": [3, 2, 2], "e": [2.5, 2, 1.5], "m": [3, 2.5, 2] }
+      },
+      "pastagem_plantada": {
+        "boa": { "f": 2, "h": 2, "o": 3, "e": 2.5, "m": 2 },
+        "regular": { "f": 2.5, "h": 2.5, "o": 4, "e": 3, "m": 2.5 },
+        "restrita": { "f": 3, "h": 3, "o": 4, "e": 3.5, "m": 3 }
+      },
+      "silvicultura": {
+        "boa": { "f": 2.5, "h": 2, "o": 1, "e": 3, "m": 2.5 },
+        "regular": { "f": 3, "h": 2.5, "o": 1, "e": 3, "m": 3 },
+        "restrita": { "f": 4, "h": 3, "o": 1.5, "e": 4, "m": 3 }
+      },
+      "pastagem_natural": {
+        "boa": { "f": 2.5, "h": 3, "o": 3, "e": 3, "m": 3 },
+        "regular": { "f": 3, "h": 3.5, "o": 3.5, "e": 3, "m": 4 },
+        "restrita": { "f": 4, "h": 4, "o": 4, "e": 3, "m": 4 }
+      }
+    }
+  },
+  "fertilidade": {
+    "nulo": { "v_acima": 80, "s_acima": 6, "m_abaixo": 0.5 },
+    "ligeiro": { "v_acima": 50, "s_acima": 3, "m_abaixo": 30 },
+    "forte_m": 50,
+    "cees": [4, 8, 15],
+    "pst": [6, 15]
+  },
+  "drenagem": { "boa": 0, "moderada": 1, "imperfeita": 2, "ma": 3 },
+  "declive_erosao": [3, 8, 13, 20, 45],
+  "declive_mecanizacao": [3, 8, 20, 45],
+  "relevo_declive": { "plano": 1.5, "suave_ondulado": 5.5, "ondulado": 14, "forte_ondulado": 32.5, "montanhoso": 60 },
+  "profundidade_m": { "ate_50": 0.5, "50_a_100": 0.75, "mais_de_100": 1, "raso": 0.5, "medio": 0.75, "profundo": 1 },
+  "chuva_anual": [500, 700, 1000],
+  "erosividade": { "a": 68.73, "b": 0.841, "limites": [2452, 4905, 7357, 9810], "classes": ["muito baixa", "baixa", "média", "alta", "muito alta"], "pci": [10, 15, 20], "pci_classes": ["uniforme", "moderada", "irregular", "fortemente irregular"] },
+  "infiltracao": { "Sand": [30, null], "Loamy sand": [20, 30], "Sandy loam": [20, 30], "Loam": [10, 20], "Silt loam": [10, 20], "Silt": [10, 20], "Sandy clay loam": [5, 10], "Clay loam": [5, 10], "Silty clay loam": [5, 10], "Sandy clay": [1, 5], "Silty clay": [1, 5], "Clay": [1, 5] },
+  "declive_superficie": [0.5, 3],
+  "ordens_encharcadas": ["GLEISSOLO", "PLANOSSOLO", "PLINTOSSOLO", "ORGANOSSOLO"],
+  "sais": { "mg_l_por_ds_m": 700, "ecw_restricao": 0.7, "ecw_severa": 3, "cees_salino": 4, "pst_sodico": 15, "pst_solodico": 6, "razao_seca": 0.5 },
+  "cobertura": { "reducao": 0.25, "coberto": 0.5 },
+  "fosforo": { "ctp_a": 2.43, "ctp_b": 0.0483, "nc_a": 23, "nc_b": 0.28, "argila": [10, 70], "referencia_arenoso": 10, "argiloso": 35, "classes": ["muito baixa", "baixa", "média", "adequada", "alta", "muito alta"], "limites": { "15": [6, 12, 18, 25, 40], "35": [5, 10, 15, 20, 35], "60": [3, 5, 8, 12, 18], "100": [2, 3, 4, 6, 9] } },
+  "nk": { "argila": 15, "ctc": 4, "k2o": 40 },
+  "potassio": { "ctc": 4, "classes": ["baixo", "médio", "adequado", "alto"], "menor": { "limites": [15, 30, 40], "total": [50, 25, 0, 0], "gradual": [70, 60, 0, 0] }, "maior": { "limites": [25, 50, 80], "total": [100, 50, 0, 0], "gradual": [80, 60, 0, 0] } },
+  "materia_organica": { "15": [0.8, 1, 1.5], "35": [1.6, 2, 3], "60": [2.4, 3, 4.5], "100": [2.8, 3.5, 5.2] },
+  "ctc": { "15": [3.2, 4, 6], "35": [4.8, 6, 9], "60": [7.2, 9, 13.5], "100": [9.6, 12, 18] },
+  "classes_teor": ["baixa", "média", "adequada", "alta"],
+  "raiz": { "m": 20, "m_forte": 50, "ganho_m": 0.2 },
+  "tpi_baixada_m": -5,
+  "cor_reduzida": { "valor_min": 4, "croma_max": 2, "croma_viva": 4 }
+}

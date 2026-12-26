@@ -27,6 +27,7 @@ def main():
         "perfil_textural": solos["perfil_textural"],
         "perguntas": solos["perguntas"],
         "referencia": ler("referencia_solos.json"),
+        "modelo_solos": ler("modelo_solos.json"),
         "calibracao": ler("calibracao.json"),
         "conformal": ler("conformal.json"),
         "culturas": ler("culturas.json")["culturas"],
@@ -37,8 +38,14 @@ def main():
         "agro": ler("agro.json"),
         "bases_agro": ler("bases_agro.json"),
         "agua": ler("agua.json"),
+        "ajuste_et0": ler("ajuste_et0.json"),
         "imovel": ler("imovel.json"),
+        "cruzamentos": ler("cruzamentos.json"),
+        "hortalicas": ler("hortalicas.json"),
         "provas": ler("provas.json"),
+        "programas": ler("programas.json"),
+        "criterios_sibcs": ler("criterios_sibcs.json"),
+        "criterios_validacao": ler("criterios_validacao.json"),
     }
     txt = json.dumps(pacote, ensure_ascii=False, separators=(",", ":"))
     (WEB / "dados.js").write_text("/* Gerado por ferramentas/sincronizar_web.py – não editar */\n"
@@ -52,9 +59,9 @@ def main():
                            encoding="utf-8")
         print("web/modelo.js: modelo treinado incluído")
     else:
-        destino.write_text("/* Nenhum modelo treinado: o app usa só o motor de regras. */\nwindow.GEO_MODELO = null;\n",
-                           encoding="utf-8")
-        print("web/modelo.js: sem modelo treinado")
+        destino.write_text("/* Nenhum modelo treinado com fotos: a conta usa os perfis medidos. */\n"
+                           "window.GEO_MODELO = null;\n", encoding="utf-8")
+        print("web/modelo.js: sem modelo treinado com fotos")
 
 
 if __name__ == "__main__":

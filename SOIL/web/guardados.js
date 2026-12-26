@@ -9,8 +9,8 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  var FORMULARIO = ["lab-ph", "lab-v", "lab-t", "lab-argila", "lab-m", "lab-mo", "lab-p", "lab-k", "lab-prod", "prnt", "obs"];
-  var ESTADO = ["analiseId", "resultado", "sensibilidade", "cultura", "dataAnalise", "amostra", "gpsDaAnalise", "coleta", "registro", "documento"];
+  var FORMULARIO = ["lab-ph", "lab-v", "lab-t", "lab-argila", "lab-m", "lab-mo", "lab-p", "lab-k", "b-t", "b-v", "b-m", "b-ca", "lab-prod", "prnt", "obs"];
+  var ESTADO = ["analiseId", "resultado", "sensibilidade", "cultura", "dataAnalise", "amostra", "gpsDaAnalise", "coleta", "registro", "documento", "horta"];
 
   /* ler(id) devolve o texto digitado no campo. */
   function campos(ler) {

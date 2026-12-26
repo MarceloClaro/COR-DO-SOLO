@@ -14,6 +14,8 @@ AQUI = pathlib.Path(__file__).resolve().parent
 TL = json.loads((AQUI / "timeline.json").read_text())
 MC = json.loads((AQUI / "dados_mc.json").read_text())
 N = round(100 * MC["incerteza"]["estabilidade"])
+# O vídeo traz os números do motor 1.1.0 (dados_mc.json). A página diz o que mudou, e tests/test_site.py confere.
+PROB_NO_VIDEO, PROB_AGORA = round(100 * MC["classes"][0]["prob"]), 21
 E = html.escape
 
 NA_TELA = {
@@ -48,27 +50,30 @@ BNCC_USO = {
     "EM13CHS302": "Aptidão por cultura e restrições do solo discutidas como parte da cadeia agropecuária.",
     "EM13CHS304": "Calagem e adubação na medida: o custo ambiental e econômico do excesso de corretivos.",
     "EM13CNT301": "Medir a cor em condições controladas (luz, papel branco) e registrar os dados.",
-    "EM13CNT303": "Ler o laudo do app como texto científico: o que significam 43% de probabilidade e 97% de "
-                  "estabilidade?",
+    "EM13CNT303": f"Ler o laudo do app como texto científico: o que significam {PROB_AGORA}% de probabilidade e "
+                  f"{N}% de estabilidade?",
     "EM13MAT202": "Amostragem da turma no pátio ou na horta; média e dispersão das cores medidas.",
     "EM13MAT313": "Toda medida tem erro: o σ da câmera e as 100 simulações de Monte Carlo.",
     "EM13MAT316": "Frequências, estabilidade e intervalos calculados pelo próprio app.",
 }
 
-SITUACAO = ["Depende de campanhas de coleta com laboratório parceiro.",
-            "Pode ser implementado já no app (cartão na foto e matriz por câmera).",
-            "Pode ser implementado já no app (fluxo de perfil com 3 fotos).",
-            "Depende de empacotar as bases offline sem inflar o APK."]
+SITUACAO = ["Em parte na 1.8.0: o acerto foi medido em perfis descritos; faltam as fotos com laboratório parceiro.",
+            "Pronto na 1.8.0: folha branca na foto e calibração de cada celular.",
+            "Em parte na 1.8.0: a argila dos horizontes A e B entra na conta; falta o fluxo com três fotos.",
+            "Em parte na 1.8.0: relevo, geologia e clima entram no laudo, com internet."]
+
+CUSTO_NO_APP = (1, "créditos no app")  # o vídeo dizia "gratuito": as chaves de crédito vieram depois
 
 PERGUNTAS = [
     ("Qual é a acurácia real do app?",
-     "Ainda não foi medida em campo. O modo lote já calcula acurácia com IC 95% de Wilson, kappa e matriz de confusão; "
-     "falta o banco de fotos rotuladas (passo 1). A tela de validação do vídeo usa imagens sintéticas e está "
-     "sinalizada assim."),
+     "Em perfis reais que não entraram no ajuste, com o erro de cor de um celular simulado, a classe mais provável "
+     "acertou 31% com cor e lugar e 50% com as sete respostas de campo; entre as três primeiras, 61% e 80%. Falta "
+     "repetir a medida com fotos feitas em campo (passo 1): o modo lote já calcula acurácia com IC 95% de Wilson, "
+     "kappa e matriz de confusão. A tela de validação do vídeo usa imagens sintéticas e está sinalizada assim."),
     ("Uma foto de celular é confiável para cor de solo?",
-     "Com incerteza declarada, sim, como triagem. O erro típico da câmera entra no Monte Carlo (σ = 2,5 em CIELAB; 1,5 "
-     "com papel branco), e a confiança é rebaixada quando a classe oscila. A calibração com cartão (passo 2) estreita "
-     "esse erro."),
+     "Com incerteza declarada, sim, como triagem. O erro medido em celulares entra no Monte Carlo (desvio de 4,0 por "
+     "canal CIELAB com folha branca e de 7,5 sem ela), e a confiança é rebaixada quando a classe oscila. A folha "
+     "branca na foto e a calibração do aparelho (passo 2) estreitam esse erro."),
     ("Por que classificar pela cor, e não pelo espectro?",
      "Pelo acesso: a câmera já está no bolso de alunos e produtores. Espectroscopia é mais precisa, mas exige "
      "equipamento e calibração; o app indica onde vale gastar com ela."),
@@ -80,6 +85,8 @@ PERGUNTAS = [
 REFS = [
     "EMBRAPA. <i>Sistema Brasileiro de Classificação de Solos</i>. 5. ed. Brasília, DF: Embrapa, 2018.",
     "SANTOS, R. D. et al. <i>Manual de descrição e coleta de solo no campo</i>. 7. ed. Viçosa: SBCS, 2015.",
+    "EMBRAPA SOLOS. <i>Dados morfológicos e analíticos de solos do Brasil</i> (BDSolos). Versão 2. Brasília, DF: "
+    "Redape, 2026. DOI 10.48432/DDBVFO.",
     "BRASIL. Ministério da Educação. <i>Base Nacional Comum Curricular</i>: Ensino Médio. Brasília, 2018.",
     "BRASIL. CNE/CES. Resolução nº 14, de 13 de março de 2002 (Diretrizes Curriculares Nacionais dos cursos de "
     "Geografia).",
@@ -160,6 +167,7 @@ def comparacao_html():
     cab = "".join(f"<th scope='col'>{E(c)}</th>" for c in CRITERIOS)
     linhas = []
     for nome, sub, cel in METODOS:
+        cel = [CUSTO_NO_APP] + cel[1:] if nome == "GeoMaker Solo" else cel
         tds = "".join(f'<td><span class="ponto {nivel[n][0]}" title="{nivel[n][1]}"></span>{E(t)}'
                       f'<span class="sr"> ({nivel[n][1]})</span></td>' for n, t in cel)
         cls = ' class="destaque"' if nome == "GeoMaker Solo" else ""
@@ -359,6 +367,10 @@ licenciatura.</p>
     <p class="meta-video"><span>{mmss(dur)} · 1280×720 · legendas em português</span>
       <a href="geomaker-solo-banca.mp4" download>Baixar o vídeo (MP4)</a>
       <a href="legendas_pt-BR.srt" download>Legendas (SRT)</a></p>
+    <p class="nota">O vídeo foi gravado com a versão 1.1.0. Na 1.8.0, a classificação passou a usar 5.390 perfis descritos
+      por pedólogos: na mesma amostra, a probabilidade da classe é de {PROB_AGORA}% (era {PROB_NO_VIDEO}%), e o
+      <a href="../#exemplo">exemplo da página inicial</a> traz os números de agora. No app do navegador e no Android, cada
+      análise passou a usar um crédito.</p>
     <ol class="caps" aria-label="Capítulos">{capitulos_html()}</ol>
   </header>
 
@@ -372,7 +384,7 @@ licenciatura.</p>
   <section id="comparacao">
     <h2>Comparação com outros meios de classificação</h2>
     <p class="intro">Os mesmos critérios do vídeo. O GeoMaker Solo não substitui nenhum método: ocupa o espaço da
-      triagem gratuita, imediata e com incerteza declarada.</p>
+      triagem imediata, no próprio lugar e com incerteza declarada.</p>
     {comparacao_html()}
     <p class="legenda"><span><span class="ponto bom"></span>favorável</span><span><span class="ponto \
 medio"></span>parcial</span>
@@ -397,7 +409,8 @@ medio"></span>parcial</span>
 
   <section id="proximos">
     <h2>Próximos passos</h2>
-    <p class="intro">O roteiro técnico apresentado no vídeo, com o que cada passo exige e o que ele entrega.</p>
+    <p class="intro">O roteiro técnico apresentado no vídeo, com o que cada passo exige, o que ele entrega e o que já foi
+      feito.</p>
     <div class="rolagem"><table class="passos"><thead><tr><th scope="col">Passo</th><th scope="col">O que exige</th>
       <th scope="col">Ganho esperado</th><th \
 scope="col">Situação</th></tr></thead><tbody>{passos_html()}</tbody></table></div>

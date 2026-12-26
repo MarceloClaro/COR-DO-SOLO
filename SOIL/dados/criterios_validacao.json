@@ -1,0 +1,175 @@
+{
+ "perfis": 5132,
+ "propria_contradita": 0.1808,
+ "descartadas_media": 11.6,
+ "por_criterio": {
+  "abrupta": {
+   "n": 141,
+   "atende": 0.0,
+   "nao_atende": 0.411
+  },
+  "agua": {
+   "n": 134,
+   "atende": 0.985,
+   "nao_atende": 0.007
+  },
+  "arenosa": {
+   "n": 215,
+   "atende": 0.902,
+   "nao_atende": 0.023
+  },
+  "argila_15": {
+   "n": 1722,
+   "atende": 0.928,
+   "nao_atende": 0.0
+  },
+  "argila_35": {
+   "n": 269,
+   "atende": 0.829,
+   "nao_atende": 0.149
+  },
+  "b_textural": {
+   "n": 1473,
+   "atende": 0.608,
+   "nao_atende": 0.283
+  },
+  "carbono_80": {
+   "n": 37,
+   "atende": 0.73,
+   "nao_atende": 0.216
+  },
+  "cerosidade_fraca": {
+   "n": 1206,
+   "atende": 0.99,
+   "nao_atende": 0.01
+  },
+  "cerosidade_nitica": {
+   "n": 234,
+   "atende": 0.573,
+   "nao_atende": 0.346
+  },
+  "cromico": {
+   "n": 101,
+   "atende": 0.515,
+   "nao_atende": 0.485
+  },
+  "ctc_17": {
+   "n": 1148,
+   "atende": 0.73,
+   "nao_atende": 0.051
+  },
+  "glei_cor": {
+   "n": 139,
+   "atende": 0.763,
+   "nao_atende": 0.237
+  },
+  "gradiente_nitico": {
+   "n": 258,
+   "atende": 0.682,
+   "nao_atende": 0.318
+  },
+  "matiz_amarelo": {
+   "n": 1267,
+   "atende": 0.988,
+   "nao_atende": 0.012
+  },
+  "matiz_meio": {
+   "n": 725,
+   "atende": 0.727,
+   "nao_atende": 0.273
+  },
+  "matiz_nao_vermelho": {
+   "n": 112,
+   "atende": 0.893,
+   "nao_atende": 0.107
+  },
+  "matiz_vermelho": {
+   "n": 996,
+   "atende": 0.88,
+   "nao_atende": 0.12
+  },
+  "planico_cor": {
+   "n": 97,
+   "atende": 0.907,
+   "nao_atende": 0.093
+  },
+  "planico_sodico_cor": {
+   "n": 65,
+   "atende": 0.923,
+   "nao_atende": 0.077
+  },
+  "rocha_50": {
+   "n": 277,
+   "atende": 0.819,
+   "nao_atende": 0.181
+  },
+  "sem_b_textural": {
+   "n": 1590,
+   "atende": 0.928,
+   "nao_atende": 0.072
+  },
+  "sem_rocha_50": {
+   "n": 269,
+   "atende": 0.963,
+   "nao_atende": 0.037
+  },
+  "ta_v_alta": {
+   "n": 200,
+   "atende": 0.79,
+   "nao_atende": 0.09
+  },
+  "tb_ou_aluminico": {
+   "n": 240,
+   "atende": 0.85,
+   "nao_atende": 0.013
+  },
+  "tb_ou_ta_v": {
+   "n": 1204,
+   "atende": 0.899,
+   "nao_atende": 0.038
+  }
+ },
+ "por_classe": {
+  "CX": 0.042,
+  "E": 0.0,
+  "FF": 0.0,
+  "GX": 0.007,
+  "LA": 0.169,
+  "LV": 0.07,
+  "LVA": 0.084,
+  "M": 0.203,
+  "NV": 0.439,
+  "NX": 0.598,
+  "O": 0.2,
+  "PA": 0.331,
+  "PV": 0.246,
+  "PVA": 0.282,
+  "RL": 0.181,
+  "RQ": 0.042,
+  "RR": 0.111,
+  "RY": 0.0,
+  "SN": 0.231,
+  "SX": 0.443,
+  "TC": 0.267,
+  "VX": 0.059
+ },
+ "com_o_motor": {
+  "perfis": 2093,
+  "acerto_primeira": 0.6813,
+  "acerto_compativel": 0.6068,
+  "trocas": 369,
+  "trocas_que_acertam": 67,
+  "trocas_que_perdem": 223,
+  "medidas_na_faixa": {
+   "dentro": [
+    989,
+    0.703
+   ],
+   "fora": [
+    1039,
+    0.665
+   ]
+  }
+ },
+ "_sobre": "Perfis do BDSolos (Embrapa). Gerado por ferramentas/conferir_criterios.py."
+}

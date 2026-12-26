@@ -88,10 +88,13 @@ parcelas reais do SIGEF perto de Crateús, que o INCRA calcula no Sistema Geodé
   célula, número de células da Reserva Legal) há uma folga de 10⁻⁹, para um valor exato não ganhar uma célula por
   erro de ponto flutuante.
 - **Z2. Declive da célula.** O do pixel do relevo que contém o centro da célula (gradiente de Horn em 3 × 3, como em
-  `territorio.js`). Célula fora da janela do relevo = classe 8 ("sem relevo") e a cobertura do relevo entra no
+  `territorio.js`). O relevo chega aqui já sem os poços e picos do radar (regra e conferência em
+  `MAPA_ONR_CAMADAS.md`). Célula fora da janela do relevo = classe 8 ("sem relevo") e a cobertura do relevo entra no
   resultado (%).
 - **Z3. Distância à drenagem.** Menor distância do centro da célula às polilinhas da BHO, na mesma projeção local.
-  Sem resposta da BHO: a APP hídrica não é calculada (alerta) e o laudo diz isso.
+  Sem resposta da BHO: a APP hídrica não é calculada (alerta) e o laudo diz isso. A BHO é consultada num raio de
+  4,3 km do ponto (`raio_drenagem_m`): se um vértice do polígono fica além dele, um alerta diz que a parte mais distante pode ter
+  cursos d'água fora do mapa.
 - **Z4. Classe da célula**, na ordem (a primeira que vale):
 
 | Código | Classe | Regra |
@@ -125,34 +128,78 @@ parcelas reais do SIGEF perto de Crateús, que o INCRA calcula no Sistema Geodé
   município está na delimitação da SUDENE usada em `web/agua.js`), as classes 5 e 6 dizem que a lavoura de sequeiro
   depende de culturas adaptadas e do calendário do balanço hídrico, e que a irrigação segue a seção da água do
   laudo. O texto nunca diz que a área está "aprovada" nem "regular".
+- **Z9. Glebas (o parcelamento).** Células da mesma classe (1 a 7) ligadas pelos lados formam uma gleba. Entram na
+  lista as que têm pelo menos 1 ha (ou 10% da área, em imóvel com menos de 10 ha), da maior para a menor, até 20; as
+  demais somam na linha "fragmentos". O mínimo de 1 ha vem do suporte do declive: a janela de 3 × 3 pixels do relevo
+  cobre cerca de 1,3 ha. Cada gleba traz número, classe, área, parte da área total, declive médio, se contém o ponto da
+  amostra e um **ponto de referência**: a célula mais distante da borda (distância de Chebyshev por busca em largura;
+  no empate, a mais perto do centroide e depois a ordem da grade). `folga_m = (d − 0,5) × lado` é um limite inferior
+  garantido da distância do ponto à borda. Nas classes 4, 5 e 6 a gleba traz também o número de amostras compostas de
+  solo: uma para cada 10 ha ou fração (BRASIL; CRAVO; VELOSO, 2020: subáreas homogêneas de até 10 ha, com 15 a 20
+  amostras simples em zigue-zague). `ponto_classe` é a classe da célula do ponto da amostra.
+- **Z10. Curvas de nível.** Do mesmo modelo de elevação, por quadrados marchantes com interpolação linear entre os
+  centros dos pixels, no primeiro intervalo entre 5, 10, 20, 50, 100, 200 e 500 m que dá até 12 níveis na janela do
+  imóvel; só desenho (sem gêmeo em Python).
 
-## 4. Mapa síntese e laudo (L1 a L5)
+## 4. Mapa síntese e laudo (L1 a L7)
 
-- **L1.** Seção nova do laudo, depois da seção da água: "Imóvel, mapa síntese e divisão da área por melhor uso".
-  Subseções: origem do polígono (fonte, código, situação, área declarada e calculada, sobreposições ou janela com o
-  motivo); mapa síntese (figura); quadro de áreas por classe (ha e %); Reserva Legal e APP (com os artigos);
-  uso indicado por classe; limitações.
-- **L2.** Figura "Mapa síntese": as células em cores por classe (corridas de uma linha juntas num retângulo), o
-  contorno do polígono, os trechos da BHO, o ponto da amostra, norte, escala e legenda com as áreas. Fonte da
-  figura: SICAR ou SIGEF, BHO e Terrain Tiles, com as citações.
-- **L3.** Quadro "Síntese do imóvel": fonte e código, área, módulos fiscais, município e bioma, unidade de solos do
-  IBGE no ponto, classe do solo da análise, altitude (mín. e máx.), declive médio e máximo, extensão de drenagem
-  dentro do imóvel, distância do ponto ao curso d'água mais próximo e, se houver, a situação hídrica do balanço.
-- **L4.** Referências novas só quando citadas: `lepsch2015`, `incra_sigef`, `chamberlain2007`, `snyder1987` (as demais já
-  existem: `brasil2012`, `sfb`, `ana_bho`, `terrain`).
+- **L1.** Seção nova do laudo, depois da seção da água: "Imóvel, mapa síntese e divisão da área por melhor uso"
+  (`web/laudo_imovel.js`). Subseções: origem do polígono (fonte, código, situação, área declarada e calculada,
+  sobreposições ou janela com o motivo de cada fonte); mapa síntese; síntese das informações do ponto e do imóvel;
+  áreas e uso indicado por classe; glebas e amostragem; Reserva Legal e APP (com os artigos); limitações. Sem a
+  divisão, a seção diz o motivo e o que fazer.
+- **L2.** Figura "Mapa síntese": as células em cores por classe (uma imagem indexada exata, sem perda, em
+  `GeoPDF.imagemIndexada`), as curvas de nível, os trechos da BHO, o contorno do polígono, os números das glebas, o
+  ponto da amostra, norte, escala e legenda com as áreas. Fonte da figura: SICAR ou SIGEF, BHO e Terrain Tiles, com as
+  citações.
+- **L3.** Quadro "Síntese do imóvel" (a unificação): município e bioma, unidade de solos do IBGE no ponto e classe do
+  solo da análise, geologia, vegetação, bacia, altitude, declive médio e máximo, drenagem dentro do imóvel e distância
+  do ponto ao curso d'água, situação da água no solo e alertas das camadas oficiais, cada linha com a fonte.
+- **L4.** Referências novas só quando citadas: `lepsch2015`, `incra_sigef`, `chamberlain2007`, `snyder1987`,
+  `embrapa_amostragem` (as demais já existem: `brasil2012`, `sfb`, `ana_bho`, `terrain`, `horn`).
 - **L5.** Laudo em texto: uma linha com a fonte do polígono, a área e as áreas de APP, uso restrito, Reserva Legal
   exigida e lavoura.
+- **L6.** Coordenadas do imóvel: com polígono do CAR ou do SIGEF de até 120 vértices, a tabela "Vértices do polígono"
+  (latitude e longitude em graus decimais, SIRGAS 2000, 6 casas); acima disso, os limites norte, sul, leste e oeste e
+  o aviso de que a lista completa sai no GeoJSON do app.
+- **L7.** Uso × cultura: nas classes 5 e 6, as culturas de aptidão alta ou média da análise; na 4, só pastagens e
+  eucalipto. O texto diz que a classe do solo vale no ponto da amostra (gleba n) e que as outras glebas precisam de
+  amostra própria.
 
-## 5. App (A1 a A3)
+## 5. App (A1 a A5)
 
 - **A1.** No fim do levantamento do território, com as camadas, o relevo e a bacia, o app chama
-  `GeoImovel.escolher` e `GeoImovel.zonear` e guarda o resultado no registro do território (`resultado.imovel`).
-- **A2.** O cartão do território mostra "Imóvel e divisão por melhor uso": fonte, código, área, o desenho
-  (`GeoImovel.svg`) e a tabela de áreas.
+  `GeoImovel.analisar` (escolha, zoneamento, glebas e curvas) e guarda o resultado no registro do território
+  (`resultado.imovel`) e no registro dos mapas (`imovel`), para o laudo sair sem internet. Se a conta falhar, o
+  levantamento continua e o motivo aparece no cartão e no laudo. Consultar de novo não pode piorar o que já existe:
+  `GeoImovel.preferir` fica com a divisão anterior, inteira, quando a nova falhou ou perdeu o polígono, o relevo ou a
+  drenagem porque um serviço não respondeu; se o serviço respondeu que o ponto não está em nenhum polígono, vale a nova.
+  O cadastro que não respondeu volta com a resposta anterior antes da conta (`docs/AGUA_SOLO_ESPEC.md`, M9).
+- **A2.** Cartão próprio "Imóvel e melhor uso da área" (`web/tela_imovel.js`), depois do cartão do território e com atalho
+  "Imóvel". Funções puras devolvem o HTML; `iniciar` liga o cartão à página. Com a divisão: de onde veio o polígono e a
+  área; o desenho (`GeoImovel.svg`, com `role="img"` e um rótulo que diz o que ele mostra); a tabela de áreas por classe,
+  que é também a legenda das cores; código, área do cadastro, lugar da amostra, Reserva Legal, cursos d'água, relevo e
+  número de amostras; os alertas; as glebas com o ponto de referência, num quadro que abre e fecha; o botão do GeoJSON; e
+  o aviso de que não é desmembramento, loteamento nem georreferenciamento. Sem a divisão, o cartão diz o motivo e oferece
+  o botão que resolve:
+
+  | Situação | O que o cartão mostra |
+  | --- | --- |
+  | sem coordenadas | que falta a posição, sem botão |
+  | levantamento não feito, sem internet ou sem resposta | o motivo e "Ir para o levantamento" |
+  | consultando | uma linha com `role="status"` |
+  | levantamento de versão anterior, conta que falhou ou polígono menor que uma célula | o motivo do laudo e "Consultar de novo" |
+  | janela de 1 km | um alerta com o motivo do CAR e o do SIGEF antes do desenho |
+
+  Todo texto que vem do cadastro (código, situação, motivos e alertas) passa por escape.
 - **A3.** `Territorio.mapas` devolve também a grade de altitudes (`grade: {geo, alturas}`) para o zoneamento; ela
   não vai para o banco (só o resultado do zoneamento).
+- **A4.** Botão "Baixar o mapa (GeoJSON)": polígono do imóvel, glebas (contorno das células, regra da mão direita da
+  RFC 7946), fragmentos, pontos de referência, trechos da BHO, curvas de nível e ponto da amostra, com 7 casas, para o
+  QGIS ou o Google Earth.
+- **A5.** Mapas salvos antes desta versão não têm a divisão: o cartão pede para consultar de novo.
 
-## 6. Testes (I1 a I16)
+## 6. Testes (I1 a I23)
 
 | Teste | O que confere |
 | --- | --- |
@@ -172,3 +219,10 @@ parcelas reais do SIGEF perto de Crateús, que o INCRA calcula no Sistema Geodé
 | I14 | `svg` só com números e cores da tabela (sem texto vindo das fontes) |
 | I15 | paridade Python × JavaScript nos mesmos casos: polígonos reais do SIGEF (de 180 a 1.663 ha, um deles com célula de 11 m e relevo parcial), polígono com buraco e duas partes, polígono menor que uma célula, janela com relevo plano, em degrau e ondulado, trechos com ponto solto, caminho vazio e caminho inválido, Amazônia Legal e formatação dos números |
 | I16 | laudo: seção, figura, quadro, referências só quando citadas, linha do laudo em texto, nada de "aprovad" |
+| I17 | glebas: partição das células das classes 1 a 7, tamanhos, ordem, limite, fragmentos, ponto dentro da gleba e folga conferida por força bruta, número de amostras e gleba do ponto |
+| I18 | GeoJSON: válido, anéis fechados e na regra da mão direita, área de cada gleba pelo elipsoide igual à da tabela (0,1%) e ponto de referência dentro do contorno |
+| I19 | `analisar`: monta a entrada do levantamento (UF, vegetação original, trechos só quando a BHO respondeu, semiárido) e avisa do raio da BHO |
+| I20 | curvas de nível: plano inclinado dá retas na posição exata; cone dá anéis fechados na altitude certa |
+| I21 | cartão do app: cada situação da tabela de A2, polígono do CAR, do SIGEF e janela; legenda que soma a área; nenhum texto das fontes sem escape; só reescreve o que mudou |
+| I22 | no navegador: levantamento com um polígono do CAR, cartão com o desenho e as glebas em 360 px, GeoJSON baixado, laudo com a seção, reabertura sem internet e consulta nova sem o SICAR, que mantém a divisão |
+| I23 | `preferir`: a divisão anterior só fica quando a nova falhou ou perdeu polígono, relevo ou drenagem por falta de resposta |
