@@ -150,8 +150,60 @@ test("o motivo que o serviço escreve no erro HTTP chega à consulta (fetch de v
   };
   try {
     assert.equal((await ndviEm({})).dados.n, 7);
-    global.fetch = () => Promise.resolve({ ok: false, status: 502, text: () => Promise.reject(new Error("conexão caiu")) });
-    assert.match((await ndviEm({})).texto, /^Sem resposta do serviço \(HTTP 502\)/);
+    global.fetch = () => Promise.resolve({ ok: false, status: 500, text: () => Promise.reject(new Error("conexão caiu")) });
+    assert.match((await ndviEm({})).texto, /^Sem resposta do serviço \(HTTP 500\)/);
+  } finally { global.fetch = antes; }
+});
+
+test("A67: servidor sobrecarregado ou rede que cai: um segundo pedido, no mesmo tempo-limite; as outras recusas não se repetem", async (t) => {
+  const antes = global.fetch, passar = () => new Promise((ok) => setImmediate(ok));
+  const erro = (name, message) => Object.assign(new Error(message || "x"), { name });
+  const recusa = (status, corpo) => ({ ok: status === 200, status, json: () => Promise.resolve(corpo), text: () => Promise.resolve(JSON.stringify(corpo)) });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  // respostas: status HTTP, erro, ou null (só termina no tempo-limite); passos: milissegundos que o relógio anda de cada vez.
+  // Devolve o que a consulta tinha e quantos pedidos fizera depois de cada passo; todo caso anda até a consulta terminar.
+  async function pedir(respostas, passos) {
+    let n = 0, saida = "esperando";
+    const vistos = [];
+    global.fetch = (url, op) => new Promise((ok, nao) => {
+      const r = respostas[n++];
+      op.signal.addEventListener("abort", () => nao(erro("AbortError")));
+      if (typeof r === "number") ok(recusa(r, "corpo"));
+      else if (r) nao(r);
+    });
+    T.buscarHTTP("https://servico/", 60).then((v) => { saida = v; }, (e) => { saida = T.motivoDoErro(e); });
+    for (const ms of passos) { await passar(); t.mock.timers.tick(ms); await passar(); vistos.push([saida, n]); }
+    return vistos;
+  }
+  try {
+    for (const passageiro of [502, 503, 504, erro("TypeError", "Failed to fetch")]) {
+      assert.deepEqual(await pedir([passageiro, 200], [1499, 1]), [["esperando", 1], ["corpo", 2]]);
+    }
+    assert.deepEqual(await pedir([503, 504, 200], [1500, 1500]), [["HTTP 504", 2], ["HTTP 504", 2]], "só um segundo pedido");
+    for (const [r, motivo] of [[400, "HTTP 400"], [404, "HTTP 404"], [429, "HTTP 429"], [500, "HTTP 500"], [erro("SyntaxError"), "resposta que não se lê"]]) {
+      assert.deepEqual(await pedir([r, 200], [1500]), [[motivo, 1]]);
+    }
+    // o tempo-limite conta do primeiro pedido, e tempo esgotado não se repete
+    assert.deepEqual(await pedir([null, 200], [59999, 1, 1500]), [["esperando", 1], ["tempo esgotado", 1], ["tempo esgotado", 1]]);
+    assert.deepEqual(await pedir([503, null], [1500, 58499, 1]), [["esperando", 2], ["esperando", 2], ["tempo esgotado", 2]]);
+    // sem tempo para o segundo, vale a primeira recusa
+    const tarde = new Promise((ok) => setTimeout(() => ok(recusa(503, "corpo")), 59000));
+    let n = 0, saida = null;
+    global.fetch = () => { n += 1; return tarde; };
+    T.buscarHTTP("https://servico/", 60).catch((e) => { saida = T.motivoDoErro(e); });
+    for (const ms of [59000, 1500]) { await passar(); t.mock.timers.tick(ms); await passar(); }
+    assert.deepEqual([saida, n], ["HTTP 503", 1]);
+    // o NDVI inteiro, com todo pedido recusado na primeira vez e a composição com defeito no meio
+    const vistos = {};
+    global.fetch = (url) => {
+      const r = vistos[url] ? ORNL.resposta(url, ORNL.serie(AQUA), ["2026-11-25"]) : { status: 503, corpo: "sobrecarga" };
+      vistos[url] = true;
+      return Promise.resolve(recusa(r.status, r.corpo));
+    };
+    let ndvi = null;
+    ndviEm({}).then((r) => { ndvi = r; });
+    for (let i = 0; i < 9 && !ndvi; i++) { await passar(); t.mock.timers.tick(1500); }
+    assert.deepEqual([ndvi.situacao, ndvi.dados.n, ndvi.dados.puladas, "sem_resposta" in ndvi.dados], ["ok", 7, ["2026-11-25"], false]);
   } finally { global.fetch = antes; }
 });
 

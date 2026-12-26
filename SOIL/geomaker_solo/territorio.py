@@ -46,6 +46,8 @@ MAX_ITENS = 5
 _LUZ = (-0.5, 0.5, 0.7071067811865476)   # sol a noroeste (azimute 315°), 45° de altura
 _SETORES = ["norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"]
 _ENTRE_COMPOSICOES = 13        # dias: o menor intervalo entre composições do MODIS, na virada do ano
+_PASSAGEIRO = re.compile(r"HTTP 50[234]|falha de rede")   # costuma passar logo, nas palavras de motivo_do_erro
+_ESPERA_REPETIR = 1.5          # segundos antes do segundo pedido
 
 
 # ------------------------------------------------------------------ formatação --
@@ -954,7 +956,21 @@ def imagem_terreno(grade, geo, modo="topografia"):
 
 # ---------------------------------------------------------------------- consulta --
 def _abrir(url, tempo_limite, accept="*/*"):
+    """O corpo da resposta. Servidor sobrecarregado e falha de rede ganham um segundo pedido, dentro do mesmo
+    tempo-limite (docs/AGUA_SOLO_ESPEC.md, M10)."""
     req = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": "GeoMakerSolo"})
+    comeco = time.monotonic()
+    try:
+        return _pedir(req, tempo_limite)
+    except OSError as e:
+        resta = tempo_limite - (time.monotonic() - comeco) - _ESPERA_REPETIR
+        if not _PASSAGEIRO.fullmatch(motivo_do_erro(e)) or resta <= 0:
+            raise
+    time.sleep(_ESPERA_REPETIR)
+    return _pedir(req, resta)
+
+
+def _pedir(req, tempo_limite):
     try:
         with urllib.request.urlopen(req, timeout=tempo_limite) as resp:
             return resp.read()

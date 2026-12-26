@@ -27,6 +27,8 @@
   var MAX_MAPAS = 30;
   // o menor intervalo entre composições do MODIS, na virada do ano (dias)
   var DIA = 864e5, ENTRE_COMPOSICOES = 13;
+  // o que costuma passar logo, nas palavras de motivoDoErro, e a pausa antes do segundo pedido (ms)
+  var PASSAGEIRO = /^(HTTP 50[234]|falha de rede)$/, ESPERA_REPETIR = 1500;
 
   function iniciar(dados, motor) {
     T = dados.territorio;
@@ -799,19 +801,28 @@
     });
   }
 
-  /* Pedido com tempo-limite. O erro HTTP leva em `corpo` o começo do que o serviço escreveu. */
+  /* Pedido com tempo-limite. O erro HTTP leva em `corpo` o começo do que o serviço escreveu. Servidor sobrecarregado e falha de
+   * rede ganham um segundo pedido, dentro do mesmo tempo-limite (docs/AGUA_SOLO_ESPEC.md, M10). */
   function comTempo(url, tempoLimiteS, tipo) {
     var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, tempoLimiteS * 1000) : null;
-    return fetch(url, { signal: ctl ? ctl.signal : undefined, credentials: "omit", referrerPolicy: "no-referrer" })
-      .then(function (r) {
-        if (r.ok) return tipo === "json" ? r.json() : r.blob();
-        var e = new Error("HTTP " + r.status);
-        e.name = "HTTP" + r.status;
-        return r.text().then(function (t) { e.corpo = t.slice(0, 1000); }, function () { /* sem o corpo, vale o código */ })
-          .then(function () { throw e; });
-      })
-      .finally(function () { if (timer) clearTimeout(timer); });
+    function pedir() {
+      return fetch(url, { signal: ctl ? ctl.signal : undefined, credentials: "omit", referrerPolicy: "no-referrer" })
+        .then(function (r) {
+          if (r.ok) return tipo === "json" ? r.json() : r.blob();
+          var e = new Error("HTTP " + r.status);
+          e.name = "HTTP" + r.status;
+          return r.text().then(function (t) { e.corpo = t.slice(0, 1000); }, function () { /* sem o corpo, vale o código */ })
+            .then(function () { throw e; });
+        });
+    }
+    return pedir().catch(function (e) {
+      if (!PASSAGEIRO.test(motivoDoErro(e))) throw e;
+      return new Promise(function (ok) { setTimeout(ok, ESPERA_REPETIR); }).then(function () {
+        if (ctl && ctl.signal.aborted) throw e;
+        return pedir();
+      });
+    }).finally(function () { if (timer) clearTimeout(timer); });
   }
 
   function buscarHTTP(url, tempoLimiteS) { return comTempo(url, tempoLimiteS, "json"); }

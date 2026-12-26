@@ -413,6 +413,26 @@ test("falha de rede na ponte nativa: repete uma vez e, se persistir, diz só que
   }
 });
 
+test("A67: servidor sobrecarregado na meteorologia: um segundo pedido; a recusa que ficar leva o código", async () => {
+  const antes = global.fetch, caiu = () => new TypeError("Failed to fetch");
+  async function pedir(respostas) {
+    let n = 0;
+    global.fetch = () => {
+      const r = respostas[n++], corpo = Buffer.from("resposta " + n);
+      return typeof r === "number" ? Promise.resolve({ status: r, arrayBuffer: () => Promise.resolve(corpo) }) : Promise.reject(r);
+    };
+    const r = await G.buscarPadrao("https://apitempo.inmet.gov.br/estacoes/T", { espera_ms: 1 });
+    return [r.status, r.texto, n];
+  }
+  try {
+    for (const codigo of [502, 503, 504]) assert.deepEqual(await pedir([codigo, 200]), [200, "resposta 2", 2]);
+    assert.deepEqual(await pedir([503, 504, 200]), [504, "resposta 2", 2]);
+    assert.deepEqual(await pedir([503, caiu(), 200]), [503, "resposta 1", 2], "o segundo pedido não chegou: fica a recusa do primeiro");
+    assert.deepEqual(await pedir([caiu(), 503, 200]), [503, "resposta 2", 2]);
+    for (const codigo of [400, 404, 429, 500]) assert.deepEqual(await pedir([codigo, 200]), [codigo, "resposta 1", 1]);
+  } finally { global.fetch = antes; }
+});
+
 test("imagem do CPTEC com outro tamanho: cena registrada, ponto não marcado", async () => {
   const { buscar } = buscador();
   const dec = () => Promise.resolve({ largura: 1000, altura: 1000, recortar: () => "x" });

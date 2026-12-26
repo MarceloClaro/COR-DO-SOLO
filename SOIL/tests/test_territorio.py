@@ -15,7 +15,9 @@ import pathlib
 import random
 import re
 import shutil
+import ssl
 import subprocess
+import types
 import urllib.error
 import urllib.parse
 
@@ -309,6 +311,44 @@ def test_motivo_da_falha_em_palavras():
              (RuntimeError("x"), "erro na consulta")]
     for erro, texto in casos:
         assert T.motivo_do_erro(erro) == texto, erro
+
+
+def test_servidor_sobrecarregado_ou_rede_que_cai_ganham_um_segundo_pedido(monkeypatch):
+    """A67, como no app: um só, 1,5 s depois, no tempo que resta; outras recusas e tempo esgotado não se repetem."""
+    def pedir(respostas, gasto=0.0):
+        """O que a consulta trouxe e, de cada pedido, a hora (s desde o primeiro) e o tempo-limite."""
+        relogio, pedidos = [0.0], []
+
+        def abrir(req, timeout, **_):
+            pedidos.append((relogio[0], timeout))
+            relogio[0] += gasto
+            r = respostas[len(pedidos) - 1]
+            if isinstance(r, Exception):
+                raise r
+            if r != 200:
+                raise urllib.error.HTTPError(req.full_url, r, "x", None, io.BytesIO(b"recusa"))
+            return io.BytesIO(b'"corpo"')
+
+        def dormir(segundos):
+            relogio[0] += segundos
+        monkeypatch.setattr(T.urllib.request, "urlopen", abrir)
+        monkeypatch.setattr(T, "time", types.SimpleNamespace(sleep=dormir, monotonic=lambda: relogio[0]))
+        try:
+            saida = T._buscar_http("https://servico/", 60)  # pylint: disable=protected-access
+        except Exception as e:  # pylint: disable=broad-exception-caught  # o mesmo que levantar() faz
+            saida = T.motivo_do_erro(e)
+        return saida, pedidos
+
+    for passageiro in (502, 503, 504, urllib.error.URLError("x"), ConnectionResetError("x")):
+        assert pedir([passageiro, 200]) == ("corpo", [(0, 60), (1.5, 58.5)])
+    assert pedir([503, 200], gasto=15) == ("corpo", [(0, 60), (16.5, 43.5)])
+    assert pedir([503, 504, 200]) == ("HTTP 504", [(0, 60), (1.5, 58.5)])
+    assert pedir([503, 200], gasto=59) == ("HTTP 503", [(0, 60)])
+    for recusa in (400, 404, 429, 500):
+        assert pedir([recusa, 200]) == (f"HTTP {recusa}", [(0, 60)])
+    assert pedir([TimeoutError("x"), 200]) == ("tempo esgotado", [(0, 60)])
+    # o SICAR só negocia a criptografia antiga: o segundo aperto de mão faz parte do mesmo pedido
+    assert pedir([urllib.error.URLError(ssl.SSLError("x")), 200]) == ("corpo", [(0, 60), (0, 60)])
 
 
 # ------------------------------------------------------------------ série do MODIS --

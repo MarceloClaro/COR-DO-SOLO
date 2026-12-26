@@ -1432,13 +1432,14 @@ def _confere_estatistica(out, aud, tab):
     dic = list(csv.DictReader(io.StringIO(texto_dic)))
     assert out["dicionario.csv"]["nome"].startswith("dicionario_variaveis")
     assert [d["campo"] for d in dic] == list(tab[0])
-    # auditoria: todas as lojas do banco. Os 8 levantamentos da 1.6.0 e o que a aba Crédito rural fez no ponto P01-Bw,
-    # com o relevo
-    assert len(aud["levantamentos"]) == 9 and len(aud["laboratorio"]) == 4 and len(aud["estatisticas"]) == 5
-    novo = max((x for x in aud["levantamentos"] if x["tipo"] == "territorio" and x["ponto"] == "-15.780000,-47.930000"),
-               key=lambda x: x["consultado_em"])
-    assert novo["resultado"]["terreno"]
-    assert novo["resultado"]["terreno"]["altitude_m"] == pytest.approx(float(depois["terr_altitude_m"]))
+    # auditoria: todas as lojas do banco. O território do ponto P01-Bw foi consultado quatro vezes: na análise, no lote
+    # e duas na aba Crédito rural; as que caem no mesmo segundo têm o mesmo código e viram um registro
+    do_ponto = sorted((x for x in aud["levantamentos"] if x["tipo"] == "territorio"
+                       and x["ponto"] == "-15.780000,-47.930000"), key=lambda x: x["consultado_em"])
+    assert len(aud["levantamentos"]) - len(do_ponto) == 6 and len(do_ponto) in (2, 3, 4)
+    assert len(aud["laboratorio"]) == 4 and len(aud["estatisticas"]) == 5
+    relevo = do_ponto[-1]["resultado"]["terreno"]
+    assert relevo and relevo["altitude_m"] == pytest.approx(float(depois["terr_altitude_m"]))
     assert {x["origem"] for x in aud["laboratorio"]} == {"formulario", "planilha do lote", "importacao"}
     assert all(x["arquivo"]["sha256"] for x in aud["laboratorio"] if x["origem"] != "formulario")
     assert [d["campo"] for d in aud["dicionario"]] == list(tab[0])
