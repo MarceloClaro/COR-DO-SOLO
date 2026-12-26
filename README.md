@@ -112,14 +112,15 @@ Para pôr a versão Streamlit na internet, use o [Streamlit Community Cloud](htt
 ## Método
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 260}}}%%
 flowchart TB
     subgraph cor ["1. Da foto à cor"]
         direction LR
-        A["Folha branca e solo<br/>GPS, umidade, horizonte<br/>e respostas de campo"] --> B["Recorte central,<br/>correção da luz<br/>e máscaras"] --> C["k-means em CIELAB<br/>e ficha Munsell<br/>com interpolação"]
+        A["Folha branca e solo,<br/>GPS e respostas de campo"] --> B["Recorte, correção<br/>da luz e máscaras"] --> C["k-means em CIELAB<br/>e ficha Munsell"]
     end
     subgraph classe ["2. Da cor à classe"]
         direction LR
-        D["Cor seca ↔ úmida<br/>(o SiBCS usa a úmida)"] --> E["5.390 perfis medidos:<br/>cor × lugar × campo<br/>+ modelo treinado"] --> F["Monte Carlo:<br/>100 a 2000 simulações"]
+        D["Cor seca ↔ úmida<br/>(o SiBCS usa a úmida)"] --> E["5.390 perfis medidos<br/>+ modelo treinado"] --> F["Monte Carlo:<br/>até 2000 simulações"]
     end
     subgraph laudo ["3. Da classe ao laudo"]
         direction LR
