@@ -1,4 +1,4 @@
-"""Monta o site do GitHub Pages: site/ na raiz e o app offline (SOIL/web) em app/.
+"""Monta o site do GitHub Pages: site/ na raiz, o app (SOIL/web) em app/ e o vídeo de docs/ em video/.
 
     python SOIL/ferramentas/montar_site.py _site
 
@@ -9,6 +9,7 @@ import shutil
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
+VIDEO = {"demo.mp4": "geomaker-solo.mp4", "demo.srt": "legendas_pt-BR.srt"}  # em docs/: no site, com estes nomes
 
 
 def _dentro(caminho, pasta):
@@ -17,7 +18,7 @@ def _dentro(caminho, pasta):
 
 
 def montar(destino):
-    """Apaga e recria destino com o site (site/) e o app (SOIL/web em /app).
+    """Apaga e recria destino com o site (site/), o app (SOIL/web em /app) e o vídeo do README (docs/, em /video).
 
     Recusa o repositório, qualquer pasta que o contenha e o que estiver em site/ ou SOIL/.
     """
@@ -28,6 +29,8 @@ def montar(destino):
         shutil.rmtree(destino)
     shutil.copytree(REPO / "site", destino)
     shutil.copytree(REPO / "SOIL" / "web", destino / "app")
+    for origem, nome in VIDEO.items():
+        shutil.copyfile(REPO / "docs" / origem, destino / "video" / nome)
     (destino / ".nojekyll").touch()
     return destino
 

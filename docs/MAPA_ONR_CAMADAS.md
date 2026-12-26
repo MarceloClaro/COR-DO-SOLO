@@ -281,7 +281,7 @@ infraestrutura, a mesma classe sugere tendências geotécnicas. Elas são tendê
 - Sem internet, o app continua funcionando e o laudo sai com o roteiro desta página.
 - A decisão de usar ou não a área é do profissional, com as fontes oficiais na mão.
 
-## 6. Alternativas gratuitas com consulta automática
+## 6. Consulta automática, direto nos órgãos
 
 O ONR junta camadas de vários órgãos. Quase todas são publicadas pelos próprios órgãos em serviços abertos
 (ArcGIS REST, WFS e WMS), que respondem a uma consulta por ponto sem cadastro nem chave. O GeoMaker Solo

@@ -21,10 +21,10 @@ Fotografe uma folha branca e a amostra sobre ela, informe onde foi coletada e o 
 
 Há duas formas de usar, com o mesmo motor de análise:
 
-| | App Android offline (APK) | App Streamlit |
+| | App no celular (APK) e no navegador | App Streamlit |
 |---|---|---|
-| Onde roda | No celular, **sem internet** | Computador ou servidor (Streamlit Cloud) |
-| Arquivo | `dist/geomaker-solo-v1.8.0.apk` | `app_streamlit.py` · online em <https://geomaker-solo.streamlit.app> |
+| Onde roda | No celular e no navegador; a análise e o laudo funcionam **sem internet** | No computador ou num servidor, com Python |
+| Arquivo | `dist/geomaker-solo-v1.8.0.apk` · online em <https://marceloclaro.github.io/COR-DO-SOLO/app/> | `app_streamlit.py` |
 | TensorFlow | TensorFlow.js (agrupamento de cores) | TensorFlow/Keras (treino opcional com fotos, MLP e CNN MobileNetV2) |
 | Foto | Câmera ou galeria; GPS do celular; **lote de fotos com validação** | Upload ou webcam; **lote de fotos com validação** |
 | Exporta | Laudo PDF, CSV, GeoJSON, relatório de validação PDF, banco JSONL, banco para auditoria (JSON), tabela de variáveis e dicionário (CSV), dossiê de crédito rural (JSON) e minuta (PDF) | Laudo, CSV, GeoJSON, relatório Markdown |
@@ -45,7 +45,7 @@ Há duas formas de usar, com o mesmo motor de análise:
 Requer Android 7.0 ou mais novo. O pacote é `org.geomaker.solo` (cerca de 1,4 MB).
 
 **Já tem uma versão anterior?** Instale a nova **por cima** (sem desinstalar): as análises, os créditos e as escolhas ficam guardados.
-Quem estava com a 1.3.0 fechando ao abrir no Android 14, 15 ou 16 volta a abrir o app normalmente com a 1.3.1.
+Quem estava com a 1.3.0 fechando ao abrir no Android 14, 15 ou 16 volta a abrir o app com qualquer versão a partir da 1.3.1.
 
 ### Como fotografar
 1. **Folha branca.** Ponha uma folha de papel comum (Chamequinho, por exemplo) no lugar da foto, com luz natural difusa, sem sombra e sem flash. Fotografe só a folha: o app mede a luz e diz se ela serve.
@@ -74,7 +74,7 @@ pip install -r requirements.txt
 streamlit run app_streamlit.py
 ```
 
-Online: <https://geomaker-solo.streamlit.app>. No Streamlit Community Cloud, use o arquivo principal `SOIL/app_streamlit.py`
+Para pôr na internet, use o [Streamlit Community Cloud](https://share.streamlit.io) com o arquivo principal `SOIL/app_streamlit.py`
 (o `app.py` da raiz também abre este app).
 
 ---
@@ -216,12 +216,12 @@ python avaliar.py --fotos pasta_das_fotos --metadados metadados.csv --saida resu
   - A relação entra na pontuação e no Monte Carlo, e o motivo aparece no laudo.
 - **Mapa do Registro de Imóveis (ONR).** O laudo e o app trazem as coordenadas prontas para colar em [mapa.onr.org.br](https://mapa.onr.org.br) e a lista das camadas a conferir: CAR, APP, SIGEF/INCRA, terras indígenas, UC, embargos, sítios arqueológicos e mineração.
   - O guia completo, camada por camada, está em [`../docs/MAPA_ONR_CAMADAS.md`](../docs/MAPA_ONR_CAMADAS.md).
-- **Levantamento automático das camadas do ponto (com internet).** O app consulta sozinho 21 camadas públicas e gratuitas, as mesmas que o ONR mostra, direto nos órgãos.
+- **Levantamento automático das camadas do ponto (com internet).** O app consulta sozinho 23 camadas públicas, entre elas as que o ONR mostra, direto nos órgãos.
   - Fontes: ANM/SIGMINE, SICAR, IBAMA/PAMGIA, IBGE BDiA, ISRIC SoilGrids, NASA MODIS e Terrain Tiles.
   - Camadas: CAR, SIGEF, assentamentos, terras indígenas, quilombolas, UC, sítios arqueológicos, cavernas, embargos, mineração, áreas militares, geologia, geomorfologia, solos, vegetação, NDVI e produção primária.
   - Só as coordenadas saem do aparelho. Nomes e CPF/CNPJ nunca são pedidos.
   - Pode ser desligado no cartão do ONR. No Streamlit fica na aba *Mapa*.
-  - Lista e endereços: [`dados/territorio.json`](dados/territorio.json). Detalhes e limites: [`../docs/MAPA_ONR_CAMADAS.md`](../docs/MAPA_ONR_CAMADAS.md#6-alternativas-gratuitas-com-consulta-automática).
+  - Lista e endereços: [`dados/territorio.json`](dados/territorio.json). Detalhes e limites: [`../docs/MAPA_ONR_CAMADAS.md`](../docs/MAPA_ONR_CAMADAS.md#6-consulta-automática-direto-nos-órgãos).
 - **Mapas no laudo:**
   - **solos** do IBGE, com a legenda e o cruzamento com a classe do app;
   - **geologia**;
@@ -346,31 +346,11 @@ Na primeira execução o script cria a chave de assinatura em `android/assinatur
 O APK é um WebView nativo, sem bibliotecas extras, que abre o app da pasta `web/` pelos assets internos.
 Ele usa câmera (pelo app de câmera do sistema), GPS e compartilhamento do laudo pelo WhatsApp.
 
-## Atualizar o GIF e o vídeo de demonstração
+## Vídeo, GIF e site
 
-O GIF do README (`docs/demo.gif`) e o vídeo (`docs/demo.mp4`) são montados a partir de capturas de tela dos dois apps e de páginas de um laudo em PDF. A versão escrita no cartão final vem de `dados/autor.json`.
+O vídeo narrado (`docs/demo.mp4`), o GIF do README (`docs/demo.gif`), o roteiro comentado e a página do vídeo saem dos scripts de [`ferramentas/video`](ferramentas/video/README.md), com telas, mapas e laudo de uma visita de demonstração feita com o próprio app. Os números ditos e mostrados são conferidos por `tests/test_demo.py`. A cada versão nova, refaça os passos do [guia](ferramentas/video/README.md#passo-a-passo) para a demonstração não ficar velha.
 
-- **GIF** (23 s, sem som): visão rápida, com as legendas na tela.
-- **MP4** (cerca de 5 min): versão longa e narrada em português, uma cena por função do app (foto e condições, Munsell, classificação, Monte Carlo, índices, sensibilidade, mapa, território, composição, culturas, laudo, Streamlit e lote, offline), cada uma com o selo "Na aula" da vantagem pedagógica, mais a sala de aula, a oferta (o primeiro código libera 15 análises) e o convite. Trilha original, legendas embutidas e em `docs/demo.srt`.
-- **Roteiro comentado** (`docs/roteiro_demo.md`, gerado de `ferramentas/narracao_demo.py`): a narração de cada cena, a técnica de comportamento que ela usa e o efeito visual, com referências. Serve também como material didático sobre persuasão ética (por exemplo, para estudantes de Psicologia).
-
-```bash
-python -m http.server -d web 8765 &                      # app offline
-streamlit run app_streamlit.py --server.port 8501 &      # app Streamlit
-GEOMAKER_CHAVE=<chave de crédito> node ferramentas/capturar_telas.js \
-  --web http://127.0.0.1:8765/ --streamlit http://127.0.0.1:8501/ \
-  --foto ../imagens/solo3.jpg --lote pasta_do_lote --saida telas
-# páginas do laudo de exemplo (amostra de Crateús, com o levantamento do território)
-for par in capa:1 sumario:3 onr:8 geologia:11 mapa:12 vegetacao:13 tabela:15 indices:16 \
-           composicao:17 aptidao:19 correcao:20; do
-  pdftoppm -r 130 -png -singlefile -f ${par##*:} -l ${par##*:} laudo.pdf telas/laudo_${par%%:*}
-done
-python ferramentas/narracao_demo.py --voz pt_BR-faber-medium.onnx --saida voz --conferir
-python ferramentas/narracao_demo.py --saida voz --roteiro ../docs/roteiro_demo.md
-python ferramentas/gerar_demo.py --telas telas --saida ../docs/demo.gif --mp4 ../docs/demo.mp4 --narracao voz
-```
-
-A pasta do lote tem as fotos e um `metadados.csv` com a coluna `classe_ref`. Os números das páginas valem para o laudo de exemplo; em outro laudo, escolha as páginas equivalentes. Requer Playwright, ffmpeg e a fonte Inter. A narração usa a mesma voz do vídeo da banca (Piper, `pt_BR-faber-medium`); `--conferir` transcreve cada fala com faster-whisper e aponta as que ficarem abaixo de 0,9 de semelhança com o texto. O MP4 é renderizado em paralelo, um processo por núcleo.
+O site é montado por `ferramentas/montar_site.py`: a página do projeto na raiz, o app em `/app` e o vídeo em `/video`.
 
 ## Estrutura
 
@@ -388,7 +368,7 @@ SOIL/
 ├── dados/                   Fichas Munsell, classes do SiBCS, perfis medidos e modelo treinado, culturas, hortaliças, biomas, água, imóvel e provas
 ├── provas/                  Teoremas em Lean 4 e a conferência com frações exatas
 ├── modelo/                  Modelos treinados (vazio até treinar)
-├── ferramentas/             Geração de dados, ícones, sincronização web, build do APK, GIF e preparação do metatreino
+├── ferramentas/             Geração de dados, ícones, build do APK, montagem do site, metatreino e vídeo de demonstração (video/)
 ├── servidor/                Apps Script: planilha, Drive e e-mail diário das 12 h
 ├── tests/                   Testes (inclui paridade Python × JavaScript)
 └── dist/                    APK pronto para instalar
