@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#15251d">
   <title>GeoMaker Solo · Triagem pedológica por imagem</title>
-  <meta name="description" content="Analise uma foto de solo: cor Munsell, classe provável pelo SiBCS, incerteza da estimativa e dados para pesquisa e ensino de Geografia.">
+  <meta name="description" content="Fotografe o solo e receba a cor Munsell, a classe provável pelo SiBCS e um laudo com mapas, água, correção e culturas, com a incerteza declarada.">
   <link rel="canonical" href="https://marceloclaro.github.io/COR-DO-SOLO/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:site_name" content="GeoMaker Solo">
   <meta property="og:title" content="GeoMaker Solo · Triagem pedológica por imagem">
-  <meta property="og:description" content="Da foto à cor Munsell, à classe provável pelo SiBCS e à leitura da incerteza. Explore uma amostra real e abra o aplicativo.">
+  <meta property="og:description" content="Da foto ao laudo: cor Munsell, classe provável pelo SiBCS, mapas, água, correção e culturas, com a incerteza declarada. Explore uma amostra real.">
   <meta property="og:url" content="https://marceloclaro.github.io/COR-DO-SOLO/">
   <meta property="og:image" content="https://marceloclaro.github.io/COR-DO-SOLO/video/capa.jpg">
   <meta property="og:image:width" content="1280">
@@ -31,6 +31,7 @@
       </a>
       <nav class="nav" aria-label="Principal">
         <a href="#exemplo">Exemplo</a>
+        <a href="#laudo">Laudo</a>
         <a href="#metodo">Método</a>
         <a href="#pesquisa">Pesquisa e ensino</a>
       </nav>
@@ -45,7 +46,7 @@
           <div class="heroi-texto">
             <p class="rotulo"><span class="ponto" aria-hidden="true"></span>Triagem pedológica por imagem</p>
             <h1 id="titulo">Da foto à leitura<br> do <em>solo.</em></h1>
-            <p class="resumo">Obtenha a cor Munsell e a classe de solo mais provável pelos critérios do SiBCS. Veja a incerteza da estimativa e exporte os dados para pesquisa.</p>
+            <p class="resumo">Fotografe uma folha branca e depois o solo. O app estima a cor Munsell e a classe mais provável pelo SiBCS, diz quanto costuma acertar e emite um laudo com mapas, água, correção e culturas.</p>
             <div class="acoes">
               <a class="botao primario" href="app/">Abrir app no navegador <span aria-hidden="true">↗</span></a>
               <a class="botao contorno" href="#exemplo">Explorar uma amostra <span aria-hidden="true">↓</span></a>
@@ -57,8 +58,8 @@
           </figure>
         </div>
         <dl class="indicadores">
-          <div><dt>404 fichas</dt><dd>na referência Munsell</dd></div>
-          <div><dt>22 culturas</dt><dd>com estimativas de aptidão</dd></div>
+          <div><dt>5.390 perfis</dt><dd>da Embrapa na base da classificação</dd></div>
+          <div><dt>48 hortaliças</dt><dd>e 22 culturas comparadas com o lugar</dd></div>
           <div><dt>CSV e GeoJSON</dt><dd>para planilhas e SIG</dd></div>
         </dl>
       </div>
@@ -70,7 +71,7 @@
           <p class="rotulo">Amostra de referência</p>
           <h2 id="titulo-exemplo">Como interpretar<br> uma análise</h2>
         </div>
-        <p>A cor medida descreve a fotografia. A estimativa em condição úmida permite aplicar os critérios de cor do SiBCS. A classificação também considera a textura informada e o bioma.</p>
+        <p>A cor medida descreve a fotografia. A cor úmida estimada entra na classificação, junto com o lugar e a textura informada. Aqui, esses dados ainda deixam 12 classes possíveis: o app mostra a mais provável e pergunta o que mais ajuda a decidir.</p>
       </div>
 
       <div class="analise">
@@ -105,7 +106,7 @@
               </div>
               <div class="leitura leitura-umida">
                 <span class="chip chip-umida" aria-hidden="true"></span>
-                <div><strong>7,5YR 2,5/2</strong><span>Estimativa usada na classificação</span></div>
+                <div><strong>7,5YR 3/1</strong><span>Estimativa usada na classificação</span></div>
               </div>
             </div>
           </fieldset>
@@ -116,13 +117,66 @@
               <dd>Neossolo Litólico <span class="codigo">RL</span></dd>
             </div>
             <div class="metricas">
-              <div><dt>Probabilidade estimada</dt><dd>43%</dd></div>
+              <div><dt>Probabilidade estimada</dt><dd>21%</dd></div>
               <div><dt>Estabilidade da classe</dt><dd>97%</dd></div>
+              <div><dt>Classes no conjunto de 90%</dt><dd>12</dd></div>
+              <div><dt>Acerto medido com estes dados</dt><dd>31%</dd></div>
             </div>
           </dl>
-          <p class="nota">A classe ficou em primeiro lugar em 97 de 100 simulações de erro de cor. A estabilidade mede a sensibilidade à cor e não é uma medida de acurácia.</p>
+          <p class="nota">A classe ficou em primeiro lugar em 97 de 100 simulações de erro de cor. Estabilidade não é acerto: com os dados desta amostra, o método acerta a classe em 31% dos perfis de teste. Com as sete respostas de campo, acerta em cerca de 50%.</p>
         </div>
       </div>
+    </section>
+
+    <section class="limite bloco" id="laudo" aria-labelledby="titulo-laudo">
+      <div class="cabecalho-secao">
+        <div>
+          <p class="rotulo">Laudo completo</p>
+          <h2 id="titulo-laudo">O dossiê<br> do lugar</h2>
+        </div>
+        <p>Com internet, o app consulta as bases oficiais do ponto e reúne tudo em um PDF nas normas da ABNT. Cada número vem com a fonte, a explicação e o que fazer com ele.</p>
+      </div>
+      <div class="paginas">
+        <figure class="pagina">
+          <a href="assets/laudo-imovel.webp"><img src="assets/laudo-imovel.webp" alt="Mapa de uma gleba de 417 hectares em Teresina: classes de uso em cores, glebas numeradas, cursos d'água e curvas de nível" width="1200" height="900" loading="lazy" decoding="async"></a>
+          <figcaption><strong>Divisão da área pelo melhor uso</strong><span>Página 48</span></figcaption>
+        </figure>
+        <figure class="pagina">
+          <a href="assets/laudo-agua.webp"><img src="assets/laudo-agua.webp" alt="Gráfico da chuva e da água que falta no solo a cada dia, de agosto a dezembro, com a linha a partir da qual é preciso irrigar" width="1200" height="900" loading="lazy" decoding="async"></a>
+          <figcaption><strong>Água no solo, dia a dia</strong><span>Página 41</span></figcaption>
+        </figure>
+        <figure class="pagina">
+          <a href="assets/laudo-plantio.webp"><img src="assets/laudo-plantio.webp" alt="Quadro com os meses bons e os meses que pedem cuidado para plantar cada hortaliça neste lugar" width="1200" height="900" loading="lazy" decoding="async"></a>
+          <figcaption><strong>Meses de plantio</strong><span>Página 59</span></figcaption>
+        </figure>
+      </div>
+      <ul class="etapas">
+        <li>
+          <h3>Mapas e imóvel</h3>
+          <p>Solo, geologia, relevo, drenagem, vegetação e magnetismo do ponto. Com o polígono do CAR ou do SIGEF, a área é dividida pelo melhor uso.</p>
+        </li>
+        <li>
+          <h3>Água e irrigação</h3>
+          <p>Quanto o solo perde por evaporação, quanta água ainda guarda e a lâmina que repõe a falta sem desperdiçar nem acumular sal.</p>
+        </li>
+        <li>
+          <h3>Correção do solo</h3>
+          <p>Calcário, gesso e adubo para a cultura escolhida. Sem análise de laboratório, o laudo avisa que a dose é uma estimativa.</p>
+        </li>
+        <li>
+          <h3>Culturas e hortas</h3>
+          <p>O solo, o clima e a água do lugar comparados com as exigências de 22 culturas e 48 hortaliças, para lavoura, horta escolar e agricultura familiar.</p>
+        </li>
+        <li>
+          <h3>Critérios do SiBCS</h3>
+          <p>A classe estimada é conferida com os limites escritos no Sistema Brasileiro de Classificação de Solos, medida por medida.</p>
+        </li>
+        <li>
+          <h3>Contas conferidas</h3>
+          <p>Antes de emitir o laudo, o app refaz as contas por outro caminho e mostra os dois valores lado a lado.</p>
+        </li>
+      </ul>
+      <p class="nota">Páginas de um laudo de demonstração: a foto e os valores de laboratório são de exemplo, e a gleba é pública.</p>
     </section>
 
     <section class="metodo" id="metodo" aria-labelledby="titulo-metodo">
@@ -132,26 +186,27 @@
             <p class="rotulo">Método de análise</p>
             <h2 id="titulo-metodo">Da imagem à estimativa</h2>
           </div>
-          <p>O projeto documenta como a imagem é tratada e como cada dado entra na estimativa, da comparação com as fichas Munsell à análise de sensibilidade.</p>
+          <p>O projeto documenta como a foto é corrigida, como cada dado entra na estimativa e quanto ela acerta em perfis que não entraram no ajuste.</p>
         </div>
         <ol class="etapas">
           <li>
             <span class="etapa-numero" aria-hidden="true">01</span>
-            <h3>Isolar a cor do solo</h3>
-            <p>O motor recorta a região central, filtra fundo, sombras, brilho e vegetação e agrupa as cores por k-médias no espaço CIELAB.</p>
+            <h3>Acertar a cor</h3>
+            <p>A folha branca mede a luz do local e corrige a foto. O motor descarta fundo, sombras, brilho e vegetação e agrupa as cores por k-médias no espaço CIELAB. Quem tem a carta de Munsell pode calibrar o celular.</p>
           </li>
           <li>
             <span class="etapa-numero" aria-hidden="true">02</span>
-            <h3>Comparar com Munsell</h3>
-            <p>As cores são comparadas à renotação Munsell. Com a cor em condição úmida, a textura e o bioma do IBGE, o motor ordena classes prováveis.</p>
+            <h3>Comparar com perfis reais</h3>
+            <p>A cor Munsell úmida, o lugar e as respostas de campo são comparados com 5.390 perfis descritos por pedólogos e com um modelo treinado neles.</p>
           </li>
           <li>
             <span class="etapa-numero" aria-hidden="true">03</span>
-            <h3>Medir a estabilidade</h3>
-            <p>Simulações de Monte Carlo perturbam as cores e repetem a classificação para estimar a estabilidade e a faixa de probabilidade.</p>
+            <h3>Medir a incerteza</h3>
+            <p>Simulações de Monte Carlo repetem a análise com o erro medido em celulares. O resultado traz a estabilidade, as classes que continuam possíveis e o acerto esperado.</p>
           </li>
         </ol>
         <p class="limite-metodo"><strong>Limite da triagem.</strong> Os critérios de cor se referem principalmente ao horizonte B. Confirme a classificação com descrição de campo e análise de laboratório.</p>
+        <p class="nota">Perfis: BDSolos, versão 2, da Embrapa Solos (<a href="https://doi.org/10.48432/DDBVFO">10.48432/DDBVFO</a>), licença Embrapa CC BY-NC 4.0, de uso não comercial.</p>
         <a class="link-seta" href="https://github.com/MarceloClaro/COR-DO-SOLO/tree/master/SOIL#readme">Consultar a documentação técnica <span aria-hidden="true">↗</span></a>
       </div>
     </section>
@@ -186,8 +241,8 @@
           </article>
           <article>
             <h3>Android</h3>
-            <p>Instale o APK para analisar no campo, mesmo sem sinal. Requer Android 7 ou mais recente.</p>
-            <a class="link-seta" href="https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.3.1.apk">Baixar APK <span aria-hidden="true">↓</span></a>
+            <p>Instale o APK para analisar no campo, mesmo sem sinal. Com internet, ele busca os mapas e o clima do ponto. Requer Android 7 ou mais recente.</p>
+            <a class="link-seta" href="https://github.com/MarceloClaro/COR-DO-SOLO/raw/master/SOIL/dist/geomaker-solo-v1.8.0.apk">Baixar APK <span aria-hidden="true">↓</span></a>
           </article>
         </div>
         <p class="creditos">No app do navegador e no Android, cada análise usa um crédito. <a href="https://wa.me/5588981587145">Solicitar chave pelo WhatsApp</a>.</p>

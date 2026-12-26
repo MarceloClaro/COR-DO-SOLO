@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://geo.anm.gov.br https://pamgia.ibama.gov.br https://geoserver.car.gov.br https://geoservicos.ibge.gov.br https://rest.isric.org https://modis.ornl.gov https://s3.amazonaws.com https://gibs.earthdata.nasa.gov">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://geo.anm.gov.br https://pamgia.ibama.gov.br https://geoserver.car.gov.br https://geoservicos.ibge.gov.br https://rest.isric.org https://modis.ornl.gov https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://www.snirh.gov.br https://gis.ngdc.noaa.gov https://smapas.florestal.gov.br https://geoportal.incra.gov.br https://servicodados.ibge.gov.br https://api.bcb.gov.br https://satelite.cptec.inpe.br https://apitempo.inmet.gov.br https://apiprevmet3.inmet.gov.br https://apimsbr.ana.gov.br https://ana-monitor-secas-files.s3.sa-east-1.amazonaws.com
+https://portal.inmet.gov.br
+https://power.larc.nasa.gov https://terrabrasilis.dpi.inpe.br">
   <title>GeoMaker Solo</title>
   <link rel="icon" href="icone.png">
   <link rel="stylesheet" href="estilo.css">
@@ -38,13 +40,41 @@
   <nav class="abas" role="tablist" aria-label="Modo de trabalho">
     <button role="tab" id="aba-amostra" aria-selected="true" aria-controls="painel-amostra">Amostra</button>
     <button role="tab" id="aba-lote" aria-selected="false" aria-controls="painel-lote">Lote e validação</button>
+    <button role="tab" id="aba-estatistica" aria-selected="false" aria-controls="painel-estatistica">Estatística</button>
+    <button role="tab" id="aba-credito" aria-selected="false" aria-controls="painel-credito">Crédito rural</button>
   </nav>
 
   <main id="principal">
    <div id="painel-amostra" role="tabpanel" aria-labelledby="aba-amostra" class="painel">
-    <!-- 1. Foto -->
+    <!-- 1. Folha branca: a cor conhecida que mostra a luz do lugar, antes da foto do solo -->
+    <section class="cartao" aria-labelledby="t-folha">
+      <h2 id="t-folha"><span class="passo">1</span> Folha branca</h2>
+      <p class="dica">No lugar onde vai fotografar o solo, fotografe primeiro uma folha de sulfite branca (tipo Chamequinho), limpa e ocupando a foto toda.
+        Ela tem cor conhecida e mostra a luz do lugar.</p>
+      <p class="rotulo">Luz do lugar</p>
+      <div class="segmentado" role="radiogroup" aria-label="Luz do lugar" id="grupo-luz">
+        <button type="button" role="radio" aria-checked="true" data-luz="ar_livre">Ao ar livre</button>
+        <button type="button" role="radio" aria-checked="false" data-luz="interior">Local fechado</button>
+      </div>
+      <p class="dica" id="origem-luz" role="status" hidden></p>
+      <div class="botoes-foto">
+        <label class="botao primario">
+          <input type="file" accept="image/*" capture="environment" id="folha-camera" hidden>
+          Fotografar a folha
+        </label>
+        <label class="botao">
+          <input type="file" accept="image/*" id="folha-galeria" hidden>
+          Escolher da galeria
+        </label>
+      </div>
+      <p class="erro" id="erro-folha" role="alert" hidden></p>
+      <div id="folha-medida" role="status"></div>
+      <p class="dica"><span id="estado-aparelho"></span> <button type="button" class="link" id="abrir-calibracao">Calibrar este celular</button></p>
+    </section>
+
+    <!-- 2. Foto -->
     <section class="cartao" aria-labelledby="t-foto">
-      <h2 id="t-foto"><span class="passo">1</span> Foto da amostra</h2>
+      <h2 id="t-foto"><span class="passo">2</span> Foto da amostra</h2>
       <div class="botoes-foto">
         <label class="botao primario">
           <input type="file" accept="image/*" capture="environment" id="entrada-camera" hidden>
@@ -55,7 +85,7 @@
           Escolher da galeria
         </label>
       </div>
-      <p class="dica" id="dica-foto">Luz natural difusa, sem sombra nem flash. Para cores mais fiéis, coloque um papel branco ao lado da amostra.</p>
+      <p class="dica" id="dica-foto">Ponha o solo sobre a mesma folha e deixe um pedaço dela aparecendo. Luz difusa, sem sombra nem flash.</p>
       <div id="area-previa" hidden>
         <div class="previa">
           <canvas id="previa" aria-label="Pré-visualização da foto"></canvas>
@@ -66,51 +96,46 @@
         </label>
         <label class="chave">
           <input type="checkbox" id="usar-branco">
-          <span>Corrigir a cor com o papel branco da foto</span>
+          <span>Corrigir a cor com a folha branca da foto</span>
         </label>
-        <p class="dica" id="dica-branco" hidden>Toque no papel branco na foto.</p>
+        <p class="dica" id="dica-branco" role="status" hidden></p>
+        <label class="chave" id="linha-aparelho" hidden>
+          <input type="checkbox" id="confirmar-aparelho">
+          <span id="texto-aparelho"></span>
+        </label>
       </div>
     </section>
 
-    <!-- Identificação -->
+    <!-- 3. Identificação -->
     <section class="cartao" aria-labelledby="t-id">
-      <h2 id="t-id"><span class="passo">2</span> Identificação</h2>
+      <h2 id="t-id"><span class="passo">3</span> Identificação</h2>
       <label class="campo"><span>Código da amostra</span><input id="id-amostra" maxlength="60" placeholder="ex.: P01-Bw" autocomplete="off"></label>
       <label class="campo"><span>Observações de campo (opcional)</span><textarea id="obs" rows="2" maxlength="400" placeholder="relevo, uso da terra, barranco ou trincheira…"></textarea></label>
     </section>
 
-    <!-- 3. Local -->
+    <!-- 4. Local -->
     <section class="cartao" aria-labelledby="t-local">
-      <h2 id="t-local"><span class="passo">3</span> Local da coleta</h2>
+      <h2 id="t-local"><span class="passo">4</span> Local da coleta</h2>
       <div class="linha">
         <label class="campo"><span>Latitude</span><input id="lat" inputmode="decimal" placeholder="-5,1800"></label>
         <label class="campo"><span>Longitude</span><input id="lon" inputmode="decimal" placeholder="-40,6800"></label>
       </div>
       <button class="botao" id="usar-gps">Usar GPS do celular</button>
       <p class="bioma" id="bioma-atual" aria-live="polite">Informe as coordenadas para identificar o bioma.</p>
+      <label class="campo"><span>Data e hora da coleta</span><input id="hora-coleta" type="datetime-local" step="1"></label>
+      <p class="dica" id="origem-hora">Vem da foto (EXIF) quando houver. Confira antes de analisar: é o instante usado nas condições meteorológicas do laudo.</p>
     </section>
 
-    <!-- 3. Condição -->
+    <!-- 5. Condição -->
     <section class="cartao" aria-labelledby="t-cond">
-      <h2 id="t-cond"><span class="passo">4</span> Condição da amostra</h2>
+      <h2 id="t-cond"><span class="passo">5</span> Condição da amostra</h2>
       <p class="rotulo">A amostra está:</p>
       <div class="segmentado" role="radiogroup" aria-label="Umidade" id="grupo-umidade">
         <button role="radio" aria-checked="true" data-umidade="seco">Seca</button>
         <button role="radio" aria-checked="false" data-umidade="umido">Úmida</button>
       </div>
-      <p class="rotulo">Textura ao tato <button class="link" id="ajuda-tato" aria-expanded="false">como avaliar?</button></p>
-      <div class="ajuda" id="texto-tato" hidden>
-        Umedeça um pouco de solo na mão e amasse. <b>Arenosa</b>: áspera, não forma rolinho.
-        <b>Média</b>: forma rolinho que se quebra. <b>Argilosa</b>: rolinho flexível, pegajosa.
-        <b>Muito argilosa</b>: muito plástica e pegajosa, brilha ao alisar.
-      </div>
-      <div class="fichas" role="radiogroup" aria-label="Textura">
-        <button role="radio" aria-checked="true" data-textura="">Não sei</button>
-        <button role="radio" aria-checked="false" data-textura="arenosa">Arenosa</button>
-        <button role="radio" aria-checked="false" data-textura="media">Média</button>
-        <button role="radio" aria-checked="false" data-textura="argilosa">Argilosa</button>
-        <button role="radio" aria-checked="false" data-textura="muito_argilosa">Muito argilosa</button>
-      </div>
+      <!-- as perguntas de campo (textura aqui, as demais no cartão 6) vêm de dados/solos_sibcs.json, por GeoTelas.pergunta -->
+      <div id="pergunta-textura"></div>
       <p class="rotulo">Horizonte coletado <button class="link" id="ajuda-horizonte" aria-expanded="false">por que importa?</button></p>
       <div class="ajuda" id="texto-horizonte" hidden>
         Os critérios de cor do SiBCS valem para o <b>horizonte B</b>, em geral abaixo de 30–50 cm.
@@ -127,7 +152,8 @@
         <summary>Perfil com dois horizontes (opcional)</summary>
         <p class="dica">Argila do horizonte A e do B, do laboratório ou estimada ao tato (arenosa ≈ 10%, média ≈ 25%, argilosa ≈ 45%,
           muito argilosa ≈ 70%). O app calcula a relação textural B/A e aplica os limites do SiBCS para o B textural
-          (mais de 1,5, 1,7 ou 1,8 conforme a argila do A): ajuda a separar Argissolos de Latossolos, o que a cor sozinha não faz.</p>
+          (mais de 1,5, 1,7 ou 1,8 conforme a argila do A): ajuda a separar Argissolos de Latossolos, o que a cor sozinha não faz.
+          Uma só já ajuda: a argila do horizonte da foto vale como textura.</p>
         <div class="grade">
           <label class="campo"><span>Argila do A (%)</span><input id="argila-a" inputmode="decimal" placeholder="ex.: 18"></label>
           <label class="campo"><span>Argila do B (%)</span><input id="argila-b" inputmode="decimal" placeholder="ex.: 42"></label>
@@ -137,29 +163,57 @@
           <span>A passagem do A para o B ocupa até 7,5 cm (transição abrupta)</span>
         </label>
       </details>
-      <label class="campo"><span>Rigor estatístico (simulações de Monte Carlo)</span>
+      <label class="campo"><span>Rigor estatístico (simulações do erro de cor)</span>
         <select id="simulacoes">
           <option value="100">100 · rápido</option>
           <option value="500">500</option>
-          <option value="1000" selected>1000 · rigoroso</option>
-          <option value="2000">2000 · máximo</option>
+          <option value="1000" selected>1.000 · rigoroso</option>
+          <option value="2000">2.000 · máximo</option>
         </select>
       </label>
       <details class="lab">
         <summary>Tenho análise de laboratório (opcional)</summary>
-        <p class="dica">Com estes valores a calagem é calculada com os dados reais do seu solo.</p>
+        <p class="dica">Com estes valores a calagem é calculada com os dados reais do seu solo. Os valores ficam gravados com a análise, só no aparelho,
+          para a estatística e a validação (não vão para a pesquisa). Use as unidades indicadas: o app não converte unidade nem interpreta “&lt;1”.</p>
+        <p class="rotulo">Camada de cima, de 0 a 20 cm</p>
         <div class="grade">
           <label class="campo"><span>pH (água)</span><input id="lab-ph" inputmode="decimal"></label>
           <label class="campo"><span>V% (sat. bases)</span><input id="lab-v" inputmode="decimal"></label>
           <label class="campo"><span>CTC (T), cmolc/dm³</span><input id="lab-t" inputmode="decimal"></label>
           <label class="campo"><span>Argila (%)</span><input id="lab-argila" inputmode="decimal"></label>
           <label class="campo"><span>m% (sat. Al)</span><input id="lab-m" inputmode="decimal"></label>
+          <label class="campo"><span>Matéria orgânica, g/dm³</span><input id="lab-mo" inputmode="decimal"></label>
+          <label class="campo"><span>Fósforo (P), mg/dm³</span><input id="lab-p" inputmode="decimal"></label>
+          <label class="campo"><span>Potássio (K), mg/dm³</span><input id="lab-k" inputmode="decimal"></label>
+        </div>
+        <p class="rotulo">Camada de baixo, de 20 a 60 cm (horizonte B)</p>
+        <p class="dica">Decide o gesso e os critérios do SiBCS que dependem do B. A argila desta camada vai em “Perfil com dois horizontes”, acima.</p>
+        <div class="grade">
+          <label class="campo"><span>V% (sat. bases)</span><input id="b-v" inputmode="decimal"></label>
+          <label class="campo"><span>CTC (T), cmolc/dm³</span><input id="b-t" inputmode="decimal"></label>
+          <label class="campo"><span>m% (sat. Al)</span><input id="b-m" inputmode="decimal"></label>
+          <label class="campo"><span>Cálcio (Ca), cmolc/dm³</span><input id="b-ca" inputmode="decimal"></label>
+        </div>
+        <p class="rotulo">Calcário e colheita</p>
+        <div class="grade">
+          <label class="campo"><span>Produtividade da área, kg/ha</span><input id="lab-prod" inputmode="decimal"></label>
           <label class="campo"><span>PRNT do calcário (%)</span><input id="prnt" inputmode="decimal" value="80"></label>
         </div>
+        <p class="alerta" id="lab-aviso" role="status" hidden></p>
         <label class="campo"><span>Classe confirmada (perfil descrito ou laboratório), se souber</span>
           <select id="classe-ref"><option value="">Não sei</option></select></label>
         <p class="dica">A classe confirmada vira rótulo de referência no banco de análises: é o que ensina o app a acertar mais (metatreino).</p>
       </details>
+    </section>
+
+    <!-- 6. Perguntas de campo -->
+    <section class="cartao" aria-labelledby="t-campo">
+      <h2 id="t-campo"><span class="passo">6</span> O que você vê no campo</h2>
+      <p class="dica">Muitas classes têm a mesma cor. O que se vê no barranco, no torrão e no terreno separa umas das outras. Responda só o que souber.</p>
+      <p class="alerta" id="aviso-campo" role="status" hidden>As respostas são da amostra anterior. Confira cada uma ou
+        <button type="button" class="link" id="limpar-campo">limpe as respostas</button>.</p>
+      <div id="perguntas-campo"></div>
+      <p class="bioma" id="acerto-esperado" role="status"></p>
     </section>
 
     <button class="botao primario grande" id="analisar" disabled>Analisar solo</button>
@@ -183,7 +237,7 @@
 
     <section class="cartao" aria-labelledby="t-lote-meta">
       <h2 id="t-lote-meta"><span class="passo">2</span> Planilha de metadados (opcional)</h2>
-      <p class="dica">CSV com uma linha por foto. A coluna <b>arquivo</b> liga a linha à foto. Colunas aceitas: amostra, lat, lon, umidade, textura, horizonte, profundidade_cm, argila_a, argila_b, observacao e, para validar, <b>classe_ref</b>, <b>munsell_umida_ref</b> e munsell_seca_ref. Separador vírgula, ponto e vírgula ou tabulação.</p>
+      <p class="dica">CSV com uma linha por foto. A coluna <b>arquivo</b> liga a linha à foto. Colunas aceitas: amostra, lat, lon, umidade, horizonte, profundidade_cm, argila_a, argila_b e observacao; respostas de campo: textura, estrutura, cerosidade, profundidade_solo, drenagem e relevo; folha branca: ref_branco_x e ref_branco_y (posição na foto, de 0 a 1) e luz; para validar, <b>classe_ref</b>, <b>munsell_umida_ref</b> e munsell_seca_ref. Resultados de laboratório, se houver: lab_ph, lab_v, lab_ctc, lab_argila, lab_m, lab_mo, lab_p, lab_k e produtividade (unidades na aba Estatística). Separador vírgula, ponto e vírgula ou tabulação.</p>
       <div class="acoes">
         <label class="botao">
           <input type="file" accept=".csv,.txt,text/csv,text/plain" id="lote-meta" hidden>
@@ -205,7 +259,11 @@
         <label class="campo"><span>Horizonte</span>
           <select id="lote-horizonte"><option value="">Não sei</option><option value="A">A · superfície</option><option value="B">B · subsolo</option></select></label>
         <label class="campo"><span>Simulações por foto</span>
-          <select id="lote-simulacoes"><option value="100">100 · rápido</option><option value="500">500</option><option value="1000" selected>1000 · rigoroso</option></select></label>
+          <select id="lote-simulacoes"><option value="100">100 · rápido</option><option value="500">500</option><option value="1000" selected>1.000 · rigoroso</option></select></label>
+        <label class="campo"><span>Folha branca nas fotos</span>
+          <select id="lote-folha"><option value="">Só onde a planilha informa</option><option value="procurar">Todas têm: procurar</option></select></label>
+        <label class="campo"><span>Luz das fotos com a folha</span>
+          <select id="lote-luz"><option value="ar_livre">Ao ar livre</option><option value="interior">Local fechado</option></select></label>
       </div>
     </section>
 
@@ -228,6 +286,264 @@
         </div>
         <p class="dica">O CSV tem as mesmas colunas do app Streamlit e abre em planilha, R, Python ou QGIS; o GeoJSON abre direto no QGIS.</p>
       </section>
+    </section>
+   </div>
+
+   <!-- Estatística -->
+   <div id="painel-estatistica" role="tabpanel" aria-labelledby="aba-estatistica" class="painel" hidden>
+    <section class="cartao" aria-labelledby="t-est-banco">
+      <h2 id="t-est-banco"><span class="passo">1</span> Banco do aparelho</h2>
+      <p class="dica">Tudo nesta aba é calculado no aparelho, sem internet, sobre a tabela de variáveis: uma linha por análise, com a cor da foto,
+        a meteorologia da coleta, o território, as geociências e o laboratório. Lacuna fica vazia: nada é preenchido com zero nem inventado.</p>
+      <div id="est-resumo" aria-live="polite"><p class="sub">Lendo o banco…</p></div>
+      <div class="acoes">
+        <button class="botao" id="est-completar">Completar levantamentos</button>
+        <button class="botao" id="est-parar" hidden>Parar</button>
+      </div>
+      <div class="progresso" id="est-andamento" hidden>
+        <progress id="est-progresso" max="1" value="0"></progress>
+        <p class="sub" id="est-progresso-texto" role="status"></p>
+      </div>
+      <p class="dica">“Completar levantamentos” consulta, ponto por ponto, o território (município, geologia, geomorfologia, solos, vegetação, SoilGrids,
+        produção primária e relevo) e as geociências (bacia, magnetismo e índices espectrais) das análises com coordenadas que ainda não têm.
+        Só as coordenadas e a data saem do aparelho.</p>
+      <div class="acoes">
+        <button class="botao" id="est-exportar-tabela">Tabela de variáveis (CSV)</button>
+        <button class="botao" id="est-exportar-dicionario">Dicionário das variáveis (CSV)</button>
+        <button class="botao" id="est-exportar-banco">Banco para auditoria (JSON)</button>
+      </div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-lab">
+      <h2 id="t-est-lab"><span class="passo">2</span> Resultados de laboratório</h2>
+      <p class="dica">Para os resultados que chegam depois da análise. Planilha CSV com a coluna <b>analise_id</b> (da tabela de variáveis) ou
+        <b>amostra</b> e uma ou mais destas colunas: lab_ph (pH em água), lab_v (%), lab_ctc (CTC a pH 7, cmolc/dm³), lab_argila (%), lab_m (%),
+        lab_mo (g/dm³), lab_p (mg/dm³), lab_k (mg/dm³) e produtividade (kg/ha). O app não converte unidade: argila em g/kg vira % dividindo por 10,
+        e K em cmolc/dm³ vira mg/dm³ multiplicando por 391. Valor como “&lt;1” é recusado. Antes de gravar, o app mostra o que vai entrar.</p>
+      <div class="acoes">
+        <label class="botao">
+          <input type="file" accept=".csv,.txt,text/csv,text/plain" id="est-lab-arquivo" hidden>
+          Importar planilha (CSV)
+        </label>
+        <button class="botao" id="est-lab-modelo">Baixar modelo</button>
+      </div>
+      <div id="est-lab-previa" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-cor">
+      <h2 id="t-est-cor"><span class="passo">3</span> Correlações</h2>
+      <div class="grade">
+        <label class="campo"><span>Variável</span><select id="est-cor-variavel"></select></label>
+        <label class="campo"><span>Método</span>
+          <select id="est-cor-metodo">
+            <option value="spearman">Spearman (postos)</option>
+            <option value="pearson">Pearson (linear)</option>
+            <option value="kendall">Kendall (τ-b)</option>
+          </select></label>
+      </div>
+      <div class="acoes"><button class="botao primario" id="est-cor-calcular">Calcular correlações</button></div>
+      <div id="est-cor-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-grupos">
+      <h2 id="t-est-grupos"><span class="passo">4</span> Comparação entre grupos</h2>
+      <div class="grade">
+        <label class="campo"><span>Variável numérica</span><select id="est-grupo-valor"></select></label>
+        <label class="campo"><span>Grupos</span><select id="est-grupo-categoria"></select></label>
+      </div>
+      <div class="acoes"><button class="botao" id="est-grupo-calcular">Comparar (Kruskal-Wallis)</button></div>
+      <div id="est-grupo-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-pca">
+      <h2 id="t-est-pca"><span class="passo">5</span> Componentes principais</h2>
+      <p class="dica">Das covariáveis numéricas com até 20% de lacunas, padronizadas; só as análises com todas elas entram.</p>
+      <div class="acoes"><button class="botao" id="est-pca-calcular">Calcular componentes</button></div>
+      <div id="est-pca-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-espacial">
+      <h2 id="t-est-espacial"><span class="passo">6</span> Dependência espacial</h2>
+      <label class="campo"><span>Variável</span><select id="est-esp-variavel"></select></label>
+      <div class="acoes"><button class="botao" id="est-esp-calcular">I de Moran e semivariograma</button></div>
+      <div id="est-esp-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-est-pred">
+      <h2 id="t-est-pred"><span class="passo">7</span> Preditores</h2>
+      <p class="dica">Procura, entre as variáveis do banco, as que ajudam a prever um resultado de laboratório ou a produtividade. Compara a média,
+        a regressão ridge e a floresta aleatória por validação cruzada em blocos espaciais e aleatória. Exige 30 análises completas.</p>
+      <label class="campo"><span>Alvo (medido)</span><select id="est-pred-alvo"></select></label>
+      <div class="acoes"><button class="botao primario" id="est-pred-calcular">Procurar preditores</button></div>
+      <div id="est-pred-resultado" aria-live="polite"></div>
+    </section>
+   </div>
+
+   <!-- Crédito rural (1.7.0): dossiê de triagem documental. Especificação: docs/AGROTERRITORIAL_ESPEC.md, seção 11 -->
+   <div id="painel-credito" role="tabpanel" aria-labelledby="aba-credito" class="painel" hidden>
+    <p class="aviso-credito" id="cr-aviso" role="note"><b>O app organiza o dossiê e faz triagem: não aprova crédito.</b>
+      Quem decide é o agente financeiro, e o parecer é do profissional habilitado.</p>
+
+    <section class="cartao" aria-labelledby="t-cr-dossie">
+      <h2 id="t-cr-dossie"><span class="passo">1</span> Dossiê</h2>
+      <p class="sub" id="cr-codigo" aria-live="polite"></p>
+      <div id="cr-lista" aria-live="polite"><p class="sub">Lendo o banco…</p></div>
+      <div class="acoes"><button class="botao" id="cr-novo">Novo dossiê</button></div>
+      <p class="dica">O dossiê não guarda nome, CPF nem CNPJ de ninguém, nem os arquivos das evidências: só o tipo, o SHA-256, o tamanho e a data
+        de cada uma. Fica no aparelho e só sai pela exportação ou pela minuta.</p>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-operacao">
+      <h2 id="t-cr-operacao"><span class="passo">2</span> Operação</h2>
+      <label class="campo"><span>Perfil</span><select id="cr-perfil"></select></label>
+      <p class="dica" id="cr-perfil-info"></p>
+      <div class="grade">
+        <label class="campo"><span>Data da operação</span><input type="date" id="cr-data"></label>
+        <label class="campo"><span>Recursos</span><select id="cr-recursos"></select></label>
+        <label class="campo"><span>Finalidade</span><select id="cr-finalidade"></select></label>
+        <label class="campo"><span>Módulos fiscais</span><input inputmode="decimal" id="cr-modulos" placeholder="do CAR do ponto"></label>
+        <label class="campo"><span>CAR coletivo</span>
+          <select id="cr-coletivo"><option value="">não sei</option><option value="sim">sim</option><option value="nao">não</option></select></label>
+      </div>
+      <p class="dica" id="cr-modulos-car"></p>
+      <div id="cr-operacao-msg" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-ponto">
+      <h2 id="t-cr-ponto"><span class="passo">3</span> Ponto e território</h2>
+      <label class="campo"><span>Análise do ponto</span><select id="cr-analise"></select></label>
+      <div class="acoes"><button class="botao" id="cr-consultar-territorio">Consultar o território agora</button></div>
+      <div id="cr-ponto-msg" aria-live="polite"></div>
+      <div id="cr-ponto" aria-live="polite"></div>
+      <h3>Lista do MMA/INPE (MCR 2-9-17)</h3>
+      <label class="campo"><span>Código do CAR do imóvel</span><input id="cr-car" autocomplete="off" spellcheck="false"
+        placeholder="UF-0000000-…"></label>
+      <div class="acoes"><button class="botao" id="cr-lista-mma">Consultar a lista do MMA/INPE</button></div>
+      <div id="cr-lista-mma-msg" aria-live="polite"></div>
+      <div id="cr-lista-mma-resultado" aria-live="polite"></div>
+      <p class="dica">Só o código do CAR sai do aparelho. Consulta que falhou não vale como “não consta”.</p>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-evidencias">
+      <h2 id="t-cr-evidencias"><span class="passo">4</span> Evidências</h2>
+      <p class="dica">O app calcula o SHA-256 do arquivo no aparelho e guarda só o tipo, o SHA-256, o tamanho e a data. O arquivo não é guardado
+        nem enviado, e o nome dele não aparece em lugar nenhum. Para conferir depois, calcule o SHA-256 do arquivo original.</p>
+      <label class="campo"><span>Tipo da evidência</span><select id="cr-ev-tipo"></select></label>
+      <div class="acoes">
+        <label class="botao"><input type="file" id="cr-ev-arquivo" hidden> Escolher o arquivo</label>
+      </div>
+      <div id="cr-ev-msg" aria-live="polite"></div>
+      <div id="cr-evidencias" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-requisitos">
+      <h2 id="t-cr-requisitos"><span class="passo">5</span> Requisitos</h2>
+      <p class="dica">Uma linha por requisito do perfil, com a cláusula e a triagem automática. Registre o estado, marque as evidências e
+        confira cada uma com a cláusula. Na justificativa, não escreva nome, CPF ou CNPJ.</p>
+      <div id="cr-req-msg" aria-live="polite"></div>
+      <div id="cr-requisitos"></div>
+      <details class="lab">
+        <summary>Requisitos do edital ou do banco</summary>
+        <div class="grade">
+          <label class="campo"><span>Título</span><input id="cr-extra-titulo" maxlength="200"></label>
+          <label class="campo"><span>Cláusula de base</span><input id="cr-extra-base" maxlength="200" placeholder="item do edital"></label>
+          <label class="campo"><span>Resumo</span><input id="cr-extra-resumo" maxlength="600"></label>
+        </div>
+        <div class="acoes"><button class="botao" id="cr-extra-adicionar">Adicionar requisito</button></div>
+        <div id="cr-extra-msg" aria-live="polite"></div>
+        <div id="cr-extras"></div>
+        <p class="dica">Requisito sem cláusula de base fica pendente na avaliação.</p>
+      </details>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-solo">
+      <h2 id="t-cr-solo"><span class="passo">6</span> Solo e ZARC</h2>
+      <div class="grade">
+        <label class="campo"><span>Areia (%)</span><input inputmode="decimal" id="cr-areia"></label>
+        <label class="campo"><span>Silte (%)</span><input inputmode="decimal" id="cr-silte"></label>
+        <label class="campo"><span>Argila (%)</span><input inputmode="decimal" id="cr-argila"></label>
+        <label class="campo"><span>Método da análise</span><input id="cr-metodo" list="cr-metodos" maxlength="120">
+          <datalist id="cr-metodos"><option value="pipeta"><option value="densímetro"></datalist></label>
+        <label class="campo"><span>Tolerância da soma (p.p.)</span><input inputmode="decimal" id="cr-tolerancia" value="1"></label>
+        <label class="campo"><span>Profundidade, topo (cm)</span><input inputmode="decimal" id="cr-prof-topo"></label>
+        <label class="campo"><span>Profundidade, base (cm)</span><input inputmode="decimal" id="cr-prof-base"></label>
+      </div>
+      <p class="dica" id="cr-solo-lab"></p>
+      <div class="acoes"><button class="botao primario" id="cr-solo-calcular">Calcular tipo de solo e AD</button></div>
+      <div id="cr-solo-msg" aria-live="polite"></div>
+      <div id="cr-solo-resultado" aria-live="polite"></div>
+      <div class="acoes"><button class="botao" id="cr-soilgrids">Água disponível pelo SoilGrids</button></div>
+      <div id="cr-soilgrids-msg" aria-live="polite"></div>
+      <div id="cr-soilgrids-resultado" aria-live="polite"></div>
+      <h3>Janela de plantio do ZARC</h3>
+      <label class="campo"><span>Cultura da tábua</span><select id="cr-zarc-cultura"><option value="">Toque para ler a tábua do ZARC</option></select></label>
+      <div class="acoes"><button class="botao" id="cr-zarc-janela">Ver a janela do ZARC</button></div>
+      <div id="cr-zarc-msg" aria-live="polite"></div>
+      <div id="cr-zarc-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-irrigacao">
+      <h2 id="t-cr-irrigacao"><span class="passo">7</span> Demanda de irrigação</h2>
+      <div class="grade">
+        <label class="campo"><span>Área (ha)</span><input inputmode="decimal" id="cr-irr-area"></label>
+        <label class="campo"><span>Eficiência de aplicação (%)</span><input inputmode="decimal" id="cr-irr-eficiencia" value="85"></label>
+      </div>
+      <div class="rolagem"><table class="tabela grade-tabela entrada-tabela">
+        <thead><tr><th>Mês</th><th>ET0 (mm)</th><th>Kc</th><th>Chuva efetiva (mm)</th><th>Contribuição do solo (mm)</th><th>NASA POWER</th></tr></thead>
+        <tbody id="cr-irr-meses"></tbody>
+      </table></div>
+      <p class="dica">Mês sem ET0 ou sem Kc fica fora do cálculo. No mês que entra, chuva efetiva ou contribuição vazia vira 0.</p>
+      <div class="acoes">
+        <button class="botao" id="cr-irr-power">Preencher a ET0 com a NASA POWER e o INMET</button>
+        <button class="botao primario" id="cr-irr-calcular">Calcular a demanda</button>
+      </div>
+      <div id="cr-irr-msg" aria-live="polite"></div>
+      <div id="cr-irr-resultado" aria-live="polite"></div>
+      <div id="cr-power-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="t-cr-viabilidade">
+      <h2 id="t-cr-viabilidade"><span class="passo">8</span> Viabilidade e cenários</h2>
+      <div class="grade">
+        <label class="campo"><span>Taxa por período (%)</span><input inputmode="decimal" id="cr-vb-taxa"></label>
+        <label class="campo"><span>Períodos (1 a 30)</span><input inputmode="numeric" id="cr-vb-periodos" value="3"></label>
+      </div>
+      <div class="rolagem"><table class="tabela grade-tabela entrada-tabela">
+        <thead><tr><th>Período</th><th>Receita</th><th>Custo</th><th>Investimento</th><th>Liberação do crédito</th><th>Serviço da dívida</th></tr></thead>
+        <tbody id="cr-vb-tabela"></tbody>
+      </table></div>
+      <h3>Cenários (variações em %; atraso em períodos)</h3>
+      <div class="rolagem"><table class="tabela grade-tabela entrada-tabela">
+        <thead><tr><th>Cenário</th><th>Preço</th><th>Produção</th><th>Custo</th><th>Atraso</th></tr></thead>
+        <tbody id="cr-vb-cenarios"></tbody>
+      </table></div>
+      <p class="dica">Célula vazia vira 0. Os cenários são sugestões editáveis: não são regra do app nem limite para a decisão de crédito.</p>
+      <div class="acoes"><button class="botao primario" id="cr-vb-calcular">Calcular a viabilidade</button></div>
+      <div id="cr-vb-msg" aria-live="polite"></div>
+      <div id="cr-vb-resultado" aria-live="polite"></div>
+      <h3>Referências online</h3>
+      <div class="acoes"><button class="botao" id="cr-sgs">Taxas do Banco Central (SGS)</button></div>
+      <div id="cr-sgs-msg" aria-live="polite"></div>
+      <div id="cr-sgs-resultado" aria-live="polite"></div>
+      <label class="campo"><span>Outros produtos da PAM (códigos da classificação 782)</span><input id="cr-pam-codigos" inputmode="numeric"
+        placeholder="além de milho, feijão, soja, mandioca e caju"></label>
+      <div class="acoes"><button class="botao" id="cr-pam">Produção do município (IBGE)</button></div>
+      <div id="cr-pam-msg" aria-live="polite"></div>
+      <div id="cr-pam-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao resumo" aria-labelledby="t-cr-resultado">
+      <h2 id="t-cr-resultado"><span class="passo">9</span> Resultado da triagem</h2>
+      <div id="cr-resultado" aria-live="polite"></div>
+      <label class="chave"><input type="checkbox" id="cr-revisado"> conferi as regras deste perfil com o texto vigente</label>
+      <div class="acoes">
+        <button class="botao primario" id="cr-salvar">Salvar dossiê</button>
+        <button class="botao" id="cr-exportar">Exportar dossiê (JSON)</button>
+        <button class="botao" id="cr-minuta">Minuta em PDF</button>
+      </div>
+      <p class="sub"><span id="cr-sujo" class="selo-salvo"></span></p>
+      <div id="cr-salvo" aria-live="polite"></div>
+      <p class="dica" id="cr-nota"></p>
     </section>
    </div>
   </main>
@@ -256,11 +572,63 @@
     </div>
   </dialog>
 
+  <!-- Calibração do aparelho -->
+  <dialog id="calibracao" aria-labelledby="t-calibracao">
+    <div class="dialogo">
+      <h2 id="t-calibracao">Calibrar este celular</h2>
+      <p class="dica">Opcional. Cada modelo de celular lê as cores do seu jeito. Com cores conhecidas fotografadas junto da folha branca, o app mede o erro
+        deste celular e corrige as próximas análises. Impresso caseiro e tela não servem.</p>
+      <ul id="lista-calibracoes" class="lista-historico"></ul>
+      <p class="rotulo">Luz do lugar</p>
+      <div class="segmentado" role="radiogroup" aria-label="Luz das fotos de calibração" id="grupo-luz-calibracao">
+        <button type="button" role="radio" aria-checked="true" data-luz="ar_livre">Ao ar livre</button>
+        <button type="button" role="radio" aria-checked="false" data-luz="interior">Local fechado</button>
+      </div>
+      <p class="rotulo">Cores conhecidas</p>
+      <div class="segmentado" role="radiogroup" aria-label="Origem das cores conhecidas" id="grupo-origem-cores">
+        <button type="button" role="radio" aria-checked="true" data-origem="munsell">Carta de Munsell</button>
+        <button type="button" role="radio" aria-checked="false" data-origem="cartela">Cartela de 24 cores</button>
+      </div>
+      <p class="dica" id="dica-origem-cores"></p>
+      <div class="botoes-foto">
+        <label class="botao primario">
+          <input type="file" accept="image/*" capture="environment" id="calibracao-camera" hidden>
+          Tirar foto
+        </label>
+        <label class="botao">
+          <input type="file" accept="image/*" id="calibracao-galeria" hidden>
+          Escolher da galeria
+        </label>
+      </div>
+      <div id="area-calibracao" hidden>
+        <div class="previa"><canvas id="previa-calibracao" aria-label="Foto das cores conhecidas"></canvas></div>
+        <p class="alerta" id="passo-calibracao" role="status"></p>
+        <div class="linha" id="escolha-ficha" hidden>
+          <label class="campo"><span>Matiz</span><select id="ficha-matiz"></select></label>
+          <label class="campo"><span>Valor/croma</span><select id="ficha-valor"></select></label>
+        </div>
+        <div class="acoes">
+          <button type="button" class="botao" id="adicionar-cor" hidden>Adicionar esta cor</button>
+          <button type="button" class="botao" id="remarcar-folha" hidden>Marcar a folha de novo</button>
+        </div>
+      </div>
+      <p class="erro" id="erro-calibracao" role="alert" hidden></p>
+      <p class="dica" id="dica-cores-calibracao" hidden>Em cada par, a cor que o celular viu e a cor conhecida.</p>
+      <ul id="cores-calibracao" class="lista-historico" aria-label="Cores conhecidas lidas"></ul>
+      <div id="resultado-calibracao" role="status"></div>
+      <div class="acoes">
+        <button type="button" class="botao primario" id="calcular-calibracao" hidden>Calcular calibração</button>
+        <button type="button" class="botao primario" id="guardar-calibracao" hidden>Guardar e usar</button>
+        <button class="botao" data-fechar>Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Histórico -->
   <dialog id="historico" aria-labelledby="t-hist">
     <div class="dialogo">
       <h2 id="t-hist">Histórico de análises</h2>
-      <p class="dica">Salvo só neste aparelho.</p>
+      <p class="dica">Salvo só neste aparelho. As 30 análises mais recentes podem ser abertas de novo, sem gastar crédito, para emitir o laudo.</p>
       <div id="mapa-historico"></div>
       <ul id="lista-historico" class="lista-historico"></ul>
       <div class="acoes">
@@ -286,12 +654,33 @@
         </div>
       </div>
       <h3>Como funciona</h3>
-      <p>A foto é recortada no centro, o fundo branco, os reflexos, as sombras e a vegetação são descartados e as cores do solo são agrupadas (k-means em CIELAB, com TensorFlow.js). Cada cor é comparada às fichas da carta Munsell de solos. A cor é convertida para o estado úmido, que é a referência dos critérios de cor do SiBCS. Em seguida o app combina cor, textura ao tato, horizonte coletado e o bioma do ponto (limites oficiais do IBGE) para estimar a classe de solo mais provável.</p>
-      <p>A incerteza é medida simulando de 100 a 2000 vezes (padrão: 1000) o erro típico de cor de uma câmera de celular (Monte Carlo com semente fixa, resultado reproduzível): a <b>estabilidade</b> é a fração das simulações em que a mesma classe fica em primeiro lugar, com intervalo de confiança de 95% (Wilson). O app também mostra a entropia das probabilidades, a margem entre a 1ª e a 2ª classe, o ΔE2000 entre a cor medida e a ficha Munsell e uma análise de sensibilidade (a classificação é refeita com cada textura e com 3, 4 e 5 cores).</p>
-      <p>O <b>laudo em PDF</b> segue a estrutura de relatório técnico da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, referências e formulário de identificação), as normas de apresentação tabular do IBGE (tabelas, quadros, fontes e sinais convencionais) e a nomenclatura do SiBCS (Embrapa). Reúne foto, mapas, cor Munsell, classificação com motivos, índices estatísticos, sensibilidade, composição provável, aptidão de 22 culturas e a correção do solo (calagem, gessagem, NPK e micronutrientes). O modo <b>Lote e validação</b> processa várias fotos com uma planilha de referência e calcula acurácia, kappa de Cohen, matriz de confusão, precisão, revocação e F1.</p>
-      <p>Tudo funciona sem internet. Só os links de contato precisam de conexão.</p>
+      <p>O celular muda o branco e a claridade a cada foto. A folha de sulfite tem cor conhecida: o app acha a folha na foto do solo e desfaz essa mudança. Fundo branco, reflexos, sombras e vegetação são descartados, e as cores do solo são agrupadas (k-means em CIELAB, com TensorFlow.js) e comparadas às fichas da carta de Munsell. A cor seca é passada para úmida, que é a referência do SiBCS.</p>
+      <p>A classe sai da comparação com perfis descritos por pedólogos e reunidos pela Embrapa (BDSolos): contam a cor úmida, os perfis em volta do ponto e as respostas de campo. O resultado mostra a conta de cada classe. <span id="acerto-geral"></span></p>
+      <p>O app refaz a classificação de 100 a 2000 vezes (padrão: 1000) com o erro de cor da câmera. A <b>estabilidade</b> é a fração das vezes em que a mesma classe fica em primeiro lugar, com intervalo de confiança de 95% (Wilson). Ela mede só o efeito da cor. A análise de sensibilidade refaz a conta com outra textura, outro número de cores, outra luz, sem o lugar e sem as respostas de campo.</p>
+      <p>O <b>laudo em PDF</b> segue a estrutura de relatório técnico da ABNT (NBR 10719: folha de rosto, resumo, sumário, seções numeradas, referências e formulário de identificação), as normas de apresentação tabular do IBGE (tabelas, quadros, fontes e sinais convencionais) e a nomenclatura do SiBCS (Embrapa). Reúne foto, mapas, calibrações da cor com a contraprova, classificação com a conta aberta, acerto medido, sensibilidade, composição provável, aptidão de 22 culturas, correção do solo (calagem, gessagem, NPK e micronutrientes) e água no solo. O modo <b>Lote e validação</b> processa várias fotos com uma planilha de referência e calcula acurácia, kappa de Cohen, matriz de confusão, precisão, revocação e F1.</p>
+      <p>A análise funciona sem internet. O levantamento do território, as geociências (bacia hidrográfica, anomalia magnética e índices espectrais do MODIS) e as condições meteorológicas usam a internet quando houver; sem ela, o laudo diz o que não foi consultado.</p>
+      <h3>Água no solo e irrigação</h3>
+      <p>Com a revisão das condições meteorológicas aprovada, o app calcula quanta água resta na zona das raízes, quanto o solo evapora e se já é hora de irrigar. Usa o método do Boletim 56 da FAO com o solo da análise, a cultura, a fase e a série diária da NASA POWER, com a evapotranspiração corrigida pelas estações do INMET. A qualidade da água entra pelo Boletim 29 da FAO: a lâmina já inclui a parte que lava os sais. A umidade deve ser conferida no campo antes de irrigar.</p>
+      <h3>Imóvel e melhor uso da área</h3>
+      <p>O app procura no CAR e no SIGEF o polígono do imóvel que contém o ponto; se não achar, usa 1 km × 1 km em volta da amostra. Cruza o polígono com o relevo e com os cursos d'água da ANA, separa o que a Lei nº 12.651/2012 reserva, indica o uso que o declive permite em cada parte e numera as glebas, cada uma com o ponto para a próxima amostra. O mapa sai no laudo e num arquivo GeoJSON. É uma divisão de triagem: não é desmembramento, loteamento nem georreferenciamento.</p>
+      <h3>Análise integrada do solo</h3>
+      <p>O app cruza a cor, a classe, as respostas de campo, o laboratório, o clima, o relevo, os mapas e o satélite. Daí saem a aptidão agrícola da terra pelo sistema da Embrapa, os meses sem água no perfil, o risco de erosão e de sais, o método de irrigação que o terreno aceita e a leitura do fósforo, do potássio, do alumínio e da matéria orgânica conforme a textura. Cada cruzamento diz o que os dados mostram juntos e o que fazer. Onde falta um dado, o app diz qual.</p>
+      <h3>Hortaliças</h3>
+      <p>Para horta escolar e agricultura familiar, o app compara 48 hortaliças com a época de plantio da região, a temperatura do ciclo inteiro na altitude do terreno, a textura, a drenagem, a profundidade, o declive, o sal e o sódio do ponto. Diz o que plantar em cada mês, o cuidado que o local pede, as doses por metro quadrado e a rega. A que fica de fora vem com o motivo. As épocas e as doses são da Embrapa e de outras instituições de pesquisa; os limites de temperatura, da FAO.</p>
+      <h3>Contas conferidas</h3>
+      <p>Antes do laudo, o app refaz as contas principais por um caminho diferente do que gerou cada número e mostra quais conferem. As regras da água no solo, da irrigação, da lixiviação e da calagem foram provadas em Lean 4, um programa que verifica demonstrações matemáticas, e a ET0 foi comparada com dois programas de outras equipes. Isso garante a conta, não o dado: a foto, a reanálise da NASA e as tabelas continuam com o erro que o laudo mostra.</p>
+      <p>A classe também é conferida com o que o SiBCS exige de cada uma, critério por critério e com a página do livro. Essa conferência avisa, mas não troca a classe: em perfis reais, trocar por ela erraria mais. Com a análise do laboratório, a dose de calcário é refeita por um segundo método.</p>
+      <h3>Estatística no aparelho</h3>
+      <p>A aba <b>Estatística</b> cruza as variáveis guardadas no banco do aparelho: correlações de Spearman, Pearson e Kendall com intervalo de confiança e p ajustado por Benjamini-Hochberg, comparação entre grupos (Kruskal-Wallis), componentes principais, I de Moran e semivariograma, e a busca de preditores para resultados de laboratório e produtividade (regressão ridge e floresta aleatória, com validação cruzada em blocos espaciais, importância por permutação e intervalo de predição). Associação não é causa, e a estimativa de um modelo não é análise de laboratório.</p>
+      <h3>Crédito rural</h3>
+      <p>A aba <b>Crédito rural</b> organiza o dossiê de triagem de uma operação: os requisitos do MCR 2-9 e do programa, com a triagem do ponto (CAR, classe do imóvel, lista do MMA/INPE e camadas do território), as evidências identificadas pelo SHA-256, o tipo de solo e a janela do ZARC, a demanda de irrigação e a viabilidade. Gera a minuta em PDF para o profissional habilitado. O app faz triagem: não aprova crédito. A decisão é da instituição financeira, e o dossiê não guarda nome, CPF, CNPJ nem os arquivos das evidências.</p>
+      <h3>Condições meteorológicas na coleta</h3>
+      <p>Com internet, o app consulta, para o ponto e para a hora da coleta, a imagem infravermelha do GOES-19 (NOAA, com a imagem do CPTEC/INPE), a chuva das estações do INMET, os avisos oficiais do INMET e o Monitor de Secas da ANA. Cada consulta vira uma revisão com auditoria de local, horário, unidade, cobertura e fonte. O laudo só sai depois que o engenheiro aprova a revisão. Fonte fora do ar entra no laudo como limitação, e tornado, granizo ou temporal só aparecem se um aviso oficial os citar.</p>
+      <label class="campo"><span>Token do INMET (chuva das estações)</span><input id="token-inmet" type="password" autocomplete="off" spellcheck="false" placeholder="token pessoal fornecido pelo INMET"></label>
+      <p class="dica" id="estado-token">A API de dados horários recentes do INMET exige token. Ao pedido de token do projeto, o INMET respondeu em dezembro de 2026 indicando o portal, o BDMEP e, para instituições, um Acordo de Cooperação Técnica. Sem token, o app usa o arquivo de dados históricos do INMET (mesma estação, publicado mais ou menos uma vez por mês) e mostra à parte a estimativa de modelo da NASA POWER. Quem tiver um token pode salvá-lo aqui: ele fica só neste aparelho e não vai para o laudo, para os registros nem para a pesquisa.</p>
+      <div class="acoes"><button class="botao" id="salvar-token">Salvar token</button><button class="botao" id="apagar-token">Apagar token</button></div>
       <h3>Limites</h3>
-      <p>É uma <b>triagem</b>. Classes como Neossolo Litólico, Cambissolo e Vertissolo dependem de profundidade, estrutura e mineralogia, que uma foto não mostra. A classificação definitiva exige a descrição do perfil no campo e análise de laboratório. As doses de corretivos e adubos são estimativas para planejamento.</p>
+      <p>É uma <b>triagem</b>. Muitas classes têm a mesma cor e se separam pela profundidade, pela estrutura e pela mineralogia, que uma foto não mostra. A classificação definitiva exige a descrição do perfil no campo e análise de laboratório. As doses de corretivos e adubos são estimativas para planejamento.</p>
       <h3>Dados para pesquisa</h3>
       <p>Cada análise fica guardada no aparelho, classificada (classe e ordem do SiBCS, bioma, confiança, rótulo). Com a sua autorização, o app envia uma vez por dia, às 12 h, as análises novas para a pesquisa do autor (planilha no Google Drive do autor, com resumo diário por e-mail e WhatsApp), que usa só as classes confirmadas para retreinar o modelo. Você pode mudar a escolha quando quiser (LGPD, Lei 13.709/2018).</p>
       <label class="campo"><span>Contribuir com a pesquisa</span>
@@ -304,6 +693,9 @@
       <p class="sub" id="resumo-banco"></p>
       <div class="acoes">
         <button class="botao" id="exportar-banco">Exportar banco (JSONL)</button>
+        <button class="botao" id="exportar-auditoria">Banco para auditoria (JSON)</button>
+        <button class="botao" id="exportar-variaveis">Variáveis para estatística (CSV)</button>
+        <button class="botao" id="exportar-dicionario">Dicionário das variáveis (CSV)</button>
         <button class="botao" id="enviar-agora" hidden>Enviar agora</button>
       </div>
       <h3>Situação técnica</h3>
@@ -311,7 +703,10 @@
       <div class="acoes"><button class="botao" id="sair-modo-seguro" hidden>Voltar ao modo normal (com GPU)</button></div>
       <h3>Referências</h3>
       <ul class="refs">
-        <li>Embrapa. Sistema Brasileiro de Classificação de Solos (SiBCS), 5ª ed., 2018.</li>
+        <li>Santos, H. G. dos et al. Sistema Brasileiro de Classificação de Solos (SiBCS), 6ª ed. Embrapa, 2025.</li>
+        <li>Embrapa Solos. BDSolos: perfis de solo do Brasil. Redape, versão 2, licença CC BY-NC 4.0 (doi.org/10.48432/DDBVFO).</li>
+        <li>Li et al. Calibração da cor do solo em fotos de celular. Soil Systems, v. 9, n. 3, art. 93, 2025.</li>
+        <li>bvdm. MediaStandard Print 2018: cor do papel de escritório branco.</li>
         <li>Santos, R. D. et al. Manual de descrição e coleta de solo no campo. SBCS, 7ª ed., 2015.</li>
         <li>IBGE. Biomas do Brasil, escala 1:5.000.000.</li>
         <li>Munsell Soil Color Charts; dados de renotação Munsell (colour-science).</li>
@@ -330,12 +725,45 @@
   <script src="modelo.js"></script>
   <script src="motor.js"></script>
   <script src="pesquisa.js"></script>
+  <script src="calibracao.js"></script>
+  <script src="telas.js"></script>
   <script src="mapa.js"></script>
   <script src="territorio.js"></script>
+  <script src="estatistica.js"></script>
+  <script src="agro.js"></script>
+  <script src="agua.js"></script>
+  <script src="meteorologia.js"></script>
+  <script src="geociencias.js"></script>
+  <script src="imovel.js"></script>
+  <script src="cruzamentos.js"></script>
+  <script src="hortalicas.js"></script>
+  <script src="preditores.js"></script>
+  <script src="variaveis.js"></script>
   <script src="pdf.js"></script>
+  <script src="laudo_agua.js"></script>
+  <script src="laudo_solo.js"></script>
+  <script src="laudo_imovel.js"></script>
+  <script src="laudo_cruzamentos.js"></script>
+  <script src="laudo_hortalicas.js"></script>
+  <script src="verificacao.js"></script>
+  <script src="laudo_memorial.js"></script>
+  <script src="criterios.js"></script>
+  <script src="laudo_criterios.js"></script>
   <script src="relatorio.js"></script>
+  <script src="dossie.js"></script>
+  <script src="minuta.js"></script>
   <script src="creditos.js"></script>
   <script src="coleta.js"></script>
+  <script src="aba_estatistica.js"></script>
+  <script src="aba_credito.js"></script>
+  <script src="tela_calibracao.js"></script>
+  <script src="tela_agua.js"></script>
+  <script src="tela_imovel.js"></script>
+  <script src="tela_cruzamentos.js"></script>
+  <script src="tela_hortalicas.js"></script>
+  <script src="tela_memorial.js"></script>
+  <script src="tela_criterios.js"></script>
+  <script src="guardados.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

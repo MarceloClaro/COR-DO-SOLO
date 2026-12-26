@@ -138,8 +138,15 @@ input[type=range] { width: 100%; accent-color: var(--acento); min-height: 32px; 
 }
 .fichas button[aria-checked=true] { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); font-weight: 700; }
 .ajuda { font-size: .85rem; background: var(--superficie-2); border-radius: 10px; padding: 10px 12px; }
-details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+details.lab { min-width: 0; }
+details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; gap: 10px; }
+/* a seta mostra que o quadro abre: o display flex tira o marcador do navegador */
+details.lab summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--suave); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+details.lab[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
 .erro { margin: 0; color: var(--baixa); font-weight: 600; }
+
+.pergunta, #perguntas-campo, #area-calibracao { display: grid; gap: 12px; min-width: 0; }
+#cores-calibracao { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 
 /* ---------- resultado ---------- */
 /* bloco (e não grade) para a barra de ações poder ficar presa ao pé da tela (position: sticky) */
@@ -164,8 +171,9 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--linha);
 }
-.barra-resultado .botao { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 10px; font-size: .92rem; }
-.barra-resultado .botao.primario { flex: 1.3 1 0; }
+/* cada botão do tamanho do seu texto; só o do laudo encolhe e quebra linha, quando diz o que está esperando */
+.barra-resultado .botao { flex: 1 0 auto; min-height: 44px; padding: 8px 10px; font-size: .92rem; }
+.barra-resultado .botao.primario { flex: 2 1 auto; min-width: 0; }
 .resumo { border-color: var(--acento); }
 .classe-principal { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .sub { color: var(--suave); font-size: .9rem; margin: 0; }
@@ -178,9 +186,10 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
 .pill.Baixa, .pill.baixa { color: var(--baixa); }
 .pill.Inapta { color: var(--inapta); }
 .cores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.cor { display: grid; gap: 6px; font-size: .8rem; color: var(--suave); text-align: center; }
+.cor { display: grid; gap: 6px; align-content: start; font-size: .8rem; color: var(--suave); text-align: center; }
 .cor .amostra { height: 56px; border-radius: 10px; border: 1px solid var(--linha); }
 .cor b { color: var(--tinta); font-size: .95rem; }
+.cores.duas { grid-template-columns: 1fr 1fr; }
 .barra-cores { display: flex; height: 22px; border-radius: 8px; overflow: hidden; border: 1px solid var(--linha); }
 .classes { display: grid; gap: 10px; }
 .classe { display: grid; gap: 6px; }
@@ -204,6 +213,8 @@ details.lab summary { cursor: pointer; font-weight: 600; min-height: 40px; displ
 .correcao { background: var(--superficie-2); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
 .destaque { font-size: 1.25rem; font-weight: 800; color: var(--acento); }
 .alerta { border-left: 4px solid var(--media); padding: 8px 12px; background: var(--superficie-2); border-radius: 8px; font-size: .9rem; }
+.alerta p { margin: 0; }
+.alerta .acoes { margin-top: 10px; }
 .conjunto { border-left: 4px solid var(--alta, #1f8a4c); padding: 8px 12px; background: var(--superficie-2); border-radius: 8px; margin-top: 12px; font-size: .9rem; }
 .conjunto p { margin: 2px 0; }
 .conjunto.abster { border-left-color: var(--baixa, #b3261e); }
@@ -222,8 +233,12 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .lista-historico { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .lista-historico li { padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; font-size: .9rem; }
 .lista-historico small { color: var(--suave); display: block; }
+.lista-historico .acoes { margin-top: 10px; }
 
 @media (max-width: 380px) {
+  /* o nome do app e o do autor cabem inteiros ao lado dos três botões */
+  .topo { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .logo { width: 28px; height: 28px; }
   .botoes-foto, .linha { grid-template-columns: 1fr; }
   .cores { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 }
@@ -243,12 +258,14 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .msg-chave.erro { color: var(--baixa); }
 
 .abas {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 720px; margin: 0 auto; padding: 10px 16px 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 720px; margin: 0 auto; padding: 10px 16px 0;
   background: var(--fundo);
 }
 .abas button {
   min-height: 44px; border: 1px solid var(--linha); border-bottom-width: 3px; border-radius: 12px 12px 0 0;
   background: var(--superficie-2); font-weight: 700; cursor: pointer; color: var(--suave);
+  padding: 4px 6px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto;
+  font-size: clamp(.75rem, 3.4vw, 1rem);   /* quatro abas: "Estatística" cabe inteira a partir de 360 px */
 }
 .abas button[aria-selected=true] { background: var(--superficie); color: var(--acento); border-bottom-color: var(--acento); }
 .painel { display: grid; gap: 16px; min-width: 0; }
@@ -272,6 +289,7 @@ svg.mapa .ponto { stroke: #fff; stroke-width: .15; }
 .grade-tabela th, .matriz th { text-align: left; font-size: .78rem; color: var(--suave); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--linha); white-space: nowrap; }
 .grade-tabela td { padding: 7px 6px 7px 0; font-size: .85rem; }
 .grade-tabela td:last-child { text-align: left; }
+.numeros td, .numeros td:last-child { font-weight: 400; font-variant-numeric: tabular-nums; }
 .tabela td.sim { color: var(--alta); font-weight: 700; }
 .tabela td.nao { color: var(--baixa); font-weight: 700; }
 .matriz td, .matriz th { text-align: center; padding: 6px 4px; min-width: 38px; }
@@ -286,6 +304,14 @@ svg.mapa .ponto { stroke: #fff; stroke-width: .15; }
 #mapa-historico:empty { display: none; }
 .consentimento { border-color: var(--alta); background: color-mix(in srgb, var(--alta) 7%, var(--superficie)); }
 
+/* calibrações da cor do celular: cada item abre com a fórmula, a conta e a contraprova */
+.nome-calibracao { flex: 1; min-width: 0; margin-right: 8px; }
+#sec-calibracao details.lab + details.lab, #integrada-resultado details.lab + details.lab, #horta-resultado details.lab + details.lab { border-top: 1px solid var(--linha); }
+#horta-resultado details.lab details.lab { margin-left: 12px; }
+.conta { margin: 0; display: grid; gap: 2px; font-size: .85rem; overflow-wrap: anywhere; }
+.conta dt { font-weight: 700; margin-top: 6px; }
+.conta dd { margin: 0; color: var(--suave); }
+
 /* levantamento automático do território */
 .interruptor { display: flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 600; }
 .interruptor input { width: 20px; height: 20px; accent-color: var(--acento); }
@@ -297,16 +323,87 @@ tr.camada-falhou td { color: var(--suave); font-style: italic; }
 .mapas-territorio img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--linha); }
 .mapas-territorio img.legenda { width: auto; max-width: 100%; border: 0; border-radius: 0; margin-top: 4px; background: #fff; }
 .mapas-territorio figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; }
-#territorio { min-width: 0; display: grid; gap: 10px; }
+#territorio, #agua-resultado, #imovel-resultado, #integrada-resultado, #horta-resultado { min-width: 0; display: grid; gap: 10px; }
+#agua-resultado .destaque { margin: 0; }
+#agua-resultado .grade-tabela th { white-space: normal; vertical-align: bottom; }
+#integrada-graus th, #integrada-graus td { font-size: .78rem; padding-right: 4px; }
+#integrada-graus th:last-child, #integrada-graus td:last-child { padding-right: 0; }
+details.lab > .rotulo { margin-top: 12px; }
+details.lab > .campo, details.lab > .chave { margin-top: 10px; }
+details.lab > .campo + .dica { margin-top: 6px; }
+.grade-tabela.camadas td:last-child { font-weight: 400; }
+/* o mapa síntese é uma folha: as cores das classes são as do laudo, nos dois temas */
+#cartao-imovel svg.mapa { background: #fff; }
+#cartao-imovel .grade-tabela th { white-space: normal; vertical-align: bottom; }
+#cartao-imovel .tabela:not(.grade-tabela) td { overflow-wrap: anywhere; }
 #territorio td { overflow-wrap: break-word; }
 /* tela estreita: cada camada ocupa a largura toda (nome em cima, resultado embaixo), sem partir palavras */
 @media (max-width: 560px) {
-  #territorio .grade-tabela thead { display: none; }
-  #territorio .grade-tabela, #territorio .grade-tabela tbody, #territorio .grade-tabela tr { display: block; width: 100%; }
-  #territorio .grade-tabela tr { padding: 8px 0 8px 8px; border-bottom: 1px solid var(--linha); border-left: 4px solid transparent; }
-  #territorio .grade-tabela td { display: block; padding: 0; border: 0; }
-  #territorio .grade-tabela td + td { margin-top: 2px; font-weight: 400; }
+  #cartao-onr .grade-tabela thead { display: none; }
+  #cartao-onr .grade-tabela, #cartao-onr .grade-tabela tbody, #cartao-onr .grade-tabela tr { display: block; width: 100%; }
+  #cartao-onr .grade-tabela tr { padding: 8px 0 8px 8px; border-bottom: 1px solid var(--linha); border-left: 4px solid transparent; }
+  #cartao-onr .grade-tabela td { display: block; padding: 0; border: 0; }
+  #cartao-onr .grade-tabela td + td { margin-top: 2px; font-weight: 400; }
+  .camadas td[data-rotulo]::before { content: attr(data-rotulo) ": "; font-weight: 600; }
   #territorio tr.camada-alerta { background: var(--acento-suave); border-left-color: var(--baixa); }
   #territorio tr.camada-alerta td { background: none; }
   #territorio tr.camada-alerta td:first-child { border-left: 0; }
 }
+
+/* condições meteorológicas na coleta */
+.meteo-figura { margin: 10px 0; }
+.meteo-figura img { width: 100%; max-width: 420px; height: auto; display: block; border-radius: 8px; border: 1px solid var(--linha); background: #fff; }
+.meteo-figura figcaption { font-size: .8rem; color: var(--suave); margin-top: 4px; }
+.meteo-lista { margin: 8px 0; padding-left: 18px; font-size: .9rem; }
+.meteo-lista li { margin: 4px 0; overflow-wrap: anywhere; }
+.auditoria { margin: 6px 0; padding-left: 18px; font-size: .85rem; overflow-wrap: anywhere; }
+.auditoria .aud-ok b { color: var(--alta, #1f8a4c); }
+.auditoria .aud-alerta b { color: var(--media, #b07a00); }
+.auditoria .aud-bloqueio b { color: var(--baixa, #b3261e); }
+#cartao-meteo .segmentado { margin: 8px 0; }
+#meteo > .acoes { margin: 10px 0; }
+
+/* aba Estatística (1.6.0) */
+.correlacoes { margin: 8px 0; padding-left: 22px; font-size: .88rem; display: grid; gap: 6px; }
+.correlacoes li { line-height: 1.4; overflow-wrap: anywhere; }
+#painel-estatistica .tabela td, #painel-estatistica .tabela th { overflow-wrap: anywhere; }
+#painel-estatistica select { max-width: 100%; }
+#lab-gravado { border-left: 4px solid var(--acento); padding-left: 10px; }
+
+/* aba Crédito rural (1.7.0): o app organiza o dossiê e faz triagem, não aprova crédito */
+.aviso-credito { margin: 0; padding: 12px 14px; border-radius: var(--raio); border: 1px solid var(--media);
+  border-left-width: 6px; background: color-mix(in srgb, var(--media) 9%, var(--superficie)); font-size: .9rem; line-height: 1.45; }
+/* número e palavra não se partem (break-word não encolhe a coluna abaixo da palavra mais longa); a tabela larga rola dentro
+   de .rolagem. Só o código do CAR, na tabela do ponto, pode quebrar em qualquer lugar */
+#painel-credito .tabela td, #painel-credito .tabela th { overflow-wrap: break-word; }
+#painel-credito .grade-tabela th { white-space: normal; }
+#cr-ponto .tabela td { overflow-wrap: anywhere; }
+#painel-credito select { max-width: 100%; }
+#painel-credito .cartao > *, #painel-credito .grade > * { min-width: 0; }
+details.req { border: 1px solid var(--linha); border-radius: 10px; padding: 0 12px; background: var(--superficie); }
+details.req + details.req { margin-top: 8px; }
+details.req[open] { padding-bottom: 12px; display: grid; gap: 8px; }
+details.req summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; font-weight: 600; padding: 6px 0; overflow-wrap: anywhere; }
+details.req summary > span:first-child { min-width: 0; }
+.selo { flex: none; font-size: .75rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid currentColor;
+  white-space: nowrap; }
+.selo.pendente { color: var(--media); background: color-mix(in srgb, var(--media) 10%, transparent); }
+.selo.ok { color: var(--alta); background: color-mix(in srgb, var(--alta) 10%, transparent); }
+.selo-sujo, .selo-salvo, .selo-novo { display: inline-block; font-weight: 700; font-size: .85rem; padding: 2px 10px; border-radius: 999px; }
+.selo-sujo { color: var(--baixa); background: color-mix(in srgb, var(--baixa) 10%, transparent); }
+.selo-salvo { color: var(--alta); background: color-mix(in srgb, var(--alta) 10%, transparent); }
+.selo-novo { color: var(--suave); background: var(--superficie-2); border: 1px solid var(--linha); }
+.selo-salvo:empty, .selo-sujo:empty, .selo-novo:empty { display: none; }
+.situacao { margin: 0; padding: 10px 12px; border-radius: 10px; border-left: 6px solid var(--acento);
+  background: var(--acento-suave); font-size: .95rem; }
+.motivos { margin: 4px 0 0; padding-left: 20px; font-size: .85rem; color: var(--suave); display: grid; gap: 3px; }
+.evidencias-req { border: 1px solid var(--linha); border-radius: 10px; padding: 6px 12px 8px; margin: 0; min-width: 0; }
+.evidencias-req legend { font-size: .85rem; font-weight: 600; padding: 0 4px; }
+.evidencias-req .chave { overflow-wrap: anywhere; }
+.entrada-tabela td { padding: 4px 4px 4px 0; vertical-align: middle; }
+.entrada-tabela input { width: 100%; min-width: 4.5em; min-height: 40px; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid var(--linha); background: var(--superficie-2); color: var(--tinta); font-variant-numeric: tabular-nums; }
+#cr-vb-cenarios td:first-child input { min-width: 9.5em; }
+#cr-resultado { display: grid; gap: 8px; min-width: 0; }
+.entrada-tabela td.power { font-size: .75rem; color: var(--suave); min-width: 5em; }

@@ -18,14 +18,22 @@
   var LARG_H = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500];
   var LARG_HB = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556];
   // caracteres desenhados com a fonte Symbol: [código, largura]
-  var SIMBOLOS = {"Δ":[68,612],"σ":[115,603],"κ":[107,549],"≈":[187,549],"≥":[179,549],"≤":[163,549],"→":[174,987],"χ":[99,549],"μ":[109,576],"∑":[229,713],"−":[45,549],"√":[214,549],"π":[112,549],"α":[97,631],"β":[98,549],"≠":[185,549],"∞":[165,713]};
+  var SIMBOLOS = {"Δ":[68,612],"σ":[115,603],"κ":[107,549],"≈":[187,549],"≥":[179,549],"≤":[163,549],"→":[174,987],"χ":[99,549],"μ":[109,576],"∑":[229,713],"−":[45,549],"√":[214,549],"π":[112,549],"α":[97,631],"β":[98,549],"≠":[185,549],"∞":[165,713],"θ":[113,521],"ρ":[114,549]};
   // Unicode -> WinAnsi (cp1252) nos códigos 128..159
   var CP1252 = { 0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88,
     0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94,
     0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F };
   // o que não existe nas fontes padrão vira o equivalente mais próximo
-  var TROCAS = { "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "⁰": "0", "⁴": "4", "✓": "v", "✗": "x", " ": " ",
-    " ": " ", " ": " ", "\t": " " };
+  var TROCAS = { "✓": "v", "✗": "x",
+    "\u2009": "\u00a0", "\u202f": "\u00a0", "\t": " " };   // o espaço fixo (código 160) não recebe o Tw do texto justificado
+
+  // índices das fórmulas (P₂O₅, Na⁺, 10⁴): corpo menor, acima (1) ou abaixo (-1) da linha
+  var INDICES = {};
+  Array.from("₀₁₂₃₄₅₆₇₈₉").forEach(function (ch, i) { INDICES[ch] = [String(i), -1]; });
+  Array.from("⁰⁴⁵⁶⁷⁸⁹").forEach(function (ch) { INDICES[ch] = [String("⁰···⁴⁵⁶⁷⁸⁹".indexOf(ch)), 1]; });
+  INDICES["⁺"] = ["+", 1];
+  INDICES["⁻"] = ["−", 1];
+  var CORPO_INDICE = 0.65, SOBE = 0.33, DESCE = -0.15;
 
   function codigoWinAnsi(ch) {
     var u = ch.charCodeAt(0);
@@ -34,21 +42,33 @@
     return CP1252[u] || null;
   }
 
-  /* Divide o texto em trechos de mesma fonte: [{fonte: 'T'|'S', bytes: string latin1, largura (1/1000)}] */
+  /* Divide o texto em trechos de mesma fonte e nível: [{fonte: 'T'|'S', nivel: 0|1|-1, bytes: string latin1, largura (1/1000 do corpo)}] */
   function trechos(s, negrito) {
     var out = [], larg = negrito ? LARG_HB : LARG_H;
     Array.from(String(s === null || s === undefined ? "" : s)).forEach(function (ch) {
-      if (TROCAS[ch] !== undefined) ch = TROCAS[ch];
-      var fonte, cod, w;
+      var nivel = 0, fonte, cod, w;
+      if (INDICES[ch]) { nivel = INDICES[ch][1]; ch = INDICES[ch][0]; } else if (TROCAS[ch] !== undefined) ch = TROCAS[ch];
       var c = ch.length === 1 ? codigoWinAnsi(ch) : null;
       if (c !== null) { fonte = "T"; cod = c; w = larg[c - 32]; }
       else if (SIMBOLOS[ch]) { fonte = "S"; cod = SIMBOLOS[ch][0]; w = SIMBOLOS[ch][1]; }
       else { fonte = "T"; cod = 63; w = larg[63 - 32]; }  // "?"
+      if (nivel) w *= CORPO_INDICE;
       var ult = out[out.length - 1];
-      if (ult && ult.fonte === fonte) { ult.bytes += String.fromCharCode(cod); ult.largura += w; }
-      else out.push({ fonte: fonte, bytes: String.fromCharCode(cod), largura: w });
+      if (ult && ult.fonte === fonte && ult.nivel === nivel) { ult.bytes += String.fromCharCode(cod); ult.largura += w; }
+      else out.push({ fonte: fonte, nivel: nivel, bytes: String.fromCharCode(cod), largura: w });
     });
     return out;
+  }
+
+  /* Caracteres do texto que sairiam como "?" (nem WinAnsi, nem Symbol, nem troca): para os testes conferirem o laudo. */
+  function naoRepresentaveis(s) {
+    var faltam = [];
+    Array.from(String(s === null || s === undefined ? "" : s)).forEach(function (ch) {
+      var x = INDICES[ch] ? INDICES[ch][0] : TROCAS[ch] !== undefined ? TROCAS[ch] : ch;
+      if ((x.length === 1 && codigoWinAnsi(x) !== null) || SIMBOLOS[x]) return;
+      if (faltam.indexOf(ch) < 0) faltam.push(ch);
+    });
+    return faltam;
   }
 
   function larguraTexto(s, tam, negrito) {
@@ -67,10 +87,14 @@
         if (larguraTexto(tentativa, tam, negrito) <= largura) { atual = tentativa; return; }
         if (atual) linhas.push(atual);
         atual = "";
-        // palavra maior que a linha: corta por caracteres
+        // palavra maior que a linha: corta depois do último hífen que cabe; endereço, depois da última barra do caminho (o hífen poderia
+        // ser dele); sem nenhum dos dois, por caracteres
+        var endereco = p.indexOf("/") >= 0;
         while (larguraTexto(p, tam, negrito) > largura) {
           var i = 1;
           while (i < p.length && larguraTexto(p.slice(0, i + 1), tam, negrito) <= largura) i++;
+          var h = p.lastIndexOf(endereco ? "/" : "-", i - 1);
+          if (h > 0 && p.charAt(h - 1) !== "/") i = h + 1;
           linhas.push(p.slice(0, i));
           p = p.slice(i);
         }
@@ -114,6 +138,24 @@
     throw new Error("JPEG sem dimensões.");
   }
 
+  /* Grade de células em RunLengthDecode: linhas = [[código, quantidade]...] de cima para baixo; cada célula vira um quadrado de
+   * `vezes` × `vezes` pixels de 8 bits. */
+  function corridas(linhas, vezes) {
+    var out = [];
+    linhas.forEach(function (lin) {
+      var b = [];
+      lin.forEach(function (p) {
+        for (var n = p[1] * vezes; n > 0; n -= 128) {
+          if (n === 1) b.push(0, p[0]);   // um pixel só: cópia literal
+          else b.push(257 - Math.min(128, n), p[0]);
+        }
+      });
+      for (var i = 0; i < vezes; i++) out.push.apply(out, b);
+    });
+    out.push(128);   // fim dos dados
+    return new Uint8Array(out);
+  }
+
   function documento(meta) {
     meta = meta || {};
     var paginas = [], atual = -1, imagens = [];
@@ -130,6 +172,11 @@
       if (temContorno && o.contorno) s += cor(o.contorno) + " RG " + num(o.espessura === undefined ? 0.5 : o.espessura) + " w ";
       return s;
     }
+    function imagem(dic, bytes, x, y, w, h) {
+      var nome = "Im" + (imagens.length + 1);
+      imagens.push({ nome: nome, dic: dic, bytes: bytes });
+      cmd("q " + num(w) + " 0 0 " + num(h) + " " + num(x) + " " + num(Y(y + h)) + " cm /" + nome + " Do Q");
+    }
     function pintura(o, parImpar) {
       var f = parImpar ? "f*" : "f", b = parImpar ? "B*" : "B";
       if (o.preencher && o.contorno) return b;
@@ -143,6 +190,11 @@
       irParaPagina: function (i) { atual = i; },
       numeroDePaginas: function () { return paginas.length; },
       paginaAtual: function () { return atual; },
+      /* Página em branco na posição i (a partir de 0): as que estavam dali em diante andam uma casa. */
+      inserirPagina: function (i) { paginas.splice(i, 0, []); if (atual >= i) atual++; },
+      /* marca() guarda até onde a página atual foi desenhada; retirar(marca) apaga o que veio depois, nessa página. */
+      marca: function () { return { pagina: atual, n: atual < 0 ? 0 : paginas[atual].length }; },
+      retirar: function (m) { paginas[m.pagina].length = m.n; },
       largura: function (s, tam, negrito) { return larguraTexto(s, tam, negrito); },
       quebrar: function (s, largura, tam, negrito) { return quebrarTexto(s, largura, tam, negrito); },
 
@@ -160,7 +212,8 @@
         var fonte = o.italico ? (negrito ? "F5" : "F4") : (negrito ? "F2" : "F1"), tw = o.entrePalavras || 0;
         var c = "BT " + cor(o.cor || [0.13, 0.11, 0.1]) + " rg 1 0 0 1 " + num(x) + " " + num(Y(y)) + " Tm " + (tw ? num(tw) + " Tw " : "");
         ts.forEach(function (t) {
-          c += "/" + (t.fonte === "S" ? "F3" : fonte) + " " + num(tam) + " Tf " + literal(t.bytes) + " Tj ";
+          c += "/" + (t.fonte === "S" ? "F3" : fonte) + " " + num(t.nivel ? tam * CORPO_INDICE : tam) + " Tf " +
+            (t.nivel ? num(tam * (t.nivel > 0 ? SOBE : DESCE)) + " Ts " : "") + literal(t.bytes) + " Tj " + (t.nivel ? "0 Ts " : "");
         });
         cmd(c + (tw ? "0 Tw " : "") + "ET");
         return w;
@@ -174,6 +227,12 @@
         cmd("q " + cor(o.cor || [0, 0, 0]) + " RG " + num(o.espessura === undefined ? 0.5 : o.espessura) + " w " +
           (o.tracejado ? "[" + o.tracejado.map(num).join(" ") + "] 0 d " : "") +
           num(x1) + " " + num(Y(y1)) + " m " + num(x2) + " " + num(Y(y2)) + " l S Q");
+      },
+      /* Linha por vários pontos num traço só, com as pontas e as quinas arredondadas. */
+      poligonal: function (pontos, o) {
+        o = o || {};
+        cmd("q " + cor(o.cor || [0, 0, 0]) + " RG " + num(o.espessura === undefined ? 0.5 : o.espessura) + " w 1 J 1 j " +
+          pontos.map(function (p, i) { return num(p[0]) + " " + num(Y(p[1])) + (i ? " l" : " m"); }).join(" ") + " S Q");
       },
       circulo: function (x, y, r, o) {
         o = o || { preencher: [0, 0, 0] };
@@ -196,9 +255,18 @@
       },
       imagemJPEG: function (bytes, x, y, w, h) {
         var d = dimensoesJPEG(bytes);
-        var nome = "Im" + (imagens.length + 1);
-        imagens.push({ nome: nome, bytes: bytes, dim: d });
-        cmd("q " + num(w) + " 0 0 " + num(h) + " " + num(x) + " " + num(Y(y + h)) + " cm /" + nome + " Do Q");
+        imagem("/Width " + d.largura + " /Height " + d.altura + " /ColorSpace " + (d.componentes === 1 ? "/DeviceGray" : "/DeviceRGB") +
+          " /BitsPerComponent 8 /Filter /DCTDecode", bytes, x, y, w, h);
+      },
+      /* Mapa de classes sem perda: linhas = corridas [código, quantidade] de cada linha da grade, de cima para baixo; paleta[código] =
+         [r, g, b] de 0 a 255. O código 0 fica transparente. As células são ampliadas antes, para o leitor não borrar as bordas. */
+      imagemIndexada: function (linhas, paleta, x, y, w, h) {
+        function celulas(lin) { return lin.reduce(function (s, p) { return s + p[1]; }, 0); }
+        var nx = celulas(linhas[0]), ny = linhas.length, f = Math.max(1, Math.ceil(600 / Math.max(nx, ny)));
+        if (linhas.some(function (l) { return celulas(l) !== nx; })) throw new Error("Grade com linhas de tamanhos diferentes.");
+        var hex = paleta.map(function (c) { return c.map(function (v) { return ("0" + v.toString(16)).slice(-2).toUpperCase(); }).join(""); }).join("");
+        imagem("/Width " + nx * f + " /Height " + ny * f + " /ColorSpace [/Indexed /DeviceRGB " + (paleta.length - 1) + " <" + hex +
+          ">] /BitsPerComponent 8 /Mask [0 0] /Filter /RunLengthDecode", corridas(linhas, f), x, y, w, h);
       },
 
       bytes: function () {
@@ -216,10 +284,8 @@
         definir(f4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
         definir(f5, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>");
         var xobjs = imagens.map(function (im) {
-          var n = reservar(), esp = im.dim.componentes === 1 ? "/DeviceGray" : "/DeviceRGB";
-          definir(n, { dic: "<< /Type /XObject /Subtype /Image /Width " + im.dim.largura + " /Height " + im.dim.altura +
-            " /ColorSpace " + esp + " /BitsPerComponent 8 /Filter /DCTDecode /Length " + im.bytes.length + " >>",
-          fluxo: bytesParaTexto(im.bytes) });
+          var n = reservar();
+          definir(n, { dic: "<< /Type /XObject /Subtype /Image " + im.dic + " /Length " + im.bytes.length + " >>", fluxo: bytesParaTexto(im.bytes) });
           return "/" + im.nome + " " + n + " 0 R";
         });
         var kids = paginas.map(function (conteudo) {
@@ -257,5 +323,5 @@
     return doc;
   }
 
-  return { A4: A4, documento: documento, dimensoesJPEG: dimensoesJPEG, larguraTexto: larguraTexto };
+  return { A4: A4, documento: documento, dimensoesJPEG: dimensoesJPEG, larguraTexto: larguraTexto, naoRepresentaveis: naoRepresentaveis };
 });
