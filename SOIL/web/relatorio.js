@@ -1128,8 +1128,9 @@
         return [{ t: x[1], negrito: true }, x[2] + " " + cit.c(x[3]), fmt(e.medias[x[0]], 2), fmt(e.minimos[x[0]], 2), fmt(e.maximos[x[0]], 2)];
       }), { titulo: "Índices espectrais do MODIS no pixel do ponto, de " + dataDia(e.de) + " a " + dataDia(e.ate),
         fonte: "calculado pelo aplicativo a partir do " + produto + " " + cit.c(rEsp, "ornl") + ".",
-        notas: [e.n + " composições de 16 dias com confiabilidade boa ou marginal; pixel de 250 m, que mistura o que há no entorno do ponto. " +
-          "V: vermelho; NIR: infravermelho próximo; SWIR: infravermelho médio."] });
+        notas: [e.n + (e.n === 1 ? " composição" : " composições") + " de 16 dias" + (e.sem_controle_qualidade ?
+          ", sem a conferência de qualidade do pixel (a banda de confiabilidade não veio)" : " com confiabilidade boa ou marginal") +
+          "; pixel de 250 m, que mistura o que há no entorno do ponto. V: vermelho; NIR: infravermelho próximo; SWIR: infravermelho médio."] });
     } else d.paragrafo(textoCamada(e));
     d.paragrafo("O WDVI " + cit.c("clevers") + " não foi calculado: ele exige a inclinação da linha do solo, medida no solo nu do próprio talhão, " +
       "e uma inclinação genérica daria um número sem base.");

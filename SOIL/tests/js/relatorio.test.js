@@ -271,6 +271,7 @@ test("tabela maior que a página: continua, continuação e conclusão, com tít
 const fs = require("fs");
 const path = require("path");
 const { RAIZ } = require("./_iniciar");
+const ORNL = require("./_ornl");
 const Terr = require(path.join(RAIZ, "web", "territorio.js"));
 const Geo = require(path.join(RAIZ, "web", "geociencias.js"));
 Geo.iniciar(D);
@@ -283,7 +284,7 @@ async function levantamentos(semRede) {
   Terr.consultas(GLAT, GLON, "CE", "2026-12-11").forEach((c) => { porUrlT[c.url] = c.id; });
   const lev = await Terr.levantar(GLAT, GLON, { buscar: (u) => Promise.resolve(RESP_T[porUrlT[u]]), hoje: "2026-12-11", agora: "2026-12-11T12:00:00Z" });
   const porUrlG = {}, resp = { divisoes: RESP_G.divisoes.p1, ottobacia: RESP_G.ottobacia.p1, trechos: RESP_G.trechos.p1, magnetismo: RESP_G.magnetismo.p1 };
-  Object.keys(RESP_G.modis).forEach((k) => { resp[k] = RESP_G.modis[k]; });
+  resp.espectral = ORNL.todas(RESP_G.modis);
   Geo.consultas(GLAT, GLON, { data: "2026-11-30" }).forEach((c) => { porUrlG[c.url] = c.id; });
   const erro = () => Promise.reject(Object.assign(new Error("x"), { name: "AbortError" }));
   const geo = await Geo.levantar(GLAT, GLON, { buscar: semRede ? erro : (u) => Promise.resolve(JSON.parse(JSON.stringify(resp[porUrlG[u]]))),
@@ -320,6 +321,18 @@ test("laudo com geociências: bacia, campo magnético e índices espectrais, com
   assert.match(txt, /\nMagnetismo: Anomalia magnética de -15,4 nT/);
   assert.match(txt, /\nCampo principal: /);
   assert.match(txt, /\nÍndices espectrais: /);
+});
+
+test("A68: a nota da tabela dos índices só fala em confiabilidade conferida quando a banda de qualidade veio", async () => {
+  const laudo = (tl) => [].concat(...paginas(R.laudoPDF(contexto({ lat: GLAT, lon: GLON }, { territorio: tl }))).map(textos)).join(" ");
+  const tl = await levantamentos(false), a = laudo(tl);
+  assert.match(a, /4 composições de 16 dias com confiabilidade boa ou marginal; pixel de 250 m/);
+  const sem = ORNL.todas(Object.assign({}, RESP_G.modis, { confiabilidade: null })), b = laudo(Object.assign({}, tl, { geo: Object.assign({}, tl.geo,
+    { espectral: Geo.interpretarEspectral(sem) }) }));
+  assert.match(b, /6 composições de 16 dias, sem a conferência de qualidade do pixel \(a banda de confiabilidade não veio\); pixel de 250 m/);
+  assert.ok(!/confiabilidade boa ou marginal/.test(b));
+  const uma = Object.assign({}, tl.geo.espectral, { n: 1 });
+  assert.match(laudo(Object.assign({}, tl, { geo: Object.assign({}, tl.geo, { espectral: uma }) })), /1 composição de 16 dias com confiabilidade/);
 });
 
 test("MODIS no laudo: a consulta nova cita o satélite Aqua, e a análise salva antes da 1.8.0 continua com o Terra", async () => {

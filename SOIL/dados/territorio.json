@@ -404,7 +404,7 @@
       "fonte": "NASA MODIS MYD13Q1, via ORNL DAAC",
       "sem_valor": "nenhuma composição do período tem NDVI válido ali, por água, nuvens ou falha de leitura",
       "atencao": false,
-      "tempo_limite_s": 60
+      "tempo_limite_s": 80
     },
     {
       "id": "npp",
@@ -433,7 +433,7 @@
       "rotulo": "",
       "fonte": "NASA MODIS MYD17A3HGF, via ORNL DAAC",
       "atencao": false,
-      "tempo_limite_s": 60
+      "tempo_limite_s": 80
     }
   ],
   "hosts": [

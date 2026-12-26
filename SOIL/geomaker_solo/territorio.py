@@ -46,6 +46,7 @@ MAX_ITENS = 5
 _LUZ = (-0.5, 0.5, 0.7071067811865476)   # sol a noroeste (azimute 315°), 45° de altura
 _SETORES = ["norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"]
 _ENTRE_COMPOSICOES = 13        # dias: o menor intervalo entre composições do MODIS, na virada do ano
+_SERIE_INTEIRA = 120           # segundos: os pedidos de uma série do MODIS cabem no que o laudo espera pelos mapas
 _PASSAGEIRO = re.compile(r"HTTP 50[234]|falha de rede")   # costuma passar logo, nas palavras de motivo_do_erro
 _ESPERA_REPETIR = 1.5          # segundos antes do segundo pedido
 
@@ -1008,8 +1009,9 @@ def buscar_serie(buscar, url, limite):
 
     def pedir(a, b, vez):
         u = re.sub(r"startDate=A\d{7}", "startDate=" + data_modis(a), url)
+        resta = max(1, min(limite, _SERIE_INTEIRA - (time.monotonic() - comeco)))
         try:
-            return buscar(re.sub(r"endDate=A\d{7}", "endDate=" + data_modis(b), u), limite)
+            return buscar(re.sub(r"endDate=A\d{7}", "endDate=" + data_modis(b), u), resta)
         except urllib.error.HTTPError as e:
             corpo = e.fp.read(1000).decode("utf-8", "replace") if e.fp else ""
             if "No data available" in corpo:

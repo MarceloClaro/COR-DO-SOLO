@@ -5,7 +5,7 @@ Esta especificação cobre as fontes geocientíficas novas da versão 1.6.0: a b
 ## 1. Regras
 
 1. **Só as coordenadas e a data saem do aparelho.** Nenhuma consulta leva nome, CPF, CNPJ ou identificação da amostra.
-2. **Falha vira linha, nunca trava.** `levantar` nunca rejeita: serviço fora do ar, tempo esgotado ou resposta inválida viram um item com situação `falhou` e o motivo. O resto continua. O total de falhas conta só os itens `falhou`: ponto fora das bases (`fora`), resposta sem dado (`sem_dados`) e data fora do modelo (`fora_do_intervalo`) são respostas, não falhas. Tempo-limite: 40 s para a ANA e a NOAA e 60 s para cada banda do MODIS.
+2. **Falha vira linha, nunca trava.** `levantar` nunca rejeita: serviço fora do ar, tempo esgotado ou resposta inválida viram um item com situação `falhou` e o motivo. O resto continua. O total de falhas conta só os itens `falhou`: ponto fora das bases (`fora`), resposta sem dado (`sem_dados`) e data fora do modelo (`fora_do_intervalo`) são respostas, não falhas. Tempo-limite: 40 s para a ANA e a NOAA e 80 s para o MODIS: a recusa por sobrecarga (HTTP 503) chega em 15 s, e o servidor desiste sozinho aos 60 s, de modo que ainda cabe um segundo pedido inteiro.
    Servidor sobrecarregado (HTTP 502, 503 ou 504) e falha de rede ganham um segundo pedido, dentro do mesmo tempo-limite (`docs/AGUA_SOLO_ESPEC.md`, M10).
 3. **Lacuna não é zero.** Valor ausente, de preenchimento (fill) ou fora da faixa válida fica fora da conta e é contado como tal. Nenhum valor é inventado.
 4. **Estimativa regional não vira medida.** Cada número sai com a fonte e a resolução. A anomalia magnética (célula de cerca de 3,7 km) e os índices do MODIS (pixel de 250 m) descrevem o entorno, não a amostra. Nenhum deles é alvo de predição.
@@ -71,15 +71,14 @@ O IGRF descreve só o campo principal, gerado no núcleo. O campo medido no loca
 
 **Composição com defeito.** Quando o serviço do ORNL não consegue ler uma composição, ele recusa inteiro todo pedido cuja janela a inclui (HTTP 400, com a data no corpo da resposta). Em 25/12/2026 era o caso da composição de 25/11/2026: sem tratamento, toda visita recente ficaria sem NDVI e sem índices. O app pede então a série de novo sem ela, em duas partes, antes e depois da data (`GeoTerritorio.buscarSerie`, com o gêmeo `territorio.buscar_serie`):
 
-- vale para até três datas seguidas, e só se refaz o pedido dentro do primeiro tempo-limite: a série inteira cabe em 120 s, o que o laudo espera pelos mapas;
+- vale para até três datas seguidas, e só se refaz o pedido dentro do primeiro tempo-limite. As partes ficam com o que resta de 120 s, o que o laudo espera pelos mapas;
 - a parte de depois só é pedida quando cabe outra composição nela, 13 dias ou mais depois da data com defeito (o menor intervalo, na virada do ano);
 - a parte que não responder fica de fora, e a outra vale; sem nenhuma composição lida, a série é falha, com o motivo;
-- o texto diz o que faltou: “Ficou de fora, por falha do serviço: composição de 25/11/2026; período de 26/11/2026 a 25/12/2026.”;
-- nos índices, só entra nessa frase a data ou o período que nenhuma das bandas trouxe.
+- o texto diz o que faltou: “Ficou de fora, por falha do serviço: composição de 25/11/2026; período de 26/11/2026 a 25/12/2026.”
 
 O período sem composição nenhuma também volta como HTTP 400 (“No data available”): é resposta, com a situação `sem_dados`, não falha.
 
-Seis consultas ao ORNL DAAC (`MYD13Q1/subset`), uma por banda, na janela de 150 dias que termina na data da coleta (até 10 composições de 16 dias): NDVI, EVI, refletância do vermelho (banda 1), do infravermelho próximo (banda 2), do infravermelho médio de 2,1 µm (banda 7) e a confiabilidade do pixel. Nomes, faixas válidas e escala (0,0001) conferidos na listagem oficial das bandas.
+**Um pedido só.** Uma consulta ao ORNL DAAC (`MYD13Q1/subset`), sem dizer a banda, na janela de 150 dias que termina na data da coleta (até 10 composições de 16 dias). O serviço devolve então todas as bandas, como no exemplo da [documentação oficial](https://modis.ornl.gov/data/modis_webservice.html) (`"band": "all"`), em cerca de 16 kB, e o app lê seis: NDVI, EVI, refletância do vermelho (banda 1), do infravermelho próximo (banda 2), do infravermelho médio de 2,1 µm (banda 7) e a confiabilidade do pixel. Nomes, faixas válidas e escala (0,0001) conferidos na listagem oficial das bandas. Até 26/12/2026 eram seis pedidos, um por banda: com o servidor sobrecarregado, cada consulta trazia umas bandas e perdia outras.
 
 Para cada composição (data), com os valores dentro da faixa válida:
 
@@ -91,12 +90,12 @@ Para cada composição (data), com os valores dentro da faixa válida:
 | MSAVI | [2 NIR + 1 − √((2 NIR + 1)² − 8 (NIR − V))]/2 | Qi et al. (1994) |
 | NBR | (NIR − SWIR)/(NIR + SWIR), SWIR = 2,1 µm | Key e Benson (2006) |
 
-- **Qualidade**: entram só as composições com confiabilidade 0 (boa) ou 1 (marginal). As nubladas (3), com neve (2) ou sem dado (−1) ficam fora e são contadas. Se a banda de confiabilidade falhar, entram todas as composições válidas e o resultado sai marcado `sem_controle_qualidade`.
+- **Qualidade**: entram só as composições com confiabilidade 0 (boa) ou 1 (marginal). As nubladas (3), com neve (2) ou sem dado (−1) ficam fora e são contadas. Se a banda de confiabilidade faltar na resposta, entram todas as composições válidas, o resultado sai marcado `sem_controle_qualidade`, e a nota da tabela do laudo diz que não houve essa conferência.
 - **Conferência**: se o NDVI calculado das refletâncias diferir do oficial em mais de 0,02, a composição fica fora (bandas desencontradas) e é contada.
 - **Resumo**: média, mínimo e máximo de cada índice nas composições aceitas, com o número delas e as datas. Sem composição aceita: situação `sem_dados`.
-- Faltando vermelho ou NIR: só NDVI e EVI (oficiais); SAVI, MSAVI e NBR ficam nulos. Faltando as bandas oficiais, o resumo sai com o que houver (o EVI sozinho, ou SAVI, MSAVI e NBR das refletâncias). O NDVI médio é sempre o da banda oficial; o NDVI calculado das refletâncias fica em cada composição, para conferência.
+- Faltando vermelho ou NIR: só NDVI e EVI (oficiais); SAVI, MSAVI e NBR ficam nulos. Faltando as bandas oficiais, o resumo sai com o que houver (o EVI sozinho, ou SAVI, MSAVI e NBR das refletâncias). O NDVI médio é sempre o da banda oficial; o NDVI calculado das refletâncias fica em cada composição, para conferência. O texto diz de que índices as bandas não vieram.
 - Registro sem valor numérico não cria composição. Composição sem nenhum valor válido é contada como "sem valor válido".
-- Todas as bandas sem resposta: situação `falhou`.
+- Pedido sem resposta, ou resposta sem nenhuma das bandas dos índices: situação `falhou`.
 - Consulta repetida: a bacia, o magnetismo ou os índices que não responderem, ou que voltarem mais incompletos, ficam com a resposta da consulta anterior e a data dela (`GeoCiencias.completar`; `docs/AGUA_SOLO_ESPEC.md`, M9).
 - **WDVI** (Clevers, 1989) não é calculado: ele exige a inclinação da linha do solo (razão NIR/vermelho do solo nu do próprio talhão), que o app não mede. Usar uma inclinação genérica produziria um número sem base. O NDWI de Gao (1,24 µm) e o de McFeeters (verde) também não, porque o produto não traz essas bandas.
 
@@ -135,6 +134,7 @@ O app desenha os trechos da BHO sobre o mapa topográfico do relevo (`GeoTerrito
 - Verificado ao vivo em 25/12/2026, das 23h08 às 23h20 (UTC), no serviço do ORNL: as seis bandas na listagem do MYD13Q1; a série do NDVI do Aqua no ponto de Teresina, com oito composições de 20/07 a 09/11/2026 e média de 0,63, a mesma do Terra no período; a produção primária do MYD17A3HGF, que nesse ponto vem com o código 32762 (área urbana ou construída) de 2022 a 2025; a recusa de todo pedido que inclui a composição de 25/11/2026, em Teresina e em Campinas; a recusa do período sem composição; e a liberação de CORS também nas recusas, sem a qual o app não leria o motivo.
 - O serviço oscilou nesse dia: fora do ar das 22h55 às 23h08 (HTTP 502), depois lento, com 35 a 55 s por pedido, e de novo sem resposta em 60 s às 23h30. O próprio servidor desiste aos 60 s: esperar mais no app não adiantaria.
 - Verificado ao vivo em 26/12/2026, das 0h05 às 0h09 (UTC), pelo código do projeto: em Sorriso (−12,54; −55,72), o serviço recusou a janela com a composição de 25/11/2026, e a série refeita sem ela trouxe sete composições de 05/08 a 09/11/2026 (NDVI médio de 0,34). A mesma recusa apareceu em Teresina e em Passo Fundo (−28,26; −52,41). Dos 11 pedidos, 5 voltaram com HTTP 503 em 15 s, sem segundo pedido, e 4 das 5 camadas ficaram sem resposta: daí a regra M10. Com ela, das 0h14 às 0h19, com o serviço ainda devolvendo HTTP 503, vieram 4 das 5: o NDVI de Campinas (0,18), Sorriso (0,34) e Passo Fundo (0,24), cada um com sete composições, e a produção primária de Teresina.
+- Verificado ao vivo em 26/12/2026, das 0h22 às 0h31 (UTC), no ponto de Teresina, ainda com um pedido por banda: em quatro consultas seguidas, o serviço recebeu mais de 90 pedidos, e os índices terminaram só com o EVI, porque cada consulta trocava as bandas da anterior. No mesmo intervalo, três pedidos sem a banda: um voltou com HTTP 503 em 15 s, e dois trouxeram as oito composições de 20/07 a 09/11/2026 com as doze bandas, em 35 e 49 s, o tempo que um pedido de uma banda só levava naquela hora. Daí o pedido único.
 
 ## 8. Referências
 

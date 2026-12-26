@@ -14,7 +14,8 @@
  * Com GEOMAKER_CASO=caso.json, o roteiro preenche o resto do formulário como uma pessoa faria e o laudo sai completo:
  *   { "amostra", "obs", "folha": "folha.jpg" (ao lado do caso.json), "luz": "ar_livre" | "interior", "umidade": "seco" | "umido",
  *     "horizonte": "A" | "B", "campos": { "lab-ph": "5,4", ... } (id do campo: valor), "campo": { "estrutura": "blocos", ... } (o que
- *     se vê no campo), "cultura": "Milho", "fase": "intermediaria", "agua": { "ecw": "1,2", "ras": "4", "sistema": "gotejamento" } }
+ *     se vê no campo), "cultura": "Milho", "fase": "intermediaria", "agua": { "ecw": "1,2", "ras": "4", "sistema": "gotejamento" },
+ *     "consultas": 3 (até quantas vezes consultar o território enquanto faltar camada; o que já veio fica) }
  * Autor: Prof. Marcelo Claro.
  */
 const fs = require("fs");
@@ -136,8 +137,13 @@ function curl(url, faixa) {
   await page.locator("#cartao-meteo").screenshot({ path: path.join(saida, "meteo_agora.png") });
   await page.click('#meteo [data-meteo-modo="coleta"]');
 
-  // mapas prontos, cultura e dados da água
-  await page.waitForFunction(() => !document.querySelector("#territorio [role=status]"), null, { timeout: 240000 }).catch(() => {});
+  // mapas prontos; o que ficou sem resposta é consultado de novo, como a pessoa faria. Depois, cultura e dados da água
+  const levantado = () => page.waitForFunction(() => !document.querySelector("#territorio [role=status]"), null, { timeout: 240000 }).catch(() => {});
+  await levantado();
+  for (let i = 1; i < (CASO.consultas || 1) && /Sem resposta/.test(await page.textContent("#territorio")); i++) {
+    await page.click("#territorio-levantar");
+    await levantado();
+  }
   if (CASO.cultura) await page.click('[data-cultura="' + CASO.cultura + '"]');
   if (CASO.fase) await page.click('[data-agua-fase="' + CASO.fase + '"]');
   for (const [campo, valor] of Object.entries(CASO.agua || {})) {

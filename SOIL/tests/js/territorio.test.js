@@ -7,7 +7,7 @@ const path = require("path");
 const { iniciar, RAIZ } = require("./_iniciar");
 const ORNL = require("./_ornl");
 
-const { territorio: T } = iniciar();
+const { D, territorio: T } = iniciar();
 const RESP = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "territorio", "respostas.json"), "utf8"));
 const LAT = -5.26, LON = -40.78, HOJE = "2026-12-11";
 
@@ -33,7 +33,7 @@ test("levanta as camadas no ponto e consulta o CAR depois de saber a UF", async 
   assert.equal(lev.pedologia.codigo, "PV");
   assert.equal(T.resumo(lev), "Atenção: Territórios quilombolas (1); Florestas públicas (CNFP) (2); Processos minerários (1).");
   assert.match(lev.biomassa.texto, /NDVI médio 0,3 .*matéria seca/);
-  assert.equal(new Map(pedidas).get("ndvi"), 60);
+  assert.equal(new Map(pedidas).get("ndvi"), 80);
 });
 
 test("serviço fora do ar vira linha 'falhou' e o levantamento termina", async () => {
@@ -140,6 +140,24 @@ test("série do MODIS: período sem composição é resposta, e o pedido só é 
   const lento = ORNL.buscador(ORNL.serie(AQUA), ["2026-11-25"]);
   await assert.rejects(T.buscarSerie((u) => new Promise((ok) => setTimeout(ok, 30)).then(() => lento.buscar(u)), url, 0.01), { name: "HTTP400" });
   assert.equal(lento.pedidos.length, 1, "o laudo espera no máximo 120 s");
+});
+
+test("A68: as partes de uma série ficam com o que resta de 120 s", async () => {
+  const url = T.consultas(-5.04, -42.8, null, "2026-12-25").find((c) => c.id === "ndvi").url;
+  const relogio = Date.now, limites = [];
+  let agora = 1e12;
+  Date.now = () => agora;
+  const comEspera = async (limite, espera) => {
+    const s = ORNL.buscador(ORNL.serie(AQUA), ["2026-11-25"]);
+    limites.length = 0;
+    await T.buscarSerie((u, lim) => { limites.push(lim); if (limites.length === 1) agora += espera * 1000; return s.buscar(u); }, url, limite);
+    return limites.slice();
+  };
+  try {
+    assert.deepEqual(await comEspera(80, 70), [80, 50, 50]);
+    assert.deepEqual(await comEspera(80, 15), [80, 80, 80]);
+  } finally { Date.now = relogio; }
+  assert.deepEqual(["ndvi", "npp"].map((id) => D.territorio.fontes.find((f) => f.id === id).tempo_limite_s), [80, 80]);
 });
 
 test("o motivo que o serviço escreve no erro HTTP chega à consulta (fetch de verdade, sem o buscar dos testes)", async () => {

@@ -27,6 +27,8 @@
   var MAX_MAPAS = 30;
   // o menor intervalo entre composições do MODIS, na virada do ano (dias)
   var DIA = 864e5, ENTRE_COMPOSICOES = 13;
+  // s: os pedidos de uma série do MODIS cabem no que o laudo espera pelos mapas
+  var SERIE_INTEIRA = 120;
   // o que costuma passar logo, nas palavras de motivoDoErro, e a pausa antes do segundo pedido (ms)
   var PASSAGEIRO = /^(HTTP 50[234]|falha de rede)$/, ESPERA_REPETIR = 1500;
 
@@ -776,12 +778,14 @@
    * resposta, não falha (`sem_composicao`). buscar(url, limite) → Promise do JSON; o erro HTTP traz em `corpo` o que o serviço escreveu. */
   function buscarSerie(buscar, url, limite) {
     var comeco = Date.now(), puladas = [], mudos = [];
+    function decorrido() { return (Date.now() - comeco) / 1000; }
     function pedir(a, b, vez) {
       var u = url.replace(/startDate=A\d{7}/, "startDate=" + dataModis(a)).replace(/endDate=A\d{7}/, "endDate=" + dataModis(b));
-      return Promise.resolve().then(function () { return buscar(u, limite); }).catch(function (e) {
+      var resta = Math.min(limite, SERIE_INTEIRA - decorrido());
+      return Promise.resolve().then(function () { return buscar(u, resta); }).catch(function (e) {
         var corpo = String((e && e.corpo) || ""), m = /modis_date=(A\d{7})/.exec(corpo), ruim = m ? diaDoModis(m[1]) : NaN, partes = [];
         if (corpo.indexOf("No data available") >= 0) return { subset: [], sem_composicao: true };
-        if (!(ruim >= a && ruim <= b) || vez === 3 || Date.now() - comeco > limite * 1000) throw e;
+        if (!(ruim >= a && ruim <= b) || vez === 3 || decorrido() > limite) throw e;
         puladas.push(isoDia(ruim));
         if (ruim > a) partes.push([a, ruim - DIA]);
         if (b - ruim >= ENTRE_COMPOSICOES * DIA) partes.push([ruim + DIA, b]);

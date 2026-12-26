@@ -119,7 +119,7 @@
     "confiabilidade_aceita": [0, 1],
     "savi_L": 0.5,
     "tolerancia_ndvi": 0.02,
-    "tempo_limite_s": 60,
+    "tempo_limite_s": 80,
     "fonte": "NASA MODIS MYD13Q1 versão 6.1, satélite Aqua, índices de vegetação de 16 dias, pixel de 250 m (Didan, 2021; doi:10.5067/MODIS/MYD13Q1.061), via ORNL DAAC"
   },
   "igrf": {

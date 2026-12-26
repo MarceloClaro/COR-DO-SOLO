@@ -280,7 +280,7 @@ def test_levantar_consulta_o_car_com_a_uf_do_municipio_e_nunca_falha():
     assert [r["id"] for r in lev["resultados"]] == [f["id"] for f in T.FONTES]
     assert lev["falhas"] == 0 and lev["alertas"] == 3
     assert lev["municipio"]["uf"] == "CE" and lev["pedologia"]["codigo"] == "PV"
-    assert dict(pedidas)["ndvi"] == 60 and dict(pedidas)["municipio"] == TERRITORIO["tempo_limite_s"]
+    assert dict(pedidas)["ndvi"] == 80 and dict(pedidas)["municipio"] == TERRITORIO["tempo_limite_s"]
     assert T.resumo(lev) == (
         "Atenção: Territórios quilombolas (1); Florestas públicas (CNFP) (2); Processos minerários (1)."
     )
@@ -433,6 +433,28 @@ def test_levantar_refaz_a_serie_e_o_periodo_vazio_nao_e_falha():
     r = T.interpretar("ndvi", T.buscar_serie(vazio, T.url_fonte(T.POR_ID["ndvi"], LAT, LON, None, HOJE), 60))
     assert (r["situacao"], r["texto"]) == \
         ("sem_dados", "O serviço respondeu, mas não há composição do satélite no período consultado.")
+
+
+def test_as_partes_de_uma_serie_ficam_com_o_que_resta_de_120_s(monkeypatch):
+    """A68, com o relógio parado: em Python as partes são pedidas uma depois da outra."""
+    gravada, url = {"subset": RESP["ndvi"]["subset"]}, T.url_fonte(T.POR_ID["ndvi"], LAT, LON, None, HOJE)
+    agora, limites = [1000.0], []
+    monkeypatch.setattr(T.time, "monotonic", lambda: agora[0])
+
+    def com_espera(esperas):
+        servico, _ = _ornl(gravada, ["2026-09-14"])
+        limites.clear()
+
+        def buscar(u, limite):
+            limites.append(limite)
+            agora[0] += esperas[len(limites) - 1]
+            return servico(u, limite)
+        T.buscar_serie(buscar, url, 80)
+        return list(limites)
+    assert com_espera([70, 45, 0]) == [80, 50, 5]
+    assert com_espera([15, 10, 0]) == [80, 80, 80]
+    assert com_espera([70, 60, 0]) == [80, 50, 1], "sem tempo, o último pedido leva o mínimo de 1 s"
+    assert [T.POR_ID[k]["tempo_limite_s"] for k in ("ndvi", "npp")] == [80, 80]
 
 
 # --------------------------------------------------------- cruzamento e inferência --

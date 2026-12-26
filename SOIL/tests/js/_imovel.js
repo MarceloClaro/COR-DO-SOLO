@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { iniciar, RAIZ, WEB } = require("./_iniciar");
+const ORNL = require("./_ornl");
 
 const { D, territorio: T } = iniciar();
 const Geo = require(path.join(WEB, "geociencias.js")), I = require(path.join(WEB, "imovel.js"));
@@ -39,7 +40,7 @@ async function levantamento(op) {
   }
   T.consultas(LAT, LON, "CE", "2026-12-11").forEach((c) => { porUrl[c.url] = c.id; });
   const lev = await T.levantar(LAT, LON, { buscar: (u) => Promise.resolve(resp[porUrl[u]]), hoje: "2026-12-11", agora: "2026-12-11T12:00:00Z" });
-  const rg = Object.assign({ divisoes: RESP_G.divisoes.p1, ottobacia: RESP_G.ottobacia.p1, trechos: RESP_G.trechos.p1, magnetismo: RESP_G.magnetismo.p1 }, RESP_G.modis);
+  const rg = Object.assign({ divisoes: RESP_G.divisoes.p1, ottobacia: RESP_G.ottobacia.p1, trechos: RESP_G.trechos.p1, magnetismo: RESP_G.magnetismo.p1 }, { espectral: ORNL.todas(RESP_G.modis) });
   Geo.consultas(LAT, LON, { data: "2026-11-30" }).forEach((c) => { urlG[c.url] = c.id; });
   const g = await Geo.levantar(LAT, LON, { buscar: (u) => Promise.resolve(JSON.parse(JSON.stringify(rg[urlG[u]]))), data: "2026-11-30", agora: "2026-12-11T12:01:00Z" });
   const grade = op.relevo ? relevo(LAT, LON) : null, terreno = grade ? T.terreno(grade.alturas, grade.geo) : null;

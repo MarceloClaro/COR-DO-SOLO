@@ -71,9 +71,10 @@ module.exports = function servicos(pasta) {
     if (url.startsWith(GEOCFG.magnetismo.url + "/identify")) return corpo(GEO.magnetismo.p1);
     if (url.startsWith(GEOCFG.magnetismo.url + "/export")) return mapa();
     if (url.startsWith(GEOCFG.magnetismo.url + "/legend")) return corpo({ layers: [GEO.legenda_magnetica] });
-    // o MYD13Q1 serve o território (NDVI) e as geociências (seis bandas): a resposta vai pela banda e pela janela pedidas
-    if (url.startsWith(GEOCFG.espectral.url) && BANDAS[u.searchParams.get("band")]) {
-      const r = ORNL.resposta(url, GEO.modis[BANDAS[u.searchParams.get("band")]], controle.com_defeito);
+    // o MYD13Q1 serve o território (só o NDVI) e as geociências (todas as bandas): a resposta vai pela banda e pela janela pedidas
+    if (url.startsWith(GEOCFG.espectral.url)) {
+      const banda = u.searchParams.get("band");
+      const r = ORNL.resposta(url, banda ? GEO.modis[BANDAS[banda]] : ORNL.todas(GEO.modis), controle.com_defeito);
       return rota.fulfill({ status: r.status, contentType: "application/json", body: JSON.stringify(r.corpo), headers: ABERTO });
     }
     if (u.searchParams.get("REQUEST") === "GetLegendGraphic") return png(path.join(RAIZ, "tests", "territorio", "legenda_pedologia.png"));

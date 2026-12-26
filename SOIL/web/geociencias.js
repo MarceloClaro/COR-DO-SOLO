@@ -18,6 +18,7 @@
   var RAD = Math.PI / 180, GRAU = 180 / Math.PI, RAIO_M = 6371008.8, METROS_GRAU = 111320;
   var BANDAS = ["ndvi", "evi", "vermelho", "nir", "mir", "confiabilidade"];
   var INDICES = ["ndvi", "evi", "savi", "msavi", "nbr"];
+  var BANDAS_DO_INDICE = { ndvi: ["ndvi"], evi: ["evi"], savi: ["vermelho", "nir"], msavi: ["vermelho", "nir"], nbr: ["nir", "mir"] };
 
   function iniciar(dados) {
     C = dados.geociencias;
@@ -122,10 +123,10 @@
     return identificar(m.url, lat, lon, [m.camadas.anomalia, m.camadas.codigo, m.camadas.erro]);
   }
 
-  /* Janela de dias que termina na data da coleta (nada depois da coleta). */
-  function urlEspectral(chave, lat, lon, data) {
+  /* Janela de dias que termina na data da coleta (nada depois da coleta). Sem dizer a banda, o serviço devolve todas de uma vez. */
+  function urlEspectral(lat, lon, data) {
     var e = C.espectral, fim = instante(data === undefined ? new Date() : data), ini = fim - e.janela_dias * 864e5;
-    return montarURL(e.url, [["latitude", coord(lat)], ["longitude", coord(lon)], ["band", e.bandas[chave]],
+    return montarURL(e.url, [["latitude", coord(lat)], ["longitude", coord(lon)],
       ["startDate", dataModis(ini)], ["endDate", dataModis(fim)], ["kmAboveBelow", "0"], ["kmLeftRight", "0"]]);
   }
 
@@ -147,8 +148,8 @@
   function consultas(lat, lon, op) {
     var data = (op || {}).data;
     return [{ id: "divisoes", url: urlDivisoes(lat, lon) }, { id: "ottobacia", url: urlOttobacia(lat, lon) },
-      { id: "trechos", url: urlTrechos(lat, lon) }, { id: "magnetismo", url: urlMagnetismo(lat, lon) }]
-      .concat(BANDAS.map(function (k) { return { id: k, url: urlEspectral(k, lat, lon, data) }; }));
+      { id: "trechos", url: urlTrechos(lat, lon) }, { id: "magnetismo", url: urlMagnetismo(lat, lon) },
+      { id: "espectral", url: urlEspectral(lat, lon, data) }];
   }
 
   function hosts() {
@@ -453,15 +454,17 @@
     nbr: function (nir, swir) { return razao(nir, swir); }
   };
 
-  function serie(resp) {
-    if (!valido(resp) || !Array.isArray(resp.subset)) return null;
-    var por = {};
-    resp.subset.forEach(function (s) {
-      var d = s && s.calendar_date ? String(s.calendar_date).slice(0, 10) : null;
-      var v = s && Array.isArray(s.data) && s.data.length ? s.data[0] : null;
+  /* Os valores de uma banda na resposta do serviço, que traz todas juntas: { data: valor }. Nula quando a banda não veio; vazia
+   * quando o período não tem composição nenhuma. */
+  function serie(registros, banda) {
+    var por = {}, veio = !registros.length;
+    registros.forEach(function (s) {
+      if (!s || s.band !== banda) return;
+      var d = s.calendar_date ? String(s.calendar_date).slice(0, 10) : null, v = Array.isArray(s.data) && s.data.length ? s.data[0] : null;
+      veio = true;
       if (d && typeof v === "number" && isFinite(v)) por[d] = v;
     });
-    return por;
+    return veio ? por : null;
   }
 
   function estatisticas(valores) {
@@ -484,14 +487,17 @@
     if (d.invalidas) fora.push(d.invalidas + " sem valor válido");
     if (fora.length) s += " Ficaram de fora: " + fora.join("; ") + ".";
     s += Territorio.lacunas(r);
+    var sem = INDICES.filter(function (k) { return BANDAS_DO_INDICE[k].some(function (b) { return r.bandas_faltando.indexOf(b) >= 0; }); });
+    if (sem.length) s += " O serviço não trouxe as bandas destes índices: " + sem.map(function (k) { return nomes[k]; }).join(", ") + ".";
     if (r.sem_controle_qualidade) s += " Atenção: resultado sem controle de qualidade (a banda de confiabilidade do pixel não respondeu).";
     return s;
   }
 
-  /* respostas: { ndvi, evi, vermelho, nir, mir, confiabilidade } (cada uma pode ser nula). */
-  function interpretarEspectral(respostas) {
+  /* resposta: a do serviço a um pedido sem a banda, com todas elas em `subset`, ou a série que buscarSerie refez. */
+  function interpretarEspectral(resposta) {
     var e = C.espectral, esc = e.escala, vi = e.validos_indice, vr = e.validos_refletancia, s = {}, faltando = [];
-    BANDAS.forEach(function (k) { s[k] = serie(respostas && respostas[k]); if (!s[k]) faltando.push(k); });
+    var registros = valido(resposta) && Array.isArray(resposta.subset) ? resposta.subset : null;
+    BANDAS.forEach(function (k) { s[k] = registros && serie(registros, e.bandas[k]); if (!s[k]) faltando.push(k); });
     var r = { situacao: "falhou", n: 0, de: null, ate: null, medias: {}, minimos: {}, maximos: {}, composicoes: [],
       descartadas: { nuvem: 0, neve: 0, sem_confiabilidade: 0, desencontradas: 0, invalidas: 0 },
       sem_controle_qualidade: !s.confiabilidade, bandas_faltando: faltando, texto: "Sem resposta do serviço do ORNL (MODIS)." };
@@ -523,15 +529,8 @@
     });
     r.situacao = r.n ? "ok" : "sem_dados";
     if (r.n) { r.de = aceitas[0].data; r.ate = aceitas[r.n - 1].data; }
-    // o que o serviço não entregou em nenhuma das bandas; o que alguma delas trouxe continua na série
-    var lidas = BANDAS.filter(function (k) { return s[k] && k !== "confiabilidade"; }).map(function (k) { return respostas[k]; });
-    var puladas = [].concat.apply([], lidas.map(function (x) { return x.puladas || []; }))
-      .filter(function (d, i, todas) { return !datas[d] && todas.indexOf(d) === i; }).sort();
-    var mudos = (lidas[0].sem_resposta || []).filter(function (p) {
-      return lidas.every(function (x) { return (x.sem_resposta || []).some(function (q) { return q[0] === p[0] && q[1] === p[1]; }); });
-    });
-    if (puladas.length) r.puladas = puladas;
-    if (mudos.length) r.sem_resposta = mudos;
+    // o que o serviço não entregou da série
+    ["puladas", "sem_resposta"].forEach(function (k) { if ((resposta[k] || []).length) r[k] = resposta[k]; });
     r.texto = textoEspectral(r);
     return r;
   }
@@ -567,16 +566,14 @@
       return m.join(", ") || "resposta inválida";
     }
     var pedidos = [pegar(urlDivisoes(lat, lon), lim), pegar(urlOttobacia(lat, lon), lim), pegar(urlTrechos(lat, lon), lim),
-      pegar(urlMagnetismo(lat, lon), lim)].concat(BANDAS.map(function (k) { return pegar(urlEspectral(k, lat, lon, data), limE, serieDoModis); }));
+      pegar(urlMagnetismo(lat, lon), lim), pegar(urlEspectral(lat, lon, data), limE, serieDoModis)];
     return Promise.all(pedidos).then(function (p) {
       var bacia = interpretarBacia(corpo(p[0]), corpo(p[1]), corpo(p[2]), lat, lon);
       if (bacia.situacao === "falhou") bacia.texto = "Sem resposta dos serviços da ANA (" + motivos(p.slice(0, 3)) + ").";
       var mag = interpretarMagnetismo(corpo(p[3]));
       if (mag.situacao === "falhou") mag.texto = "Sem resposta do serviço da NOAA (" + motivos([p[3]]) + ").";
-      var resp = {};
-      BANDAS.forEach(function (k, i) { resp[k] = corpo(p[4 + i]); });
-      var esp = interpretarEspectral(resp);
-      if (esp.situacao === "falhou") esp.texto = "Sem resposta do serviço do ORNL (MODIS) (" + motivos(p.slice(4)) + ").";
+      var esp = interpretarEspectral(corpo(p[4]));
+      if (esp.situacao === "falhou") esp.texto = "Sem resposta do serviço do ORNL (MODIS) (" + motivos([p[4]]) + ").";
       var campo = igrf(lat, lon, op.altitude_m || 0, data);
       var resultados = [linha("bacia", bacia), linha("magnetismo", mag), linha("campo", campo), linha("espectral", esp)];
       return { quando: op.agora || new Date().toISOString().slice(0, 19) + "Z", lat: lat, lon: lon, data: isoDia(instante(data)),
@@ -592,7 +589,10 @@
   function completar(lev, anterior) {
     if (!Territorio.mesmoPonto(lev, anterior) || lev.data !== anterior.data) return lev;
     var partes = {};
-    function faltam(r) { return r.situacao === "falhou" ? Infinity : (r.falhas || r.sem_resposta || []).length; }
+    // o que falta: na bacia, as consultas dela; nos índices, as bandas e, com as mesmas bandas, os períodos
+    function faltam(r) {
+      return r.situacao === "falhou" ? Infinity : (r.bandas_faltando || []).length * 100 + (r.falhas || r.sem_resposta || []).length;
+    }
     function guardada(r) { return Object.assign({}, r, { consulta_em: r.consulta_em || anterior.quando }); }
     ["bacia", "magnetismo", "espectral"].forEach(function (k) { if (faltam(anterior[k]) < faltam(lev[k])) partes[k] = guardada(anterior[k]); });
     if (!Object.keys(partes).length) return lev;
