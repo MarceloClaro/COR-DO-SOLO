@@ -1,408 +1,515 @@
 1
-00:00:00,300 --> 00:00:02,518
-Pare um instante e olhe para o chão.
+00:00:00,300 --> 00:00:02,425
+Faça uma pausa e olhe para o chão.
 
 2
-00:00:02,818 --> 00:00:05,833
+00:00:02,725 --> 00:00:05,788
 Esse solo levou milhares
 de anos para se formar.
 
 3
-00:00:05,833 --> 00:00:07,906
+00:00:05,788 --> 00:00:07,894
 E quase ninguém sabe o nome dele.
 
 4
-00:00:08,206 --> 00:00:11,422
-E se uma foto revelasse, em
-segundos, que solo é esse?
+00:00:08,194 --> 00:00:12,641
+E se uma foto, o lugar e o que você vê
+no campo ajudassem a descobrir esse nome?
 
 5
-00:00:11,722 --> 00:00:12,625
+00:00:12,941 --> 00:00:13,832
 Fique até o fim:
 
 6
-00:00:12,625 --> 00:00:16,691
+00:00:13,832 --> 00:00:17,840
 vou mostrar como o primeiro código
 libera 15 análises completas do solo.
 
 7
-00:00:17,400 --> 00:00:19,745
+00:00:18,550 --> 00:00:20,965
 Hoje, conhecer um solo custa caro.
 
 8
-00:00:20,045 --> 00:00:22,237
+00:00:21,265 --> 00:00:23,475
 O laboratório leva dias ou semanas.
 
 9
-00:00:22,237 --> 00:00:25,493
+00:00:23,475 --> 00:00:26,759
 A carta Munsell depende do
 olho e da luz do momento.
 
 10
-00:00:25,793 --> 00:00:29,961
+00:00:27,059 --> 00:00:31,215
 E cada coleta no lugar errado é
 tempo, dinheiro e aula perdidos.
 
 11
-00:00:30,700 --> 00:00:32,383
+00:00:31,925 --> 00:00:33,539
 Conheça o GeoMaker Solo.
 
 12
-00:00:32,683 --> 00:00:38,499
-Classificação de solos por imagem, com
-os critérios do SiBCS, da Embrapa, na
+00:00:33,839 --> 00:00:40,074
+A triagem de solos por imagem, com os
+critérios do SiBCS, na palma da sua mão.
 
 13
-00:00:38,499 --> 00:00:39,800
-palma da sua mão.
+00:00:40,758 --> 00:00:41,715
+Primeiro, a luz:
 
 14
-00:00:40,500 --> 00:00:42,149
-São só três gestos.
+00:00:41,715 --> 00:00:44,345
+cada lugar muda a cor
+que o celular enxerga.
 
 15
-00:00:42,449 --> 00:00:44,019
-Fotografe a amostra.
+00:00:44,645 --> 00:00:46,531
+Fotografe uma folha de sulfite.
 
 16
-00:00:44,019 --> 00:00:45,982
-Marque o ponto com o GPS.
+00:00:46,531 --> 00:00:50,789
+A cor dela é conhecida, e o aplicativo
+corrige a foto do solo por ela.
 
 17
-00:00:45,982 --> 00:00:48,886
-Informe umidade, textura e horizonte.
+00:00:51,089 --> 00:00:55,028
+Com uma referência de cor na foto,
+o erro cai quase pela metade.
 
 18
-00:00:49,186 --> 00:00:53,445
-Enquanto isso, o aplicativo recorta
-a foto, corrige o branco e descarta
+00:00:55,028 --> 00:00:56,382
+Medir exige um padrão:
 
 19
-00:00:53,445 --> 00:00:54,585
-sombra e vegetação.
+00:00:56,382 --> 00:00:57,489
+isso é metrologia.
 
 20
-00:00:54,885 --> 00:00:57,551
-Na escola, isso já é método científico:
+00:00:58,175 --> 00:00:59,502
+Depois, a amostra:
 
 21
-00:00:57,551 --> 00:01:00,423
-observar, registrar e controlar variáveis.
+00:00:59,502 --> 00:01:03,481
+a foto, o ponto no GPS e se
+o solo está seco ou úmido.
 
 22
-00:01:01,100 --> 00:01:02,783
-E então, a revelação.
+00:01:03,781 --> 00:01:06,070
+Conte também o que você vê no campo:
 
 23
-00:01:03,083 --> 00:01:09,794
+00:01:06,070 --> 00:01:07,914
+textura, estrutura, drenagem.
+
+24
+00:01:07,914 --> 00:01:09,949
+O que não souber fica em branco.
+
+25
+00:01:10,249 --> 00:01:13,154
+Observar, registrar e controlar variáveis:
+
+26
+00:01:13,154 --> 00:01:15,090
+isso já é método científico.
+
+27
+00:01:15,800 --> 00:01:17,565
+E então, o resultado.
+
+28
+00:01:17,865 --> 00:01:24,576
 A cor vira notação Munsell, seca e úmida,
 e o solo ganha um nome provável no SiBCS.
 
-24
-00:01:10,500 --> 00:01:14,238
-Você vê as três classes mais
-prováveis e os motivos de cada uma.
+29
+00:01:25,258 --> 00:01:28,624
+Aqui, os três nomes mais
+prováveis são Argissolos.
 
-25
-00:01:14,538 --> 00:01:18,404
-Quando a foto não basta, o aplicativo
-se abstém, em vez de chutar.
+30
+00:01:28,624 --> 00:01:31,182
+Mas outras ordens ainda são possíveis.
 
-26
-00:01:18,704 --> 00:01:21,035
+31
+00:01:31,482 --> 00:01:33,170
+Então o aplicativo não chuta:
+
+32
+00:01:33,170 --> 00:01:36,022
+mostra os motivos e diz
+o que conferir no perfil.
+
+33
+00:01:36,322 --> 00:01:38,646
 O estudante não decora a classificação:
 
-27
-00:01:21,035 --> 00:01:22,350
+34
+00:01:38,646 --> 00:01:39,956
 entende a lógica dela.
 
-28
-00:01:23,100 --> 00:01:26,444
+35
+00:01:40,675 --> 00:01:42,031
+E quanto ele acerta?
+
+36
+00:01:42,031 --> 00:01:45,693
+Medimos em milhares de perfis
+descritos por pedólogos.
+
+37
+00:01:45,993 --> 00:01:51,483
+Só com a foto e o lugar, a classe certa
+vem em primeiro em 31 de cada 100.
+
+38
+00:01:51,483 --> 00:01:52,892
+No chute, seriam 4.
+
+39
+00:01:53,192 --> 00:01:55,711
+Com as respostas de campo, em 50.
+
+40
+00:01:55,711 --> 00:01:58,535
+E está entre as três primeiras em 80.
+
+41
+00:01:59,217 --> 00:02:02,479
 Agora, o detalhe que faz toda
 a diferença: a incerteza.
 
-29
-00:01:26,744 --> 00:01:31,659
-Mil simulações de Monte Carlo variam a cor
-medida pela câmera e contam quantas vezes
-
-30
-00:01:31,659 --> 00:01:32,712
-cada classe vence.
-
-31
-00:01:33,012 --> 00:01:38,295
-Neste exemplo, o Neossolo Litólico venceu
-em quase 98 de cada 100 simulações.
-
-32
-00:01:39,000 --> 00:01:44,177
-Estabilidade com intervalo de confiança
-de Wilson, entropia e a diferença de cor
-
-33
-00:01:44,177 --> 00:01:45,536
-ΔE2000, tudo na tela.
-
-34
-00:01:45,836 --> 00:01:47,983
-É a aula de estatística que faltava:
-
-35
-00:01:47,983 --> 00:01:50,608
-toda medida tem erro,
-e aqui o erro aparece.
-
-36
-00:01:51,300 --> 00:01:53,204
-E se você tiver errado a textura?
-
-37
-00:01:53,504 --> 00:01:57,462
-O aplicativo refaz a classificação
-mudando uma entrada por vez.
-
-38
-00:01:57,462 --> 00:02:00,415
-Aqui, a classe se manteve
-em todos os cenários.
-
-39
-00:02:00,715 --> 00:02:02,562
-Pensamento crítico na prática:
-
-40
-00:02:02,562 --> 00:02:04,163
-testar a própria hipótese.
-
-41
-00:02:04,900 --> 00:02:07,887
-O ponto entra no mapa dos biomas do IBGE.
-
 42
-00:02:07,887 --> 00:02:09,198
-Aqui, na Caatinga.
+00:02:02,779 --> 00:02:06,830
+Mil simulações variam a cor medida
+pela câmera e contam quantas vezes
 
 43
-00:02:09,498 --> 00:02:11,612
-Cada amostra vira um dado geográfico:
+00:02:06,830 --> 00:02:07,887
+cada classe vence.
 
 44
-00:02:11,612 --> 00:02:14,641
-é a linguagem cartográfica,
-da amostra ao território.
+00:02:08,187 --> 00:02:11,492
+Aqui, a primeira venceu em 57 de cada 100.
 
 45
-00:02:15,300 --> 00:02:20,107
-Com internet, o aplicativo consulta
-serviços públicos e traz ao laudo mapas de
+00:02:11,492 --> 00:02:14,482
+Confiança baixa, e o aplicativo avisa.
 
 46
-00:02:20,107 --> 00:02:21,894
-geologia, relevo e vegetação.
+00:02:15,175 --> 00:02:19,076
+Intervalo de confiança, entropia,
+diferença de cor: tudo na tela.
 
 47
-00:02:22,194 --> 00:02:24,368
-Só as coordenadas saem do aparelho.
+00:02:19,376 --> 00:02:21,406
+E se você tiver errado a textura?
 
 48
-00:02:24,368 --> 00:02:28,779
-E, antes de cavar, você confere o
-ponto no mapa do Registro de Imóveis.
+00:02:21,406 --> 00:02:24,789
+O aplicativo refaz a conta
+mudando uma entrada por vez.
 
 49
-00:02:29,079 --> 00:02:32,910
-Pedologia, geologia e geomorfologia
-conversando na mesma página.
+00:02:25,089 --> 00:02:26,562
+Toda medida tem erro.
 
 50
-00:02:33,600 --> 00:02:39,168
-A composição provável estima argila,
-silte e areia, matéria orgânica, pH, CTC e
+00:02:26,562 --> 00:02:28,807
+Aqui, a turma vê o tamanho dele.
 
 51
-00:02:39,168 --> 00:02:40,578
-saturação por bases.
+00:02:29,508 --> 00:02:34,460
+Com internet, o ponto é conferido em 23
+camadas públicas e ganha mapas de solo,
 
 52
-00:02:40,878 --> 00:02:44,342
-São faixas típicas da classe,
-para confirmar no laboratório:
+00:02:34,460 --> 00:02:35,650
+relevo e vegetação.
 
 53
-00:02:44,342 --> 00:02:47,345
-química e física do solo
-ligadas a uma amostra real.
+00:02:35,950 --> 00:02:39,630
+Para isso, só saem do aparelho as
+coordenadas e a data da coleta.
 
 54
-00:02:48,000 --> 00:02:52,412
-Escolha uma cultura e veja a aptidão
-do solo e a correção recomendada, com a
+00:02:39,930 --> 00:02:42,983
+É a linguagem dos mapas,
+da amostra ao território.
 
 55
-00:02:52,412 --> 00:02:53,747
-necessidade de calagem.
+00:02:43,675 --> 00:02:49,181
+E a água? O aplicativo calcula quanto o
+solo guarda e quanto já falta, dia a dia.
 
 56
-00:02:54,047 --> 00:02:56,369
-Trocar de cultura não gasta crédito.
+00:02:49,481 --> 00:02:54,541
+A evapotranspiração usa dados da NASA,
+corrigidos por 481 estações do INMET:
 
 57
-00:02:56,669 --> 00:03:00,562
-Na aula, isso abre o debate
-sobre agropecuária, corretivos e
+00:02:54,541 --> 00:02:57,271
+o erro do mês cai de 20 para 9 por cento.
 
 58
-00:03:00,562 --> 00:03:01,859
-conservação do solo.
+00:02:57,571 --> 00:02:58,868
+Aqui, passou do limite:
 
 59
-00:03:02,600 --> 00:03:09,028
-Um toque gera o laudo em PDF, na
-estrutura da ABNT, com tabelas do IBGE e a
+00:02:58,868 --> 00:03:02,250
+é hora de irrigar, na medida
+certa, sem desperdício nem sal.
 
 60
-00:03:09,028 --> 00:03:10,913
-nomenclatura do SiBCS.
+00:03:02,967 --> 00:03:06,500
+Se o ponto cai num imóvel do
+CAR ou do SIGEF, o aplicativo
 
 61
-00:03:11,213 --> 00:03:15,811
-Resumo, sumário, métodos, mapas,
-índices, culturas e referências.
+00:03:06,500 --> 00:03:07,901
+desenha a área inteira.
 
 62
-00:03:16,111 --> 00:03:20,000
-Para o estudante, é um modelo de
-relatório científico para escrever o seu.
+00:03:08,201 --> 00:03:11,897
+Mostra o que a lei reserva, o que
+o relevo permite e onde colher as
 
 63
-00:03:20,700 --> 00:03:25,646
-No navegador, a versão Streamlit mostra o
-mapa dos biomas e valida lotes inteiros.
+00:03:11,897 --> 00:03:12,891
+próximas amostras.
 
 64
-00:03:25,946 --> 00:03:29,993
-Acurácia com intervalo de confiança,
-kappa e matriz de confusão.
+00:03:13,191 --> 00:03:14,580
+É triagem para planejar:
 
 65
-00:03:29,993 --> 00:03:32,079
-Aqui, com seis amostras de teste.
+00:03:14,580 --> 00:03:17,185
+não é desmembramento
+nem georreferenciamento.
 
 66
-00:03:32,379 --> 00:03:36,377
-A turma compara o aplicativo com a
-referência e mede o acerto, como numa
+00:03:17,883 --> 00:03:19,774
+Em seguida, ele cruza tudo:
 
 67
-00:03:36,377 --> 00:03:37,487
-pesquisa de verdade.
+00:03:19,774 --> 00:03:24,466
+solo, chuva, relevo, laboratório
+e satélite, em até 14 comparações.
 
 68
-00:03:38,200 --> 00:03:40,570
-No Android, tudo funciona sem internet:
+00:03:24,766 --> 00:03:29,027
+O que favorece, o que pede atenção e o
+que é alerta, cada um com o que fazer.
 
 69
-00:03:40,570 --> 00:03:43,123
-no campo, na escola rural, longe do sinal.
+00:03:29,327 --> 00:03:31,303
+Um dado só não explica um lugar:
 
 70
-00:03:43,423 --> 00:03:47,765
-O histórico fica no aparelho e sai
-em planilha e GeoJSON para o QGIS.
+00:03:31,303 --> 00:03:33,216
+é preciso ligar as disciplinas.
 
 71
-00:03:48,065 --> 00:03:49,317
-Inclusão de verdade:
+00:03:33,925 --> 00:03:38,011
+São 22 culturas, com aptidão,
+calagem, gesso e adubação.
 
 72
-00:03:49,317 --> 00:03:51,571
-escola sem sinal também faz ciência.
+00:03:38,011 --> 00:03:40,638
+Trocar de cultura não gasta crédito.
 
 73
-00:03:52,300 --> 00:03:56,572
+00:03:40,938 --> 00:03:45,831
+E 48 hortaliças para a horta da escola
+e a agricultura familiar, com os meses
+
+74
+00:03:45,831 --> 00:03:46,975
+bons para plantar.
+
+75
+00:03:47,275 --> 00:03:50,663
+Na aula, isso abre o debate
+sobre alimento, corretivos e
+
+76
+00:03:50,663 --> 00:03:51,873
+conservação do solo.
+
+77
+00:03:52,592 --> 00:03:54,289
+E quem confere as contas?
+
+78
+00:03:54,289 --> 00:03:59,108
+Antes de cada laudo, o aplicativo
+refaz até 22 delas por outro caminho.
+
+79
+00:03:59,408 --> 00:04:04,427
+As regras têm 70 teoremas provados
+em Lean, e mais de 517 mil casos
+
+80
+00:04:04,427 --> 00:04:05,701
+foram comparados.
+
+81
+00:04:06,001 --> 00:04:09,356
+Se uma conta não bater, o laudo
+manda não usar aquele número.
+
+82
+00:04:10,050 --> 00:04:12,676
+Um toque, e o laudo sai em PDF:
+
+83
+00:04:12,676 --> 00:04:16,319
+aqui, com 78 páginas,
+na estrutura da ABNT.
+
+84
+00:04:16,619 --> 00:04:19,858
+Mapas, tabelas, citações
+e a fonte de cada número.
+
+85
+00:04:20,158 --> 00:04:23,153
+Para o estudante, é um modelo
+de relatório científico.
+
+86
+00:04:23,842 --> 00:04:27,521
+No navegador, é o mesmo
+aplicativo, sem instalar nada.
+
+87
+00:04:27,521 --> 00:04:29,429
+E ele valida lotes inteiros.
+
+88
+00:04:29,729 --> 00:04:34,615
+Mostra a acurácia com intervalo de
+confiança, o kappa e a matriz de confusão.
+
+89
+00:04:34,615 --> 00:04:36,582
+Aqui, com seis fotos simuladas.
+
+90
+00:04:36,882 --> 00:04:39,947
+A turma mede o acerto, como
+numa pesquisa de verdade.
+
+91
+00:04:40,633 --> 00:04:43,366
+No Android, a análise
+funciona sem internet:
+
+92
+00:04:43,366 --> 00:04:45,974
+no campo, na escola rural, longe do sinal.
+
+93
+00:04:46,274 --> 00:04:50,461
+O histórico fica no aparelho e vira
+estatística, planilha, mapa no QGIS e
+
+94
+00:04:50,461 --> 00:04:52,067
+dossiê para o crédito rural.
+
+95
+00:04:52,367 --> 00:04:53,616
+Inclusão de verdade:
+
+96
+00:04:53,616 --> 00:04:55,862
+escola sem sinal também faz ciência.
+
+97
+00:04:56,550 --> 00:05:00,904
 Agora, imagine a sua turma no pátio,
 cada estudante com uma amostra na mão.
 
-74
-00:03:56,872 --> 00:04:01,416
-O aplicativo atende habilidades da
+98
+00:05:01,204 --> 00:05:05,759
+O aplicativo trabalha habilidades da
 BNCC em Ciências Humanas, Ciências da
 
-75
-00:04:01,416 --> 00:04:02,805
+99
+00:05:05,759 --> 00:05:07,113
 Natureza e Matemática.
 
-76
-00:04:03,105 --> 00:04:07,707
+100
+00:05:07,413 --> 00:05:12,081
 Na licenciatura em Geografia, integra
 pedologia, cartografia, estatística,
 
-77
-00:04:07,707 --> 00:04:09,572
+101
+00:05:12,081 --> 00:05:13,973
 educação ambiental e extensão.
 
-78
-00:04:09,872 --> 00:04:12,259
+102
+00:05:14,273 --> 00:05:16,628
 Uma sequência possível em quatro aulas:
 
-79
-00:04:12,259 --> 00:04:15,932
+103
+00:05:16,628 --> 00:05:20,252
 coletar, comparar com a carta,
 mapear e debater a incerteza.
 
-80
-00:04:16,600 --> 00:04:18,759
+104
+00:05:20,967 --> 00:05:23,161
 E agora, a promessa do começo.
 
-81
-00:04:19,059 --> 00:04:22,414
+105
+00:05:23,461 --> 00:05:26,735
 O primeiro código libera 15
 análises completas do solo.
 
-82
-00:04:22,714 --> 00:04:27,381
-Cada uma com classe, estatística,
-mapa, composição, culturas e laudo.
+106
+00:05:27,035 --> 00:05:31,888
+Cada uma traz a classe, a estatística,
+os mapas, a água, as culturas e o laudo.
 
-83
-00:04:27,681 --> 00:04:31,914
+107
+00:05:32,188 --> 00:05:36,476
 Toque no botão Pedir chave no
 WhatsApp, digite o código e libere.
 
-84
-00:04:31,914 --> 00:04:33,802
+108
+00:05:36,476 --> 00:05:38,390
 Cada nova chave soma mais 15.
 
-85
-00:04:34,102 --> 00:04:37,504
+109
+00:05:38,690 --> 00:05:41,906
 E baixar o laudo ou exportar
 os dados não gasta crédito.
 
-86
-00:04:38,200 --> 00:04:39,793
+110
+00:05:42,592 --> 00:05:44,196
 Hoje, fotografe um solo.
 
-87
-00:04:39,793 --> 00:04:41,652
+111
+00:05:44,196 --> 00:05:46,067
 Amanhã, compare com a carta.
 
-88
-00:04:41,652 --> 00:04:44,904
+112
+00:05:46,067 --> 00:05:49,343
 Na próxima aula, coloque
 a turma inteira no mapa.
 
-89
-00:04:45,204 --> 00:04:49,987
+113
+00:05:49,643 --> 00:05:54,542
 É triagem: não substitui o laboratório,
 mas mostra onde coletar e o que confirmar.
 
-90
-00:04:50,700 --> 00:04:54,243
+114
+00:05:55,258 --> 00:05:58,768
 Este é o GeoMaker Solo, do
 professor Marcelo Claro.
 
-91
-00:04:54,243 --> 00:04:57,021
+115
+00:05:58,768 --> 00:06:01,521
 O solo que você pisa tem nome. Descubra.
 

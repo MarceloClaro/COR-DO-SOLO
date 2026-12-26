@@ -10,14 +10,12 @@ import threading
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
+import montar_site  # ferramentas/ está no pythonpath do pytest.ini
 import pytest
 
 from geomaker_solo import motor
 from geomaker_solo.cor import formatar_munsell
 from geomaker_solo.imagem import abrir_imagem, reduzir
-
-import montar_site  # ferramentas/ e ferramentas/video estão no pythonpath do pytest.ini
-import roteiro
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 REPO = RAIZ.parent
@@ -59,8 +57,10 @@ def _paginas(site):
 # ------------------------------------------------------------- montagem --
 def test_montar_copia_site_e_app(site):
     for rel in ("index.html", ".nojekyll", "app/index.html", "app/motor.js", "app/dados.js", "app/vendor/tf.min.js",
-                "video/index.html", "video/geomaker-solo-banca.mp4", "video/legendas_pt-BR.vtt", "video/capa.jpg"):
+                "video/index.html", "video/geomaker-solo.mp4", "video/legendas_pt-BR.srt", "video/legendas_pt-BR.vtt",
+                "video/capa.jpg"):
         assert (site / rel).is_file(), rel
+    assert (site / "video" / "geomaker-solo.mp4").read_bytes() == (REPO / "docs" / "demo.mp4").read_bytes()
 
 
 def test_montar_substitui_destino_antigo(tmp_path):
@@ -138,20 +138,21 @@ def test_paginas_tem_idioma_titulo_viewport_e_alt(site, rel):
     assert all("alt" in img for img in c.imgs), c.imgs
 
 
-def test_pagina_inicial_nao_promete_gratuidade():
-    """O app offline funciona por créditos (chaves pedidas pelo WhatsApp): a página não pode dizer "grátis"."""
-    texto = (REPO / "site" / "index.html").read_text(encoding="utf-8").lower()
-    assert "gratuit" not in texto and "grátis" not in texto and "gratis" not in texto
+@pytest.mark.parametrize("rel", ["index.html", "video/index.html"])
+def test_site_nao_promete_gratuidade(site, rel):
+    """O app offline funciona por créditos (chaves pedidas pelo WhatsApp): o site não pode dizer "grátis"."""
+    assert not re.search(r"gratuit|gr[aá]tis", (site / rel).read_text(encoding="utf-8"), re.I)
 
 
-def test_pagina_inicial_tem_previa_para_redes_sociais(site):
+@pytest.mark.parametrize("rel", ["", "video/"])
+def test_paginas_tem_previa_para_redes_sociais(site, rel):
     """Link compartilhado no WhatsApp, Instagram etc. mostra título, texto e imagem."""
     base = "https://marceloclaro.github.io/COR-DO-SOLO/"
     meta = {(a.get("property") or a.get("name")): a.get("content")
-            for t, a in _analisar(site / "index.html").tags if t == "meta"}
+            for t, a in _analisar(site / rel / "index.html").tags if t == "meta"}
     for chave in ("og:title", "og:description", "og:image", "og:url", "og:locale", "twitter:card"):
         assert meta.get(chave), chave
-    assert meta["og:url"] == base
+    assert meta["og:url"] == base + rel
     assert meta["og:image"].startswith(base)
     assert (site / meta["og:image"][len(base):]).is_file()
 
@@ -159,14 +160,11 @@ def test_pagina_inicial_tem_previa_para_redes_sociais(site):
 def test_pagina_do_video_tem_capitulos_e_legenda_padrao(site):
     c = _analisar(site / "video" / "index.html")
     capitulos = [a for t, a in c.tags if t == "button" and "cap" in a.get("class", "").split()]
-    assert len(capitulos) == len(roteiro.CENAS)
+    falas = json.loads((RAIZ / "ferramentas" / "video" / "falas.json").read_text(encoding="utf-8"))
+    assert len(capitulos) == len(falas)
     trilhas = [a for t, a in c.tags if t == "track"]
     assert len(trilhas) == 1 and trilhas[0]["srclang"] == "pt-BR" and "default" in trilhas[0]
     assert (site / "video" / trilhas[0]["src"]).is_file()
-
-
-def test_video_cabe_no_repositorio(site):
-    assert (site / "video" / "geomaker-solo-banca.mp4").stat().st_size < 25e6
 
 
 # -------------------------------------------- coerência com o motor real --
@@ -205,18 +203,6 @@ def test_pagina_inicial_traz_os_numeros_dos_dados():
     assert f"<dt>{hortalicas} hortaliças</dt><dd>e {culturas} culturas" in inicio
     assert f"{culturas} culturas e {hortalicas} hortaliças" in inicio
     assert "BDSolos" in inicio and "CC BY-NC 4.0" in inicio
-
-
-def test_pagina_do_video_diz_que_foi_gravado_com_o_motor_antigo():
-    """O vídeo traz os números do motor 1.1.0: a página avisa e aponta o exemplo de agora, com o número certo."""
-    rgb = reduzir(abrir_imagem(str(REPO / "imagens" / "solo3.jpg")))
-    r = motor.analisar_pixels(rgb, -5.18, -40.68, "seco", "media", horizonte="B", profundidade_cm=80)
-    prob = round(100 * r["classes"][0]["prob"])
-    antes = json.loads((RAIZ / "ferramentas" / "video" / "dados_mc.json").read_text(encoding="utf-8"))
-    pagina = (REPO / "site" / "video" / "index.html").read_text(encoding="utf-8")
-    assert "motor 1.1.0" in pagina and 'href="../#exemplo"' in pagina
-    assert f"é de {prob}%" in pagina and f"(era {round(100 * antes['classes'][0]['prob'])}%)" in pagina
-    assert f"estabilidade é de {round(100 * antes['incerteza']['estabilidade'])}%" in pagina
 
 
 # ------------------------------------------------------------ navegador --

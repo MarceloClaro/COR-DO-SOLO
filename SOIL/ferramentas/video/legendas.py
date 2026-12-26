@@ -108,15 +108,6 @@ def cues_da_fala(ini, fim, texto, largura=LARGURA):
     return cues
 
 
-def cues_da_timeline(tl):
-    """Legendas de todas as falas da linha do tempo, em segundos desde o início do vídeo."""
-    cues = []
-    for c in tl["cenas"]:
-        for f in c["falas"]:
-            cues += cues_da_fala(c["ini"] + f["ini"], c["ini"] + f["fim"], f["legenda"])
-    return cues
-
-
 def srt(cues):
     """Legendas no formato SubRip (.srt)."""
     return "".join(f"{i}\n{tempo(a)} --> {tempo(b)}\n{txt}\n\n" for i, (a, b, txt) in enumerate(cues, 1))

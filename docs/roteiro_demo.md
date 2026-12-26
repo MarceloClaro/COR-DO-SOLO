@@ -29,9 +29,10 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 
 ## O que faz a diferença
 
-- **No app**: a incerteza aparece na tela (mil simulações, intervalo de confiança, sensibilidade), funciona sem
-  internet, gera laudo em PDF na estrutura da ABNT e com tabelas do IBGE, valida lotes com métricas de pesquisa e
-  liga cada função a um conteúdo do currículo.
+- **No app**: uma folha de papel branca corrige a cor da foto; a incerteza aparece na tela (mil simulações, intervalo
+  de confiança, sensibilidade); a análise funciona sem internet e, com ela, o ponto ganha mapas, conta da água no solo
+  e a leitura do imóvel; o laudo sai em PDF na estrutura da ABNT, com as contas refeitas por outro caminho; e cada
+  função se liga a um conteúdo do currículo.
 - **No vídeo**: abrir um ciclo e fechá-lo de verdade, nomear o custo de não agir, mostrar (não só dizer) a incerteza
   com frequências naturais, uma vantagem pedagógica por função e terminar com um primeiro passo pequeno e concreto.
 - **Na ética**: tudo o que a voz afirma pode ser conferido no app ou no laudo de exemplo; a ressalva "é triagem,
@@ -44,20 +45,20 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 
 **Narração**
 
-> Pare um instante e olhe para o chão.
+> Faça uma pausa e olhe para o chão.
 >
 > Esse solo levou milhares de anos para se formar. E quase ninguém sabe o nome dele.
 >
-> E se uma foto revelasse, em segundos, que solo é esse?
+> E se uma foto, o lugar e o que você vê no campo ajudassem a descobrir esse nome?
 >
 > Fique até o fim: vou mostrar como o primeiro código libera 15 análises completas do solo.
 
-**Técnica (comportamento).** Interrupção de padrão e lacuna de curiosidade (Loewenstein, 1994): uma ordem curta ("olhe para o chão") quebra a rolagem automática, e uma pergunta sem resposta cria um vazio de informação que a pessoa quer fechar. A promessa do que vem no fim abre um ciclo (efeito Zeigarnik, 1927: o que fica inacabado continua saliente; as replicações são mistas, então o ciclo é fechado de verdade na cena da oferta).
+**Técnica (comportamento).** Interrupção de padrão e lacuna de curiosidade (Loewenstein, 1994): uma ordem curta ("olhe para o chão") quebra a rolagem automática, e uma pergunta sem resposta cria um vazio de informação que a pessoa quer fechar. A promessa do que vem no fim abre um ciclo (efeito Zeigarnik, 1927: o que fica inacabado continua saliente; as replicações são mistas, então o ciclo é fechado de verdade na cena das 15 análises).
 
 **Efeito visual.** Abertura do preto com as faixas de cinema se abrindo sobre a textura do solo em macro, que se aproxima devagar (Ken Burns). O texto cinético entra junto com a fala: palavra dita e palavra escrita ao mesmo tempo (princípio da contiguidade temporal, Mayer, 2009).
 
 
-### 2. O problema · 0:17
+### 2. O problema · 0:18
 
 **Narração**
 
@@ -72,41 +73,54 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 **Efeito visual.** Fundo dessaturado e mais escuro; três cartões entram um por vez, cada um no momento em que é falado (segmentação, Mayer). A paleta fria contrasta com a paleta quente que volta quando a solução aparece.
 
 
-### 3. A revelação · 0:30
+### 3. O aplicativo · 0:31
 
 **Narração**
 
 > Conheça o GeoMaker Solo.
 >
-> Classificação de solos por imagem, com os critérios do SiBCS, da Embrapa, na palma da sua mão.
+> A triagem de solos por imagem, com os critérios do SiBCS, na palma da sua mão.
 
 **Técnica (comportamento).** Estrutura problema e solução: a tensão da cena anterior se resolve no nome do produto. Autoridade por padrões verificáveis (SiBCS), não por endosso de alguém (Cialdini, 2001).
 
 **Efeito visual.** Desfoque que se resolve em foco e título cujo espaçamento entre letras se fecha: o "clique" visual coincide com o nome. Batida grave curta na trilha marca o momento.
 
 
-### 4. Três gestos · 0:40
+### 4. A folha branca · 0:40
 
 **Narração**
 
-> São só três gestos.
+> Primeiro, a luz: cada lugar muda a cor que o celular enxerga.
 >
-> Fotografe a amostra. Marque o ponto com o GPS. Informe umidade, textura e horizonte.
+> Fotografe uma folha de sulfite. A cor dela é conhecida, e o aplicativo corrige a foto do solo por ela.
 >
-> Enquanto isso, o aplicativo recorta a foto, corrige o branco e descarta sombra e vegetação.
->
-> Na escola, isso já é método científico: observar, registrar e controlar variáveis. *(selo na tela: Na aula · Método científico: observar, registrar, controlar variáveis)*
+> Com uma referência de cor na foto, o erro cai quase pela metade. Medir exige um padrão: isso é metrologia. *(selo na tela: Na aula · Metrologia: medir exige um padrão conhecido)*
 
-**Técnica (comportamento).** Facilidade percebida (modelo de comportamento de Fogg, 2009: a ação acontece quando motivação, capacidade e gatilho coincidem). "Só três gestos" reduz o esforço percebido; a lista em três tempos é um padrão retórico fácil de lembrar.
+**Técnica (comportamento).** Efeito de contraste e explicação causal: ver a mesma amostra antes e depois da correção mostra por que o passo existe. Quem entende o motivo de um passo tende a segui-lo sem que ninguém precise insistir.
 
-**Efeito visual.** Celular em perspectiva 3D com sombra e profundidade de campo: o fundo desfocado separa figura e fundo (Gestalt) e leva o olhar para a tela, que rola da foto às condições da amostra.
+**Efeito visual.** Ao lado do cartão da folha branca, a mesma amostra aparece em três luzes, com três cores diferentes. Quando a voz diz "corrige", as três viram a mesma cor; a barra do erro encolhe em "quase pela metade".
 
 
-### 5. O resultado · 1:00
+### 5. Foto, lugar e campo · 0:57
 
 **Narração**
 
-> E então, a revelação.
+> Depois, a amostra: a foto, o ponto no GPS e se o solo está seco ou úmido.
+>
+> Conte também o que você vê no campo: textura, estrutura, drenagem. O que não souber fica em branco.
+>
+> Observar, registrar e controlar variáveis: isso já é método científico. *(selo na tela: Na aula · Método científico: observar, registrar, controlar)*
+
+**Técnica (comportamento).** Facilidade percebida (modelo de comportamento de Fogg, 2009: a ação acontece quando motivação, capacidade e gatilho coincidem). "O que não souber fica em branco" tira o medo de errar, que é o maior obstáculo de quem começa.
+
+**Efeito visual.** O celular rola o formulário no ritmo da fala e a lupa amplia só o cartão citado: foto, local, condição e perguntas de campo. Um marca-texto risca o campo de que a voz está falando (princípio da sinalização, Mayer).
+
+
+### 6. O resultado · 1:15
+
+**Narração**
+
+> E então, o resultado.
 >
 > A cor vira notação Munsell, seca e úmida, e o solo ganha um nome provável no SiBCS.
 
@@ -115,172 +129,208 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 **Efeito visual.** Dolly-in: a câmera avança até o cartão do resultado. Aproximar é dizer "isto importa"; o fundo perde ainda mais o foco.
 
 
-### 6. Classificação provável · 1:10
+### 7. Classificação provável · 1:24
 
 **Narração**
 
-> Você vê as três classes mais prováveis e os motivos de cada uma.
+> Aqui, os três nomes mais prováveis são Argissolos. Mas outras ordens ainda são possíveis.
 >
-> Quando a foto não basta, o aplicativo se abstém, em vez de chutar.
+> Então o aplicativo não chuta: mostra os motivos e diz o que conferir no perfil.
 >
 > O estudante não decora a classificação: entende a lógica dela. *(selo na tela: Na aula · Pedologia: a lógica do SiBCS, sem decoreba)*
 
 **Técnica (comportamento).** Mensagem bilateral (Allen, 1991): mostrar as alternativas e admitir quando não sabe aumenta a credibilidade diante de um público crítico, como professores e bancas.
 
-**Efeito visual.** Lupa: o cartão sai do celular e se amplia, ligado por um feixe de luz ao trecho exato da tela (princípio da sinalização, Mayer). O espectador sabe de onde vem cada informação.
+**Efeito visual.** Os três nomes saem do celular um a um; depois a lupa amplia o trecho, ligada por um feixe de luz ao lugar exato da tela. O espectador sabe de onde vem cada informação.
 
 
-### 7. A incerteza, visível · 1:22
+### 8. Quanto acerta · 1:40
+
+**Narração**
+
+> E quanto ele acerta? Medimos em milhares de perfis descritos por pedólogos.
+>
+> Só com a foto e o lugar, a classe certa vem em primeiro em 31 de cada 100. No chute, seriam 4.
+>
+> Com as respostas de campo, em 50. E está entre as três primeiras em 80.
+
+**Técnica (comportamento).** Frequências naturais com linha de base (Gigerenzer e Hoffrage, 1995): "50 de cada 100" só faz sentido ao lado do acerto no chute. Mostrar também quanto se erra é o que dá peso ao número bom.
+
+**Efeito visual.** Três barras crescem na ordem da fala, todas na mesma escala de 0 a 100; a parte clara mostra as três primeiras classes. A comparação começa pelo chute, que ancora a leitura.
+
+
+### 9. A incerteza, visível · 1:58
 
 **Narração**
 
 > Agora, o detalhe que faz toda a diferença: a incerteza.
 >
-> Mil simulações de Monte Carlo variam a cor medida pela câmera e contam quantas vezes cada classe vence.
+> Mil simulações variam a cor medida pela câmera e contam quantas vezes cada classe vence.
 >
-> Neste exemplo, o Neossolo Litólico venceu em quase 98 de cada 100 simulações.
+> Aqui, a primeira venceu em 57 de cada 100. Confiança baixa, e o aplicativo avisa.
 
-**Técnica (comportamento).** Frequências naturais (Gigerenzer e Hoffrage, 1995): "98 de cada 100" é entendido com mais facilidade do que uma porcentagem ou uma probabilidade abstrata, por leigos e por especialistas.
+**Técnica (comportamento).** Prova pela honestidade: um exemplo em que a resposta é incerta convence mais do que um caso perfeito, porque mostra o que o aplicativo faz quando não sabe (mensagem bilateral, Allen, 1991).
 
-**Efeito visual.** Infográfico animado: mil pontos de cor aparecem em volta da cor medida e se somam nas barras da classe vencedora. A pessoa vê a incerteza acontecer, em vez de ouvir falar dela (aprendizagem multimídia, Mayer). Os números são os do exemplo: estabilidade de 97,5%.
+**Efeito visual.** Infográfico animado com as mil simulações do próprio exemplo: cada ponto é uma cor sorteada, pintada pela classe que venceu, e as barras somam ao vivo. A pessoa vê a incerteza acontecer, em vez de ouvir falar dela (aprendizagem multimídia, Mayer).
 
 
-### 8. Índices estatísticos · 1:38
+### 10. Índices e sensibilidade · 2:14
 
 **Narração**
 
-> Estabilidade com intervalo de confiança de Wilson, entropia e a diferença de cor ΔE2000, tudo na tela.
+> Intervalo de confiança, entropia, diferença de cor: tudo na tela.
 >
-> É a aula de estatística que faltava: toda medida tem erro, e aqui o erro aparece. *(selo na tela: Na aula · Matemática (BNCC): toda medida tem erro)*
-
-**Técnica (comportamento).** Autoridade pelo método, não pela promessa: nomes técnicos verificáveis, seguidos da tradução para a sala de aula (ancoragem curricular).
-
-**Efeito visual.** Lupa com rolagem lenta dentro do cartão: o olho acompanha a tabela linha por linha, no ritmo da fala.
-
-
-### 9. Sensibilidade · 1:50
-
-**Narração**
-
-> E se você tiver errado a textura?
+> E se você tiver errado a textura? O aplicativo refaz a conta mudando uma entrada por vez.
 >
-> O aplicativo refaz a classificação mudando uma entrada por vez. Aqui, a classe se manteve em todos os cenários.
->
-> Pensamento crítico na prática: testar a própria hipótese. *(selo na tela: Na aula · Investigação científica: testar a hipótese)*
+> Toda medida tem erro. Aqui, a turma vê o tamanho dele. *(selo na tela: Na aula · Matemática (BNCC): toda medida tem erro)*
 
 **Técnica (comportamento).** Pergunta na segunda pessoa ("e se você tiver errado?"): ativa a autorreferência; o que se liga ao "eu" é mais bem lembrado (efeito de autorreferência, Rogers, Kuiper e Kirker, 1977). A dúvida é respondida antes de virar objeção.
 
-**Efeito visual.** Lupa sobre a tabela de cenários; o celular rola da seção anterior até esta, mantendo a continuidade.
+**Efeito visual.** Lupa com rolagem lenta: primeiro a tabela de índices, depois os cenários em que uma entrada muda por vez.
 
 
-### 10. Mapa · 2:04
-
-**Narração**
-
-> O ponto entra no mapa dos biomas do IBGE. Aqui, na Caatinga.
->
-> Cada amostra vira um dado geográfico: é a linguagem cartográfica, da amostra ao território. *(selo na tela: Na aula · Geografia (BNCC): linguagem cartográfica)*
-
-**Técnica (comportamento).** Concretude e proximidade: o dado ganha um lugar ("aqui, na Caatinga"), e o abstrato vira território.
-
-**Efeito visual.** Lupa sobre o mapa dos biomas, com o ponto da amostra em destaque.
-
-
-### 11. Território · 2:14
+### 11. Território · 2:29
 
 **Narração**
 
-> Com internet, o aplicativo consulta serviços públicos e traz ao laudo mapas de geologia, relevo e vegetação.
+> Com internet, o ponto é conferido em 23 camadas públicas e ganha mapas de solo, relevo e vegetação.
 >
-> Só as coordenadas saem do aparelho. E, antes de cavar, você confere o ponto no mapa do Registro de Imóveis.
+> Para isso, só saem do aparelho as coordenadas e a data da coleta.
 >
-> Pedologia, geologia e geomorfologia conversando na mesma página. *(selo na tela: Na aula · Geologia, geomorfologia e geoprocessamento)*
+> É a linguagem dos mapas, da amostra ao território. *(selo na tela: Na aula · Geografia (BNCC): linguagem cartográfica)*
 
-**Técnica (comportamento).** Redução do risco percebido: dizer exatamente o que sai do aparelho (só as coordenadas) gera confiança. A instrução prática ("antes de cavar, confira") mostra cuidado com o usuário.
+**Técnica (comportamento).** Redução do risco percebido: dizer exatamente o que sai do aparelho (as coordenadas e a data) gera confiança. O dado ganha um lugar, e o abstrato vira território.
 
-**Efeito visual.** Páginas do laudo giram em 3D, uma de cada vez, como uma estante (cover flow): o movimento mostra volume de conteúdo sem exigir que se leia tudo.
+**Efeito visual.** Os mapas do laudo passam em 3D, como numa estante (cover flow): solo, relevo e vegetação chegam à frente quando a voz diz cada um. Ao lado, a lista das camadas e, depois, o que sai do aparelho.
 
 
-### 12. Composição · 2:33
+### 12. Água no solo · 2:43
 
 **Narração**
 
-> A composição provável estima argila, silte e areia, matéria orgânica, pH, CTC e saturação por bases.
+> E a água? O aplicativo calcula quanto o solo guarda e quanto já falta, dia a dia.
 >
-> São faixas típicas da classe, para confirmar no laboratório: química e física do solo ligadas a uma amostra real. *(selo na tela: Na aula · Química e física do solo numa amostra real)*
+> A evapotranspiração usa dados da NASA, corrigidos por 481 estações do INMET: o erro do mês cai de 20 para 9 por cento.
+>
+> Aqui, passou do limite: é hora de irrigar, na medida certa, sem desperdício nem sal. *(selo na tela: Na aula · Ciências da Natureza: o ciclo da água em números)*
 
-**Técnica (comportamento).** Honestidade calibrada: prometer menos do que se entrega ("faixas típicas, para confirmar") preserva a confiança; a frustração nasce da distância entre promessa e resultado.
+**Técnica (comportamento).** Modelo mental concreto: a água no solo vira um tanque que esvazia e enche. Uma regra visível (a linha do limite) transforma uma decisão técnica em algo que qualquer pessoa confere com os olhos.
 
-**Efeito visual.** Lupa sobre a barra de argila, silte e areia e a tabela de faixas.
+**Efeito visual.** O gráfico do exemplo se desenha dia a dia, com a chuva em barras. A água que resta fica abaixo da linha do limite, a decisão aparece e a curva azul mostra os mesmos dias com a irrigação na medida.
 
 
-### 13. Culturas e correção · 2:47
+### 13. Imóvel e melhor uso · 3:02
 
 **Narração**
 
-> Escolha uma cultura e veja a aptidão do solo e a correção recomendada, com a necessidade de calagem.
+> Se o ponto cai num imóvel do CAR ou do SIGEF, o aplicativo desenha a área inteira.
 >
-> Trocar de cultura não gasta crédito.
+> Mostra o que a lei reserva, o que o relevo permite e onde colher as próximas amostras. *(selo na tela: Na aula · Geografia: uso da terra e legislação ambiental)*
 >
-> Na aula, isso abre o debate sobre agropecuária, corretivos e conservação do solo. *(selo na tela: Na aula · Agropecuária, corretivos e conservação do solo)*
+> É triagem para planejar: não é desmembramento nem georreferenciamento.
+
+**Técnica (comportamento).** Do ponto ao todo: a pessoa entrega um punhado de solo e recebe a leitura da área inteira. Dizer logo o que o mapa não é evita o uso errado e protege a confiança.
+
+**Efeito visual.** O mapa do exemplo se monta por camadas: o contorno, os cursos d'água, as áreas reservadas, os usos indicados e, por fim, os pontos de coleta (segmentação, Mayer).
+
+
+### 14. Análise integrada · 3:17
+
+**Narração**
+
+> Em seguida, ele cruza tudo: solo, chuva, relevo, laboratório e satélite, em até 14 comparações.
+>
+> O que favorece, o que pede atenção e o que é alerta, cada um com o que fazer.
+>
+> Um dado só não explica um lugar: é preciso ligar as disciplinas. *(selo na tela: Na aula · Interdisciplinar: solo, clima, relevo e química)*
+
+**Técnica (comportamento).** Carga cognitiva sob controle (Sweller, 1988): os resultados técnicos viram três grupos com cor, símbolo e palavra. Quem decide começa pelo alerta, e não por uma tabela.
+
+**Efeito visual.** Os cruzamentos do exemplo entram em grupos, do favorável ao alerta, e os alertas ganham no fim o que fazer.
+
+
+### 15. Culturas e hortaliças · 3:33
+
+**Narração**
+
+> São 22 culturas, com aptidão, calagem, gesso e adubação. Trocar de cultura não gasta crédito.
+>
+> E 48 hortaliças para a horta da escola e a agricultura familiar, com os meses bons para plantar.
+>
+> Na aula, isso abre o debate sobre alimento, corretivos e conservação do solo. *(selo na tela: Na aula · Agropecuária, alimento e conservação do solo)*
 
 **Técnica (comportamento).** Remoção de atrito (arquitetura de escolha, Thaler e Sunstein, 2008): responder "isso gasta crédito?" antes da pergunta aparecer tira um obstáculo do caminho.
 
-**Efeito visual.** Lupa com rolagem pela lista de culturas e seus selos de aptidão.
+**Efeito visual.** Lupa sobre a cultura escolhida, com a correção, e depois sobre as hortaliças do mês.
 
 
-### 14. Laudo em PDF · 3:02
+### 16. Contas conferidas · 3:52
 
 **Narração**
 
-> Um toque gera o laudo em PDF, na estrutura da ABNT, com tabelas do IBGE e a nomenclatura do SiBCS.
+> E quem confere as contas? Antes de cada laudo, o aplicativo refaz até 22 delas por outro caminho.
 >
-> Resumo, sumário, métodos, mapas, índices, culturas e referências.
+> As regras têm 70 teoremas provados em Lean, e mais de 517 mil casos foram comparados.
 >
-> Para o estudante, é um modelo de relatório científico para escrever o seu. *(selo na tela: Na aula · Modelo de relatório científico (ABNT))*
+> Se uma conta não bater, o laudo manda não usar aquele número. *(selo na tela: Na aula · Pensamento crítico: conferir a própria conta)*
+
+**Técnica (comportamento).** Prova verificável no lugar da promessa (Cialdini, 2001, autoridade): em vez de dizer "confie", o vídeo mostra como cada conta é conferida e o que acontece quando uma falha.
+
+**Efeito visual.** A lista das contas do laudo de exemplo passa com os dois valores lado a lado e o sinal de confere; os números das provas entram grandes, um por vez.
+
+
+### 17. Laudo em PDF · 4:09
+
+**Narração**
+
+> Um toque, e o laudo sai em PDF: aqui, com 78 páginas, na estrutura da ABNT.
+>
+> Mapas, tabelas, citações e a fonte de cada número.
+>
+> Para o estudante, é um modelo de relatório científico. *(selo na tela: Na aula · Modelo de relatório científico (ABNT))*
 
 **Técnica (comportamento).** Prova tangível: um documento formal materializa o valor do que foi feito, e a lista rápida dá a sensação de abundância sem exagero (todas as partes existem no laudo).
 
-**Efeito visual.** Cover flow pelas páginas reais do laudo de exemplo: capa, sumário, tabelas, índices, composição, aptidão e correção.
+**Efeito visual.** As páginas reais do laudo de exemplo passam em 3D, da capa ao memorial de cálculo. Em "a fonte de cada número", a nota do mapa salta da página e fica legível.
 
 
-### 15. Navegador e lote · 3:20
-
-**Narração**
-
-> No navegador, a versão Streamlit mostra o mapa dos biomas e valida lotes inteiros.
->
-> Acurácia com intervalo de confiança, kappa e matriz de confusão. Aqui, com seis amostras de teste.
->
-> A turma compara o aplicativo com a referência e mede o acerto, como numa pesquisa de verdade. *(selo na tela: Na aula · Iniciação científica: medir o acerto)*
-
-**Técnica (comportamento).** Prova verificável no lugar de depoimento, com transparência sobre a amostra ("seis amostras de teste"): quem assiste sabe o tamanho do exemplo.
-
-**Efeito visual.** Navegador em perspectiva com troca de telas e transição por foco: o desfoque marca a passagem de um assunto a outro.
-
-
-### 16. Offline · 3:37
+### 18. Navegador e lote · 4:23
 
 **Narração**
 
-> No Android, tudo funciona sem internet: no campo, na escola rural, longe do sinal.
+> No navegador, é o mesmo aplicativo, sem instalar nada. E ele valida lotes inteiros.
 >
-> O histórico fica no aparelho e sai em planilha e GeoJSON para o QGIS.
+> Mostra a acurácia com intervalo de confiança, o kappa e a matriz de confusão. Aqui, com seis fotos simuladas.
+>
+> A turma mede o acerto, como numa pesquisa de verdade. *(selo na tela: Na aula · Iniciação científica: medir o acerto)*
+
+**Técnica (comportamento).** Prova verificável no lugar de depoimento, com transparência sobre o exemplo ("seis fotos simuladas"): quem assiste sabe que as medidas mostram a ferramenta, e não o acerto do app.
+
+**Efeito visual.** O navegador entra em perspectiva e fica de frente quando os números aparecem; o marca-texto acompanha cada medida citada.
+
+
+### 19. Offline · 4:40
+
+**Narração**
+
+> No Android, a análise funciona sem internet: no campo, na escola rural, longe do sinal.
+>
+> O histórico fica no aparelho e vira estatística, planilha, mapa no QGIS e dossiê para o crédito rural.
 >
 > Inclusão de verdade: escola sem sinal também faz ciência. *(selo na tela: Na aula · Inclusão: escola sem sinal faz ciência)*
 
 **Técnica (comportamento).** Identificação e pertencimento: quem trabalha longe do sinal se vê incluído ("escola rural").
 
-**Efeito visual.** Rack focus entre dois aparelhos em profundidades diferentes: o foco muda de um para o outro e leva a atenção junto.
+**Efeito visual.** Rack focus entre aparelhos em profundidades diferentes: o foco muda de um para o outro e leva a atenção junto.
 
 
-### 17. Na sala de aula · 3:51
+### 20. Na sala de aula · 4:56
 
 **Narração**
 
 > Agora, imagine a sua turma no pátio, cada estudante com uma amostra na mão.
 >
-> O aplicativo atende habilidades da BNCC em Ciências Humanas, Ciências da Natureza e Matemática.
+> O aplicativo trabalha habilidades da BNCC em Ciências Humanas, Ciências da Natureza e Matemática.
 >
 > Na licenciatura em Geografia, integra pedologia, cartografia, estatística, educação ambiental e extensão.
 >
@@ -288,10 +338,10 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 
 **Técnica (comportamento).** Simulação mental (Escalas, 2004): imaginar-se usando aumenta a intenção de usar. A âncora em documentos oficiais (BNCC) reduz o esforço de adoção, e o plano em quatro aulas é uma intenção de implementação (Gollwitzer, 1999): quando, onde e como.
 
-**Efeito visual.** Selos da BNCC e da licenciatura e uma linha do tempo de quatro aulas que se desenha conforme a fala.
+**Efeito visual.** Vinte e quatro cores de solo, uma por estudante, aparecem com "cada estudante com uma amostra"; depois, os selos da BNCC e da licenciatura e uma linha do tempo de quatro aulas, no ritmo da fala.
 
 
-### 18. A oferta · 4:16
+### 21. As 15 análises · 5:20
 
 **Narração**
 
@@ -299,7 +349,7 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 >
 > O primeiro código libera 15 análises completas do solo.
 >
-> Cada uma com classe, estatística, mapa, composição, culturas e laudo.
+> Cada uma traz a classe, a estatística, os mapas, a água, as culturas e o laudo.
 >
 > Toque no botão Pedir chave no WhatsApp, digite o código e libere. Cada nova chave soma mais 15.
 >
@@ -310,7 +360,7 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 **Efeito visual.** Contador de 0 a 15 com impacto grave na trilha; ao lado, o celular mostra a tela real de créditos do app.
 
 
-### 19. Convite · 4:37
+### 22. Por onde começar · 5:42
 
 **Narração**
 
@@ -323,7 +373,7 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 **Efeito visual.** Três degraus (hoje, amanhã, na próxima aula) entram no ritmo da fala; a ressalva aparece num quadro com ícone de informação, sem pressa.
 
 
-### 20. Assinatura · 4:50
+### 23. Autoria e endereço · 5:54
 
 **Narração**
 
@@ -331,7 +381,7 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 
 **Técnica (comportamento).** Fecho curto, com autoria e uma ordem simples ("descubra"): o que vem por último é o mais lembrado (efeito de recência).
 
-**Efeito visual.** Cartão final com ícone, endereço e autoria; impacto grave e fade para o preto.
+**Efeito visual.** Cartão final com ícone, endereço, versão e autoria; impacto grave e fade para o preto.
 
 
 ## Referências
@@ -348,5 +398,6 @@ Não há leitura fria, escassez inventada nem depoimento falso.
 - MAYER, R. E. *Multimedia learning*. 2. ed. Cambridge: Cambridge University Press, 2009.
 - ROGERS, T. B.; KUIPER, N. A.; KIRKER, W. S. Self-reference and the encoding of personal information. *Journal of Personality and Social Psychology*, v. 35, n. 9, p. 677-688, 1977.
 - SCHULTZ, W.; DAYAN, P.; MONTAGUE, P. R. A neural substrate of prediction and reward. *Science*, v. 275, n. 5306, p. 1593-1599, 1997.
+- SWELLER, J. Cognitive load during problem solving: effects on learning. *Cognitive Science*, v. 12, n. 2, p. 257-285, 1988.
 - THALER, R. H.; SUNSTEIN, C. R. *Nudge: improving decisions about health, wealth, and happiness*. New Haven: Yale University Press, 2008.
 - ZEIGARNIK, B. Das Behalten erledigter und unerledigter Handlungen. *Psychologische Forschung*, v. 9, p. 1-85, 1927.

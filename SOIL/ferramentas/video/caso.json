@@ -1,0 +1,42 @@
+{
+  "amostra": "DEMO-TERESINA-01",
+  "obs": "DEMONSTRAÇÃO. Foto de exemplo do projeto e folha branca simulada na mesma luz. As respostas de campo e os valores de laboratório e da água são de exemplo. O ponto fica numa gleba pública certificada no SIGEF, usada só para mostrar o mapa: nada aqui descreve o solo real dela.",
+  "folha": "folha.jpg",
+  "luz": "interior",
+  "umidade": "seco",
+  "horizonte": "B",
+  "campos": {
+    "profundidade": "60",
+    "argila-a": "16",
+    "argila-b": "30",
+    "lab-ph": "5,4",
+    "lab-v": "42",
+    "lab-t": "6,2",
+    "lab-argila": "16",
+    "lab-m": "12",
+    "lab-mo": "14",
+    "lab-p": "6",
+    "lab-k": "78",
+    "prnt": "85",
+    "b-t": "5,8",
+    "b-v": "38",
+    "b-m": "14",
+    "b-ca": "1,4"
+  },
+  "campo": {
+    "textura": "media",
+    "estrutura": "blocos",
+    "cerosidade": "nitida",
+    "profundidade_solo": "50_a_100",
+    "drenagem": "moderada",
+    "relevo": "suave_ondulado"
+  },
+  "cultura": "Milho",
+  "fase": "intermediaria",
+  "agua": {
+    "ecw": "1,2",
+    "ras": "4",
+    "sistema": "gotejamento"
+  },
+  "consultas": 4
+}

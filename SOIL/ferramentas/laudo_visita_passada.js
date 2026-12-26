@@ -16,6 +16,7 @@
  *     "horizonte": "A" | "B", "campos": { "lab-ph": "5,4", ... } (id do campo: valor), "campo": { "estrutura": "blocos", ... } (o que
  *     se vê no campo), "cultura": "Milho", "fase": "intermediaria", "agua": { "ecw": "1,2", "ras": "4", "sistema": "gotejamento" },
  *     "consultas": 3 (até quantas vezes consultar o território enquanto faltar camada; o que já veio fica) }
+ * Com GEOMAKER_TELAS=pasta, a mesma visita grava as telas do vídeo e do GIF do README (video/telas_demo.js).
  * Autor: Prof. Marcelo Claro.
  */
 const fs = require("fs");
@@ -37,6 +38,10 @@ const APP = "https://appassets.androidplatform.net/";
 const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const ARQUIVO_CASO = process.env.GEOMAKER_CASO;
 const CASO = ARQUIVO_CASO ? JSON.parse(fs.readFileSync(ARQUIVO_CASO, "utf8")) : {};
+const telas = process.env.GEOMAKER_TELAS ? require("./video/telas_demo.js")(process.env.GEOMAKER_TELAS) : null;
+// o campo de data e hora segue o idioma do sistema, e não o da página: no aparelho da demonstração, português
+const IDIOMA = { LANGUAGE: "pt_BR", LANG: "pt_BR.UTF-8", LC_ALL: "pt_BR.UTF-8" };
+const ESPERA_CONSULTA = 20000;  // ms antes de consultar de novo: serviço público fora do ar costuma precisar de um tempo
 const registro = [];
 
 /* GET pelo curl (respeita o proxy e o certificado do sistema), com faixa opcional; devolve status e bytes. */
@@ -60,9 +65,9 @@ function curl(url, faixa) {
 
 (async () => {
   fs.mkdirSync(saida, { recursive: true });
-  const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2, acceptDownloads: true,
-    locale: "pt-BR", timezoneId: "America/Fortaleza", geolocation: undefined });
+  const browser = await chromium.launch({ env: Object.assign({}, process.env, IDIOMA) });
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2, acceptDownloads: true,
+    locale: "pt-BR", timezoneId: "America/Fortaleza", geolocation: undefined }, telas ? telas.celular : {}));
   // app dos assets locais; território pelo curl (no APK a WebView busca direto); o resto da internet fica bloqueado
   await ctx.route((u) => u.protocol === "https:", async (rota) => {
     const u = new URL(rota.request().url());
@@ -96,6 +101,7 @@ function curl(url, faixa) {
   await page.click("#abrir-creditos");
   await page.fill("#chave", CHAVE);
   await page.click("#resgatar");
+  if (telas) await telas.creditos(page);
   await page.click("#creditos [data-fechar]");
   const texto = (sel) => page.textContent(sel).then((t) => (t || "").replace(/\s+/g, " ").trim());
   const feito = {};
@@ -141,6 +147,7 @@ function curl(url, faixa) {
   const levantado = () => page.waitForFunction(() => !document.querySelector("#territorio [role=status]"), null, { timeout: 240000 }).catch(() => {});
   await levantado();
   for (let i = 1; i < (CASO.consultas || 1) && /Sem resposta/.test(await page.textContent("#territorio")); i++) {
+    await page.waitForTimeout(ESPERA_CONSULTA);
     await page.click("#territorio-levantar");
     await levantado();
   }
@@ -159,6 +166,7 @@ function curl(url, faixa) {
   const [d] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.click("#laudo-pdf")]);
   const pdf = path.join(saida, d.suggestedFilename());
   await d.saveAs(pdf);
+  if (telas) await telas.resultado(page, pdf);
   const guardado = await page.evaluate(() => {
     const m = JSON.parse(localStorage.getItem("geomaker_meteo") || "{}"), h = m[Object.keys(m).sort().pop()];
     return h;

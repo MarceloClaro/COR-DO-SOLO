@@ -254,7 +254,7 @@ def mostrar_territorio(lat, lon, codigo_app):
     chave = (round(lat, 6), round(lon, 6))
     tl = ss.get("territorio")
     if st.button("Levantar as camadas e os mapas do ponto", type="primary" if not tl else "secondary"):
-        with st.spinner("Consultando 21 camadas e montando os mapas…"):
+        with st.spinner(f"Consultando {len(territorio_auto.FONTES)} camadas e montando os mapas…"):
             lev = territorio_auto.levantar(lat, lon)
             mapas = territorio_auto.mapas(lat, lon)
         ss.territorio = tl = {"chave": chave, "lev": lev, "terreno": mapas["terreno"], "imagens": mapas["imagens"]}

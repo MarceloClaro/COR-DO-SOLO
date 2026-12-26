@@ -1,0 +1,524 @@
+{
+ "gancho": [
+  {
+   "arquivo": "gancho_0.wav",
+   "legenda": "Faça uma pausa e olhe para o chão.",
+   "fala": "Faça uma pausa e olhe para o chão.",
+   "aula": null,
+   "seg": 2.125
+  },
+  {
+   "arquivo": "gancho_1.wav",
+   "legenda": "Esse solo levou milhares de anos para se formar. E quase ninguém sabe o nome dele.",
+   "fala": "Esse solo levou milhares de anos para se formar. E quase ninguém sabe o nome dele.",
+   "aula": null,
+   "seg": 5.169
+  },
+  {
+   "arquivo": "gancho_2.wav",
+   "legenda": "E se uma foto, o lugar e o que você vê no campo ajudassem a descobrir esse nome?",
+   "fala": "E se uma foto, o lugar e o que você vê no campo ajudassem a descobrir esse nome?",
+   "aula": null,
+   "seg": 4.447
+  },
+  {
+   "arquivo": "gancho_3.wav",
+   "legenda": "Fique até o fim: vou mostrar como o primeiro código libera 15 análises completas do solo.",
+   "fala": "Fique até o fim: vou mostrar como o primeiro código libera quinze análises completas do solo.",
+   "aula": null,
+   "seg": 4.899
+  }
+ ],
+ "dor": [
+  {
+   "arquivo": "dor_0.wav",
+   "legenda": "Hoje, conhecer um solo custa caro.",
+   "fala": "Hoje, conhecer um solo custa caro.",
+   "aula": null,
+   "seg": 2.415
+  },
+  {
+   "arquivo": "dor_1.wav",
+   "legenda": "O laboratório leva dias ou semanas. A carta Munsell depende do olho e da luz do momento.",
+   "fala": "O laboratório leva dias ou semanas. A carta Mânçel depende do olho e da luz do momento.",
+   "aula": null,
+   "seg": 5.494
+  },
+  {
+   "arquivo": "dor_2.wav",
+   "legenda": "E cada coleta no lugar errado é tempo, dinheiro e aula perdidos.",
+   "fala": "E cada coleta no lugar errado é tempo, dinheiro e aula perdidos.",
+   "aula": null,
+   "seg": 4.156
+  }
+ ],
+ "titulo": [
+  {
+   "arquivo": "titulo_0.wav",
+   "legenda": "Conheça o GeoMaker Solo.",
+   "fala": "Conheça o Geo Mêiker Solo.",
+   "aula": null,
+   "seg": 1.614
+  },
+  {
+   "arquivo": "titulo_1.wav",
+   "legenda": "A triagem de solos por imagem, com os critérios do SiBCS, na palma da sua mão.",
+   "fala": "A triagem de solos por imagem, com os critérios do ésse, i, bê, cê, ésse, na palma da sua mão.",
+   "aula": null,
+   "seg": 6.235
+  }
+ ],
+ "folha": [
+  {
+   "arquivo": "folha_0.wav",
+   "legenda": "Primeiro, a luz: cada lugar muda a cor que o celular enxerga.",
+   "fala": "Primeiro, a luz: cada lugar muda a cor que o celular enxerga.",
+   "aula": null,
+   "seg": 3.587
+  },
+  {
+   "arquivo": "folha_1.wav",
+   "legenda": "Fotografe uma folha de sulfite. A cor dela é conhecida, e o aplicativo corrige a foto do solo por ela.",
+   "fala": "Fotografe uma folha de sulfite. A cor dela é conhecida, e o aplicativo corrige a foto do solo por ela.",
+   "aula": null,
+   "seg": 6.144
+  },
+  {
+   "arquivo": "folha_2.wav",
+   "legenda": "Com uma referência de cor na foto, o erro cai quase pela metade. Medir exige um padrão: isso é metrologia.",
+   "fala": "Com uma referência de cor na foto, o erro cai quase pela metade. Medir exige um padrão: isso é metrologia.",
+   "aula": "Metrologia: medir exige um padrão conhecido",
+   "seg": 6.4
+  }
+ ],
+ "entrada": [
+  {
+   "arquivo": "entrada_0.wav",
+   "legenda": "Depois, a amostra: a foto, o ponto no GPS e se o solo está seco ou úmido.",
+   "fala": "Depois, a amostra: a foto, o ponto no gê pê ésse e se o solo está seco ou úmido.",
+   "aula": null,
+   "seg": 5.306
+  },
+  {
+   "arquivo": "entrada_1.wav",
+   "legenda": "Conte também o que você vê no campo: textura, estrutura, drenagem. O que não souber fica em branco.",
+   "fala": "Conte também o que você vê no campo: textura, estrutura, drenagem. O que não souber fica em branco.",
+   "aula": null,
+   "seg": 6.168
+  },
+  {
+   "arquivo": "entrada_2.wav",
+   "legenda": "Observar, registrar e controlar variáveis: isso já é método científico.",
+   "fala": "Observar, registrar e controlar variáveis: isso já é método científico.",
+   "aula": "Método científico: observar, registrar, controlar",
+   "seg": 4.841
+  }
+ ],
+ "dolly": [
+  {
+   "arquivo": "dolly_0.wav",
+   "legenda": "E então, o resultado.",
+   "fala": "E então, o resultado.",
+   "aula": null,
+   "seg": 1.765
+  },
+  {
+   "arquivo": "dolly_1.wav",
+   "legenda": "A cor vira notação Munsell, seca e úmida, e o solo ganha um nome provável no SiBCS.",
+   "fala": "A cor vira notação Mânçel, seca e úmida, e o solo ganha um nome provável no ésse, i, bê, cê, ésse.",
+   "aula": null,
+   "seg": 6.711
+  }
+ ],
+ "classificacao": [
+  {
+   "arquivo": "classificacao_0.wav",
+   "legenda": "Aqui, os três nomes mais prováveis são Argissolos. Mas outras ordens ainda são possíveis.",
+   "fala": "Aqui, os três nomes mais prováveis são Argissolos. Mas outras ordens ainda são possíveis.",
+   "aula": null,
+   "seg": 5.924
+  },
+  {
+   "arquivo": "classificacao_1.wav",
+   "legenda": "Então o aplicativo não chuta: mostra os motivos e diz o que conferir no perfil.",
+   "fala": "Então o aplicativo não chuta: mostra os motivos e diz o que conferir no perfil.",
+   "aula": null,
+   "seg": 4.54
+  },
+  {
+   "arquivo": "classificacao_2.wav",
+   "legenda": "O estudante não decora a classificação: entende a lógica dela.",
+   "fala": "O estudante não decora a classificação: entende a lógica dela.",
+   "aula": "Pedologia: a lógica do SiBCS, sem decoreba",
+   "seg": 3.634
+  }
+ ],
+ "acerto": [
+  {
+   "arquivo": "acerto_0.wav",
+   "legenda": "E quanto ele acerta? Medimos em milhares de perfis descritos por pedólogos.",
+   "fala": "E quanto ele acerta? Medimos em milhares de perfis descritos por pedólogos.",
+   "aula": null,
+   "seg": 5.018
+  },
+  {
+   "arquivo": "acerto_1.wav",
+   "legenda": "Só com a foto e o lugar, a classe certa vem em primeiro em 31 de cada 100. No chute, seriam 4.",
+   "fala": "Só com a foto e o lugar, a classe certa vem em primeiro em trinta e uma de cada cem. No chute, seriam quatro.",
+   "aula": null,
+   "seg": 6.899
+  },
+  {
+   "arquivo": "acerto_2.wav",
+   "legenda": "Com as respostas de campo, em 50. E está entre as três primeiras em 80.",
+   "fala": "Com as respostas de campo, em cinquenta. E está entre as três primeiras em oitenta.",
+   "aula": null,
+   "seg": 5.343
+  }
+ ],
+ "montecarlo": [
+  {
+   "arquivo": "montecarlo_0.wav",
+   "legenda": "Agora, o detalhe que faz toda a diferença: a incerteza.",
+   "fala": "Agora, o detalhe que faz toda a diferença: a incerteza.",
+   "aula": null,
+   "seg": 3.262
+  },
+  {
+   "arquivo": "montecarlo_1.wav",
+   "legenda": "Mil simulações variam a cor medida pela câmera e contam quantas vezes cada classe vence.",
+   "fala": "Mil simulações variam a cor medida pela câmera e contam quantas vezes cada classe vence.",
+   "aula": null,
+   "seg": 5.108
+  },
+  {
+   "arquivo": "montecarlo_2.wav",
+   "legenda": "Aqui, a primeira venceu em 57 de cada 100. Confiança baixa, e o aplicativo avisa.",
+   "fala": "Aqui, a primeira venceu em cinquenta e sete de cada cem. Confiança baixa, e o aplicativo avisa.",
+   "aula": null,
+   "seg": 6.295
+  }
+ ],
+ "sensibilidade": [
+  {
+   "arquivo": "sensibilidade_0.wav",
+   "legenda": "Intervalo de confiança, entropia, diferença de cor: tudo na tela.",
+   "fala": "Intervalo de confiança, entropia, diferença de cor: tudo na tela.",
+   "aula": null,
+   "seg": 3.901
+  },
+  {
+   "arquivo": "sensibilidade_1.wav",
+   "legenda": "E se você tiver errado a textura? O aplicativo refaz a conta mudando uma entrada por vez.",
+   "fala": "E se você tiver errado a textura? O aplicativo refaz a conta mudando uma entrada por vez.",
+   "aula": null,
+   "seg": 5.413
+  },
+  {
+   "arquivo": "sensibilidade_2.wav",
+   "legenda": "Toda medida tem erro. Aqui, a turma vê o tamanho dele.",
+   "fala": "Toda medida tem erro. Aqui, a turma vê o tamanho dele.",
+   "aula": "Matemática (BNCC): toda medida tem erro",
+   "seg": 3.718
+  }
+ ],
+ "territorio": [
+  {
+   "arquivo": "territorio_0.wav",
+   "legenda": "Com internet, o ponto é conferido em 23 camadas públicas e ganha mapas de solo, relevo e vegetação.",
+   "fala": "Com internet, o ponto é conferido em vinte e três camadas públicas e ganha mapas de solo, relevo e vegetação.",
+   "aula": null,
+   "seg": 6.142
+  },
+  {
+   "arquivo": "territorio_1.wav",
+   "legenda": "Para isso, só saem do aparelho as coordenadas e a data da coleta.",
+   "fala": "Para isso, só saem do aparelho as coordenadas e a data da coleta.",
+   "aula": null,
+   "seg": 3.68
+  },
+  {
+   "arquivo": "territorio_2.wav",
+   "legenda": "É a linguagem dos mapas, da amostra ao território.",
+   "fala": "É a linguagem dos mapas, da amostra ao território.",
+   "aula": "Geografia (BNCC): linguagem cartográfica",
+   "seg": 3.053
+  }
+ ],
+ "agua": [
+  {
+   "arquivo": "agua_0.wav",
+   "legenda": "E a água? O aplicativo calcula quanto o solo guarda e quanto já falta, dia a dia.",
+   "fala": "E a água? O aplicativo calcula quanto o solo guarda e quanto já falta, dia a dia.",
+   "aula": null,
+   "seg": 5.506
+  },
+  {
+   "arquivo": "agua_1.wav",
+   "legenda": "A evapotranspiração usa dados da NASA, corrigidos por 481 estações do INMET: o erro do mês cai de 20 para 9 por cento.",
+   "fala": "A evapotranspiração usa dados da NASA, corrigidos por quatrocentas e oitenta e uma estações do INMET: o erro do mês cai de vinte para nove por cento.",
+   "aula": null,
+   "seg": 7.79
+  },
+  {
+   "arquivo": "agua_2.wav",
+   "legenda": "Aqui, passou do limite: é hora de irrigar, na medida certa, sem desperdício nem sal.",
+   "fala": "Aqui, passou do limite: é hora de irrigar, na medida certa, sem desperdício nem sal.",
+   "aula": "Ciências da Natureza: o ciclo da água em números",
+   "seg": 4.679
+  }
+ ],
+ "imovel": [
+  {
+   "arquivo": "imovel_0.wav",
+   "legenda": "Se o ponto cai num imóvel do CAR ou do SIGEF, o aplicativo desenha a área inteira.",
+   "fala": "Se o ponto cai num imóvel do CAR ou do SIGEF, o aplicativo desenha a área inteira.",
+   "aula": null,
+   "seg": 4.934
+  },
+  {
+   "arquivo": "imovel_1.wav",
+   "legenda": "Mostra o que a lei reserva, o que o relevo permite e onde colher as próximas amostras.",
+   "fala": "Mostra o que a lei reserva, o que o relevo permite e onde colher as próximas amostras.",
+   "aula": "Geografia: uso da terra e legislação ambiental",
+   "seg": 4.69
+  },
+  {
+   "arquivo": "imovel_2.wav",
+   "legenda": "É triagem para planejar: não é desmembramento nem georreferenciamento.",
+   "fala": "É triagem para planejar: não é desmembramento nem georreferenciamento.",
+   "aula": null,
+   "seg": 3.994
+  }
+ ],
+ "integrada": [
+  {
+   "arquivo": "integrada_0.wav",
+   "legenda": "Em seguida, ele cruza tudo: solo, chuva, relevo, laboratório e satélite, em até 14 comparações.",
+   "fala": "Em seguida, ele cruza tudo: solo, chuva, relevo, laboratório e satélite, em até catorze comparações.",
+   "aula": null,
+   "seg": 6.583
+  },
+  {
+   "arquivo": "integrada_1.wav",
+   "legenda": "O que favorece, o que pede atenção e o que é alerta, cada um com o que fazer.",
+   "fala": "O que favorece, o que pede atenção e o que é alerta, cada um com o que fazer.",
+   "aula": null,
+   "seg": 4.261
+  },
+  {
+   "arquivo": "integrada_2.wav",
+   "legenda": "Um dado só não explica um lugar: é preciso ligar as disciplinas.",
+   "fala": "Um dado só não explica um lugar: é preciso ligar as disciplinas.",
+   "aula": "Interdisciplinar: solo, clima, relevo e química",
+   "seg": 3.889
+  }
+ ],
+ "culturas": [
+  {
+   "arquivo": "culturas_0.wav",
+   "legenda": "São 22 culturas, com aptidão, calagem, gesso e adubação. Trocar de cultura não gasta crédito.",
+   "fala": "São vinte e duas culturas, com aptidão, calagem, gesso e adubação. Trocar de cultura não gasta crédito.",
+   "aula": null,
+   "seg": 6.713
+  },
+  {
+   "arquivo": "culturas_1.wav",
+   "legenda": "E 48 hortaliças para a horta da escola e a agricultura familiar, com os meses bons para plantar.",
+   "fala": "E quarenta e oito hortaliças para a horta da escola e a agricultura familiar, com os meses bons para plantar.",
+   "aula": null,
+   "seg": 6.037
+  },
+  {
+   "arquivo": "culturas_2.wav",
+   "legenda": "Na aula, isso abre o debate sobre alimento, corretivos e conservação do solo.",
+   "fala": "Na aula, isso abre o debate sobre alimento, corretivos e conservação do solo.",
+   "aula": "Agropecuária, alimento e conservação do solo",
+   "seg": 4.598
+  }
+ ],
+ "contas": [
+  {
+   "arquivo": "contas_0.wav",
+   "legenda": "E quem confere as contas? Antes de cada laudo, o aplicativo refaz até 22 delas por outro caminho.",
+   "fala": "E quem confere as contas? Antes de cada laudo, o aplicativo refaz até vinte e duas delas por outro caminho.",
+   "aula": null,
+   "seg": 6.516
+  },
+  {
+   "arquivo": "contas_1.wav",
+   "legenda": "As regras têm 70 teoremas provados em Lean, e mais de 517 mil casos foram comparados.",
+   "fala": "As regras têm setenta teoremas provados em Lin, e mais de quinhentos e dezessete mil casos foram comparados.",
+   "aula": null,
+   "seg": 6.293
+  },
+  {
+   "arquivo": "contas_2.wav",
+   "legenda": "Se uma conta não bater, o laudo manda não usar aquele número.",
+   "fala": "Se uma conta não bater, o laudo manda não usar aquele número.",
+   "aula": "Pensamento crítico: conferir a própria conta",
+   "seg": 3.355
+  }
+ ],
+ "laudo": [
+  {
+   "arquivo": "laudo_0.wav",
+   "legenda": "Um toque, e o laudo sai em PDF: aqui, com 78 páginas, na estrutura da ABNT.",
+   "fala": "Um toque, e o laudo sai em pê dê éfe: aqui, com setenta e oito páginas, na estrutura da á bê ene tê.",
+   "aula": null,
+   "seg": 6.269
+  },
+  {
+   "arquivo": "laudo_1.wav",
+   "legenda": "Mapas, tabelas, citações e a fonte de cada número.",
+   "fala": "Mapas, tabelas, citações e a fonte de cada número.",
+   "aula": null,
+   "seg": 3.239
+  },
+  {
+   "arquivo": "laudo_2.wav",
+   "legenda": "Para o estudante, é um modelo de relatório científico.",
+   "fala": "Para o estudante, é um modelo de relatório científico.",
+   "aula": "Modelo de relatório científico (ABNT)",
+   "seg": 2.995
+  }
+ ],
+ "desktop": [
+  {
+   "arquivo": "desktop_0.wav",
+   "legenda": "No navegador, é o mesmo aplicativo, sem instalar nada. E ele valida lotes inteiros.",
+   "fala": "No navegador, é o mesmo aplicativo, sem instalar nada. E ele valida lotes inteiros.",
+   "aula": null,
+   "seg": 5.587
+  },
+  {
+   "arquivo": "desktop_1.wav",
+   "legenda": "Mostra a acurácia com intervalo de confiança, o kappa e a matriz de confusão. Aqui, com seis fotos simuladas.",
+   "fala": "Mostra a acurácia com intervalo de confiança, o capa e a matriz de confusão. Aqui, com seis fotos simuladas.",
+   "aula": null,
+   "seg": 6.853
+  },
+  {
+   "arquivo": "desktop_2.wav",
+   "legenda": "A turma mede o acerto, como numa pesquisa de verdade.",
+   "fala": "A turma mede o acerto, como numa pesquisa de verdade.",
+   "aula": "Iniciação científica: medir o acerto",
+   "seg": 3.065
+  }
+ ],
+ "aparelhos": [
+  {
+   "arquivo": "aparelhos_0.wav",
+   "legenda": "No Android, a análise funciona sem internet: no campo, na escola rural, longe do sinal.",
+   "fala": "No Ândroid, a análise funciona sem internet: no campo, na escola rural, longe do sinal.",
+   "aula": null,
+   "seg": 5.341
+  },
+  {
+   "arquivo": "aparelhos_1.wav",
+   "legenda": "O histórico fica no aparelho e vira estatística, planilha, mapa no QGIS e dossiê para o crédito rural.",
+   "fala": "O histórico fica no aparelho e vira estatística, planilha, mapa no quê-gis e dossiê para o crédito rural.",
+   "aula": null,
+   "seg": 5.793
+  },
+  {
+   "arquivo": "aparelhos_2.wav",
+   "legenda": "Inclusão de verdade: escola sem sinal também faz ciência.",
+   "fala": "Inclusão de verdade: escola sem sinal também faz ciência.",
+   "aula": "Inclusão: escola sem sinal faz ciência",
+   "seg": 3.495
+  }
+ ],
+ "escola": [
+  {
+   "arquivo": "escola_0.wav",
+   "legenda": "Agora, imagine a sua turma no pátio, cada estudante com uma amostra na mão.",
+   "fala": "Agora, imagine a sua turma no pátio, cada estudante com uma amostra na mão.",
+   "aula": null,
+   "seg": 4.354
+  },
+  {
+   "arquivo": "escola_1.wav",
+   "legenda": "O aplicativo trabalha habilidades da BNCC em Ciências Humanas, Ciências da Natureza e Matemática.",
+   "fala": "O aplicativo trabalha habilidades da bê-ene-cê-cê em Ciências Humanas, Ciências da Natureza e Matemática.",
+   "aula": null,
+   "seg": 5.909
+  },
+  {
+   "arquivo": "escola_2.wav",
+   "legenda": "Na licenciatura em Geografia, integra pedologia, cartografia, estatística, educação ambiental e extensão.",
+   "fala": "Na licenciatura em Geografia, integra pedologia, cartografia, estatística, educação ambiental e extensão.",
+   "aula": null,
+   "seg": 6.56
+  },
+  {
+   "arquivo": "escola_3.wav",
+   "legenda": "Uma sequência possível em quatro aulas: coletar, comparar com a carta, mapear e debater a incerteza.",
+   "fala": "Uma sequência possível em quatro aulas: coletar, comparar com a carta, mapear e debater a incerteza.",
+   "aula": null,
+   "seg": 5.979
+  }
+ ],
+ "oferta": [
+  {
+   "arquivo": "oferta_0.wav",
+   "legenda": "E agora, a promessa do começo.",
+   "fala": "E agora, a promessa do começo.",
+   "aula": null,
+   "seg": 2.194
+  },
+  {
+   "arquivo": "oferta_1.wav",
+   "legenda": "O primeiro código libera 15 análises completas do solo.",
+   "fala": "O primeiro código libera quinze análises completas do solo.",
+   "aula": null,
+   "seg": 3.274
+  },
+  {
+   "arquivo": "oferta_2.wav",
+   "legenda": "Cada uma traz a classe, a estatística, os mapas, a água, as culturas e o laudo.",
+   "fala": "Cada uma traz a classe, a estatística, os mapas, a água, as culturas e o laudo.",
+   "aula": null,
+   "seg": 4.853
+  },
+  {
+   "arquivo": "oferta_3.wav",
+   "legenda": "Toque no botão Pedir chave no WhatsApp, digite o código e libere. Cada nova chave soma mais 15.",
+   "fala": "Toque no botão Pedir chave no Uótsap, digite o código e libere. Cada nova chave soma mais quinze.",
+   "aula": null,
+   "seg": 6.202
+  },
+  {
+   "arquivo": "oferta_4.wav",
+   "legenda": "E baixar o laudo ou exportar os dados não gasta crédito.",
+   "fala": "E baixar o laudo ou exportar os dados não gasta crédito.",
+   "aula": null,
+   "seg": 3.216
+  }
+ ],
+ "convite": [
+  {
+   "arquivo": "convite_0.wav",
+   "legenda": "Hoje, fotografe um solo. Amanhã, compare com a carta. Na próxima aula, coloque a turma inteira no mapa.",
+   "fala": "Hoje, fotografe um solo. Amanhã, compare com a carta. Na próxima aula, coloque a turma inteira no mapa.",
+   "aula": null,
+   "seg": 6.751
+  },
+  {
+   "arquivo": "convite_1.wav",
+   "legenda": "É triagem: não substitui o laboratório, mas mostra onde coletar e o que confirmar.",
+   "fala": "É triagem: não substitui o laboratório, mas mostra onde coletar e o que confirmar.",
+   "aula": null,
+   "seg": 4.899
+  }
+ ],
+ "final": [
+  {
+   "arquivo": "final_0.wav",
+   "legenda": "Este é o GeoMaker Solo, do professor Marcelo Claro. O solo que você pisa tem nome. Descubra.",
+   "fala": "Este é o Geo Mêiker Solo, do professor Marcelo Claro. O solo que você pisa tem nome. Descubra.",
+   "aula": null,
+   "seg": 6.263
+  }
+ ]
+}

@@ -1,59 +1,82 @@
-# Vídeo de apresentação (banca)
+# Vídeo, GIF e página de demonstração
 
-Scripts que geram o vídeo narrado do GeoMaker Solo, com cerca de 6 minutos em 1280×720 e 25 fps, e a página `site/video/` publicada no GitHub Pages.
+Estes scripts gravam uma visita de demonstração com o aplicativo de verdade e montam, com ela:
 
-Tudo é feito por código:
-- As animações usam Pillow e NumPy, com dados reais do motor (simulações de Monte Carlo, máscara de pixels, fichas Munsell e biomas do IBGE).
-- A narração usa voz sintética em português do Brasil ([Piper](https://github.com/rhasspy/piper), voz `pt_BR-faber-medium`).
-- A trilha é original e sintetizada com NumPy e SciPy.
+| Arquivo | O que é |
+|---|---|
+| `docs/demo.mp4` | Vídeo narrado em português (1280×720), com trilha original e legenda embutida |
+| `docs/demo.srt` | As legendas do vídeo |
+| `docs/roteiro_demo.md` | Roteiro comentado: a fala de cada cena, a técnica de comportamento e o efeito visual |
+| `docs/demo.gif` | GIF do README, curto e sem som |
+| `site/video/` | Página do vídeo no site: capa, capítulos, legendas, roteiro, comparação de métodos e BNCC |
 
-## Ordem de execução
+O MP4 e o SRT ficam só em `docs/`; `montar_site.py` os copia para o site.
 
-Rode os comandos dentro desta pasta. Cada script lê as saídas do anterior.
+## Passo a passo
 
-| Passo | Comando | Gera |
-|---|---|---|
-| 1 | `python dados_mc.py` | `dados_mc.json`: as 100 simulações do motor real para `imagens/solo3.jpg` |
-| 2 | `python narrar.py` | `voz/*.wav` e `duracoes.json`, uma fala por arquivo |
-| 3 | `python qa_voz.py` (opcional) | Transcrição automática de cada fala, que aponta pronúncias ruins |
-| 4 | `python linha.py` | `timeline.json`: início e fim de cada fala e de cada cena |
-| 5 | `python musica.py` | `audio/mix.wav`: trilha, efeitos e narração com *ducking* |
-| 6 | `python montar.py render` | `video.mp4`: renderização em 4 processos |
-| 7 | `python montar.py master` | `saida/GeoMaker_Solo_banca.mp4` (alta qualidade, com legendas) |
-| 8 | `python montar.py web 27` | `saida/GeoMaker_Solo_banca_web.mp4` (cerca de 10 MB) e `saida/capa.jpg` |
-| 9 | `python montar.py legendas` | `saida/legendas_pt-BR.srt` e `.vtt` (só as legendas, sem renderizar de novo) |
-| 10 | `python pagina.py` | `site/video/index.html`, com o MP4, a capa e as legendas copiados para lá |
+Rode dentro desta pasta. A pasta `trabalho/` guarda as capturas e a voz e fica fora do Git.
 
-O texto falado, as legendas e a técnica de persuasão ou aprendizagem de cada cena ficam em `roteiro.py`. A quebra das legendas fica em `legendas.py`: no máximo 2 linhas de 42 caracteres, quebra em fim de frase, depois em vírgula e por último entre palavras, sem sobras curtas, e tempo de cada bloco proporcional ao texto. As cenas ficam em `cenas.py`. Para ver um quadro isolado, use `python cenas.py 105`, que grava o quadro de 1 min 45 s em `amostras/`.
+```bash
+# 1. foto da amostra, folha branca, respostas do formulário e lote de fotos simuladas
+python preparar_exemplo.py trabalho/exemplo
+
+# 2. a visita no celular, com as fontes públicas de verdade: telas, mapas, números e laudo (de 6 a 8 minutos)
+GEOMAKER_CHAVE=<chave de crédito> GEOMAKER_TELAS=trabalho/telas GEOMAKER_CASO=trabalho/exemplo/caso.json \
+  node ../laudo_visita_passada.js trabalho/exemplo/solo.jpg -5.04 -42.80 trabalho/visita
+
+# 3. as telas no computador, com o lote
+GEOMAKER_CHAVE=<chave de crédito> node telas_navegador.js trabalho/exemplo/lote trabalho/telas
+
+# 4. a voz, conferida por reconhecimento de fala; a frase que não foi entendida é gravada de novo
+python narracao_demo.py --voz pt_BR-faber-medium.onnx --saida trabalho/voz --conferir
+
+# 5. o vídeo, o GIF, a capa, o roteiro comentado e a página
+python gerar_demo.py --telas trabalho/telas --narracao trabalho/voz --mp4 ../../../docs/demo.mp4
+python gerar_demo.py --telas trabalho/telas --narracao trabalho/voz --gif ../../../docs/demo.gif --capa ../../../site/video/capa.jpg
+python narracao_demo.py --roteiro ../../../docs/roteiro_demo.md
+python pagina.py
+```
+
+O passo 5 também grava aqui `exemplo.json` (os números que o vídeo mostra) e `falas.json` (as falas e a duração de cada uma). Os testes, o roteiro comentado e a página saem desses dois arquivos.
+
+## O que há em cada arquivo
+
+| Arquivo | Conteúdo |
+|---|---|
+| `narracao_demo.py` | O texto de cada cena, a pronúncia das siglas, a voz, a trilha, os tempos e o roteiro comentado |
+| `demo_cenas.py` | As cenas com o aplicativo, o laudo e os cartões de texto; a capa |
+| `demo_graficos.py` | Os infográficos: folha branca, acerto, Monte Carlo, água, imóvel, cruzamentos e contas |
+| `demo_base.py` | Câmera, sombras, molduras e textos usados pelas cenas |
+| `gerar_demo.py` | A ordem das cenas, as passagens e a gravação do MP4 e do GIF |
+| `legendas.py` | A quebra das legendas: até 2 linhas de 42 caracteres, com o tempo na proporção do texto |
+| `telas_demo.js`, `telas_navegador.js` | As capturas no celular e no computador |
+| `preparar_exemplo.py`, `caso.json` | A amostra de demonstração e as respostas do formulário |
+| `pagina.py` | A página do vídeo no site |
+
+## Regras do conteúdo
+
+- Todo número dito ou mostrado sai de `dados/` ou de `exemplo.json`, e `tests/test_demo.py` confere.
+- O que é de demonstração é dito como tal: a folha branca, as respostas de campo, o laboratório e as seis fotos do lote.
+- A chave de crédito nunca aparece nas telas nem no código.
+- Nada de depoimento inventado, escassez falsa ou promessa que o aplicativo não cumpre.
 
 ## Requisitos
 
-- Python 3.11 ou mais novo, `numpy`, `scipy`, `pillow` e `qrcode`.
-- `ffmpeg` no PATH.
-- Para a narração: `pip install piper-tts` e o modelo `pt_BR-faber-medium.onnx` com o `.json` que o acompanha (repositório `rhasspy/piper-voices` no Hugging Face). O caminho padrão é `tts/`; outro caminho pode ser indicado com `PIPER_VOZ=/caminho/modelo.onnx`.
-- Para conferir a pronúncia (opcional): `pip install faster-whisper`.
-- Capturas de tela do app em `telas/` ou em `GEOMAKER_TELAS=/caminho`. São as mesmas de `ferramentas/gerar_demo.py` (feitas por `ferramentas/capturar_telas.js`), mais `web_inicio.png`, `st_validacao2.png`, `st_lote.png` e `st_classificacao.png`.
+- Python 3.11 ou mais novo, com `numpy`, `scipy` e `pillow`; Node.js com Playwright; `ffmpeg` e `poppler`; fonte Inter.
+- Para a voz: `pip install piper-tts` e o modelo `pt_BR-faber-medium.onnx`, com o `.json` ao lado (repositório `rhasspy/piper-voices`, no Hugging Face).
+- Para `--conferir`: `pip install faster-whisper`.
 
 ## Publicação
 
-O workflow `.github/workflows/pages.yml` roda a cada push no `master` que altere o site, o app, o motor ou estes scripts. Ele faz três coisas, nesta ordem:
-1. Roda `pytest tests/test_site.py tests/test_video.py`. Se algum teste falhar, nada é publicado.
-2. Monta o site com `python SOIL/ferramentas/montar_site.py _site`: `site/` vira a raiz e `SOIL/web/` vira `app/`.
-3. Publica `_site/` no GitHub Pages.
-
-Para ver o site como ficará publicado, rode na raiz do repositório:
+O site é servido do ramo `gh-pages`, com o conteúdo montado por este comando, na raiz do repositório:
 
 ```bash
-python SOIL/ferramentas/montar_site.py _site
-python -m http.server -d _site
+python SOIL/ferramentas/montar_site.py _site   # site/ na raiz, SOIL/web em app/ e o vídeo de docs/ em video/
+python -m http.server -d _site                 # para ver antes de publicar
 ```
+
+O workflow `.github/workflows/pages.yml` testa, monta e publica sozinho a cada mudança no `master`. Para isso, a conta precisa ter o GitHub Actions ativo, e o Pages precisa estar com a origem "GitHub Actions" (Settings → Pages).
 
 ## Testes
 
-Rode em `SOIL/` com `python -m pytest -q tests/test_site.py tests/test_video.py`. Os testes conferem:
-- **Legendas:** limites de linha e de leitura (no máximo 20 caracteres por segundo, cada legenda com pelo menos 0,8 s), as mesmas falas no SRT e no VTT, e o arredondamento dos tempos.
-- **Site:** arquivos obrigatórios, links internos, `lang`, `title`, `viewport` e `alt` em cada página, um capítulo por cena e o tamanho do MP4.
-- **Números do vídeo:** os números citados batem com o motor, que é rodado de novo em `imagens/solo3.jpg`.
-- **Navegador:** com Node e Playwright instalados, as três páginas abrem no Chromium em tela de computador e de celular, sem erro de JavaScript, sem link quebrado e sem rolagem lateral, e o vídeo toca com legendas.
-
-A tela de validação do vídeo usa imagens sintéticas, e o vídeo avisa isso na própria tela. A acurácia em campo ainda depende do banco de fotos rotuladas, o passo 1 dos próximos passos.
+Em `SOIL/`: `python -m pytest -q tests/test_demo.py tests/test_site.py tests/test_video.py`. Eles conferem os números da narração, as legendas (no máximo 20 caracteres por segundo), se o vídeo, o roteiro e a página publicados são os desta narração, os links do site e a página no navegador, em tela de computador e de celular.

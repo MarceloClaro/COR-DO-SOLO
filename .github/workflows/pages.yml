@@ -1,16 +1,18 @@
 name: Site (GitHub Pages)
 
-# Publica site/ na raiz e o app offline (SOIL/web) em /app.
-# Só publica se os testes do site e das legendas passarem.
+# Publica site/ na raiz, o app (SOIL/web) em /app e o vídeo do README (docs/) em /video.
+# Só publica se os testes do site, das legendas e do vídeo passarem.
 on:
   push:
     branches: [master]
     paths:
       - "site/**"
       - "SOIL/web/**"
+      - "docs/demo.*"
       - "SOIL/geomaker_solo/**"
       - "SOIL/ferramentas/montar_site.py"
       - "SOIL/ferramentas/video/**"
+      - "SOIL/tests/test_demo.py"
       - "SOIL/tests/test_site.py"
       - "SOIL/tests/test_video.py"
       - ".github/workflows/pages.yml"
@@ -34,10 +36,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Dependências dos testes
-        run: pip install numpy pillow pytest
-      - name: Testar site e legendas
+        run: pip install numpy pillow pytest scipy
+      - name: Testar site, legendas e vídeo
         working-directory: SOIL
-        run: python -m pytest -q tests/test_site.py tests/test_video.py
+        run: python -m pytest -q tests/test_demo.py tests/test_site.py tests/test_video.py
       - name: Montar o site
         run: python SOIL/ferramentas/montar_site.py _site
       - uses: actions/configure-pages@v5

@@ -1,31 +1,17 @@
-"""Testes do roteiro e das legendas do vídeo (ferramentas/video)."""
+"""Testes das legendas do vídeo (ferramentas/video/legendas.py e as publicadas em docs/ e site/)."""
 import pathlib
 import re
 
 import pytest
 
 import legendas  # ferramentas/video, no pythonpath do pytest.ini
-import roteiro
 
-RAIZ = pathlib.Path(__file__).resolve().parents[1]
-
-SITE_VIDEO = RAIZ.parent / "site" / "video"
+REPO = pathlib.Path(__file__).resolve().parents[2]
+VTT, SRT = REPO / "site" / "video" / "legendas_pt-BR.vtt", REPO / "docs" / "demo.srt"
 LARGURA, LINHAS, DUR_MIN, CPS_MAX = 42, 2, 0.8, 20.0
 
 
-# ------------------------------------------------------------------ roteiro --
-def test_cada_cena_tem_tecnica_e_ids_unicos():
-    ids = [f[0] for c in roteiro.CENAS for f in c["falas"]]
-    assert len(ids) == len(set(ids))
-    assert {c["id"] for c in roteiro.CENAS} == set(roteiro.TECNICA)
-
-
-def test_pronuncia_troca_termos_tecnicos():
-    fala = roteiro.pronuncia("A carta Munsell e o SiBCS no GeoMaker Solo")
-    assert "Munsell" not in fala and "SiBCS" not in fala and "GeoMaker" not in fala
-
-
-# ----------------------------------------------------------------- legendas --
+# ------------------------------------------------------------------- quebra --
 @pytest.mark.parametrize("seg, srt, vtt", [
     (0.0, "00:00:00,000", "00:00:00.000"),
     (1.9996, "00:00:02,000", "00:00:02.000"),   # arredondamento não pode gerar ",1000"
@@ -77,7 +63,7 @@ def test_srt_e_vtt_bem_formados():
     assert "linha um\nlinha dois" in vtt
 
 
-# ------------------------------------------------- legendas publicadas no site --
+# -------------------------------------------------------- legendas publicadas --
 def _ler_vtt(caminho):
     blocos = caminho.read_text(encoding="utf-8").strip().split("\n\n")
     assert blocos[0] == "WEBVTT"
@@ -94,7 +80,7 @@ def _ler_vtt(caminho):
 
 
 def test_legendas_publicadas_sao_legiveis():
-    cues = _ler_vtt(SITE_VIDEO / "legendas_pt-BR.vtt")
+    cues = _ler_vtt(VTT)
     assert len(cues) > 50
     for ini, fim, linhas in cues:
         texto = " ".join(linhas)
@@ -106,7 +92,7 @@ def test_legendas_publicadas_sao_legiveis():
 
 
 def test_srt_publicado_tem_as_mesmas_legendas_do_vtt():
-    srt = (SITE_VIDEO / "legendas_pt-BR.srt").read_text(encoding="utf-8").strip().split("\n\n")
-    vtt = _ler_vtt(SITE_VIDEO / "legendas_pt-BR.vtt")
+    srt = SRT.read_text(encoding="utf-8").strip().split("\n\n")
+    vtt = _ler_vtt(VTT)
     assert len(srt) == len(vtt)
     assert [b.split("\n")[2:] for b in srt] == [linhas for _, _, linhas in vtt]
