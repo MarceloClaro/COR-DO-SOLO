@@ -112,15 +112,22 @@ Para pôr a versão Streamlit na internet, use o [Streamlit Community Cloud](htt
 ## Método
 
 ```mermaid
-flowchart LR
-    A["Folha branca + solo<br/>GPS, umidade, horizonte<br/>respostas de campo"] --> B["Recorte central<br/>correção da luz<br/>(folha branca)"]
-    B --> C["Máscaras<br/>brilho, fundo, sombra<br/>vegetação, azul"]
-    C --> D["k-means<br/>em CIELAB"]
-    D --> E["Munsell<br/>404 fichas + IDW"]
-    E --> F["Seca ↔ úmida<br/>(SiBCS usa a úmida)"]
-    F --> G["5.390 perfis medidos<br/>cor × lugar × campo<br/>+ modelo treinado"]
-    G --> H["Monte Carlo<br/>100 a 2000 simulações"]
-    H --> I["Classe + incerteza<br/>composição, água<br/>correção por cultura"]
+flowchart TB
+    subgraph cor ["1. Da foto à cor"]
+        direction LR
+        A["Folha branca e solo<br/>GPS, umidade, horizonte<br/>e respostas de campo"] --> B["Recorte central,<br/>correção da luz<br/>e máscaras"] --> C["k-means em CIELAB<br/>e ficha Munsell<br/>com interpolação"]
+    end
+    subgraph classe ["2. Da cor à classe"]
+        direction LR
+        D["Cor seca ↔ úmida<br/>(o SiBCS usa a úmida)"] --> E["5.390 perfis medidos:<br/>cor × lugar × campo<br/>+ modelo treinado"] --> F["Monte Carlo:<br/>100 a 2000 simulações"]
+    end
+    subgraph laudo ["3. Da classe ao laudo"]
+        direction LR
+        G["Classe, incerteza<br/>e conjunto de 90%"] --> H["Composição, água, correção<br/>por cultura e laudo em PDF"]
+    end
+    cor --> classe --> laudo
+    classDef etapa fill:none,stroke:#8c959f
+    class cor,classe,laudo etapa
 ```
 
 1. **Cor.** A foto é recortada no centro e corrigida pela folha branca. O papel de escritório tem branqueador e é azulado ao ar livre: o app usa a cor real dele, e não um cinza neutro. Reflexos, fundo, sombras, vegetação e tons azulados são descartados. As cores restantes são agrupadas por k-means em CIELAB e cada grupo é levado à ficha Munsell mais próxima, com interpolação contínua de matiz, valor e croma.
