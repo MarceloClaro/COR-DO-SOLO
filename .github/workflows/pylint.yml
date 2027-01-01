@@ -19,5 +19,7 @@ jobs:
         python -m pip install --upgrade pip
         pip install pylint
     - name: Analysing the code with pylint
+      # Os pacotes de dados dos artigos são material de reprodução arquivado: cada pacote é autossuficiente
+      # e repete funções de propósito. Ficam fora da análise; o código do aplicativo segue sob a nota 10.
       run: |
-        pylint $(git ls-files '*.py')
+        pylint $(git ls-files '*.py' ':!artigos_geomaker_1.8.0')
