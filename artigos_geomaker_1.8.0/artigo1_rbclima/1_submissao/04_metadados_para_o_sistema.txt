@@ -1,0 +1,88 @@
+METADADOS PARA O SISTEMA DA RBCLIMA (copie e cole cada campo)
+A revista recusa sem avaliar a submissão que chega com metadados incompletos.
+
+== TÍTULO (português)
+Erro da evapotranspiração de referência da NASA POWER no Brasil: decomposição por variável e correção por estações vizinhas
+
+== TÍTULO (inglês)
+Error of NASA POWER reference evapotranspiration in Brazil: decomposition by variable and correction with neighbouring stations
+
+== TÍTULO (espanhol)
+Error de la evapotranspiración de referencia de NASA POWER en Brasil: descomposición por variable y corrección con estaciones vecinas
+
+== RESUMO
+Dados em grade da NASA POWER substituem estações meteorológicas no cálculo da evapotranspiração de referência (ET0) em grande parte do Brasil, mas pouco se sabe qual variável causa o erro e se ele pode ser corrigido onde não há estação. Este estudo decompôs o erro da ET0 da NASA POWER por variável de entrada e avaliou uma correção por estações vizinhas. Foram usados 422.304 dias de 477 estações automáticas do INMET (2020–2025). O erro foi repartido pelo valor de Shapley. A correção troca o vento da NASA POWER pelo das oito estações mais próximas e aplica um fator mensal interpolado delas; a validação nunca usa a própria estação. Sem correção, a ET0 mensal teve viés de 9,7% e raiz do erro quadrático médio (RMSE) de 20,2%. O vento respondeu por 76% do erro quadrático no país e por 82% no Nordeste, onde a ET0 é superestimada em 19%; um vento fixo de 2 m/s erraria menos (16,6%). Com a correção, o viés caiu para 0,4% e o RMSE, para 9,3%. O ganho se manteve sem estações a menos de 500 km (10,5%) e com só 24 estações no país (10,7%); aprendizado de máquina e krigagem acrescentaram menos de um ponto percentual. Sem correção, 26% das estações mudaram de classe de aridez, em geral para uma mais seca; com ela, 15%, sem direção preferencial. A correção é simples, funciona em locais sem estação e deve preceder o uso da ET0 da NASA POWER em balanços hídricos e índices de aridez.
+
+== ABSTRACT
+NASA POWER gridded data replace weather stations in the computation of reference evapotranspiration (ET0) over much of Brazil, but little is known about which variable causes the error and whether it can be corrected where there is no station. This study decomposed the error of NASA POWER ET0 by input variable and assessed a correction based on neighbouring stations. We used 422,304 days from 477 INMET automatic stations (2020–2025). The error was shared among variables with the Shapley value. The correction replaces the NASA POWER wind with that of the eight nearest stations and applies a monthly factor interpolated from them; validation never uses the station itself. Without correction, monthly ET0 had a bias of 9.7% and a root mean square error (RMSE) of 20.2%. Wind accounted for 76% of the squared error in the country and for 82% in the Northeast, where ET0 is overestimated by 19%; a fixed wind of 2 m/s would do better (16.6%). With the correction, bias fell to 0.4% and RMSE to 9.3%. The gain held with no station closer than 500 km (10.5%) and with only 24 stations in the country (10.7%); machine learning and kriging added less than one percentage point. Without correction, 26% of the stations changed aridity class, mostly to a drier one; with it, 15%, with no preferred direction. The correction is simple, works at sites without a station, and should precede the use of NASA POWER ET0 in water balances and aridity indices.
+
+== RESUMEN
+Los datos en malla de NASA POWER sustituyen estaciones meteorológicas en el cálculo de la evapotranspiración de referencia (ET0) en gran parte de Brasil, pero se sabe poco sobre qué variable causa el error y si puede corregirse donde no hay estación. Este estudio descompuso ese error por variable de entrada y evaluó una corrección con estaciones vecinas. Se usaron 422.304 días de 477 estaciones automáticas del INMET (2020–2025). El error se repartió con el valor de Shapley. La corrección cambia el viento de NASA POWER por el de las ocho estaciones más cercanas y aplica un factor mensual interpolado de ellas; la validación nunca usa la propia estación. Sin corrección, la ET0 mensual tuvo sesgo de 9,7% y raíz del error cuadrático medio (RMSE) de 20,2%. El viento explicó 76% del error cuadrático en el país y 82% en el Nordeste, donde la ET0 se sobrestima en 19%; un viento fijo de 2 m/s erraría menos (16,6%). Con la corrección, el sesgo bajó a 0,4% y el RMSE a 9,3%. La mejora se mantuvo sin estaciones a menos de 500 km (10,5%) y con solo 24 estaciones (10,7%); aprendizaje automático y kriging aportaron menos de un punto porcentual. Sin corrección, 26% de las estaciones cambió de clase de aridez, en general a una más seca; con ella, 15%, sin dirección preferente. La corrección es simple, funciona donde no hay estación y debe preceder al uso de la ET0 de NASA POWER en balances hídricos e índices de aridez.
+
+== PALAVRAS-CHAVE
+Reanálise; Velocidade do vento; Valor de Shapley; Penman-Monteith; Índice de aridez
+
+== KEYWORDS
+Reanalysis; Wind speed; Shapley value; Penman-Monteith; Aridity index
+
+== PALABRAS CLAVE
+Reanálisis; Velocidad del viento; Valor de Shapley; Penman-Monteith; Índice de aridez
+
+== AUTORIA (só no sistema, nunca no manuscrito)
+Nome: Marcelo Claro Laranjeira
+ORCID: https://orcid.org/0000-0001-8996-2887
+URL do Lattes: http://lattes.cnpq.br/8352973381075607
+E-mail: marceloclaro@gmail.com
+Instituição e titulação: Secretaria Municipal de Educação, Prefeitura Municipal de Crateús, Crateús, CE, Brasil; titulação: Mestre em Ciência em Educação, Florida Assembly of God University, Orlando (Flórida, EUA)
+Endereço: Rua Capistrano de Abreu, s/n, Maratoan, 63700-000 Crateús, CE, Brasil
+Resumo da biografia (se o sistema pedir): [preencher]
+
+== AGÊNCIA DE FOMENTO
+[preencher ou deixar em branco se não houve]
+
+== IDIOMA DO TEXTO
+pt
+
+== REFERÊNCIAS (42; uma por linha)
+ALLEN, R. G. Assessing integrity of weather data for reference evapotranspiration estimation. Journal of Irrigation and Drainage Engineering, [S. l.], v. 122, n. 2, p. 97-106, 1996. DOI: https://doi.org/10.1061/(ASCE)0733-9437(1996)122:2(97).
+ALTHOFF, D. et al. ETo-Brazil: a daily gridded reference evapotranspiration data set for Brazil (2000-2018). Water Resources Research, Washington, DC, v. 56, n. 7, e2020WR027562, 2020. DOI: https://doi.org/10.1029/2020WR027562.
+ALVARES, C. A. et al. Köppen’s climate classification map for Brazil. Meteorologische Zeitschrift, Stuttgart, v. 22, n. 6, p. 711-728, 2013. DOI: https://doi.org/10.1127/0941-2948/2013/0507.
+BATTISTI, R. et al. Assessment of the reliability to use NASAPOWER gridded weather applied to irrigation planning and management in Brazil. Theoretical and Applied Climatology, Wien, v. 155, n. 8, p. 8287-8297, 2024. DOI: https://doi.org/10.1007/s00704-024-05113-3.
+BENDER, F. D.; SENTELHAS, P. C. Solar radiation models and gridded databases to fill gaps in weather series and to project climate change in Brazil. Advances in Meteorology, [S. l.], v. 2018, 6204382, 2018. DOI: https://doi.org/10.1155/2018/6204382.
+BIVAND, R. S.; WONG, D. W. S. Comparing implementations of global and local indicators of spatial association. TEST, [S. l.], v. 27, n. 3, p. 716-748, 2018. DOI: https://doi.org/10.1007/s11749-018-0599-x.
+BLANKENAU, P. A.; KILIC, A.; ALLEN, R. G. An evaluation of gridded weather data sets for the purpose of estimating reference evapotranspiration in the United States. Agricultural Water Management, Amsterdam, v. 242, 106376, 2020. DOI: https://doi.org/10.1016/j.agwat.2020.106376.
+CAMPOS, G. M. et al. Água no solo sob diferentes épocas de semeadura e cenários climáticos no Cerrado. Revista Brasileira de Climatologia, Dourados, v. 39, p. 262-282, 2026. DOI: https://doi.org/10.55761/abclima.v39i23.20989.
+CARVALHO, D. An assessment of NASA’s GMAO MERRA-2 reanalysis surface winds. Journal of Climate, Boston, v. 32, n. 23, p. 8261-8281, 2019. DOI: https://doi.org/10.1175/JCLI-D-19-0199.1.
+CUNHA, Â. S. M. et al. EVAonline: an open-source web platform for global reference evapotranspiration estimation via multi-source data fusion. Environmental Modelling & Software, Oxford, v. 204, 107113, 2026. DOI: https://doi.org/10.1016/j.envsoft.2026.107113.
+DUARTE, Y. C. N.; SENTELHAS, P. C. NASA/POWER and DailyGridded weather datasets—how good they are for estimating maize yields in Brazil? International Journal of Biometeorology, [S. l.], v. 64, n. 3, p. 319-329, 2020. DOI: https://doi.org/10.1007/s00484-019-01810-1.
+ESTÉVEZ, J.; GAVILÁN, P.; GIRÁLDEZ, J. V. Guidelines on validation procedures for meteorological data from automatic weather stations. Journal of Hydrology, Amsterdam, v. 402, n. 1-2, p. 144-154, 2011. DOI: https://doi.org/10.1016/j.jhydrol.2011.02.031.
+FACCIN, C. et al. Comparison of climate data from NASA POWER reanalysis and data measured at surface weather stations for application in Brazilian paving projects. Anuário do Instituto de Geociências, Rio de Janeiro, v. 47, 60749, 2024. DOI: https://doi.org/10.11137/1982-3908_2024_47_60749.
+FIELD, C. A.; WELSH, A. H. Bootstrapping clustered data. Journal of the Royal Statistical Society: Series B (Statistical Methodology), [S. l.], v. 69, n. 3, p. 369-390, 2007. DOI: https://doi.org/10.1111/j.1467-9868.2007.00593.x.
+GELARO, R. et al. The Modern-Era Retrospective Analysis for Research and Applications, version 2 (MERRA-2). Journal of Climate, Boston, v. 30, n. 14, p. 5419-5454, 2017. DOI: https://doi.org/10.1175/JCLI-D-16-0758.1.
+GRUBER, K. et al. Assessing the Global Wind Atlas and local measurements for bias correction of wind power generation simulated from MERRA-2 in Brazil. Energy, Oxford, v. 189, 116212, 2019. DOI: https://doi.org/10.1016/j.energy.2019.116212.
+GUPTA, H. V. et al. Decomposition of the mean squared error and NSE performance criteria: implications for improving hydrological modelling. Journal of Hydrology, Amsterdam, v. 377, n. 1-2, p. 80-91, 2009. DOI: https://doi.org/10.1016/j.jhydrol.2009.08.003.
+HENCK, A. U. et al. Frequência de registros de variáveis meteorológicas para o cálculo da evapotranspiração de referência no Brasil por análise de agrupamento. Revista Brasileira de Climatologia, Dourados, v. 39, p. 311-334, 2026. DOI: https://doi.org/10.55761/abclima.v39i23.21145.
+HOBBINS, M. et al. A global long-term daily reanalysis of reference evapotranspiration for drought and food-security monitoring. Scientific Data, London, v. 10, n. 1, 746, 2023. DOI: https://doi.org/10.1038/s41597-023-02648-4.
+MARTINS, D. et al. Assessing reference evapotranspiration estimation from reanalysis weather products. An application to the Iberian Peninsula. International Journal of Climatology, Chichester, v. 37, n. 5, p. 2378-2397, 2017. DOI: https://doi.org/10.1002/joc.4852.
+McVICAR, T. R. et al. Global review and synthesis of trends in observed terrestrial near-surface wind speeds: implications for evaporation. Journal of Hydrology, Amsterdam, v. 416-417, p. 182-205, 2012. DOI: https://doi.org/10.1016/j.jhydrol.2011.10.024.
+MONTEIRO, L. A.; SENTELHAS, P. C.; PEDRA, G. U. Assessment of NASA/POWER satellite-based weather system for Brazilian conditions and its impact on sugarcane yield simulation. International Journal of Climatology, Chichester, v. 38, n. 3, p. 1571-1581, 2018. DOI: https://doi.org/10.1002/joc.5282.
+MORTON, C. RefET: ASCE standardized reference evapotranspiration functions. Versão 0.5.0. [S. l.: s. n.], 2026. Programa de computador. Disponível em: https://github.com/WSWUP/RefET. Acesso em: 26 dez. 2026.
+NEGM, A.; JABRO, J.; PROVENZANO, G. Assessing the suitability of American National Aeronautics and Space Administration (NASA) agro-climatology archive to predict daily meteorological variables and reference evapotranspiration in Sicily, Italy. Agricultural and Forest Meteorology, Amsterdam, v. 244-245, p. 111-121, 2017. DOI: https://doi.org/10.1016/j.agrformet.2017.05.022.
+OWEN, A. B. Sobol’ indices and Shapley value. SIAM/ASA Journal on Uncertainty Quantification, Philadelphia, v. 2, n. 1, p. 245-251, 2014. DOI: https://doi.org/10.1137/130936233.
+ROBERTS, D. R. et al. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. Ecography, [S. l.], v. 40, n. 8, p. 913-929, 2017. DOI: https://doi.org/10.1111/ecog.02881.
+RODRIGUES, G. C.; BRAGA, R. P. Estimation of daily reference evapotranspiration from NASA POWER reanalysis products in a hot summer Mediterranean climate. Agronomy, Basel, v. 11, n. 10, 2077, 2021. DOI: https://doi.org/10.3390/agronomy11102077.
+ROSA, S. L. K.; SOUZA, J. L. M. de; SANTOS, A. A. dos. Data from NASA Power and surface weather stations under different climates on reference evapotranspiration estimation. Pesquisa Agropecuária Brasileira, Brasília, DF, v. 58, e03261, 2023. DOI: https://doi.org/10.1590/S1678-3921.pab2023.v58.03261.
+SABINO, M.; SOUZA, A. P. de. Global sensitivity of Penman–Monteith reference evapotranspiration to climatic variables in Mato Grosso, Brazil. Earth, Basel, v. 4, n. 3, p. 714-727, 2023. DOI: https://doi.org/10.3390/earth4030038.
+SALES, E. S. G. et al. Climate classification for Northeast Brazil using reanalysis data and the Absolute Aridity Index. Revista Brasileira de Geografia Física, Recife, v. 17, n. 3, p. 1478-1500, 2024. DOI: https://doi.org/10.26848/rbgf.v17.3.p1478-1500.
+SANTOS PEREIRA, L. et al. Crop evapotranspiration: guidelines for computing crop water requirements. 2. ed. rev. Rome: FAO, 2025. (FAO Irrigation and Drainage Paper, 56 Rev. 1). DOI: https://doi.org/10.4060/cd6621en.
+SHAPLEY, L. S. A value for n-person games. In: KUHN, H. W.; TUCKER, A. W. (org.). Contributions to the Theory of Games, Volume II. Princeton: Princeton University Press, 1953. p. 307-318. DOI: https://doi.org/10.1515/9781400881970-018.
+SHEPARD, D. A two-dimensional interpolation function for irregularly-spaced data. In: ACM NATIONAL CONFERENCE, 23., 1968. Proceedings [...]. [S. l.]: ACM, 1968. p. 517-524. DOI: https://doi.org/10.1145/800186.810616.
+SHORROCKS, A. F. Decomposition procedures for distributional analysis: a unified framework based on the Shapley value. The Journal of Economic Inequality, [S. l.], v. 11, n. 1, p. 99-126, 2013. DOI: https://doi.org/10.1007/s10888-011-9214-z.
+SILVA, B. W. F. da; MONTEIRO, J. B.; OLÍMPIO, J. L. S. Variabilidade interanual das precipitações na sub-bacia do rio Banabuiú, Ceará. Revista Brasileira de Climatologia, Dourados, v. 39, p. 520-544, 2026. DOI: https://doi.org/10.55761/abclima.v39i23.21592.
+SOUSA, G. L. de; LIMA JÚNIOR, A. F.; NASCIMENTO, F. R. do. Variabilidade espaço-temporal da aridez em uma bacia semiárida: dinâmica e a influência orográfica na sub-bacia do Sítio Brum (Ceará, Brasil). Revista Brasileira de Climatologia, Dourados, v. 39, p. 571-596, 2026. DOI: https://doi.org/10.55761/abclima.v39i23.21403.
+SPARKS, A. H. nasapower: a NASA POWER global meteorology, surface solar energy and climatology data client for R. Journal of Open Source Software, [S. l.], v. 3, n. 30, 1035, 2018. DOI: https://doi.org/10.21105/joss.01035.
+THORP, K. R. pyfao56: FAO-56 evapotranspiration in Python. SoftwareX, [S. l.], v. 19, 101208, 2022. DOI: https://doi.org/10.1016/j.softx.2022.101208.
+VOLK, J. M. et al. Assessing and correcting bias in gridded reference evapotranspiration over agricultural lands across the contiguous United States. Agricultural Water Management, Amsterdam, v. 333, 110647, 2026. DOI: https://doi.org/10.1016/j.agwat.2026.110647.
+WILLMOTT, C. J. On the validation of models. Physical Geography, [S. l.], v. 2, n. 2, p. 184-194, 1981. DOI: https://doi.org/10.1080/02723646.1981.10642213.
+XAVIER, A. C. et al. New improved Brazilian daily weather gridded data (1961-2020). International Journal of Climatology, Chichester, v. 42, n. 16, p. 8390-8404, 2022. DOI: https://doi.org/10.1002/joc.7731.
+XAVIER, A. C.; KING, C. W.; SCANLON, B. R. Daily gridded meteorological variables in Brazil (1980-2013). International Journal of Climatology, Chichester, v. 36, n. 6, p. 2644-2659, 2016. DOI: https://doi.org/10.1002/joc.4518.

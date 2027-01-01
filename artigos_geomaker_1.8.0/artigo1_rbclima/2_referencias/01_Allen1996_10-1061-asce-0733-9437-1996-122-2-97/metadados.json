@@ -1,0 +1,26 @@
+{
+  "doi": "10.1061/(asce)0733-9437(1996)122:2(97)",
+  "titulo": "Assessing integrity of weather data for reference evapotranspiration estimation",
+  "autores": [
+    "Allen, R. G."
+  ],
+  "ano": 1996,
+  "fonte": "Journal of Irrigation and Drainage Engineering",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.883568+00:00",
+  "hash_resposta": "79cc07a5ffddb6062657998e2ed40f06d875b5401ffabccc5f8c21f78a8e0314",
+  "allowed": false,
+  "referencia_abnt": "ALLEN, R. G. Assessing integrity of weather data for reference evapotranspiration estimation. Journal of Irrigation and Drainage Engineering, [S. l.], v. 122, n. 2, p. 97-106, 1996. DOI: https://doi.org/10.1061/(ASCE)0733-9437(1996)122:2(97).",
+  "doi_conferido": {
+    "doi": "10.1061/(ASCE)0733-9437(1996)122:2(97)",
+    "url": "https://doi.org/10.1061/(ASCE)0733-9437(1996)122:2(97)",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://ascelibrary.org/doi/10.1061/%28ASCE%290733-9437%281996%29122%3A2%2897%29"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

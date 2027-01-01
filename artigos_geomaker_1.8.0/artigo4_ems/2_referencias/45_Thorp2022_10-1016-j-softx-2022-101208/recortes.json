@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "The pyfao56 software package is a Python-based implementation of (1) the American Society of Civil Engineers (ASCE) Standardized Reference Evapotranspiration Equation and (2) the Food and Agricultural Organization of the United Nations (FAO) Irrigation and Drainage Paper No. 56 (FAO-56) dual crop coefficient methodology.",
+    "pagina": "resumo",
+    "autor": "Thorp",
+    "ano": 2022,
+    "justificativa_relevancia": "É o segundo programa independente usado para conferir o cálculo da ET0.",
+    "id_trecho_manuscrito": "A4-21"
+  }
+]

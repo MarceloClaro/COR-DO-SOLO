@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "for four of the eight functions, randomly selected inputs detected a higher number of mutants than test cases developed with “hand-picked” inputs",
+    "pagina": "resumo",
+    "autor": "Gray",
+    "ano": 2010,
+    "justificativa_relevancia": "Aponta o limite dos casos escolhidos por especialistas, que dominam os testes de unidade do aplicativo.",
+    "id_trecho_manuscrito": "A4-17"
+  },
+  {
+    "trecho_literal": "for four of the eight functions, randomly selected inputs detected a higher number of mutants than test cases developed with “hand-picked” inputs",
+    "pagina": "resumo",
+    "autor": "Gray",
+    "ano": 2010,
+    "justificativa_relevancia": "Aponta o limite dos casos escolhidos por especialistas, que dominam os testes de unidade do aplicativo.",
+    "id_trecho_manuscrito": "A4-31"
+  }
+]

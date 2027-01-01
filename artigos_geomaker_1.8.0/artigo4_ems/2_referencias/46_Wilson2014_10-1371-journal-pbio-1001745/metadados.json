@@ -1,0 +1,38 @@
+{
+  "doi": "10.1371/journal.pbio.1001745",
+  "titulo": "Best practices for scientific computing",
+  "autores": [
+    "Wilson, G.",
+    "Aruliah, D. A.",
+    "Brown, C. T.",
+    "Chue Hong, N. P.",
+    "Davis, M.",
+    "Guy, R. T.",
+    "Haddock, S. H. D.",
+    "Huff, K. D.",
+    "Mitchell, I. M.",
+    "Plumbley, M. D.",
+    "Waugh, B.",
+    "White, E. P.",
+    "Wilson, P."
+  ],
+  "ano": 2014,
+  "fonte": "PLoS Biology",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://journals.plos.org/plosbiology/article/file?id=10.1371/journal.pbio.1001745&type=printable",
+  "pdf_sha256": "8e85cf1b7bc9738f152e16709105b8951cecbe8621b55933d17ecdf63f75ea47",
+  "data_consulta": "2026-12-29T03:31:12.391835+00:00",
+  "hash_resposta": "d00dad3c5afa8d42891f560227a4e82a3031821459d31e59e5f036cfae2690e3",
+  "allowed": true,
+  "referencia_abnt": "WILSON, G. et al. Best practices for scientific computing. PLoS Biology, [S. l.], v. 12, n. 1, e1001745, 2014. DOI: https://doi.org/10.1371/journal.pbio.1001745.",
+  "doi_conferido": {
+    "doi": "10.1371/journal.pbio.1001745",
+    "url": "https://doi.org/10.1371/journal.pbio.1001745",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://dx.plos.org/10.1371/journal.pbio.1001745"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

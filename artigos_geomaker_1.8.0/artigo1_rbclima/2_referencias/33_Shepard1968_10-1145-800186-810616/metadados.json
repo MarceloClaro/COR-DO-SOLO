@@ -1,0 +1,26 @@
+{
+  "doi": "10.1145/800186.810616",
+  "titulo": "A two-dimensional interpolation function for irregularly-spaced data",
+  "autores": [
+    "Shepard, D."
+  ],
+  "ano": 1968,
+  "fonte": "ACM National Meeting",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.046010+00:00",
+  "hash_resposta": "8d85aaa172d0351b7ee2e51b8ee7f6af2200e4f696e6f7928e3b0dbf10518ae2",
+  "allowed": false,
+  "referencia_abnt": "SHEPARD, D. A two-dimensional interpolation function for irregularly-spaced data. In: ACM NATIONAL CONFERENCE, 23., 1968. Proceedings [...]. [S. l.]: ACM, 1968. p. 517-524. DOI: https://doi.org/10.1145/800186.810616.",
+  "doi_conferido": {
+    "doi": "10.1145/800186.810616",
+    "url": "https://doi.org/10.1145/800186.810616",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://portal.acm.org/citation.cfm?doid=800186.810616"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

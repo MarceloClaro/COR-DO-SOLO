@@ -1,0 +1,31 @@
+DADOS E PROGRAMAS DO ARTIGO 2
+Quanto informa cada observação do solo: valor da informação, erro de quem observa e sequência didática para a Geografia escolar
+
+ATENÇÃO: a avaliação da revista é cega. Esta pasta leva ao nome do autor pelo endereço do repositório. Não a envie com o manuscrito.
+Use-a para conferir os números e para o depósito público, depois da decisão da revista.
+
+1. O QUE HÁ AQUI
+dados/perfis_e_combinacoes.csv.gz   3.021 perfis completos de 180 levantamentos: ordem e classe registradas, as sete observações e, para cada uma
+                                    das 128 combinações, se a ordem, a classe e as três primeiras classes estavam certas e a chance dada à certa
+dados/dicionario.csv                o que é cada coluna e o nome de cada nível das observações
+confere_numeros.py                  refaz os números principais e o jogo da sequência didática só com essa tabela (alguns segundos)
+rastreabilidade_dos_numeros.csv     cada número do manuscrito, o valor calculado e o arquivo de onde ele sai
+programas/                          todos os programas das análises e das figuras, com os resultados que eles gravaram (.json)
+
+2. PARA CONFERIR SEM INSTALAR O PROJETO
+python3 confere_numeros.py          (Python 3 com numpy e pandas)
+
+3. PARA REFAZER TUDO DESDE OS DADOS PÚBLICOS
+a) Baixe o projeto pelo link anônimo [criar e inserir antes do envio], versão de 26 de dezembro de 2026: commit 7410687 (o commit e2a0ef7, do ramo principal, tem o mesmo conteúdo). Indique a pasta em COR_DO_SOLO.
+b) Baixe o BDSolos, versão 2: https://doi.org/10.48432/DDBVFO. Os arquivos de municípios e de estados são do IBGE.
+c) Rode, em programas/analises: a23_previsoes.py, a23_erro_observacao.py, a2_analise.py, a2_extra.py, a3_sorteios.py, a2_sorteios.py e
+   a2_resumo_sorteios.py. O começo de cada arquivo diz o que ele lê e o que ele grava.
+d) Rode, em programas/figuras: fig_a2.py.
+As previsões são feitas para perfis de levantamentos que o modelo não viu (dez partes). As sementes são fixas.
+
+4. ORIGEM E USO DOS DADOS
+Perfis: Embrapa Solos, Dados morfológicos e analíticos de solos do Brasil, versão 2, Redape, 2026, licença CC BY-NC 4.0. A tabela desta pasta
+deriva deles e segue a mesma licença, com citação da fonte e sem uso comercial. A base original traz nomes de quem descreveu os perfis: eles
+não foram usados nem estão aqui.
+Os programas ainda não têm licença definida. A licença será definida antes do depósito público.
+Programas e textos foram preparados com apoio de inteligência artificial (Claude, Anthropic), sob a direção do autor.

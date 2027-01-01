@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "In many cases tests of a program that uncover simple errors are also effective in uncovering much more complex errors.",
+    "pagina": "resumo",
+    "autor": "DeMillo",
+    "ano": 1978,
+    "justificativa_relevancia": "É a base do método do artigo: semear defeitos pequenos para avaliar as camadas.",
+    "id_trecho_manuscrito": "A4-16"
+  }
+]

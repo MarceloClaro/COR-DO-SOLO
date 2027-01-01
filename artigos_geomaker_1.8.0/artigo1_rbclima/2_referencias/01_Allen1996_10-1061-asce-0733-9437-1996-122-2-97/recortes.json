@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "All of the guidelines are simple and straightforward, and can serve as preliminary “filters” by which to scrutinize weather measurements",
+    "pagina": "resumo",
+    "autor": "Allen",
+    "ano": 1996,
+    "justificativa_relevancia": "Fundamenta o uso de testes de coerência antes de tomar a estação como verdade.",
+    "id_trecho_manuscrito": "A1-14"
+  },
+  {
+    "trecho_literal": "Procedures for adjusting air temperature and air vapor content data are introduced to compensate for the aridity of the weather station environment.",
+    "pagina": "resumo",
+    "autor": "Allen",
+    "ano": 1996,
+    "justificativa_relevancia": "Alerta para o entorno seco da estação, uma limitação que o artigo declara.",
+    "id_trecho_manuscrito": "A1-14"
+  }
+]

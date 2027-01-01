@@ -1,0 +1,26 @@
+[
+  {
+    "trecho_literal": "the wind speed had the worst (r ² ~ 0.09; d ~ 0.53; and nRMSE ~ 93%)",
+    "pagina": "página na web (cópia de 2026-08-18)",
+    "autor": "Battisti",
+    "ano": 2024,
+    "justificativa_relevancia": "É a evidência brasileira mais direta de que o vento é o ponto fraco da NASA POWER.",
+    "id_trecho_manuscrito": "A1-04"
+  },
+  {
+    "trecho_literal": "Irrigation demand showed a good relation between NASAPOWER and ground weather station (r² = 0.79 and d = 0.94), but with nRMSE of 53%",
+    "pagina": "página na web (cópia de 2026-08-18)",
+    "autor": "Battisti",
+    "ano": 2024,
+    "justificativa_relevancia": "Mostra que o erro chega à decisão de irrigar, que é a aplicação discutida no artigo.",
+    "id_trecho_manuscrito": "A1-10"
+  },
+  {
+    "trecho_literal": "the wind speed had the worst (r ² ~ 0.09; d ~ 0.53; and nRMSE ~ 93%)",
+    "pagina": "página na web (cópia de 2026-08-18)",
+    "autor": "Battisti",
+    "ano": 2024,
+    "justificativa_relevancia": "É a evidência brasileira mais direta de que o vento é o ponto fraco da NASA POWER.",
+    "id_trecho_manuscrito": "A1-40"
+  }
+]

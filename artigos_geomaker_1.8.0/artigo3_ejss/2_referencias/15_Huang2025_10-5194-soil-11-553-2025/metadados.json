@@ -1,0 +1,29 @@
+{
+  "doi": "10.5194/soil-11-553-2025",
+  "titulo": "Using Monte Carlo conformal prediction to evaluate the uncertainty of deep-learning soil spectral models",
+  "autores": [
+    "Huang, Y.-C.",
+    "Padarian, J.",
+    "Minasny, B.",
+    "McBratney, A. B."
+  ],
+  "ano": 2025,
+  "fonte": "SOIL",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://soil.copernicus.org/articles/11/553/2025/soil-11-553-2025.pdf",
+  "pdf_sha256": "3c9bb28a8ceebadc9871eb40a20bf6ff0ab26e23347f5e46838c23429308d948",
+  "data_consulta": "2026-12-29T03:31:04.260341+00:00",
+  "hash_resposta": "d747854dd367c24c0ecf4a79b98d9d319621670392d9ebc6b532d6a4a3534abe",
+  "allowed": true,
+  "referencia_abnt": "HUANG, Y.-C. et al. Using Monte Carlo conformal prediction to evaluate the uncertainty of deep-learning soil spectral models. SOIL, [S. l.], v. 11, n. 2, p. 553-563, 2025. DOI: https://doi.org/10.5194/soil-11-553-2025.",
+  "doi_conferido": {
+    "doi": "10.5194/soil-11-553-2025",
+    "url": "https://doi.org/10.5194/soil-11-553-2025",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://soil.copernicus.org/articles/11/553/2025/"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

@@ -1,0 +1,1334 @@
+{
+ "respostas": {
+  "textura": {
+   "todas": {
+    "n": 5200,
+    "pct": [
+     14.7,
+     30.0,
+     35.6,
+     19.7
+    ]
+   },
+   "Argissolos": {
+    "n": 1428,
+    "pct": [
+     6.7,
+     35.5,
+     44.4,
+     13.4
+    ]
+   },
+   "Cambissolos": {
+    "n": 346,
+    "pct": [
+     3.8,
+     42.5,
+     41.3,
+     12.4
+    ]
+   },
+   "Chernossolos": {
+    "n": 122,
+    "pct": [
+     3.3,
+     27.9,
+     57.4,
+     11.5
+    ]
+   },
+   "Espodossolos": {
+    "n": 75,
+    "pct": [
+     89.3,
+     10.7,
+     0.0,
+     0.0
+    ]
+   },
+   "Gleissolos": {
+    "n": 137,
+    "pct": [
+     8.0,
+     29.2,
+     48.9,
+     13.9
+    ]
+   },
+   "Latossolos": {
+    "n": 1303,
+    "pct": [
+     2.9,
+     25.8,
+     34.8,
+     36.5
+    ]
+   },
+   "Luvissolos": {
+    "n": 100,
+    "pct": [
+     4.0,
+     36.0,
+     55.0,
+     5.0
+    ]
+   },
+   "Neossolos": {
+    "n": 715,
+    "pct": [
+     55.4,
+     28.3,
+     13.1,
+     3.2
+    ]
+   },
+   "Nitossolos": {
+    "n": 263,
+    "pct": [
+     1.9,
+     13.3,
+     41.1,
+     43.7
+    ]
+   },
+   "Planossolos": {
+    "n": 159,
+    "pct": [
+     31.4,
+     39.6,
+     27.7,
+     1.3
+    ]
+   },
+   "Plintossolos": {
+    "n": 261,
+    "pct": [
+     19.2,
+     38.7,
+     31.0,
+     11.1
+    ]
+   },
+   "outras": {
+    "n": 247,
+    "pct": [
+     10.9,
+     16.6,
+     32.4,
+     40.1
+    ]
+   }
+  },
+  "gradiente": {
+   "todas": {
+    "n": 4677,
+    "pct": [
+     39.6,
+     24.2,
+     14.1,
+     12.1,
+     10.0
+    ]
+   },
+   "Argissolos": {
+    "n": 1355,
+    "pct": [
+     15.0,
+     22.3,
+     20.7,
+     23.5,
+     18.5
+    ]
+   },
+   "Cambissolos": {
+    "n": 316,
+    "pct": [
+     61.1,
+     27.8,
+     7.9,
+     2.5,
+     0.6
+    ]
+   },
+   "Chernossolos": {
+    "n": 107,
+    "pct": [
+     28.0,
+     27.1,
+     16.8,
+     13.1,
+     15.0
+    ]
+   },
+   "Espodossolos": {
+    "n": 68,
+    "pct": [
+     75.0,
+     2.9,
+     1.5,
+     5.9,
+     14.7
+    ]
+   },
+   "Gleissolos": {
+    "n": 120,
+    "pct": [
+     58.3,
+     21.7,
+     10.8,
+     5.0,
+     4.2
+    ]
+   },
+   "Latossolos": {
+    "n": 1257,
+    "pct": [
+     53.8,
+     30.2,
+     10.5,
+     4.0,
+     1.5
+    ]
+   },
+   "Luvissolos": {
+    "n": 90,
+    "pct": [
+     25.6,
+     10.0,
+     11.1,
+     23.3,
+     30.0
+    ]
+   },
+   "Neossolos": {
+    "n": 485,
+    "pct": [
+     59.8,
+     19.0,
+     9.7,
+     6.6,
+     4.9
+    ]
+   },
+   "Nitossolos": {
+    "n": 258,
+    "pct": [
+     26.4,
+     41.1,
+     17.4,
+     12.0,
+     3.1
+    ]
+   },
+   "Planossolos": {
+    "n": 141,
+    "pct": [
+     27.7,
+     6.4,
+     7.1,
+     14.9,
+     44.0
+    ]
+   },
+   "Plintossolos": {
+    "n": 226,
+    "pct": [
+     27.9,
+     20.8,
+     23.5,
+     15.5,
+     12.4
+    ]
+   },
+   "outras": {
+    "n": 221,
+    "pct": [
+     58.4,
+     16.3,
+     10.4,
+     9.0,
+     5.9
+    ]
+   }
+  },
+  "profundidade": {
+   "todas": {
+    "n": 5390,
+    "pct": [
+     7.7,
+     21.2,
+     71.1
+    ]
+   },
+   "Argissolos": {
+    "n": 1462,
+    "pct": [
+     1.6,
+     19.6,
+     78.8
+    ]
+   },
+   "Cambissolos": {
+    "n": 353,
+    "pct": [
+     9.9,
+     38.5,
+     51.6
+    ]
+   },
+   "Chernossolos": {
+    "n": 123,
+    "pct": [
+     12.2,
+     44.7,
+     43.1
+    ]
+   },
+   "Espodossolos": {
+    "n": 77,
+    "pct": [
+     1.3,
+     9.1,
+     89.6
+    ]
+   },
+   "Gleissolos": {
+    "n": 139,
+    "pct": [
+     7.9,
+     31.7,
+     60.4
+    ]
+   },
+   "Latossolos": {
+    "n": 1369,
+    "pct": [
+     0.7,
+     9.1,
+     90.1
+    ]
+   },
+   "Luvissolos": {
+    "n": 101,
+    "pct": [
+     14.9,
+     72.3,
+     12.9
+    ]
+   },
+   "Neossolos": {
+    "n": 741,
+    "pct": [
+     34.0,
+     19.8,
+     46.2
+    ]
+   },
+   "Nitossolos": {
+    "n": 269,
+    "pct": [
+     2.2,
+     20.1,
+     77.7
+    ]
+   },
+   "Organossolos": {
+    "n": 40,
+    "pct": [
+     12.5,
+     42.5,
+     45.0
+    ]
+   },
+   "Planossolos": {
+    "n": 162,
+    "pct": [
+     16.0,
+     38.9,
+     45.1
+    ]
+   },
+   "Plintossolos": {
+    "n": 279,
+    "pct": [
+     2.2,
+     28.0,
+     69.9
+    ]
+   },
+   "outras": {
+    "n": 258,
+    "pct": [
+     3.5,
+     20.9,
+     75.6
+    ]
+   }
+  },
+  "drenagem": {
+   "todas": {
+    "n": 5275,
+    "pct": [
+     65.1,
+     17.5,
+     11.6,
+     5.8
+    ]
+   },
+   "Argissolos": {
+    "n": 1434,
+    "pct": [
+     68.3,
+     26.8,
+     4.4,
+     0.5
+    ]
+   },
+   "Cambissolos": {
+    "n": 345,
+    "pct": [
+     67.0,
+     24.3,
+     7.5,
+     1.2
+    ]
+   },
+   "Chernossolos": {
+    "n": 119,
+    "pct": [
+     42.9,
+     43.7,
+     12.6,
+     0.8
+    ]
+   },
+   "Espodossolos": {
+    "n": 72,
+    "pct": [
+     22.2,
+     4.2,
+     40.3,
+     33.3
+    ]
+   },
+   "Gleissolos": {
+    "n": 134,
+    "pct": [
+     0.7,
+     0.7,
+     27.6,
+     70.9
+    ]
+   },
+   "Latossolos": {
+    "n": 1339,
+    "pct": [
+     94.8,
+     4.5,
+     0.6,
+     0.1
+    ]
+   },
+   "Luvissolos": {
+    "n": 99,
+    "pct": [
+     29.3,
+     50.5,
+     18.2,
+     2.0
+    ]
+   },
+   "Neossolos": {
+    "n": 727,
+    "pct": [
+     68.4,
+     14.6,
+     12.1,
+     5.0
+    ]
+   },
+   "Nitossolos": {
+    "n": 267,
+    "pct": [
+     79.4,
+     18.4,
+     2.2,
+     0.0
+    ]
+   },
+   "Organossolos": {
+    "n": 40,
+    "pct": [
+     7.5,
+     5.0,
+     2.5,
+     85.0
+    ]
+   },
+   "Planossolos": {
+    "n": 162,
+    "pct": [
+     0.6,
+     4.9,
+     78.4,
+     16.0
+    ]
+   },
+   "Plintossolos": {
+    "n": 274,
+    "pct": [
+     15.0,
+     23.0,
+     52.6,
+     9.5
+    ]
+   },
+   "outras": {
+    "n": 246,
+    "pct": [
+     41.5,
+     24.0,
+     14.2,
+     20.3
+    ]
+   }
+  },
+  "estrutura": {
+   "todas": {
+    "n": 4562,
+    "pct": [
+     6.0,
+     19.6,
+     53.5,
+     5.0,
+     16.0
+    ]
+   },
+   "Argissolos": {
+    "n": 1276,
+    "pct": [
+     1.0,
+     10.1,
+     78.8,
+     2.9,
+     7.2
+    ]
+   },
+   "Cambissolos": {
+    "n": 294,
+    "pct": [
+     0.7,
+     16.3,
+     67.3,
+     4.4,
+     11.2
+    ]
+   },
+   "Chernossolos": {
+    "n": 117,
+    "pct": [
+     0.0,
+     12.8,
+     69.2,
+     12.0,
+     6.0
+    ]
+   },
+   "Espodossolos": {
+    "n": 73,
+    "pct": [
+     79.5,
+     0.0,
+     4.1,
+     0.0,
+     16.4
+    ]
+   },
+   "Gleissolos": {
+    "n": 100,
+    "pct": [
+     1.0,
+     9.0,
+     19.0,
+     9.0,
+     62.0
+    ]
+   },
+   "Latossolos": {
+    "n": 1180,
+    "pct": [
+     0.4,
+     39.7,
+     41.7,
+     0.3,
+     17.9
+    ]
+   },
+   "Luvissolos": {
+    "n": 98,
+    "pct": [
+     0.0,
+     1.0,
+     56.1,
+     38.8,
+     4.1
+    ]
+   },
+   "Neossolos": {
+    "n": 605,
+    "pct": [
+     26.9,
+     24.6,
+     21.0,
+     1.5,
+     26.0
+    ]
+   },
+   "Nitossolos": {
+    "n": 234,
+    "pct": [
+     0.9,
+     4.7,
+     77.4,
+     7.7,
+     9.4
+    ]
+   },
+   "Planossolos": {
+    "n": 138,
+    "pct": [
+     9.4,
+     0.0,
+     28.3,
+     33.3,
+     29.0
+    ]
+   },
+   "Plintossolos": {
+    "n": 197,
+    "pct": [
+     4.6,
+     14.7,
+     52.8,
+     3.0,
+     24.9
+    ]
+   },
+   "outras": {
+    "n": 213,
+    "pct": [
+     1.9,
+     11.7,
+     58.7,
+     12.7,
+     15.0
+    ]
+   }
+  },
+  "cerosidade": {
+   "todas": {
+    "n": 4590,
+    "pct": [
+     75.3,
+     8.7,
+     16.1
+    ]
+   },
+   "Argissolos": {
+    "n": 1326,
+    "pct": [
+     54.8,
+     12.7,
+     32.5
+    ]
+   },
+   "Cambissolos": {
+    "n": 303,
+    "pct": [
+     83.5,
+     12.9,
+     3.6
+    ]
+   },
+   "Chernossolos": {
+    "n": 113,
+    "pct": [
+     46.9,
+     8.0,
+     45.1
+    ]
+   },
+   "Espodossolos": {
+    "n": 75,
+    "pct": [
+     100.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Gleissolos": {
+    "n": 107,
+    "pct": [
+     93.5,
+     4.7,
+     1.9
+    ]
+   },
+   "Latossolos": {
+    "n": 1206,
+    "pct": [
+     92.0,
+     7.0,
+     1.0
+    ]
+   },
+   "Luvissolos": {
+    "n": 99,
+    "pct": [
+     57.6,
+     17.2,
+     25.3
+    ]
+   },
+   "Neossolos": {
+    "n": 503,
+    "pct": [
+     99.4,
+     0.4,
+     0.2
+    ]
+   },
+   "Nitossolos": {
+    "n": 240,
+    "pct": [
+     32.5,
+     8.8,
+     58.8
+    ]
+   },
+   "Planossolos": {
+    "n": 148,
+    "pct": [
+     90.5,
+     2.0,
+     7.4
+    ]
+   },
+   "Plintossolos": {
+    "n": 208,
+    "pct": [
+     84.1,
+     7.2,
+     8.7
+    ]
+   },
+   "outras": {
+    "n": 220,
+    "pct": [
+     69.5,
+     15.5,
+     15.0
+    ]
+   }
+  },
+  "relevo": {
+   "todas": {
+    "n": 4267,
+    "pct": [
+     40.1,
+     29.8,
+     15.8,
+     11.5,
+     2.9
+    ]
+   },
+   "Argissolos": {
+    "n": 1081,
+    "pct": [
+     25.2,
+     31.8,
+     23.3,
+     15.9,
+     3.8
+    ]
+   },
+   "Cambissolos": {
+    "n": 284,
+    "pct": [
+     20.8,
+     23.6,
+     28.5,
+     21.1,
+     6.0
+    ]
+   },
+   "Chernossolos": {
+    "n": 101,
+    "pct": [
+     8.9,
+     30.7,
+     28.7,
+     27.7,
+     4.0
+    ]
+   },
+   "Espodossolos": {
+    "n": 62,
+    "pct": [
+     85.5,
+     12.9,
+     0.0,
+     1.6,
+     0.0
+    ]
+   },
+   "Gleissolos": {
+    "n": 107,
+    "pct": [
+     97.2,
+     2.8,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Latossolos": {
+    "n": 1106,
+    "pct": [
+     42.3,
+     36.2,
+     11.5,
+     7.6,
+     2.4
+    ]
+   },
+   "Luvissolos": {
+    "n": 89,
+    "pct": [
+     10.1,
+     56.2,
+     27.0,
+     2.2,
+     4.5
+    ]
+   },
+   "Neossolos": {
+    "n": 625,
+    "pct": [
+     50.4,
+     22.9,
+     10.7,
+     12.5,
+     3.5
+    ]
+   },
+   "Nitossolos": {
+    "n": 223,
+    "pct": [
+     19.3,
+     34.5,
+     26.9,
+     18.8,
+     0.4
+    ]
+   },
+   "Organossolos": {
+    "n": 33,
+    "pct": [
+     84.8,
+     0.0,
+     0.0,
+     12.1,
+     3.0
+    ]
+   },
+   "Planossolos": {
+    "n": 133,
+    "pct": [
+     75.9,
+     23.3,
+     0.8,
+     0.0,
+     0.0
+    ]
+   },
+   "Plintossolos": {
+    "n": 226,
+    "pct": [
+     66.8,
+     28.3,
+     4.0,
+     0.9,
+     0.0
+    ]
+   },
+   "outras": {
+    "n": 180,
+    "pct": [
+     49.4,
+     25.6,
+     13.9,
+     8.3,
+     2.8
+    ]
+   }
+  }
+ },
+ "niveis": {
+  "textura": [
+   "arenosa",
+   "media",
+   "argilosa",
+   "muito_argilosa"
+  ],
+  "gradiente": [
+   "abaixo de 1,2",
+   "1,2 a 1,5",
+   "1,5 a 1,8",
+   "1,8 a 2,5",
+   "2,5 ou mais"
+  ],
+  "profundidade": [
+   "ate_50",
+   "50_a_100",
+   "mais_de_100"
+  ],
+  "drenagem": [
+   "boa",
+   "moderada",
+   "imperfeita",
+   "ma"
+  ],
+  "estrutura": [
+   "graos_soltos",
+   "granular",
+   "blocos",
+   "prismas",
+   "macica"
+  ],
+  "cerosidade": [
+   "nao",
+   "fraca",
+   "nitida"
+  ],
+  "relevo": [
+   "plano",
+   "suave_ondulado",
+   "ondulado",
+   "forte_ondulado",
+   "montanhoso"
+  ]
+ },
+ "jogo": {
+  "tres": [
+   "gradiente",
+   "estrutura",
+   "drenagem"
+  ],
+  "acertos": {
+   "nenhuma": 41.4,
+   "gradiente": 47.9,
+   "estrutura": 47.8,
+   "drenagem": 45.9,
+   "gradiente+estrutura": 52.8,
+   "gradiente+drenagem": 51.7,
+   "estrutura+drenagem": 51.6,
+   "gradiente+estrutura+drenagem": 56.5
+  },
+  "ordens": [
+   {
+    "ordem": [
+     "gradiente",
+     "estrutura",
+     "drenagem"
+    ],
+    "ganhos": {
+     "gradiente": 6.5,
+     "estrutura": 4.9,
+     "drenagem": 3.7
+    }
+   },
+   {
+    "ordem": [
+     "gradiente",
+     "drenagem",
+     "estrutura"
+    ],
+    "ganhos": {
+     "gradiente": 6.5,
+     "drenagem": 3.8,
+     "estrutura": 4.8
+    }
+   },
+   {
+    "ordem": [
+     "estrutura",
+     "gradiente",
+     "drenagem"
+    ],
+    "ganhos": {
+     "estrutura": 6.4,
+     "gradiente": 5.0,
+     "drenagem": 3.7
+    }
+   },
+   {
+    "ordem": [
+     "estrutura",
+     "drenagem",
+     "gradiente"
+    ],
+    "ganhos": {
+     "estrutura": 6.4,
+     "drenagem": 3.8,
+     "gradiente": 4.9
+    }
+   },
+   {
+    "ordem": [
+     "drenagem",
+     "gradiente",
+     "estrutura"
+    ],
+    "ganhos": {
+     "drenagem": 4.5,
+     "gradiente": 5.8,
+     "estrutura": 4.8
+    }
+   },
+   {
+    "ordem": [
+     "drenagem",
+     "estrutura",
+     "gradiente"
+    ],
+    "ganhos": {
+     "drenagem": 4.5,
+     "estrutura": 5.7,
+     "gradiente": 4.9
+    }
+   }
+  ],
+  "media": {
+   "gradiente": 5.6,
+   "estrutura": 5.5,
+   "drenagem": 4.0
+  }
+ },
+ "parte_do_ganho": [
+  29.9,
+  52.2,
+  69.5,
+  82.2,
+  92.3,
+  97.1,
+  100.0
+ ],
+ "melhor_por_tamanho": [
+  {
+   "k": 0,
+   "valor": 41.377,
+   "quais": [],
+   "parte": 0.0
+  },
+  {
+   "k": 1,
+   "valor": 47.898,
+   "quais": [
+    "gradiente"
+   ],
+   "parte": 29.9
+  },
+  {
+   "k": 2,
+   "valor": 52.764,
+   "quais": [
+    "gradiente",
+    "estrutura"
+   ],
+   "parte": 52.2
+  },
+  {
+   "k": 3,
+   "valor": 56.8355,
+   "quais": [
+    "textura",
+    "drenagem",
+    "cerosidade"
+   ],
+   "parte": 70.9
+  },
+  {
+   "k": 4,
+   "valor": 59.4836,
+   "quais": [
+    "textura",
+    "gradiente",
+    "drenagem",
+    "cerosidade"
+   ],
+   "parte": 83.0
+  },
+  {
+   "k": 5,
+   "valor": 61.5028,
+   "quais": [
+    "textura",
+    "gradiente",
+    "drenagem",
+    "estrutura",
+    "cerosidade"
+   ],
+   "parte": 92.3
+  },
+  {
+   "k": 6,
+   "valor": 62.5621,
+   "quais": [
+    "textura",
+    "gradiente",
+    "drenagem",
+    "estrutura",
+    "cerosidade",
+    "relevo"
+   ],
+   "parte": 97.1
+  },
+  {
+   "k": 7,
+   "valor": 63.191,
+   "quais": [
+    "textura",
+    "gradiente",
+    "profundidade",
+    "drenagem",
+    "estrutura",
+    "cerosidade",
+    "relevo"
+   ],
+   "parte": 100.0
+  }
+ ],
+ "mais_comum": {
+  "ordem": "Latossolos",
+  "pct": 28.5
+ },
+ "ordens_n": {
+  "Argissolos": 831,
+  "Cambissolos": 202,
+  "Chernossolos": 78,
+  "Espodossolos": 47,
+  "Gleissolos": 63,
+  "Latossolos": 862,
+  "Luvissolos": 74,
+  "Neossolos": 300,
+  "Nitossolos": 180,
+  "Organossolos": 10,
+  "Planossolos": 97,
+  "Plintossolos": 135,
+  "Vertissolos": 15,
+  "outras": 127
+ },
+ "chaves": {
+  "Latossolos": {
+   "observacao": "cerosidade",
+   "niveis": [
+    "nao"
+   ],
+   "na_ordem": 92.03980099502488,
+   "em_todas": 75.25054466230937,
+   "pontos": 4.568
+  },
+  "Argissolos": {
+   "observacao": "gradiente",
+   "niveis": [
+    "1,5 a 1,8",
+    "1,8 a 2,5",
+    "2,5 ou mais"
+   ],
+   "na_ordem": 62.73062730627307,
+   "em_todas": 36.155655334616206,
+   "pontos": 8.8304
+  },
+  "Neossolos": {
+   "observacao": "textura",
+   "niveis": [
+    "arenosa"
+   ],
+   "na_ordem": 55.38461538461539,
+   "em_todas": 14.673076923076922,
+   "pontos": 23.373
+  },
+  "Cambissolos": {
+   "observacao": "gradiente",
+   "niveis": [
+    "abaixo de 1,2"
+   ],
+   "na_ordem": 61.07594936708861,
+   "em_todas": 39.64079538165491,
+   "pontos": 7.4269
+  },
+  "Nitossolos": {
+   "observacao": "cerosidade",
+   "niveis": [
+    "nitida"
+   ],
+   "na_ordem": 58.75,
+   "em_todas": 16.056644880174293,
+   "pontos": 12.4921
+  },
+  "Plintossolos": {
+   "observacao": "drenagem",
+   "niveis": [
+    "imperfeita",
+    "ma"
+   ],
+   "na_ordem": 62.04379562043796,
+   "em_todas": 17.44075829383886,
+   "pontos": 28.0317
+  },
+  "Planossolos": {
+   "observacao": "drenagem",
+   "niveis": [
+    "imperfeita",
+    "ma"
+   ],
+   "na_ordem": 94.44444444444444,
+   "em_todas": 17.44075829383886,
+   "pontos": 35.567
+  },
+  "Luvissolos": {
+   "observacao": "estrutura",
+   "niveis": [
+    "prismas"
+   ],
+   "na_ordem": 38.775510204081634,
+   "em_todas": 4.9978079789565975,
+   "pontos": 19.1538
+  },
+  "Gleissolos": {
+   "observacao": "drenagem",
+   "niveis": [
+    "ma"
+   ],
+   "na_ordem": 70.8955223880597,
+   "em_todas": 5.819905213270142,
+   "pontos": 13.8511
+  },
+  "Espodossolos": {
+   "observacao": "estrutura",
+   "niveis": [
+    "graos_soltos"
+   ],
+   "na_ordem": 79.45205479452055,
+   "em_todas": 5.962297238053485,
+   "pontos": 21.4742
+  }
+ },
+ "redundancia": {
+  "soltos_na_arenosa": 36.963190184049076,
+  "arenosa_nos_soltos": 93.05019305019306,
+  "soltos_no_resto": 0.47455839704719216
+ },
+ "sem_cerosidade": 60.04634227077127,
+ "biomas": {
+  "Amazônia": {
+   "n": 773,
+   "ordens_pct": {
+    "Argissolos": 31.0,
+    "Latossolos": 29.1,
+    "Plintossolos": 11.1,
+    "Nitossolos": 9.7,
+    "Neossolos": 6.5,
+    "Gleissolos": 4.1,
+    "Cambissolos": 3.6,
+    "Espodossolos": 1.3,
+    "outras": 1.2,
+    "Chernossolos": 0.8,
+    "Planossolos": 0.8,
+    "Luvissolos": 0.4,
+    "Vertissolos": 0.4
+   }
+  },
+  "Caatinga": {
+   "n": 516,
+   "ordens_pct": {
+    "Argissolos": 22.1,
+    "Latossolos": 16.7,
+    "Neossolos": 16.3,
+    "Planossolos": 11.0,
+    "Luvissolos": 10.7,
+    "Cambissolos": 7.2,
+    "Nitossolos": 5.4,
+    "outras": 3.5,
+    "Chernossolos": 2.9,
+    "Vertissolos": 1.9,
+    "Plintossolos": 1.7,
+    "Gleissolos": 0.4,
+    "Espodossolos": 0.2
+   }
+  },
+  "Cerrado": {
+   "n": 545,
+   "ordens_pct": {
+    "Latossolos": 47.7,
+    "Argissolos": 19.4,
+    "Neossolos": 13.0,
+    "Plintossolos": 5.0,
+    "Cambissolos": 4.4,
+    "Nitossolos": 4.0,
+    "Chernossolos": 2.2,
+    "Gleissolos": 1.7,
+    "outras": 1.5,
+    "Luvissolos": 0.4,
+    "Planossolos": 0.4,
+    "Espodossolos": 0.2,
+    "Organossolos": 0.2
+   }
+  },
+  "Mata Atlântica": {
+   "n": 1114,
+   "ordens_pct": {
+    "Argissolos": 31.4,
+    "Latossolos": 25.5,
+    "Cambissolos": 10.0,
+    "outras": 8.1,
+    "Neossolos": 7.5,
+    "Nitossolos": 4.9,
+    "Chernossolos": 3.4,
+    "Espodossolos": 2.8,
+    "Planossolos": 2.1,
+    "Gleissolos": 1.6,
+    "Luvissolos": 1.2,
+    "Organossolos": 0.8,
+    "Plintossolos": 0.5,
+    "Vertissolos": 0.2
+   }
+  },
+  "Pampa": {
+   "n": 19,
+   "ordens_pct": {
+    "Argissolos": 47.4,
+    "Chernossolos": 21.1,
+    "Plintossolos": 15.8,
+    "Neossolos": 10.5,
+    "outras": 5.3
+   }
+  },
+  "Pantanal": {
+   "n": 42,
+   "ordens_pct": {
+    "Argissolos": 23.8,
+    "Planossolos": 21.4,
+    "Neossolos": 14.3,
+    "Latossolos": 11.9,
+    "Espodossolos": 9.5,
+    "Plintossolos": 9.5,
+    "Chernossolos": 4.8,
+    "Gleissolos": 4.8
+   }
+  }
+ },
+ "voto_de_tres": 21.6,
+ "por_10_pontos_de_erro": 4.198848799146716
+}

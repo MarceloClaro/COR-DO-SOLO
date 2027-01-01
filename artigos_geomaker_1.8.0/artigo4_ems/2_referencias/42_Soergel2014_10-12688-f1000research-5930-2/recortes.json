@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "even the most careful software engineering practices in industry rarely achieve an error rate better than 1 per 1000 lines",
+    "pagina": "2 do PDF",
+    "autor": "Soergel",
+    "ano": 2014,
+    "justificativa_relevancia": "Dá a ordem de grandeza do problema na introdução.",
+    "id_trecho_manuscrito": "A4-02"
+  }
+]

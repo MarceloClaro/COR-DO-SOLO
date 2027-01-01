@@ -1,0 +1,26 @@
+{
+  "doi": "10.1016/j.softx.2022.101208",
+  "titulo": "pyfao56: FAO-56 evapotranspiration in Python",
+  "autores": [
+    "Thorp, K. R."
+  ],
+  "ano": 2022,
+  "fonte": "SoftwareX",
+  "licenca": "CC BY",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.060319+00:00",
+  "hash_resposta": "b51d921b4e1108ec9461e0a38666ed209522468b49cd6ec52413727d3797d084",
+  "allowed": false,
+  "referencia_abnt": "THORP, K. R. pyfao56: FAO-56 evapotranspiration in Python. SoftwareX, [S. l.], v. 19, 101208, 2022. DOI: https://doi.org/10.1016/j.softx.2022.101208.",
+  "doi_conferido": {
+    "doi": "10.1016/j.softx.2022.101208",
+    "url": "https://doi.org/10.1016/j.softx.2022.101208",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S2352711022001261"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

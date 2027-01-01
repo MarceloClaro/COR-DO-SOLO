@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "Nine independent validation datasets were used to assess prediction accuracies for soil class models, and results ranged between 24 and 58% and between 24 and 93% for GG and mPSC prediction accuracies, respectively.",
+    "pagina": "1 do PDF",
+    "autor": "Ramcharan",
+    "ano": 2018,
+    "justificativa_relevancia": "Mostra, em um país com muitos dados, que o acerto cai e varia bastante quando o teste vem de outro lugar.",
+    "id_trecho_manuscrito": "A3-26"
+  }
+]

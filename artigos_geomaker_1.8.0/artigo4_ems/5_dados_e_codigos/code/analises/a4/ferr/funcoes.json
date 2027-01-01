@@ -1,0 +1,6 @@
+{
+  "agua.js": ["limitar", "extremos", "maiorEt0", "propagarFaixa", "fracaoP", "pDoDia", "pDoLimiar", "balancoIntervalo", "decisao", "balancoIrrigado", "evaporacaoIntervalo", "caminhoSuperficie", "evaporacaoFaixa", "classeTextural", "brutos", "percentilSeco", "planoMensal", "salinidade", "et0Diaria"],
+  "agro.js": ["zarcAD", "et0Fao56", "mesDasEstacoes"],
+  "motor.js": ["recomendar", "probabilidades"],
+  "criterios.js": ["calagem", "observar"]
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "trecho_literal": "Where no wind data are available within the region, a value of 2 m s-1 can be used as a temporary estimate.",
+    "pagina": "143 do PDF; 105 impressa",
+    "autor": "Santos Pereira",
+    "ano": 2025,
+    "justificativa_relevancia": "É a alternativa mais simples testada no artigo: trocar o vento da NASA POWER por 2 m/s já reduz o RMSE de 20,2% para 16,6%.",
+    "id_trecho_manuscrito": "A4-19"
+  },
+  {
+    "trecho_literal": "Imported wind speed data can be used when making monthly estimates of evapotranspiration.",
+    "pagina": "142 do PDF; 104 impressa",
+    "autor": "Santos Pereira",
+    "ano": 2025,
+    "justificativa_relevancia": "Apoia o uso do vento de estações vizinhas em passo mensal, que é o centro da correção proposta.",
+    "id_trecho_manuscrito": "A4-19"
+  },
+  {
+    "trecho_literal": "can cause overestimation of ETo by as much as 20 to 30 percent when ignoring the influence of conditioning of the equilibrium boundary layer (EBL) by evaporative cooling",
+    "pagina": "88 do PDF; 50 impressa",
+    "autor": "Santos Pereira",
+    "ano": 2025,
+    "justificativa_relevancia": "Sustenta a limitação sobre estações em ambiente seco, cuja ET0 também pode sair alta.",
+    "id_trecho_manuscrito": "A4-19"
+  }
+]

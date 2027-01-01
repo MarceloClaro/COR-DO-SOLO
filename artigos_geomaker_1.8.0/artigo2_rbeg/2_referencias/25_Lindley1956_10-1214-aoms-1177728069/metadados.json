@@ -1,0 +1,26 @@
+{
+  "doi": "10.1214/aoms/1177728069",
+  "titulo": "On a measure of the information provided by an experiment",
+  "autores": [
+    "Lindley, D. V."
+  ],
+  "ano": 1956,
+  "fonte": "The Annals of Mathematical Statistics",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.424115+00:00",
+  "hash_resposta": "17c11073580de79c7f92dd8846b3676850c1200cfbb4f02c87140f73f9c6635b",
+  "allowed": false,
+  "referencia_abnt": "LINDLEY, D. V. On a measure of the information provided by an experiment. The Annals of Mathematical Statistics, [S. l.], v. 27, n. 4, p. 986-1005, 1956. DOI: https://doi.org/10.1214/aoms/1177728069.",
+  "doi_conferido": {
+    "doi": "10.1214/aoms/1177728069",
+    "url": "https://doi.org/10.1214/aoms/1177728069",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://projecteuclid.org/euclid.aoms/1177728069"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

@@ -1,0 +1,26 @@
+{
+  "doi": "10.21105/joss.01035",
+  "titulo": "nasapower: a NASA POWER global meteorology, surface solar energy and climatology data client for R",
+  "autores": [
+    "Sparks, A. H."
+  ],
+  "ano": 2018,
+  "fonte": "Journal of Open Source Software",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://joss.theoj.org/papers/10.21105/joss.01035.pdf",
+  "pdf_sha256": "e30040cab62e6df5ac7c1271e53a6c84b8aea101b19905585ca0b590ca9bb95d",
+  "data_consulta": "2026-12-29T03:31:12.058860+00:00",
+  "hash_resposta": "968aca2c31cfbb5693c8f025809ea3c12b63c9ca543981f2baf4f6fe16c229f1",
+  "allowed": true,
+  "referencia_abnt": "SPARKS, A. H. nasapower: a NASA POWER global meteorology, surface solar energy and climatology data client for R. Journal of Open Source Software, [S. l.], v. 3, n. 30, 1035, 2018. DOI: https://doi.org/10.21105/joss.01035.",
+  "doi_conferido": {
+    "doi": "10.21105/joss.01035",
+    "url": "https://doi.org/10.21105/joss.01035",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://joss.theoj.org/papers/10.21105/joss.01035"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

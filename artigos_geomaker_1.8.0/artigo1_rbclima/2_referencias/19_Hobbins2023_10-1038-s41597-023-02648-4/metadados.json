@@ -1,0 +1,39 @@
+{
+  "doi": "10.1038/s41597-023-02648-4",
+  "titulo": "A global long-term daily reanalysis of reference evapotranspiration for drought and food-security monitoring",
+  "autores": [
+    "Hobbins, M.",
+    "Jansma, T.",
+    "Sarmiento, D. P.",
+    "McNally, A. L.",
+    "Magadzire, T.",
+    "Jayanthi, H.",
+    "Turner, W.",
+    "Hoell, A.",
+    "Husak, G. J.",
+    "Senay, G. B.",
+    "Boiko, O.",
+    "Budde, M.",
+    "Mogane, P.",
+    "Dewes, C. F."
+  ],
+  "ano": 2023,
+  "fonte": "Scientific Data",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://repository.library.noaa.gov/view/noaa/67751/noaa_67751_DS1.pdf",
+  "pdf_sha256": "8e30a1ad2baa34547ce50aba3a751bc12725a8cfc8ab19a2a29b1b953bda44f5",
+  "data_consulta": "2026-12-29T03:31:11.942435+00:00",
+  "hash_resposta": "04555965a9abb5eeba2a8eba0107347467d50695172a42c6cddf2250d65ec64b",
+  "allowed": true,
+  "referencia_abnt": "HOBBINS, M. et al. A global long-term daily reanalysis of reference evapotranspiration for drought and food-security monitoring. Scientific Data, London, v. 10, n. 1, 746, 2023. DOI: https://doi.org/10.1038/s41597-023-02648-4.",
+  "doi_conferido": {
+    "doi": "10.1038/s41597-023-02648-4",
+    "url": "https://doi.org/10.1038/s41597-023-02648-4",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.nature.com/articles/s41597-023-02648-4"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página 16 do PDF"
+}

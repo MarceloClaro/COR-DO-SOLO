@@ -1,0 +1,29 @@
+{
+  "doi": "10.1016/j.jocs.2021.101347",
+  "titulo": "Unit and regression tests of scientific software: a study on SWMM",
+  "autores": [
+    "Peng, Z.",
+    "Lin, X.-Y.",
+    "Simon, M. A.",
+    "Niu, N."
+  ],
+  "ano": 2021,
+  "fonte": "Journal of Computational Science",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.295133+00:00",
+  "hash_resposta": "c9dd8a26f7812f1c77f36ef1baa68ea2b00bc4b7c78ec3c5746ca4d3f2b53180",
+  "allowed": false,
+  "referencia_abnt": "PENG, Z. et al. Unit and regression tests of scientific software: a study on SWMM. Journal of Computational Science, [S. l.], v. 53, 101347, 2021. DOI: https://doi.org/10.1016/j.jocs.2021.101347.",
+  "doi_conferido": {
+    "doi": "10.1016/j.jocs.2021.101347",
+    "url": "https://doi.org/10.1016/j.jocs.2021.101347",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S1877750321000442"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 27/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

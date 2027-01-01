@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "nasapower is an R (R Core Team, 2018) package providing functionality to interface with the NASA POWER API (Stackhouse et al., 2018) for reproducible data retrieval using R.",
+    "pagina": "1 do PDF",
+    "autor": "Sparks",
+    "ano": 2018,
+    "justificativa_relevancia": "Mostra que o acesso à NASA POWER é fácil e está automatizado, uma das razões de seu uso crescente.",
+    "id_trecho_manuscrito": "A1-03"
+  }
+]

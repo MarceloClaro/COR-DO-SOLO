@@ -1,0 +1,28 @@
+{
+  "doi": "10.1016/j.envsoft.2010.10.014",
+  "titulo": "Simple software processes and tests improve the reliability and usefulness of a model",
+  "autores": [
+    "Holzworth, D. P.",
+    "Huth, N. I.",
+    "Voil, P. G. de"
+  ],
+  "ano": 2011,
+  "fonte": "Environmental Modelling & Software",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.259294+00:00",
+  "hash_resposta": "4b05f6d77c9c863ba43bdc112317708c0c0e2c052f160a283cd787f972434d31",
+  "allowed": false,
+  "referencia_abnt": "HOLZWORTH, D. P.; HUTH, N. I.; VOIL, P. G. de. Simple software processes and tests improve the reliability and usefulness of a model. Environmental Modelling & Software, Oxford, v. 26, n. 4, p. 510-516, 2011. DOI: https://doi.org/10.1016/j.envsoft.2010.10.014.",
+  "doi_conferido": {
+    "doi": "10.1016/j.envsoft.2010.10.014",
+    "url": "https://doi.org/10.1016/j.envsoft.2010.10.014",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S1364815210002860"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 29/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

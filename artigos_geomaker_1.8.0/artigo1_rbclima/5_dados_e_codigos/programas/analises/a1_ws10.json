@@ -1,0 +1,186 @@
+{
+ "dias_sem_ws10": 0,
+ "conversao_fao": 0.748,
+ "regioes": {
+  "BR": {
+   "n": 4112,
+   "ws2m": {
+    "vies_pct": 9.72,
+    "rmse_pct": 20.19
+   },
+   "ws10m_x_0748": {
+    "vies_pct": 14.79,
+    "rmse_pct": 22.64
+   },
+   "vento10_estacao": 1.9,
+   "vento10_power": 2.91,
+   "vento2_estacao": 1.42,
+   "vento2_power": 1.79,
+   "razao_ws2_ws10": [
+    0.079,
+    0.643,
+    0.751
+   ],
+   "razao_power_estacao_10m": [
+    0.61,
+    1.61,
+    3.59
+   ],
+   "razao_power_estacao_2m": [
+    0.08,
+    1.39,
+    3.15
+   ]
+  },
+  "N": {
+   "n": 401,
+   "ws2m": {
+    "vies_pct": 4.15,
+    "rmse_pct": 17.49
+   },
+   "ws10m_x_0748": {
+    "vies_pct": 9.17,
+    "rmse_pct": 19.98
+   },
+   "vento10_estacao": 1.4,
+   "vento10_power": 1.84,
+   "vento2_estacao": 1.05,
+   "vento2_power": 1.01,
+   "razao_ws2_ws10": [
+    0.042,
+    0.535,
+    0.679
+   ],
+   "razao_power_estacao_10m": [
+    0.55,
+    1.2,
+    2.91
+   ],
+   "razao_power_estacao_2m": [
+    0.05,
+    0.72,
+    2.56
+   ]
+  },
+  "NE": {
+   "n": 793,
+   "ws2m": {
+    "vies_pct": 19.3,
+    "rmse_pct": 25.94
+   },
+   "ws10m_x_0748": {
+    "vies_pct": 23.2,
+    "rmse_pct": 28.22
+   },
+   "vento10_estacao": 2.07,
+   "vento10_power": 3.86,
+   "vento2_estacao": 1.55,
+   "vento2_power": 2.58,
+   "razao_ws2_ws10": [
+    0.088,
+    0.683,
+    0.779
+   ],
+   "razao_power_estacao_10m": [
+    0.86,
+    1.8,
+    4.16
+   ],
+   "razao_power_estacao_2m": [
+    0.13,
+    1.71,
+    3.84
+   ]
+  },
+  "CO": {
+   "n": 766,
+   "ws2m": {
+    "vies_pct": 11.27,
+    "rmse_pct": 19.88
+   },
+   "ws10m_x_0748": {
+    "vies_pct": 18.05,
+    "rmse_pct": 24.04
+   },
+   "vento10_estacao": 1.72,
+   "vento10_power": 2.68,
+   "vento2_estacao": 1.28,
+   "vento2_power": 1.61,
+   "razao_ws2_ws10": [
+    0.089,
+    0.636,
+    0.684
+   ],
+   "razao_power_estacao_10m": [
+    0.63,
+    1.57,
+    3.06
+   ],
+   "razao_power_estacao_2m": [
+    0.07,
+    1.32,
+    2.66
+   ]
+  },
+  "SE": {
+   "n": 1431,
+   "ws2m": {
+    "vies_pct": 11.11,
+    "rmse_pct": 18.25
+   },
+   "ws10m_x_0748": {
+    "vies_pct": 15.52,
+    "rmse_pct": 21.45
+   },
+   "vento10_estacao": 1.75,
+   "vento10_power": 3.01,
+   "vento2_estacao": 1.31,
+   "vento2_power": 1.93,
+   "razao_ws2_ws10": [
+    0.309,
+    0.655,
+    0.756
+   ],
+   "razao_power_estacao_10m": [
+    0.9,
+    1.8,
+    3.85
+   ],
+   "razao_power_estacao_2m": [
+    0.47,
+    1.56,
+    3.56
+   ]
+  },
+  "S": {
+   "n": 721,
+   "ws2m": {
+    "vies_pct": -4.33,
+    "rmse_pct": 13.33
+   },
+   "ws10m_x_0748": {
+    "vies_pct": 1.67,
+    "rmse_pct": 10.82
+   },
+   "vento10_estacao": 2.45,
+   "vento10_power": 2.53,
+   "vento2_estacao": 1.84,
+   "vento2_power": 1.3,
+   "razao_ws2_ws10": [
+    0.053,
+    0.456,
+    0.781
+   ],
+   "razao_power_estacao_10m": [
+    0.44,
+    1.01,
+    2.38
+   ],
+   "razao_power_estacao_2m": [
+    0.04,
+    0.49,
+    2.23
+   ]
+  }
+ }
+}

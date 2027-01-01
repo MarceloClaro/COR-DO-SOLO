@@ -1,0 +1,30 @@
+{
+  "doi": "10.1016/j.geoderma.2014.01.019",
+  "titulo": "Soil classification using visible/near-infrared diffuse reflectance spectra from multiple depths",
+  "autores": [
+    "Vasques, G. M.",
+    "Demattê, J. A. M.",
+    "Viscarra Rossel, R. A.",
+    "Ramírez-López, L.",
+    "Terra, F. S."
+  ],
+  "ano": 2014,
+  "fonte": "Geoderma",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.527040+00:00",
+  "hash_resposta": "2707da6b616550daeae6ec388e0c4336fafe47184ae2267c91ce199d989441b9",
+  "allowed": false,
+  "referencia_abnt": "VASQUES, G. M. et al. Soil classification using visible/near-infrared diffuse reflectance spectra from multiple depths. Geoderma, Amsterdam, v. 223-225, p. 73-78, 2014. DOI: https://doi.org/10.1016/j.geoderma.2014.01.019.",
+  "doi_conferido": {
+    "doi": "10.1016/j.geoderma.2014.01.019",
+    "url": "https://doi.org/10.1016/j.geoderma.2014.01.019",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0016706114000445"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 29/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

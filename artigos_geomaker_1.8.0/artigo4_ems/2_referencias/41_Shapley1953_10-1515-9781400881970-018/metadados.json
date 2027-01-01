@@ -1,0 +1,26 @@
+{
+  "doi": "10.1515/9781400881970-018",
+  "titulo": "A value for n-person games",
+  "autores": [
+    "Shapley, L. S."
+  ],
+  "ano": 1953,
+  "fonte": "Princeton University Press eBooks",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.372223+00:00",
+  "hash_resposta": "bb8f1fab1aa4180c930375f019abac0ea7d1e50e6e103ac848993e174a1588f0",
+  "allowed": false,
+  "referencia_abnt": "SHAPLEY, L. S. A value for n-person games. In: KUHN, H. W.; TUCKER, A. W. (org.). Contributions to the Theory of Games, Volume II. Princeton: Princeton University Press, 1953. p. 307-318. DOI: https://doi.org/10.1515/9781400881970-018.",
+  "doi_conferido": {
+    "doi": "10.1515/9781400881970-018",
+    "url": "https://doi.org/10.1515/9781400881970-018",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.degruyter.com/document/doi/10.1515/9781400881970-018/html"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 20/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

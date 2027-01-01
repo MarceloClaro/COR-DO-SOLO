@@ -1,0 +1,27 @@
+{
+  "doi": "10.1007/978-3-030-79876-5_37",
+  "titulo": "The Lean 4 theorem prover and programming language",
+  "autores": [
+    "de Moura, L.",
+    "Ullrich, S."
+  ],
+  "ano": 2021,
+  "fonte": "Lecture Notes in Computer Science",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://publikationen.bibliothek.kit.edu/1000142109/141380002",
+  "pdf_sha256": "e1fc635e3e6e84572240316d34275592cca99a871b45005456c4ac4690764f9b",
+  "data_consulta": "2026-12-29T03:31:12.291071+00:00",
+  "hash_resposta": "43ebdb414386127e744dc8c88a055081ff66199f92a5f081bb8c9194b62da347",
+  "allowed": true,
+  "referencia_abnt": "MOURA, L. de; ULLRICH, S. The Lean 4 theorem prover and programming language. In: Automated Deduction – CADE 28. Cham: Springer, 2021. p. 625-635. DOI: https://doi.org/10.1007/978-3-030-79876-5_37.",
+  "doi_conferido": {
+    "doi": "10.1007/978-3-030-79876-5_37",
+    "url": "https://doi.org/10.1007/978-3-030-79876-5_37",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://link.springer.com/10.1007/978-3-030-79876-5_37"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "última página do PDF"
+}

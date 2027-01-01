@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "Mutation Testing techniques and tools are reaching a state of maturity and applicability",
+    "pagina": "resumo",
+    "autor": "Jia",
+    "ano": 2011,
+    "justificativa_relevancia": "Apoia o uso de tipos de defeito consagrados, com dois tipos acrescentados para imitar erros de digitação.",
+    "id_trecho_manuscrito": "A4-16"
+  },
+  {
+    "trecho_literal": "Mutation Testing techniques and tools are reaching a state of maturity and applicability",
+    "pagina": "resumo",
+    "autor": "Jia",
+    "ano": 2011,
+    "justificativa_relevancia": "Apoia o uso de tipos de defeito consagrados, com dois tipos acrescentados para imitar erros de digitação.",
+    "id_trecho_manuscrito": "A4-22"
+  }
+]

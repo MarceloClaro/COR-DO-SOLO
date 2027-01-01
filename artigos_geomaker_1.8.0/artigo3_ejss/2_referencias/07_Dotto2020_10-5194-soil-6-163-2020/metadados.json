@@ -1,0 +1,29 @@
+{
+  "doi": "10.5194/soil-6-163-2020",
+  "titulo": "Soil environment grouping system based on spectral, climate, and terrain data: a quantitative branch of soil series",
+  "autores": [
+    "Dotto, A. C.",
+    "Demattê, J. A. M.",
+    "Viscarra Rossel, R. A.",
+    "Rizzo, R."
+  ],
+  "ano": 2020,
+  "fonte": "SOIL",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://soil.copernicus.org/articles/6/163/2020/soil-6-163-2020.pdf",
+  "pdf_sha256": "9f9519fa87404d33e1c360c41c3b0a9569a2c160f3b8fbbf9acb2f98865c8747",
+  "data_consulta": "2026-12-29T03:31:04.241725+00:00",
+  "hash_resposta": "fad38a617b8b4d9b95f44c2b9df36f13fadbc35295c05537c3f912c8bb2b133e",
+  "allowed": true,
+  "referencia_abnt": "DOTTO, A. C. et al. Soil environment grouping system based on spectral, climate, and terrain data: a quantitative branch of soil series. SOIL, [S. l.], v. 6, n. 1, p. 163-177, 2020. DOI: https://doi.org/10.5194/soil-6-163-2020.",
+  "doi_conferido": {
+    "doi": "10.5194/soil-6-163-2020",
+    "url": "https://doi.org/10.5194/soil-6-163-2020",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://soil.copernicus.org/articles/6/163/2020/"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

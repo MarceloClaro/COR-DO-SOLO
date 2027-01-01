@@ -1,0 +1,27 @@
+{
+  "doi": "10.46789/edugeo.v14i24.1478",
+  "titulo": "Fundamentos do raciocínio geográfico e educação geográfica brasileira",
+  "autores": [
+    "Pereira, C. M. R. B.",
+    "Castellar, S. M. V."
+  ],
+  "ano": 2024,
+  "fonte": "Revista Brasileira de Educação em Geografia",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://www.revistaedugeo.com.br/revistaedugeo/article/download/1478/658",
+  "pdf_sha256": "74e0377cd622179cb1b9777a07cc86a6d89e10fa57c4ce6204a5be5359b5199e",
+  "data_consulta": "2026-12-29T03:31:04.486495+00:00",
+  "hash_resposta": "07f77908bed6ed39471b7497416767c7bebbb7cd6e5a42253406fbebc060e658",
+  "allowed": true,
+  "referencia_abnt": "PEREIRA, C. M. R. B.; CASTELLAR, S. M. V. Fundamentos do raciocínio geográfico e educação geográfica brasileira. Revista Brasileira de Educação em Geografia, Campinas, v. 14, n. 24, p. 5-30, 2024. DOI: https://doi.org/10.46789/edugeo.v14i24.1478.",
+  "doi_conferido": {
+    "doi": "10.46789/edugeo.v14i24.1478",
+    "url": "https://doi.org/10.46789/edugeo.v14i24.1478",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.revistaedugeo.com.br/revistaedugeo/article/view/1478"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

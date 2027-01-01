@@ -1,0 +1,31 @@
+{
+  "doi": "10.5194/soil-9-277-2023",
+  "titulo": "Accuracy of regional-to-global soil maps for on-farm decision-making: are soil maps “good enough”?",
+  "autores": [
+    "Maynard, J. J.",
+    "Yeboah, E.",
+    "Owusu, S.",
+    "Buenemann, M.",
+    "Neff, J. C.",
+    "Herrick, J. E."
+  ],
+  "ano": 2023,
+  "fonte": "SOIL",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://soil.copernicus.org/articles/9/277/2023/soil-9-277-2023.pdf",
+  "pdf_sha256": "f442dd84d83ce0e88b243335a4f4a4c630f7cdfca47d54872dbc8a0b0ce021d4",
+  "data_consulta": "2026-12-29T03:31:04.382513+00:00",
+  "hash_resposta": "9661605dc9b4b6fa0ffd96590ed9d4d9d14219345560ff8164d2e3823304b32e",
+  "allowed": true,
+  "referencia_abnt": "MAYNARD, J. J. et al. Accuracy of regional-to-global soil maps for on-farm decision-making: are soil maps “good enough”? SOIL, [S. l.], v. 9, n. 1, p. 277-300, 2023. DOI: https://doi.org/10.5194/soil-9-277-2023.",
+  "doi_conferido": {
+    "doi": "10.5194/soil-9-277-2023",
+    "url": "https://doi.org/10.5194/soil-9-277-2023",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://soil.copernicus.org/articles/9/277/2023/"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

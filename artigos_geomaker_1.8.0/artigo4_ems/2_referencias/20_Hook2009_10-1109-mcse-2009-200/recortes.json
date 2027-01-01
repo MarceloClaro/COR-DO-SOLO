@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "a few well-designed tests can detect many code faults and that reducing error tolerances is often more effective than running additional tests",
+    "pagina": "resumo",
+    "autor": "Hook",
+    "ano": 2009,
+    "justificativa_relevancia": "Antecipa um dos achados principais do artigo, o de que doze entradas bastam para os 31 defeitos visíveis que escaparam.",
+    "id_trecho_manuscrito": "A4-17"
+  },
+  {
+    "trecho_literal": "a few well-designed tests can detect many code faults and that reducing error tolerances is often more effective than running additional tests",
+    "pagina": "resumo",
+    "autor": "Hook",
+    "ano": 2009,
+    "justificativa_relevancia": "Antecipa um dos achados principais do artigo, o de que doze entradas bastam para os 31 defeitos visíveis que escaparam.",
+    "id_trecho_manuscrito": "A4-30"
+  }
+]

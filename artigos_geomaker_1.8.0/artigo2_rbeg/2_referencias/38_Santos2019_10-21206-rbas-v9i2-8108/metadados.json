@@ -1,0 +1,32 @@
+{
+  "doi": "10.21206/rbas.v9i2.8108",
+  "titulo": "Educação em solos no Maciço de Baturité: experiência com alunos do ensino fundamental",
+  "autores": [
+    "Santos, R. A. F. dos",
+    "Blum, S. C.",
+    "Santos, S. F. da C. B. dos",
+    "Soares, S. da C.",
+    "Cardoso, E. R. da C.",
+    "Ramos, E. G.",
+    "Zuliani, D. Q."
+  ],
+  "ano": 2019,
+  "fonte": "Revista Brasileira de Agropecuária Sustentável",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://periodicos.ufv.br/rbas/article/download/8108/pdf",
+  "pdf_sha256": "c57d2893f718350b2bd2fd6da6116ec84b3ed427983a554be5fdc96cfff54ef3",
+  "data_consulta": "2026-12-29T03:31:04.546520+00:00",
+  "hash_resposta": "1c7f2c67253a82be0be8a494e806d930b3cc3c0d3eaa7d499eb04c7124a4fe67",
+  "allowed": true,
+  "referencia_abnt": "SANTOS, R. A. F. dos et al. Educação em solos no Maciço de Baturité: experiência com alunos do ensino fundamental. Revista Brasileira de Agropecuária Sustentável, Viçosa, MG, v. 9, n. 2, p. 52-60, 2019. DOI: https://doi.org/10.21206/rbas.v9i2.8108.",
+  "doi_conferido": {
+    "doi": "10.21206/rbas.v9i2.8108",
+    "url": "https://doi.org/10.21206/rbas.v9i2.8108",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://periodicos.ufv.br/ojs/rbas/article/view/8108"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

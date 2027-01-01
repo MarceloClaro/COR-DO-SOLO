@@ -1,0 +1,27 @@
+{
+  "doi": "10.31417/educitec.v3i05.153",
+  "titulo": "Aula de campo no ensino de solos",
+  "autores": [
+    "Oliveira, A. N. S.",
+    "Marques, J. D. de O."
+  ],
+  "ano": 2017,
+  "fonte": "Educitec: Revista de Estudos e Pesquisas sobre Ensino Tecnológico",
+  "licenca": "CC BY",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.482433+00:00",
+  "hash_resposta": "043f4334039e855e4237e2268d39fe89afdd6f06dcba52a5c5cf26f7ab087a6d",
+  "allowed": false,
+  "referencia_abnt": "OLIVEIRA, A. N. S.; MARQUES, J. D. de O. Aula de campo no ensino de solos. Educitec: Revista de Estudos e Pesquisas sobre Ensino Tecnológico, Manaus, v. 3, n. 5, p. 33-47, 2017. DOI: https://doi.org/10.31417/educitec.v3i05.153.",
+  "doi_conferido": {
+    "doi": "10.31417/educitec.v3i05.153",
+    "url": "https://doi.org/10.31417/educitec.v3i05.153",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://200.129.168.14:9000/educitec/index.php/teste/article/view/153"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

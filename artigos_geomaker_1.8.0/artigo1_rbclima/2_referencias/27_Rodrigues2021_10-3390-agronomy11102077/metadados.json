@@ -1,0 +1,27 @@
+{
+  "doi": "10.3390/agronomy11102077",
+  "titulo": "Estimation of daily reference evapotranspiration from NASA POWER reanalysis products in a hot summer Mediterranean climate",
+  "autores": [
+    "Rodrigues, G. C.",
+    "Braga, R. P."
+  ],
+  "ano": 2021,
+  "fonte": "Agronomy",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://www.mdpi.com/2073-4395/11/10/2077/pdf?version=1634636822",
+  "pdf_sha256": "044d7db25810f7345e1f12bcbe55a75283dcfa168a000cb1a06c9d29afae1d1c",
+  "data_consulta": "2026-12-29T03:31:11.959507+00:00",
+  "hash_resposta": "270cd74dc0178b523f66e438bf0e3dc16d4743ed59fe0d437944f54f8d58c377",
+  "allowed": true,
+  "referencia_abnt": "RODRIGUES, G. C.; BRAGA, R. P. Estimation of daily reference evapotranspiration from NASA POWER reanalysis products in a hot summer Mediterranean climate. Agronomy, Basel, v. 11, n. 10, 2077, 2021. DOI: https://doi.org/10.3390/agronomy11102077.",
+  "doi_conferido": {
+    "doi": "10.3390/agronomy11102077",
+    "url": "https://doi.org/10.3390/agronomy11102077",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.mdpi.com/2073-4395/11/10/2077"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

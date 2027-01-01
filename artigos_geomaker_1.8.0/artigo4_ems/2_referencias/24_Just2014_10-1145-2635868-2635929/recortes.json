@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "The results show a statistically significant correlation between mutant detection and real fault detection, independently of code coverage.",
+    "pagina": "resumo",
+    "autor": "Just",
+    "ano": 2014,
+    "justificativa_relevancia": "Sustenta o passo mais importante do método do artigo, o de concluir algo sobre defeitos reais a partir dos semeados.",
+    "id_trecho_manuscrito": "A4-17"
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "doi": "10.1016/j.procs.2010.04.165",
+  "titulo": "Investigating test selection techniques for scientific software using Hook’s mutation sensitivity testing",
+  "autores": [
+    "Gray, R.",
+    "Kelly, D."
+  ],
+  "ano": 2010,
+  "fonte": "Procedia Computer Science",
+  "licenca": "CC BY-NC-ND",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.252207+00:00",
+  "hash_resposta": "e8909b903ad0e087b6dc7f9bf40a8cc309b8319c6883c3e9da25f060609a0179",
+  "allowed": false,
+  "referencia_abnt": "GRAY, R.; KELLY, D. Investigating test selection techniques for scientific software using Hook’s mutation sensitivity testing. Procedia Computer Science, [S. l.], v. 1, n. 1, p. 1487-1494, 2010. DOI: https://doi.org/10.1016/j.procs.2010.04.165.",
+  "doi_conferido": {
+    "doi": "10.1016/j.procs.2010.04.165",
+    "url": "https://doi.org/10.1016/j.procs.2010.04.165",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S1877050910001663"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

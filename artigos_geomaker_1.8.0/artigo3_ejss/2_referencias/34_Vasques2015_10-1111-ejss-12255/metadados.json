@@ -1,0 +1,32 @@
+{
+  "doi": "10.1111/ejss.12255",
+  "titulo": "Integrating geospatial and multi-depth laboratory spectral data for mapping soil classes in a geologically complex area in southeastern Brazil",
+  "autores": [
+    "Vasques, G. M.",
+    "Demattê, J. A. M.",
+    "Viscarra Rossel, R. A.",
+    "Ramírez-López, L.",
+    "Terra, F. S.",
+    "Rizzo, R.",
+    "Souza Filho, C. R. de"
+  ],
+  "ano": 2015,
+  "fonte": "European Journal of Soil Science",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.525926+00:00",
+  "hash_resposta": "f6662bdc6a07065c5c7a9201c46e29939b1acde07bb5c86f48bd6116f78755c6",
+  "allowed": false,
+  "referencia_abnt": "VASQUES, G. M. et al. Integrating geospatial and multi-depth laboratory spectral data for mapping soil classes in a geologically complex area in southeastern Brazil. European Journal of Soil Science, [S. l.], v. 66, n. 4, p. 767-779, 2015. DOI: https://doi.org/10.1111/ejss.12255.",
+  "doi_conferido": {
+    "doi": "10.1111/ejss.12255",
+    "url": "https://doi.org/10.1111/ejss.12255",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://bsssjournals.onlinelibrary.wiley.com/doi/10.1111/ejss.12255"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

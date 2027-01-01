@@ -1,0 +1,26 @@
+{
+  "doi": "10.1214/aos/1013203451",
+  "titulo": "Greedy function approximation: a gradient boosting machine",
+  "autores": [
+    "Friedman, J. H."
+  ],
+  "ano": 2001,
+  "fonte": "The Annals of Statistics",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.253528+00:00",
+  "hash_resposta": "bb04a0ee7b588a3f53066846b0ff40d781dbcb75e0832fa7362d79ccb6753058",
+  "allowed": false,
+  "referencia_abnt": "FRIEDMAN, J. H. Greedy function approximation: a gradient boosting machine. The Annals of Statistics, [S. l.], v. 29, n. 5, p. 1189-1232, 2001. DOI: https://doi.org/10.1214/aos/1013203451.",
+  "doi_conferido": {
+    "doi": "10.1214/aos/1013203451",
+    "url": "https://doi.org/10.1214/aos/1013203451",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://projecteuclid.org/journals/annals-of-statistics/volume-29/issue-5/Greedy-function-approximation-A-gradient-boosting-machine/10.1214/aos/1013203451.full"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

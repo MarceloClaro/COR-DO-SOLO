@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "proper scoring rules encourage the forecaster to make careful assessments and to be honest",
+    "pagina": "resumo",
+    "autor": "Gneiting",
+    "ano": 2007,
+    "justificativa_relevancia": "Justifica avaliar o classificador pela perda logarítmica, e não só pela taxa de acerto.",
+    "id_trecho_manuscrito": "A3-22"
+  }
+]

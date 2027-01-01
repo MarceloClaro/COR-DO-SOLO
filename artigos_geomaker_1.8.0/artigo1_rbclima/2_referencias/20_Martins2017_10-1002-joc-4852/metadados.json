@@ -1,0 +1,31 @@
+{
+  "doi": "10.1002/joc.4852",
+  "titulo": "Assessing reference evapotranspiration estimation from reanalysis weather products. An application to the Iberian Peninsula",
+  "autores": [
+    "Martins, D.",
+    "Paredes, P.",
+    "Raziei, T.",
+    "Pires, C.",
+    "Cadima, J. F. C. L.",
+    "Pereira, L. S."
+  ],
+  "ano": 2017,
+  "fonte": "International Journal of Climatology",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.948762+00:00",
+  "hash_resposta": "0b4befd6ec9a406064c6d14ede220368f2dba0186e7abfe6c0af1f69861c469e",
+  "allowed": false,
+  "referencia_abnt": "MARTINS, D. et al. Assessing reference evapotranspiration estimation from reanalysis weather products. An application to the Iberian Peninsula. International Journal of Climatology, Chichester, v. 37, n. 5, p. 2378-2397, 2017. DOI: https://doi.org/10.1002/joc.4852.",
+  "doi_conferido": {
+    "doi": "10.1002/joc.4852",
+    "url": "https://doi.org/10.1002/joc.4852",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://rmets.onlinelibrary.wiley.com/doi/10.1002/joc.4852"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

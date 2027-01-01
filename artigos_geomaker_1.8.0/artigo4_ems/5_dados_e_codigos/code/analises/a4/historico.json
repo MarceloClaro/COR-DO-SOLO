@@ -1,0 +1,70 @@
+{
+ "versao": "8bc48c2 2026-12-24 13:19:59 +0000 Laudo com água no solo, evaporação e irrigação e quadro dos mapas (1.8.0, parte 3a)",
+ "unidade": {
+  "codigo": 0,
+  "linhas": [
+   "# tests 61",
+   "# pass 61",
+   "# fail 0"
+  ]
+ },
+ "paridade": {
+  "arquivos": [
+   "test_agua.py"
+  ],
+  "codigo": 0,
+  "fim": "25 passed in 2.36s"
+ },
+ "composicoes": 501501,
+ "js_x_python": 0,
+ "js_x_corrigido": 6,
+ "quais": [
+  {
+   "areia": 878,
+   "silte": 66,
+   "argila": 56,
+   "antes": "Sand",
+   "certo": "Loamy sand"
+  },
+  {
+   "areia": 883,
+   "silte": 51,
+   "argila": 66,
+   "antes": "Sand",
+   "certo": "Loamy sand"
+  },
+  {
+   "areia": 888,
+   "silte": 36,
+   "argila": 76,
+   "antes": "Sand",
+   "certo": "Loamy sand"
+  },
+  {
+   "areia": 893,
+   "silte": 21,
+   "argila": 86,
+   "antes": "Sand",
+   "certo": "Loamy sand"
+  },
+  {
+   "areia": 896,
+   "silte": 12,
+   "argila": 92,
+   "antes": "Sand",
+   "certo": "Loamy sand"
+  },
+  {
+   "areia": 898,
+   "silte": 6,
+   "argila": 96,
+   "antes": "Sand",
+   "certo": "Loamy sand"
+  }
+ ],
+ "grade_exata": {
+  "tipo": "str",
+  "n": 501501,
+  "amostra": "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllll"
+ }
+}

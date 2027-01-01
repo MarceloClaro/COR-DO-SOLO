@@ -1,0 +1,28 @@
+{
+  "doi": "10.1016/j.nexus.2026.100964",
+  "titulo": "A formal verification framework for smart irrigation systems under weather uncertainty using probabilistic model checking",
+  "autores": [
+    "Ashraf, S.",
+    "Hasan, O.",
+    "Abed, S."
+  ],
+  "ano": 2026,
+  "fonte": "Energy Nexus",
+  "licenca": "CC BY-NC",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.220288+00:00",
+  "hash_resposta": "2479cbfe57f41039d555fb48a64162260e283e1076d5174a110e53e405141a60",
+  "allowed": false,
+  "referencia_abnt": "ASHRAF, S.; HASAN, O.; ABED, S. A formal verification framework for smart irrigation systems under weather uncertainty using probabilistic model checking. Energy Nexus, [S. l.], v. 25, 100964, 2026. DOI: https://doi.org/10.1016/j.nexus.2026.100964.",
+  "doi_conferido": {
+    "doi": "10.1016/j.nexus.2026.100964",
+    "url": "https://doi.org/10.1016/j.nexus.2026.100964",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S2772427126003360"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

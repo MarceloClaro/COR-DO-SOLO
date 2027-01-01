@@ -1,0 +1,27 @@
+{
+  "doi": "10.1007/s11749-018-0599-x",
+  "titulo": "Comparing implementations of global and local indicators of spatial association",
+  "autores": [
+    "Bivand, R. S.",
+    "Wong, D. W. S."
+  ],
+  "ano": 2018,
+  "fonte": "TEST",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.903941+00:00",
+  "hash_resposta": "2bb2577686d018b9fc380f5246cb1522ed2ae62ab2f2f72169b2d7ab57ddf50a",
+  "allowed": false,
+  "referencia_abnt": "BIVAND, R. S.; WONG, D. W. S. Comparing implementations of global and local indicators of spatial association. TEST, [S. l.], v. 27, n. 3, p. 716-748, 2018. DOI: https://doi.org/10.1007/s11749-018-0599-x.",
+  "doi_conferido": {
+    "doi": "10.1007/s11749-018-0599-x",
+    "url": "https://doi.org/10.1007/s11749-018-0599-x",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://link.springer.com/10.1007/s11749-018-0599-x"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 25/11/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

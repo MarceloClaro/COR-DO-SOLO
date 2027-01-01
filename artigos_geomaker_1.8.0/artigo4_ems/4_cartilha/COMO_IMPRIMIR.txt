@@ -1,0 +1,18 @@
+Cartilha 4 · EMS (quadrinhos, A4)
+
+ARQUIVOS
+- cartilha_ems_A4.pdf: 20 páginas A4 (capa, 18 páginas de conteúdo e contracapa). Para ler na tela ou imprimir página a página.
+- cartilha_ems_impressao_A4_frente_verso.pdf: 10 páginas de A4 em paisagem, que são 5 folhas impressas frente e verso. Cada lado traz 2 páginas do livro, reduzidas para metade da folha. Use este arquivo para imprimir no formato de livro, em impressora A4 comum.
+
+COMO IMPRIMIR NO FORMATO LIVRO (A4 FRENTE E VERSO)
+1. Imprima o arquivo de impressão em papel A4, frente e verso, com escala de 100% (sem "ajustar à página" nem "ajustar ao tamanho").
+2. Na caixa de impressão, escolha frente e verso com virar pela borda curta (o lado de 21 cm). Se o verso sair de cabeça para baixo, troque para virar pela borda longa.
+3. Dobre cada folha ao meio, no vinco central. Junte 5 folhas dobradas, uma dentro da outra, e grampeie no vinco. O caderno fica com 20 páginas.
+
+TAMANHO DO LIVRO
+- Depois de dobrado, o livro fica em A5 (14,8 x 21 cm). Cada página do livro sai com cerca de 71% do tamanho da versão A4 de leitura, por isso o texto é menor. Para ler com mais conforto, use o arquivo cartilha_ems_A4.pdf na tela ou impresso em A4.
+
+OBSERVAÇÕES
+- Os arquivos não têm sangria (margem para corte). Para gráfica profissional, peça a versão com sangria.
+- Personagens fictícios, inspirados no trabalho de campo. Imagens ilustrativas geradas por inteligência artificial.
+- Cartilha de divulgação. Não faz parte da submissão ao periódico.

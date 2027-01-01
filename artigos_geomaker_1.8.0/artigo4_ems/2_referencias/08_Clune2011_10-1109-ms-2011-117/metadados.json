@@ -1,0 +1,27 @@
+{
+  "doi": "10.1109/ms.2011.117",
+  "titulo": "Software testing and verification in climate model development",
+  "autores": [
+    "Clune, T. L.",
+    "Rood, R. B."
+  ],
+  "ano": 2011,
+  "fonte": "IEEE Software",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.236503+00:00",
+  "hash_resposta": "5205261d06e7bfb83983111be5c57abadc9c50e3e52a14c6c39d2bc6b2a75894",
+  "allowed": false,
+  "referencia_abnt": "CLUNE, T. L.; ROOD, R. B. Software testing and verification in climate model development. IEEE Software, [S. l.], v. 28, n. 6, p. 49-55, 2011. DOI: https://doi.org/10.1109/MS.2011.117.",
+  "doi_conferido": {
+    "doi": "10.1109/MS.2011.117",
+    "url": "https://doi.org/10.1109/MS.2011.117",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://ieeexplore.ieee.org/document/5999647/"
+  },
+  "como_foi_lida": "Texto completo em cópia aberta, que não pode ser distribuída aqui. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

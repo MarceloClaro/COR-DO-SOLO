@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "The gridded weather data sets generally overestimated the standardized Penman-Monteith ETref produced from weather station data, with median biases ranging from 12 to 31 %.",
+    "pagina": "resumo",
+    "autor": "Blankenau",
+    "ano": 2020,
+    "justificativa_relevancia": "É a faixa de viés citada na introdução para mostrar que o problema não é só brasileiro.",
+    "id_trecho_manuscrito": "A1-06"
+  },
+  {
+    "trecho_literal": "spatial resolution is not a primary factor determining correspondence to station da",
+    "pagina": "resumo",
+    "autor": "Blankenau",
+    "ano": 2020,
+    "justificativa_relevancia": "Afasta a ideia de que bastaria uma grade mais fina para resolver o erro.",
+    "id_trecho_manuscrito": "A1-06"
+  }
+]

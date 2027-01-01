@@ -1,0 +1,29 @@
+{
+  "doi": "10.1038/s41467-018-07811-9",
+  "titulo": "Practice and perspectives in the validation of resource management models",
+  "autores": [
+    "Eker, S.",
+    "Rovenskaya, E.",
+    "Obersteiner, M.",
+    "Langan, S."
+  ],
+  "ano": 2018,
+  "fonte": "Nature Communications",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6299083.1/PMC6299083.1.pdf",
+  "pdf_sha256": "4785eab4f3840165565cb8c79c0e7239823e2db1e5915339ea117581a53d4d14",
+  "data_consulta": "2026-12-29T03:31:12.240057+00:00",
+  "hash_resposta": "cb2988662d785b7ef83e346c85073f755e967441cf45659eea7de2e0df9aeecb",
+  "allowed": true,
+  "referencia_abnt": "EKER, S. et al. Practice and perspectives in the validation of resource management models. Nature Communications, [S. l.], v. 9, n. 1, 5359, 2018. DOI: https://doi.org/10.1038/s41467-018-07811-9.",
+  "doi_conferido": {
+    "doi": "10.1038/s41467-018-07811-9",
+    "url": "https://doi.org/10.1038/s41467-018-07811-9",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.nature.com/articles/s41467-018-07811-9"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "depósito aberto do PubMed Central"
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "trecho_literal": "Our results show that the professional soil scientists predicted the laboratory‐determined texture class for 66% of the samples.",
+    "pagina": "resumo",
+    "autor": "Salley",
+    "ano": 2018,
+    "justificativa_relevancia": "Dá a medida do erro humano que os artigos precisam considerar.",
+    "id_trecho_manuscrito": "A2-21"
+  },
+  {
+    "trecho_literal": "accuracy increased to 91% for professionals and 71 to 78% for seasonal field technicians",
+    "pagina": "resumo",
+    "autor": "Salley",
+    "ano": 2018,
+    "justificativa_relevancia": "Justifica simular o erro como troca pela classe vizinha, e não por uma classe qualquer.",
+    "id_trecho_manuscrito": "A2-32"
+  },
+  {
+    "trecho_literal": "Our results show that the professional soil scientists predicted the laboratory‐determined texture class for 66% of the samples.",
+    "pagina": "resumo",
+    "autor": "Salley",
+    "ano": 2018,
+    "justificativa_relevancia": "Dá a medida do erro humano que os artigos precisam considerar.",
+    "id_trecho_manuscrito": "A2-44"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "doi": "10.1590/s1516-73132005000300004",
+  "titulo": "O solo no ensino de ciências no nível fundamental",
+  "autores": [
+    "Lima, M. R. de"
+  ],
+  "ano": 2005,
+  "fonte": "Ciência & Educação (Bauru)",
+  "licenca": "CC BY-NC",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.408809+00:00",
+  "hash_resposta": "3814acd77b0c4536ea3a8d17dee9000d2458120dd48234675b01a01182e310db",
+  "allowed": false,
+  "referencia_abnt": "LIMA, M. R. de. O solo no ensino de ciências no nível fundamental. Ciência & Educação, Bauru, v. 11, n. 3, p. 383-395, 2005. DOI: https://doi.org/10.1590/S1516-73132005000300004.",
+  "doi_conferido": {
+    "doi": "10.1590/S1516-73132005000300004",
+    "url": "https://doi.org/10.1590/S1516-73132005000300004",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://www.scielo.br/scielo.php?script=sci_arttext&pid=S1516-73132005000300004&lng=pt&tlng=pt"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

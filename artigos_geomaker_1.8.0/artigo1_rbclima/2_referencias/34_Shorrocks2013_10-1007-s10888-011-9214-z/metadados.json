@@ -1,0 +1,26 @@
+{
+  "doi": "10.1007/s10888-011-9214-z",
+  "titulo": "Decomposition procedures for distributional analysis: a unified framework based on the Shapley value",
+  "autores": [
+    "Shorrocks, A. F."
+  ],
+  "ano": 2013,
+  "fonte": "The Journal of Economic Inequality",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.047121+00:00",
+  "hash_resposta": "2baf38669e6075e9525cadab329beff5b3e80d63acf4a262ea8b0d6378af8e45",
+  "allowed": false,
+  "referencia_abnt": "SHORROCKS, A. F. Decomposition procedures for distributional analysis: a unified framework based on the Shapley value. The Journal of Economic Inequality, [S. l.], v. 11, n. 1, p. 99-126, 2013. DOI: https://doi.org/10.1007/s10888-011-9214-z.",
+  "doi_conferido": {
+    "doi": "10.1007/s10888-011-9214-z",
+    "url": "https://doi.org/10.1007/s10888-011-9214-z",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://link.springer.com/10.1007/s10888-011-9214-z"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

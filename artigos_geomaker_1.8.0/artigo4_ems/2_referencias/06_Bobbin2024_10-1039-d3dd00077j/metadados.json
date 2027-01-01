@@ -1,0 +1,31 @@
+{
+  "doi": "10.1039/d3dd00077j",
+  "titulo": "Formalizing chemical physics using the Lean theorem prover",
+  "autores": [
+    "Bobbin, M.",
+    "Sharlin, S.",
+    "Feyzishendi, P.",
+    "Dang, A. H.",
+    "Wraback, C. M.",
+    "Josephson, T. R."
+  ],
+  "ano": 2024,
+  "fonte": "Digital Discovery",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://arxiv.org/pdf/2210.12150",
+  "pdf_sha256": "db499b1275d52956fff8dc457b06bc841187578fbda6fbe7362811b11191469e",
+  "data_consulta": "2026-12-29T03:31:12.232706+00:00",
+  "hash_resposta": "47d50f37b0bb48f2f0442f84595350b823666c3df2a3cc11802abf7add170947",
+  "allowed": true,
+  "referencia_abnt": "BOBBIN, M. et al. Formalizing chemical physics using the Lean theorem prover. Digital Discovery, [S. l.], v. 3, n. 2, p. 264-280, 2024. DOI: https://doi.org/10.1039/D3DD00077J.",
+  "doi_conferido": {
+    "doi": "10.1039/D3DD00077J",
+    "url": "https://doi.org/10.1039/D3DD00077J",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://pubs.rsc.org/dd/article/3/2/264-280/804885"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": "versão do arXiv (2210.12150); a referência é a do artigo publicado",
+  "licenca_confirmada_em": "registro do arXiv"
+}

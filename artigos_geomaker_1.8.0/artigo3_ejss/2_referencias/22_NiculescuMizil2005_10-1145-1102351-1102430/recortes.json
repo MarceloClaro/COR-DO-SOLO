@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "Models such as Naive Bayes, which make unrealistic independence assumptions, push probabilities toward 0 and 1.",
+    "pagina": "resumo",
+    "autor": "Niculescu-Mizil",
+    "ano": 2005,
+    "justificativa_relevancia": "Explica por que o artigo combina dois modelos com defeitos opostos.",
+    "id_trecho_manuscrito": "A3-10"
+  },
+  {
+    "trecho_literal": "Models such as Naive Bayes, which make unrealistic independence assumptions, push probabilities toward 0 and 1.",
+    "pagina": "resumo",
+    "autor": "Niculescu-Mizil",
+    "ano": 2005,
+    "justificativa_relevancia": "Explica por que o artigo combina dois modelos com defeitos opostos.",
+    "id_trecho_manuscrito": "A3-18"
+  }
+]

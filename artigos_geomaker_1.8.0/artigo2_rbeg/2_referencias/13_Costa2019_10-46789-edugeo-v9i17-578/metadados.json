@@ -1,0 +1,28 @@
+{
+  "doi": "10.46789/edugeo.v9i17.578",
+  "titulo": "Teoria curricular e Geografia: convites à reflexão sobre a BNCC",
+  "autores": [
+    "Costa, H. H. C.",
+    "Rodrigues, P. F.",
+    "Stribel, G. P."
+  ],
+  "ano": 2019,
+  "fonte": "Revista Brasileira de Educação em Geografia",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://revistaedugeo.com.br/revistaedugeo/article/download/578/323",
+  "pdf_sha256": "16733b00c9f8524c0b7d84d2a794e1e0da926138d5b1c5073c992e1464e21199",
+  "data_consulta": "2026-12-29T03:31:04.305940+00:00",
+  "hash_resposta": "7072b95ddcc4e5e611f80df937c9a379c3ccbc7646585924b350e5a6b1a48b5e",
+  "allowed": true,
+  "referencia_abnt": "COSTA, H. H. C.; RODRIGUES, P. F.; STRIBEL, G. P. Teoria curricular e Geografia: convites à reflexão sobre a BNCC. Revista Brasileira de Educação em Geografia, Campinas, v. 9, n. 17, p. 86-108, 2019. DOI: https://doi.org/10.46789/edugeo.v9i17.578.",
+  "doi_conferido": {
+    "doi": "10.46789/edugeo.v9i17.578",
+    "url": "https://doi.org/10.46789/edugeo.v9i17.578",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://revistaedugeo.com.br/revistaedugeo/article/view/578"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

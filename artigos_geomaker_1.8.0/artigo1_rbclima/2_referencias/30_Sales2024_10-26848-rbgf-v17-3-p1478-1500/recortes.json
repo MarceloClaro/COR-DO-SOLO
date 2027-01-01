@@ -1,0 +1,26 @@
+[
+  {
+    "trecho_literal": "For these reasons, a new climate classification index, called absolute aridity index (Iab), yielding satisfactory results.",
+    "pagina": "2 do PDF",
+    "autor": "Sales",
+    "ano": 2024,
+    "justificativa_relevancia": "Mostra que classificações climáticas do Nordeste já dependem de ET0 em grade, a aplicação que o artigo testa.",
+    "id_trecho_manuscrito": "A1-05"
+  },
+  {
+    "trecho_literal": "0.50 < AIUNEP ≤ 0.65 Dry subhumid 0.20 < AIUNEP ≤0.50 Semiarid",
+    "pagina": "7 do PDF",
+    "autor": "Sales",
+    "ano": 2024,
+    "justificativa_relevancia": "É a fonte dos limites de classe de aridez usados na análise das 133 estações.",
+    "id_trecho_manuscrito": "A1-28"
+  },
+  {
+    "trecho_literal": "For these reasons, a new climate classification index, called absolute aridity index (Iab), yielding satisfactory results.",
+    "pagina": "2 do PDF",
+    "autor": "Sales",
+    "ano": 2024,
+    "justificativa_relevancia": "Mostra que classificações climáticas do Nordeste já dependem de ET0 em grade, a aplicação que o artigo testa.",
+    "id_trecho_manuscrito": "A1-38"
+  }
+]

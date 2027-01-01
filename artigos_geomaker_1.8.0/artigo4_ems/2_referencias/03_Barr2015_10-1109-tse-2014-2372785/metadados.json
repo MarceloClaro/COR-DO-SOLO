@@ -1,0 +1,30 @@
+{
+  "doi": "10.1109/tse.2014.2372785",
+  "titulo": "The oracle problem in software testing: a survey",
+  "autores": [
+    "Barr, E. T.",
+    "Harman, M.",
+    "McMinn, P.",
+    "Shahbaz, M.",
+    "Yoo, S."
+  ],
+  "ano": 2015,
+  "fonte": "IEEE Transactions on Software Engineering",
+  "licenca": "CC BY 3.0",
+  "pdf_url": "https://ieeexplore.ieee.org/ielx7/32/7106034/06963470.pdf",
+  "pdf_sha256": "8128cbc2dd7c38323100871bb1a88131f71d1c10f85f86541ce2fdfe2991c9c8",
+  "data_consulta": "2026-12-29T03:31:12.222616+00:00",
+  "hash_resposta": "e24f964225349f9b2533adce28326caab23a116a39476d200b1057f0440cfdbe",
+  "allowed": true,
+  "referencia_abnt": "BARR, E. T. et al. The oracle problem in software testing: a survey. IEEE Transactions on Software Engineering, [S. l.], v. 41, n. 5, p. 507-525, 2015. DOI: https://doi.org/10.1109/TSE.2014.2372785.",
+  "doi_conferido": {
+    "doi": "10.1109/TSE.2014.2372785",
+    "url": "https://doi.org/10.1109/TSE.2014.2372785",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://ieeexplore.ieee.org/document/6963470/"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

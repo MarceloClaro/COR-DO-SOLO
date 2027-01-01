@@ -1,0 +1,26 @@
+[
+  {
+    "trecho_literal": "the bias ranges from +9.4% to +89.9%, with a mean of +36.1%, as MERRA2 ET0 in general exceeds SASSCAL ET0",
+    "pagina": "5 do PDF",
+    "autor": "Hobbins",
+    "ano": 2023,
+    "justificativa_relevancia": "Mostra que a mesma reanálise usada pela NASA POWER superestima a ET0 em outra região semiárida tropical.",
+    "id_trecho_manuscrito": "A1-07"
+  },
+  {
+    "trecho_literal": "MERRA2 provides all five input variables required to estimate FAO-56 ET0 with complete global coverage at a 0.5° latitudinal × 0.625° longitudinal resolution",
+    "pagina": "3 do PDF",
+    "autor": "Hobbins",
+    "ano": 2023,
+    "justificativa_relevancia": "É a fonte da resolução da grade informada nos métodos do artigo.",
+    "id_trecho_manuscrito": "A1-15"
+  },
+  {
+    "trecho_literal": "the bias ranges from +9.4% to +89.9%, with a mean of +36.1%, as MERRA2 ET0 in general exceeds SASSCAL ET0",
+    "pagina": "5 do PDF",
+    "autor": "Hobbins",
+    "ano": 2023,
+    "justificativa_relevancia": "Mostra que a mesma reanálise usada pela NASA POWER superestima a ET0 em outra região semiárida tropical.",
+    "id_trecho_manuscrito": "A1-33"
+  }
+]

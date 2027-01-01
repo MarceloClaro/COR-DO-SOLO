@@ -1,0 +1,96 @@
+METADADOS PARA O SISTEMA DA RBEG (copie e cole cada campo)
+Seção: Artigos
+
+== TÍTULO (português)
+QUANTO INFORMA CADA OBSERVAÇÃO DO SOLO: VALOR DA INFORMAÇÃO, ERRO DE QUEM OBSERVA E SEQUÊNCIA DIDÁTICA PARA A GEOGRAFIA ESCOLAR
+
+== TÍTULO (espanhol)
+CUÁNTO INFORMA CADA OBSERVACIÓN DEL SUELO: VALOR DE LA INFORMACIÓN, ERROR DE QUIEN OBSERVA Y SECUENCIA DIDÁCTICA PARA LA GEOGRAFÍA ESCOLAR
+
+== TÍTULO (inglês)
+HOW MUCH EACH SOIL OBSERVATION TELLS US: VALUE OF INFORMATION, OBSERVER ERROR AND A TEACHING SEQUENCE FOR SCHOOL GEOGRAPHY
+
+== RESUMO
+A aula de campo sobre solos é curta, e a literatura ensina como fazer cada observação, mas não diz qual fazer primeiro. Este artigo mede quanto cada observação informa sobre a ordem do solo e usa as medidas para organizar uma sequência didática para a Geografia escolar. Foram usados 3.021 perfis de 180 levantamentos brasileiros e um classificador que recebe a cor, o lugar e até sete observações: textura, gradiente textural, profundidade, drenagem, estrutura, cerosidade e relevo. As 128 combinações foram avaliadas em levantamentos que o classificador não conhecia, e o ganho foi repartido pelo valor de Shapley. Com a cor e o lugar, a ordem sai certa em 41,4% dos perfis; com as sete observações, em 63,2%. Gradiente textural, cerosidade e drenagem pesam quase o mesmo, cerca de 4 pontos percentuais cada. Três observações sem instrumento de medida (gradiente, estrutura e drenagem) já trazem 70% do ganho. A pergunta mais útil muda com o solo e com o bioma: a drenagem revela os Planossolos, e a textura, os Neossolos. Errar custa caro: com metade das respostas erradas, as sete observações quase nada acrescentam. A sequência proposta tem cinco etapas, do palpite no mapa ao erro provocado de propósito, e traz números para a turma calcular o valor de cada observação. O estudo mediu informação, e não aprendizagem; o efeito da sequência em sala ainda precisa ser avaliado.
+
+== RESUMEN
+La clase de campo sobre suelos es corta, y la literatura enseña cómo hacer cada observación, pero no dice cuál hacer primero. Este artículo mide cuánto informa cada observación sobre el orden del suelo y usa las medidas para organizar una secuencia didáctica para la Geografía escolar. Se usaron 3.021 perfiles de 180 levantamientos brasileños y un clasificador que recibe el color, el lugar y hasta siete observaciones: textura, gradiente textural, profundidad, drenaje, estructura, películas de arcilla (cerosidad) y relieve. Las 128 combinaciones se evaluaron en levantamientos que el clasificador no conocía, y la ganancia se repartió con el valor de Shapley. Con el color y el lugar, el orden sale correcto en el 41,4% de los perfiles; con las siete observaciones, en el 63,2%. Gradiente textural, películas de arcilla y drenaje pesan casi lo mismo, cerca de 4 puntos porcentuales cada uno. Tres observaciones sin instrumento de medida (gradiente, estructura y drenaje) ya aportan el 70% de la ganancia. La pregunta más útil cambia con el suelo y con el bioma: el drenaje revela los Planossolos, y la textura, los Neossolos. Equivocarse cuesta caro: con la mitad de las respuestas erradas, las siete observaciones casi no agregan nada. La secuencia propuesta tiene cinco etapas, de la conjetura en el mapa al error provocado a propósito, y trae números para que el grupo calcule el valor de cada observación. El estudio midió información, no aprendizaje; el efecto de la secuencia en el aula aún debe evaluarse.
+
+== ABSTRACT
+Field lessons on soils are short, and the literature teaches how to make each observation but not which one to make first. This article measures how much each observation tells us about the soil order and uses the measurements to organise a teaching sequence for school Geography. We used 3,021 profiles from 180 Brazilian surveys and a classifier that receives colour, place and up to seven observations: texture, textural gradient, depth, drainage, structure, clay films and relief. All 128 combinations were assessed on surveys unknown to the classifier, and the gain was shared with the Shapley value. With colour and place, the order is right in 41.4% of the profiles; with the seven observations, in 63.2%. Textural gradient, clay films and drainage weigh almost the same, about 4 percentage points each. Three observations that need no measuring instrument (gradient, structure and drainage) already bring 70% of the gain. The most useful question changes with the soil and with the biome: drainage reveals the Planossolos, and texture, the Neossolos. Mistakes are costly: with half of the answers wrong, the seven observations add almost nothing. The proposed sequence has five stages, from a guess on the map to a deliberate mistake, and supplies numbers for the class to calculate the value of each observation. The study measured information, not learning; the effect of the sequence in the classroom remains to be assessed.
+
+== PALAVRAS-CHAVE
+ensino de solos; raciocínio geográfico; trabalho de campo; valor de Shapley; sequência didática
+
+== PALABRAS CLAVE
+enseñanza de suelos; razonamiento geográfico; trabajo de campo; valor de Shapley; secuencia didáctica
+
+== KEYWORDS
+soil education; geographical reasoning; fieldwork; Shapley value; teaching sequence
+
+== AUTORIA (só no sistema, nunca no manuscrito)
+Nome: Marcelo Claro Laranjeira
+ORCID: https://orcid.org/0000-0001-8996-2887
+E-mail: marceloclaro@gmail.com
+País: Brasil
+Instituição: Secretaria Municipal de Educação, Prefeitura Municipal de Crateús, Crateús, CE, Brasil
+Endereço: Rua Capistrano de Abreu, s/n, Maratoan, 63700-000 Crateús, CE, Brasil
+Resumo da biografia: [preencher]
+
+== IDIOMA DO TEXTO
+Português
+
+== COMENTÁRIOS AO EDITOR (o mesmo conteúdo da carta)
+Envio para a seção Artigos o texto “Quanto informa cada observação do solo: valor da informação, erro de quem observa e sequência didática para a Geografia escolar”.
+A aula de campo sobre solos costuma ser única e curta. A literatura ensina a fazer cada observação, mas não diz por onde começar. O artigo responde com medida: em 3.021 perfis descritos no país, calcula quanto cada uma de sete observações ajuda a reconhecer a ordem do solo, em que sequência fazê-las, como a resposta muda com o bioma e quanto custa o erro de quem observa. Com esses resultados, organiza uma sequência didática para o 6º ano, ligada aos princípios do raciocínio geográfico e às habilidades da BNCC.
+O texto dialoga com trabalhos já publicados na revista sobre ensino de solos, componentes físico-naturais, trabalho de campo e raciocínio geográfico. Ele tem fundamentação, método, resultados empíricos e conclusões; não é só uma proposta de atividade. Declaro com clareza, no próprio artigo, o que não foi feito: a aprendizagem não foi medida, e a sequência ainda não foi aplicada em sala.
+Informo, para conhecimento da editoria e fora do manuscrito, para preservar a avaliação às cegas:
+- o texto é inédito e não está em avaliação em outra revista;
+- o classificador usado está em um aplicativo do autor, com documentação técnica aberta em um repositório de código; a análise do valor de cada observação, a simulação de erros e a sequência didática não foram publicadas;
+- outro manuscrito do autor, em inglês e dirigido a uma revista de ciência do solo, parte dos mesmos dados públicos e do mesmo classificador para outra pergunta, a exatidão e a calibração das probabilidades; os dois textos citam o acerto geral do classificador, e nenhuma tabela ou figura se repete;
+- um assistente de inteligência artificial foi usado na programação e na redação, como declarado no método e na declaração de contribuição;
+- não há conflito de interesses. [confirme: a pesquisa não recebeu financiamento]
+Seguem anexas a declaração de tradução, a declaração de contribuição e as figuras em arquivos separados. Os dados são públicos, e os programas e as tabelas que geram cada número podem ser enviados à editoria a qualquer momento.
+
+== REFERÊNCIAS (41; uma por linha)
+ALBUQUERQUE, D. S.; GOMES, E. de A. O ensino dos componentes físico-naturais em escolas públicas na cidade de Marcelino Vieira/RN. Revista Brasileira de Educação em Geografia, Campinas, v. 14, n. 24, p. 5-25, 2024. DOI: https://doi.org/10.46789/edugeo.v14i24.1341.
+ARAÚJO, A. L. de et al. Etnopedologia: uma abordagem das etnociências sobre as relações entre as sociedades e os solos. Ciência Rural, Santa Maria, v. 43, n. 5, p. 854-860, 2013. DOI: https://doi.org/10.1590/S0103-84782013000500016.
+BARBETTI, R. et al. Five decades of hand-feel soil texture estimation: accuracy, challenges, and improvements. Soil Science Society of America Journal, Madison, v. 90, n. 3, e70252, 2026. DOI: https://doi.org/10.1002/saj2.70252.
+BORGES, M. T. C.; ALVES, A. O. Trabalho de campo em bacia hidrográfica no ensino de Geografia e os componentes físico-naturais. Revista Brasileira de Educação em Geografia, Campinas, v. 10, n. 19, p. 525-547, 2020. DOI: https://doi.org/10.46789/edugeo.v10i19.723.
+BRACAGIOLI NETO, A. et al. Entre “solos” e “terras”: etnopedologia, assentamentos rurais e processos participativos. Sociedade & Natureza, Uberlândia, v. 31, p. 1-17, 2019. DOI: https://doi.org/10.14393/SN-v31n1-2019-42940.
+BRASIL. Ministério da Educação. Base Nacional Comum Curricular. Brasília, DF: MEC, 2018. Disponível em: https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf. Acesso em: 26 dez. 2026.
+BREVIK, E. C. et al. Soil science education: a multinational look at current perspectives. Natural Sciences Education, Madison, v. 51, n. 1, e20077, 2022a. DOI: https://doi.org/10.1002/nse2.20077.
+BREVIK, E. C. et al. The importance of soil education to connectivity as a dimension of soil security. Soil Security, [S. l.], v. 7, 100066, 2022b. DOI: https://doi.org/10.1016/j.soisec.2022.100066.
+CALLAI, H. C. Aprendendo a ler o mundo: a geografia nos anos iniciais do ensino fundamental. Cadernos CEDES, Campinas, v. 25, n. 66, p. 227-247, 2005. DOI: https://doi.org/10.1590/S0101-32622005000200006.
+CAMPOS, J. O.; MARINHO, J. de O.; REINALDO, L. R. L. R. Experimentos como recursos didáticos para educação em solos no ensino de Geografia. Revista Ensino de Geografia, Recife, v. 2, n. 1, p. 167-186, 2019. DOI: https://doi.org/10.51359/2594-9616.2019.240694.
+CASTELLAR, S. M. V.; PAULA, I. R. de. O papel do pensamento espacial na construção do raciocínio geográfico. Revista Brasileira de Educação em Geografia, Campinas, v. 10, n. 19, p. 294-322, 2020. DOI: https://doi.org/10.46789/edugeo.v10i19.922.
+COENEN, A.; NELSON, J. D.; GURECKIS, T. M. Asking the right questions about the psychology of human inquiry: nine open challenges. Psychonomic Bulletin & Review, [S. l.], v. 26, n. 5, p. 1548-1587, 2019. DOI: https://doi.org/10.3758/s13423-018-1470-5.
+COSTA, H. H. C.; RODRIGUES, P. F.; STRIBEL, G. P. Teoria curricular e Geografia: convites à reflexão sobre a BNCC. Revista Brasileira de Educação em Geografia, Campinas, v. 9, n. 17, p. 86-108, 2019. DOI: https://doi.org/10.46789/edugeo.v9i17.578.
+DIAS, M. da C. S.; FRANÇA, L. F. de O. O uso da plataforma PronaSolos como recurso didático no ensino de Geografia. Terrae Didatica, Campinas, v. 20, e024005, 2024. DOI: https://doi.org/10.20396/td.v20i00.8675209.
+EMBRAPA SOLOS. Dados morfológicos e analíticos de solos do Brasil. Versão 2. Brasília, DF: Redape, 2026. Base de dados. DOI: https://doi.org/10.48432/DDBVFO.
+FIELD, D. J. et al. Soil science teaching principles. Geoderma, Amsterdam, v. 167-168, p. 9-14, 2011. DOI: https://doi.org/10.1016/j.geoderma.2011.09.017.
+FRYER, D.; STRÜMKE, I.; NGUYEN, H. Shapley values for feature selection: the good, the bad, and the axioms. IEEE Access, [S. l.], v. 9, p. 144352-144360, 2021. DOI: https://doi.org/10.1109/ACCESS.2021.3119110.
+GUIMARÃES, R. M. L.; BALL, B. C.; TORMENA, C. A. Improvements in the visual evaluation of soil structure. Soil Use and Management, [S. l.], v. 27, n. 3, p. 395-403, 2011. DOI: https://doi.org/10.1111/j.1475-2743.2011.00354.x.
+HARTEMINK, A. E. et al. The joy of teaching soil science. Geoderma, Amsterdam, v. 217-218, p. 1-9, 2014. DOI: https://doi.org/10.1016/j.geoderma.2013.10.016.
+HINCKLEY, E.-L. S.; FENDORF, S. Field science in the age of online learning: dynamic instruction of techniques to assess soil physical properties. Frontiers in Education, Lausanne, v. 7, 959776, 2022. DOI: https://doi.org/10.3389/feduc.2022.959776.
+LEMOS, A. B. et al. O conteúdo de solo nos livros didáticos de Geografia do Ensino Fundamental II. Revista de Ensino, Educação e Ciências Humanas, Londrina, v. 26, n. 1, p. 122-128, 2025. DOI: https://doi.org/10.17921/2447-8733.2025v26n1p122-128.
+LEVINE, S. J.; POST, D. F.; ELLSWORTH, T. J. An evaluation of student proficiency in field estimation of soil texture. Journal of Agronomic Education, Madison, v. 18, n. 2, p. 100-104, 1989. DOI: https://doi.org/10.2134/jae1989.0100.
+LIMA, M. R. de. O solo no ensino de ciências no nível fundamental. Ciência & Educação, Bauru, v. 11, n. 3, p. 383-395, 2005. DOI: https://doi.org/10.1590/S1516-73132005000300004.
+LIMA, N. Q. de; OLÍMPIO, J. L. S. Do livro didático à geotinta: uma intervenção pedagógica para o ensino de solos na educação básica. Terrae Didatica, Campinas, v. 21, e025004, 2025. DOI: https://doi.org/10.20396/td.v21i00.8678710.
+LINDLEY, D. V. On a measure of the information provided by an experiment. The Annals of Mathematical Statistics, [S. l.], v. 27, n. 4, p. 986-1005, 1956. DOI: https://doi.org/10.1214/aoms/1177728069.
+MAFRA, M. V. P.; FLORES, D. A. da C. Trabalho de campo no ensino da Geografia na educação básica: dificuldades e desafios para professores. Revista de Ensino de Geografia, Uberlândia, v. 8, n. 15, p. 6-16, 2017. DOI: https://doi.org/10.14393/reg-v8-2017-78666.
+MARTINS, I. C.; CAMPOS, R. V.; MUCIDA, D. P. Classes de solos e o lúdico: jogo de cartas como prática pedagógica para aprendizagem. Revista Brasileira de Educação em Geografia, Campinas, v. 10, n. 20, p. 623-634, 2020. DOI: https://doi.org/10.46789/edugeo.v10i20.870.
+MAYNARD, J. J. et al. Numerical soil classification supports soil identification by citizen scientists using limited, simple soil observations. Soil Science Society of America Journal, Madison, v. 84, n. 5, p. 1675-1692, 2020. DOI: https://doi.org/10.1002/saj2.20119.
+MUGGLER, C. C.; PINTO SOBRINHO, F. de A.; MACHADO, V. A. Educação em solos: princípios, teoria e métodos. Revista Brasileira de Ciência do Solo, Viçosa, MG, v. 30, n. 4, p. 733-740, 2006. DOI: https://doi.org/10.1590/S0100-06832006000400014.
+MÜNCHEN, S. V.; SCHWANKE, C. O uso de aplicativos para o ensino de Geociências na educação básica. Terrae Didatica, Campinas, v. 16, e020012, 2020. DOI: https://doi.org/10.20396/td.v16i0.8656092.
+OLIVEIRA, A. N. S.; MARQUES, J. D. de O. Aula de campo no ensino de solos. Educitec: Revista de Estudos e Pesquisas sobre Ensino Tecnológico, Manaus, v. 3, n. 5, p. 33-47, 2017. DOI: https://doi.org/10.31417/educitec.v3i05.153.
+PEREIRA, C. M. R. B.; CASTELLAR, S. M. V. Fundamentos do raciocínio geográfico e educação geográfica brasileira. Revista Brasileira de Educação em Geografia, Campinas, v. 14, n. 24, p. 5-30, 2024. DOI: https://doi.org/10.46789/edugeo.v14i24.1478.
+POST, D. F. et al. Evaluating the skill of students to determine soil morphology characteristics. Journal of Natural Resources and Life Sciences Education, Madison, v. 35, n. 1, p. 217-224, 2006. DOI: https://doi.org/10.2134/jnrlse2006.0217.
+RANGEL, L. de A. Materiais pedagógicos para o ensino de Geografia Física no Ensino Fundamental II. Revista Brasileira de Educação em Geografia, Campinas, v. 11, n. 21, p. 5-26, 2021. DOI: https://doi.org/10.46789/edugeo.v11i21.1112.
+ROSSITER, D. G. et al. Can citizen science assist digital soil mapping? Geoderma, Amsterdam, v. 259-260, p. 71-80, 2015. DOI: https://doi.org/10.1016/j.geoderma.2015.05.006.
+SALLEY, S. W. et al. A comparison of soil texture-by-feel estimates: implications for the citizen soil scientist. Soil Science Society of America Journal, Madison, v. 82, n. 6, p. 1526-1537, 2018. DOI: https://doi.org/10.2136/sssaj2018.04.0137.
+SANTOS, H. G. dos et al. Sistema Brasileiro de Classificação de Solos. 6. ed. rev. e ampl. Brasília, DF: Embrapa, 2025. Disponível em: https://www.infoteca.cnptia.embrapa.br/infoteca/handle/doc/1176834. Acesso em: 26 dez. 2026.
+SANTOS, R. A. F. dos et al. Educação em solos no Maciço de Baturité: experiência com alunos do ensino fundamental. Revista Brasileira de Agropecuária Sustentável, Viçosa, MG, v. 9, n. 2, p. 52-60, 2019. DOI: https://doi.org/10.21206/rbas.v9i2.8108.
+SHAPLEY, L. S. A value for n-person games. In: KUHN, H. W.; TUCKER, A. W. (org.). Contributions to the Theory of Games, Volume II. Princeton: Princeton University Press, 1953. p. 307-318. DOI: https://doi.org/10.1515/9781400881970-018.
+TURK, J. K.; YOUNG, R. A. A novel approach for teaching soil texture estimation: replacing standard protocols with directed self-calibration. Journal of Geoscience Education, [S. l.], v. 70, n. 1, p. 40-55, 2022. DOI: https://doi.org/10.1080/10899995.2021.1891402.
+XAVIER, M. P. da S.; MORAIS, E. M. B. de. Os componentes físico-naturais e a Geografia Escolar no Ensino Médio. Revista Brasileira de Educação em Geografia, Campinas, v. 13, n. 23, p. 5-24, 2023. DOI: https://doi.org/10.46789/edugeo.v13i23.1246.

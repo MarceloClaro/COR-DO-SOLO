@@ -1,0 +1,27 @@
+{
+  "doi": "10.1016/j.infsof.2014.05.006",
+  "titulo": "Testing scientific software: a systematic literature review",
+  "autores": [
+    "Kanewala, U.",
+    "Bieman, J. M."
+  ],
+  "ano": 2014,
+  "fonte": "Information and Software Technology",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.267018+00:00",
+  "hash_resposta": "c66fda763d0a5d33de39e9b1dc5b2af0b1389e07293dff09297c04431e22d086",
+  "allowed": false,
+  "referencia_abnt": "KANEWALA, U.; BIEMAN, J. M. Testing scientific software: a systematic literature review. Information and Software Technology, [S. l.], v. 56, n. 10, p. 1219-1232, 2014. DOI: https://doi.org/10.1016/j.infsof.2014.05.006.",
+  "doi_conferido": {
+    "doi": "10.1016/j.infsof.2014.05.006",
+    "url": "https://doi.org/10.1016/j.infsof.2014.05.006",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0950584914001232"
+  },
+  "como_foi_lida": "Texto completo em cópia aberta, que não pode ser distribuída aqui. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

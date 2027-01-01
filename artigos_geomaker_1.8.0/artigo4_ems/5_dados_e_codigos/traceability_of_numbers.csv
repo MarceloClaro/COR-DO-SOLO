@@ -1,0 +1,368 @@
+﻿trecho ou expressão do programa;número no texto;valor calculado;origem;situação
+one error per 1,000 lines of code;1,000;;"Soergel (2014), p. 2: ""rarely achieve an error rate better than 1 per 1000 lines""";método ou obra citada
+2,953 unit tests covered 39.7% of the statements;2,953 | 39.7;;Peng et al. (2021), resumo;método ou obra citada
+at most 71% of 150 changes seeded;71 | 150;;Peng et al. (2021), seção sobre testes de regressão: escore 0,71 com 150 mutantes;método ou obra citada
+more than 70% of 500 seeded changes;70 | 500;;Lin et al. (2021), pôster: 500 mutantes, mais de 70%;método ou obra citada
+over about 600 reaches revealed more than 14 errors;600 | 14;;Leighton et al. (2013), p. 894 e 899;método ou obra citada
+with 27 versions of the same program;27;;Knight e Leveson (1986), resumo;método ou obra citada
+at most 71% of 150 seeded changes;71 | 150;;Peng et al. (2021);método ou obra citada
+more than 70% of 500 (Lin;70 | 500;;Lin et al. (2021);método ou obra citada
+(version 1.8.0);1.8 | 0;;versão do aplicativo (SOIL/web, APK);método ou obra citada
+Solo, version 1.8.0;1.8 | 0;;versão do aplicativo;método ou obra citada
+Searches made on 29 December 2026;29 | 2026;;data da busca;método ou obra citada
+In December 2026, proofs;2026;;"datas dos registros (Zenodo, 14/12/2026; GitHub, 15/12/2026)";método ou obra citada
+repository on 10 December 2026;10 | 2026;;git log: primeiro commit de SOIL/web, 2026-12-10;método ou obra citada
+arrived on 19 December;19;;git: commit dc271d6;método ou obra citada
+the exact check, on 24 December;24;;git: commit 6fc1eb0;método ou obra citada
+on 25 December, when version 1.8.0 was released;25 | 1.8 | 0;;git: commits 80d8b68 e 809ed6a;método ou obra citada
+is that of 26 December (commit 7410687);26 | 7410687;;git: commit 7410687;método ou obra citada
+On 24 December 2026, before;24 | 2026;;git: commits 8bc48c2 e 6fc1eb0;método ou obra citada
+before version 1.8.0 was released;1.8 | 0;;git: 6fc1eb0 (24/12) e 809ed6a (25/12);método ou obra citada
+RefET 0.5.0 and pyfao56 1.4.3;0.5 | 0 | 56 | 1.4 | 3;;SOIL/dados/programas.json;método ou obra citada
+Lean 4 (de Moura;4;;nome do programa;método ou obra citada
+Definitions in Lean 4, executed;4;;nome do programa;método ou obra citada
+Node.js 22, Python 3.13 with NumPy;22 | 3.13;;versões instaladas;método ou obra citada
+Lean 4.37.1 with Mathlib;4.37 | 1;;SOIL/provas/lean-toolchain;método ou obra citada
+Lean 4 (exact check);4;;nome do programa;método ou obra citada
+Android 7.0 or later;7.0;7;minSdk 24 = Android 7.0 (build.gradle);confere
+Year first available: 2026;2026;;git: 2026-12-10;método ou obra citada
+"10−9; 10−6 for class";10 | −9 | 10 | −6;;roda.py: difere e difere_motor;método ou obra citada
+0.002 mm day−1;0.002;0.002;roda.py: FOLGA_O;confere
+"10−9; 1.5% for evapotranspiration, 0.5% for area, 0.2% for lime";10 | −9 | 1.5 | 0.5 | 0.2;;SOIL/web/verificacao.js: tolerâncias;método ou obra citada
+within five times its normal duration plus 15 s;15;;roda.py: 5 × tempo + 15;método ou obra citada
+constants changed by 1% imitate;1;;gera_mutantes.js: valor × 1,01;método ou obra citada
+3,000 for every defect and 5,000 for those that escaped;3,000 | 5,000;;a4/dif: N = 3.000 e N = 5.000;método ou obra citada
+8% of the pH values were exactly 6.5, and 2% of the days;8 | 6.5 | 2;;dif_vivos.js: sorteio dos empates;método ou obra citada
+and equals 1 under independence;1;;definição da razão;método ou obra citada
+so 95% confidence intervals;95;;nível dos intervalos;método ou obra citada
+5,000 times for the rates and 1,000 for the ratio;5,000 | 1,000;;a4_analise.py e a4_extra.py;método ou obra citada
+"with 95% confidence intervals; published";95;;nível dos intervalos;método ou obra citada
+Figs. 2 to 5;5;;número das figuras;método ou obra citada
+silt plus 1.5 times clay is exactly 15%;1.5 | 15;;regra do triângulo textural do USDA (areia: silte + 1,5 argila < 15);método ou obra citada
+with 15% of silt and no clay;15;;caso dos testes: areia 85, silte 15, argila 0;método ou obra citada
+sample of 10,000 textures;10,000;;tamanho escolhido para o exemplo;método ou obra citada
+but it excludes 1.;1;;limite inferior do intervalo: 2,0;método ou obra citada
+at least 1% of the random inputs;1;1;a4_resultados.json: sobra.acima_1pct;confere
+in at least 5%.;5;5;a4_resultados.json: sobra.acima_5pct;confere
+sum came to 14.999999999999998,;14.999999999999998;15;a4_mais.json: fronteira.menor (6,6 + 1,5 × 5,6 em precisão dupla);confere
+[95% CI];95;;nível dos intervalos;método ou obra citada
+Percentages refer to 5,000 random inputs;5,000;;a4/dif: N = 5.000 para os que escaparam;método ou obra citada
+A series has 120 days, and 2% of the days;120 | 2;;"dif_vivos.js: série de 120 dias; empate em 2% dos dias";método ou obra citada
+| 12 reports, with;12;12;camada_d.js: 12 laudos;confere
+"pH of exactly 6.5; pH above 6.5";6.5 | 6.5;;regra de não calcário (SOIL/web/motor.js);método ou obra citada
+exactly 20% or 21%, or calcium of exactly 0.5 cmolc;20 | 21 | 0.5;;critérios da gessagem (SOIL/web/motor.js);método ou obra citada
+final base saturation above 100%;100;;limite físico da saturação por bases;método ou obra citada
+cation exchange capacity) | 3;3;3;a4/minimo.json;confere
+the same 3;3;3;a4/minimo.json;confere
+are calculated | 3;3;3;a4/minimo.json;confere
+above 100% | 3;100 | 3;100 | 3;a4/minimo.json;confere
+maximum temperatures | 1;1;1;a4/minimo.json;confere
+of a coefficient) | 1;1;1;a4/minimo.json;confere
+instead of calculated | 1;1;1;a4/minimo.json;confere
+D = d1 + eta → D = d1 − eta;1 | 1;;exemplo tirado do código (mutantes_todos.json);método ou obra citada
+d1 = 0 → d1 = 1;1 | 0 | 1 | 1;;exemplo tirado do código (mutantes_todos.json);método ou obra citada
+d1 >= raw → d1 < raw;1 | 1;;exemplo tirado do código (mutantes_todos.json);método ou obra citada
+dose(v1, t) → dose(t, v1);1 | 1;;exemplo tirado do código (mutantes_todos.json);método ou obra citada
+ph >= 6.5 → ph >= 5.6;6.5 | 5.6;;exemplo tirado do código (mutantes_todos.json);método ou obra citada
+0.77 × rs → 0.7777 × rs;0.77 | 0.7777;;exemplo tirado do código (mutantes_todos.json);método ou obra citada
+taw − d1) → max(c, taw − d1);1 | 1;;exemplo tirado do código (mutantes_todos.json);método ou obra citada
++= −d1 → perc += d1;1 | 1;;exemplo tirado do código (mutantes_todos.json);método ou obra citada
+Constant plus 1%;1;;nome do tipo;método ou obra citada
+multiplied by 1.01;1.01;;gera_mutantes.js;método ou obra citada
+pyfao56 (Thorp;56;;nome do programa;método ou obra citada
+575,778 values | 10−9;10 | −9;;roda.py: julgar;método ou obra citada
+Finally, 22 files;22;22;a4/base/cobertura.json: testes de integração que executam alguma das funções;confere
+(lime and gypsum advice) to 100%;100;100;a4_resultados.json: por_funcao;confere
+Supplementary Data 1;1;;nome do arquivo suplementar;método ou obra citada
+"n(R[""funcoes""], 0)";26;26;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(N, 0);1,099;1099;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UN[""taxa""])";87.3;87.3;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(NU[""taxa""])";96.1;96.1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""U""][""taxa_alcance""], 0)";82;81.7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(M[""alvo""], 0)";31;31;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""js""], 0)";23,689;23689;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""U""][""testes""], 0)";184;184;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""U""][""arquivos""], 0)";11;11;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""P""][""valores""], 0)";2,304,771;2304771;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PV[""casos""], 0)";517,388;517388;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PV[""valores""], 0)";575,778;575778;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""O""][""climas""], 0)";517;517;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(AP[""contas_normais""][0], 0)";20;20;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(AP[""contas_normais""][1], 0)";22;22;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""provas""][""teoremas""], 0)";70;70;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""provas""][""lemas""], 0)";33;33;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(H[""composicoes""], 0)";501,501;501501;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PO[""dias_reais""], 0)";117;117;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PO[""climas_sorteados""], 0)";400;400;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""maior_diferenca_O""], 4)";0.0017;0.0017;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""funcoes""], 0)";26;26;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""gerador""], 0)";107;107;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(N, 0);1,099;1099;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""linhas_com_defeito""], 0)";281;281;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(H[""composicoes""], 0)";501,501;501501;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""git""][""com_assistente""], 0)";71;71;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""git""][""commits""], 0)";146;146;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""git""][""do_app_com_assistente""], 0)";67;67;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""git""][""commits_do_app""], 0)";68;68;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(int(re.search(r""tests (\d+)"", H[""unidade""][""linhas""][0]).group(1)), 0)";61;61;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(int(re.match(r""(\d+) passed"", H[""paridade""][""fim""]).group(1)), 0)";25;25;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(H[""composicoes""], 0)";501,501;501501;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(FR[""n""], 0)";51;51;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(FR[""exatas""], 0)";38;38;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(FR[""n""], 0)";51;51;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(FR[""chance_10000""], 0)";11;11.3;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""inteiros""][""linhas""], 0)";24;24;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""inteiros""][""n""], 0)";501,501;501501;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(N, 0);1,099;1099;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UN[""altos""], 0)";163;163;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UN[""mudos""], 0)";936;936;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UN[""pegos""], 0)";959;959;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UN[""taxa""])";87.3;87.3;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(UN[""ic""])";82.5;82.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(UN[""ic""])";91.0;91;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UN[""mudos_pegos""], 0)";796;796;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(UN[""mudos_pegos""], UN[""mudos""]))";85.0;85.042735;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(UN[""ic_mudos""])";80.0;80;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(UN[""ic_mudos""])";89.3;89.3;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""U""][""taxa_alcance""])";81.7;81.7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(Q[""U""][""ic_alcance""])";76.6;76.6;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(Q[""U""][""ic_alcance""])";85.9;85.9;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""P""][""taxa_alcance""])";82.5;82.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(Q[""P""][""ic_alcance""])";76.7;76.7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(Q[""P""][""ic_alcance""])";89.2;89.2;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""L""][""taxa_alcance""])";50.8;50.8;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(Q[""L""][""ic_alcance""])";38.5;38.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(Q[""L""][""ic_alcance""])";65.2;65.2;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""D""][""taxa_alcance""])";28.1;28.1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(Q[""D""][""ic_alcance""])";21.3;21.3;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(Q[""D""][""ic_alcance""])";35.5;35.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""O""][""taxa_alcance""])";73.4;73.4;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""U""][""so_ela""], 0)";68;68;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""P""][""so_ela""], 0)";87;87;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PAR[""UP""], 0)";941;941;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(PAR[""UP""]))";85.6;85.623294;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""depois_dos_dois""], 0)";18;18;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['funcoes'], 0);25;25;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['alcance'], 0);1,001;1001;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['pegos'], 0);818;818;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(SEM[k], 0);891;891;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['shapley'][k]);329.5;329.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['linhas'][k], 0);3,696;3696;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['tempo'][k]);26.9;26.9;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['funcoes'], 0);24;24;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['alcance'], 0);1,001;1001;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['pegos'], 0);826;826;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(SEM[k], 0);872;872;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['shapley'][k]);344.6;344.6;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['linhas'][k], 0);8,807;8807;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['tempo'][k]);6.5;6.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['funcoes'], 0);24;24;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['alcance'], 0);1,037;1037;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['pegos'], 0);527;527;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(SEM[k], 0);950;950;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['shapley'][k]);169.2;169.2;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['linhas'][k], 0);2,422;2422;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['tempo'][k]);13.1;13.1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['funcoes'], 0);1;1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['alcance'], 0);154;154;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['pegos'], 0);113;113;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(SEM[k], 0);952;952;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['shapley'][k]);36.3;36.3;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['linhas'][k], 0);91;91;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['tempo'][k]);0.9;0.95;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['funcoes'], 0);25;25;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['alcance'], 0);1,056;1056;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(Q[k]['pegos'], 0);297;297;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(SEM[k], 0);959;959;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['shapley'][k]);79.4;79.4;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['linhas'][k], 0);352;352;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['tempo'][k]);2.7;2.7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""funcoes""], 0)";26;26;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(N, 0);1,099;1099;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UN[""pegos""], 0)";959;959;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(CEN[""gemeo_repete_o_erro""]))";79.3;79.344859;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(CEN[""gemeo_e_testes_repetem""]))";57.1;57.051865;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UP[""n""], 0)";581;581;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UP[""perde_a""], 0)";37;37;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UP[""perde_b""], 0)";26;26;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UP[""as_duas""], 0)";10;10;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UP[""esperado""])";1.7;1.7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UP[""razao""])";6.0;6.04;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(UP[""ic_razao""])";2.0;1.99;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(UP[""ic_razao""])";10.7;10.72;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UP[""esperado_dentro_da_funcao""])";1.6;1.6;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PN[""UL""][""razao""])";1.8;1.79;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PN[""LD""][""razao""])";1.2;1.18;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PN[""PD""][""razao""])";1.4;1.36;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['n'], 0);581;581;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_a'], 0);37;37;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_b'], 0);26;26;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['as_duas'], 0);10;10;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado']);1.7;1.7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado_dentro_da_funcao']);1.6;1.6;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(v[""razao""])";6.0;6.04;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";2.0;1.99;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";10.7;10.72;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['n'], 0);610;610;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_a'], 0);44;44;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_b'], 0);264;264;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['as_duas'], 0);34;34;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado']);19.0;19;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado_dentro_da_funcao']);24.5;24.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(v[""razao""])";1.8;1.79;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";1.3;1.32;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";2.9;2.9;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['n'], 0);627;627;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_a'], 0);45;45;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_b'], 0);289;289;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['as_duas'], 0);37;37;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado']);20.7;20.7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado_dentro_da_funcao']);28.0;28;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(v[""razao""])";1.8;1.78;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";0.8;0.8;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";2.4;2.38;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['n'], 0);626;626;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_a'], 0);44;44;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_b'], 0);435;435;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['as_duas'], 0);40;40;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado']);30.6;30.6;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado_dentro_da_funcao']);28.2;28.2;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(v[""razao""])";1.3;1.31;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";1.1;1.05;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";1.7;1.69;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['n'], 0);643;643;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_a'], 0);45;45;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_b'], 0);463;463;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['as_duas'], 0);44;44;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado']);32.4;32.4;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado_dentro_da_funcao']);32.5;32.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(v[""razao""])";1.4;1.36;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";1.1;1.14;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";1.7;1.7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['n'], 0);672;672;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_a'], 0);308;308;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['perde_b'], 0);485;485;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['as_duas'], 0);263;263;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado']);222.3;222.3;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['esperado_dentro_da_funcao']);219.5;219.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(v[""razao""])";1.2;1.18;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";1.0;1.04;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(v[""ic_razao""])";1.4;1.43;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PM[""n""], 0)";113;113;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PM[""nao_pegos""], 0)";103;103;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PM[""pegos_por_outra""], 0)";101;101;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(PM[""nao_pegos""], 0)";103;103;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(po[""comparação invertida""][""uniao""], po[""comparação invertida""][""n""]), 0)";97;97.04142;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(po[""comando apagado""][""uniao""], po[""comando apagado""][""n""]), 0)";96;96.078431;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(po[""aritmético""][""uniao""], po[""aritmético""][""n""]), 0)";95;94.594595;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(po[""limite da comparação""][""uniao""], po[""limite da comparação""][""n""]), 0)";48;47.826087;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(pf[""evaporacaoIntervalo""][""uniao""], pf[""evaporacaoIntervalo""][""n""]), 0)";67;66.666667;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(pf[""recomendar""][""uniao""], pf[""recomendar""][""n""]), 0)";71;71.428571;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(e0[""n""], 0)";37;37;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(e0[""O""], 0)";34;34;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(e0[""U""], 0)";32;32;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(e0[""P""], 0)";28;28;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(e0[""D""], 0)";9;9;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(e0[""L""], 0)";5;5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UN[""vivos""], 0)";140;140;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(el[""nada""], 0)";93;93;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(SB[""n""], 0)";138;138;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ESC[""n""], 0)";31;31;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(el[""numero""], 0)";30;30;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(NU[""n""], 0)";790;790;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(NU[""pegos""], 0)";759;759;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(NU[""taxa""])";96.1;96.1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(NU[""ic""])";91.4;91.4;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(NU[""ic""])";99.6;99.6;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(N, 0);1,099;1099;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ESC[""n""], 0)";31;31;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ESC[""n""], 0)";31;31;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""laudo_solo""], 0)";28;28;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(SB[""acima_1pct""], 0)";19;19;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(el[""numero""], 0)";30;30;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(SB[""acima_5pct""], 0)";15;15;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""maior_calcario""])";26.8;26.8;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ESC[""n""], 0)";31;31;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ESC[""n""], 0)";31;31;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(BL[""alguma""], 0)";1,091;1091;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(N, 0);1,099;1099;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(BL[""alguma""]))";99.3;99.272066;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['grupos'][k]['n'], 0);2;2;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);37;37.3;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);44;43.66;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['grupos'][k]['n'], 0);7;7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);4;4.12;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);19;18.84;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['grupos'][k]['n'], 0);7;7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 1);0.5;0.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);16;16.48;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['grupos'][k]['n'], 0);7;7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 1);0.2;0.18;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);29;29.18;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['grupos'][k]['n'], 0);5;5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 2);0.02;0.02;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);19;18.8;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['grupos'][k]['n'], 0);1;1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);92;92;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);92;92;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['grupos'][k]['n'], 0);1;1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 2);0.02;0.02;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 2);0.02;0.02;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(C['grupos'][k]['n'], 0);1;1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);2;2;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(x, 0);2;2;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ESC[""n""], 0)";31;31;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(CEN[""so_no_aparelho""]))";27.0;27.024568;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(CENM[""so_no_aparelho""], UN[""mudos""]))";21.4;21.367521;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(AP[""laudos_por_defeito_pego""], 0)";86;85.6;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(AP[""em_todos_os_12""], 0)";145;145;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(AP[""pegos_mudos""], 0)";200;200;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(AP[""chance_por_laudo_defeito_mudo_com_numero""], 0)";25;24.9;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(AP[""contas_somem_sem_aviso""], 0)";58;58;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""tempo""][""soma""], 0)";50;50.1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""linhas""][""O""], 0)";91;91;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""linhas""][""L""], 0)";2,422;2422;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""experimento""][""horas_de_um_nucleo""])";3.1;3.1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""P""][""valores""] / 1e6)";2.3;2.304771;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""linhas""][""O""], 0)";91;91;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""funcoes""], 0)";26;26;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UN[""taxa""])";87.3;87.3;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(CEN[""gemeo_e_testes_repetem""]))";57.1;57.051865;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(C[""depois_dos_dois""], 0)";18;18;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ESC[""n""], 0)";31;31;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""U""][""taxa_alcance""])";81.7;81.7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""P""][""taxa_alcance""])";82.5;82.5;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""distinguiveis""][""algum_regime""] + R[""distinguiveis""][""sem_efeito_mas_pegos""], 0)";1,032;1032;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pct(UN[""pegos""], R[""distinguiveis""][""algum_regime""] + R[""distinguiveis""][""sem_efeito_mas_pegos""]))";92.9;92.926357;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""funcoes""], 0)";26;26;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(N, 0);1,099;1099;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(UN[""taxa""])";87.3;87.3;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(NU[""taxa""])";96.1;96.1;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(Q[""U""][""taxa_alcance""], 0)";82;81.7;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""js""], 0)";23,689;23689;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(F[""apk_mb""], 2)";1.43;1.43;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(N, 0);1,099;1099;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);259;259;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);95;94.594595;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);186;186;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);79;79.032258;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);169;169;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);97;97.04142;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);102;102;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);96;96.078431;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);92;92;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);48;47.826087;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);72;72;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);90;90.277778;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);66;66;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);91;90.909091;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);58;58;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);86;86.206897;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);40;40;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);80;80;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);25;25;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);100;100;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);24;24;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);96;95.833333;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(R['operadores'][a], 0);6;6;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(pct(R['por_operador'][a]['uniao'], R['operadores'][a]), 0);100;100;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado

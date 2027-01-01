@@ -1,0 +1,39 @@
+{
+  "doi": "10.1111/ecog.02881",
+  "titulo": "Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure",
+  "autores": [
+    "Roberts, D. R.",
+    "Bahn, V.",
+    "Ciuti, S.",
+    "Boyce, M. S.",
+    "Elith, J.",
+    "Guillera‐Arroita, G.",
+    "Hauenstein, S.",
+    "Lahoz‐Monfort, J. J.",
+    "Schröder, B.",
+    "Thuiller, W.",
+    "Warton, D. I.",
+    "Wintle, B. A.",
+    "Hartig, F.",
+    "Dormann, C. F."
+  ],
+  "ano": 2017,
+  "fonte": "Ecography",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.491644+00:00",
+  "hash_resposta": "c4550e0244d8aa75993676e53a88994d6ada4ee31a7cb2accd30c7da8e15590d",
+  "allowed": false,
+  "referencia_abnt": "ROBERTS, D. R. et al. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. Ecography, [S. l.], v. 40, n. 8, p. 913-929, 2017. DOI: https://doi.org/10.1111/ecog.02881.",
+  "doi_conferido": {
+    "doi": "10.1111/ecog.02881",
+    "url": "https://doi.org/10.1111/ecog.02881",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://nsojournals.onlinelibrary.wiley.com/doi/10.1111/ecog.02881"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

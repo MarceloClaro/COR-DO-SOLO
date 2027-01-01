@@ -1,0 +1,30 @@
+{
+  "doi": "10.3390/rs16030438",
+  "titulo": "Uncertainty quantification of soil organic carbon estimation from remote sensing data with conformal prediction",
+  "autores": [
+    "Kakhani, N.",
+    "Alamdar, S.",
+    "Kebonye, N. M.",
+    "Amani, M.",
+    "Scholten, T."
+  ],
+  "ano": 2024,
+  "fonte": "Remote Sensing",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://www.mdpi.com/2072-4292/16/3/438/pdf?version=1705998802",
+  "pdf_sha256": "fae8b6502e287fffde1165de5f7726498ca401becc67b7527d94686d6476efd9",
+  "data_consulta": "2026-12-29T03:31:04.291311+00:00",
+  "hash_resposta": "ef5fe6e362c18e1f13d935d88e80d9a48786d66ba6b70beb1747a51a322b82ca",
+  "allowed": true,
+  "referencia_abnt": "KAKHANI, N. et al. Uncertainty quantification of soil organic carbon estimation from remote sensing data with conformal prediction. Remote Sensing, [S. l.], v. 16, n. 3, 438, 2024. DOI: https://doi.org/10.3390/rs16030438.",
+  "doi_conferido": {
+    "doi": "10.3390/rs16030438",
+    "url": "https://doi.org/10.3390/rs16030438",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.mdpi.com/2072-4292/16/3/438"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

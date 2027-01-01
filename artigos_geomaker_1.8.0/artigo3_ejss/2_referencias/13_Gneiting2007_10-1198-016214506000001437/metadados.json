@@ -1,0 +1,27 @@
+{
+  "doi": "10.1198/016214506000001437",
+  "titulo": "Strictly proper scoring rules, prediction, and estimation",
+  "autores": [
+    "Gneiting, T.",
+    "Raftery, A. E."
+  ],
+  "ano": 2007,
+  "fonte": "Journal of the American Statistical Association",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.257828+00:00",
+  "hash_resposta": "fcae5f1c4b9ba2c55e0b0ffc50a7dcbd96a6b30e5489beda8176405c5f2a4a1c",
+  "allowed": false,
+  "referencia_abnt": "GNEITING, T.; RAFTERY, A. E. Strictly proper scoring rules, prediction, and estimation. Journal of the American Statistical Association, [S. l.], v. 102, n. 477, p. 359-378, 2007. DOI: https://doi.org/10.1198/016214506000001437.",
+  "doi_conferido": {
+    "doi": "10.1198/016214506000001437",
+    "url": "https://doi.org/10.1198/016214506000001437",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://www.tandfonline.com/doi/abs/10.1198/016214506000001437"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

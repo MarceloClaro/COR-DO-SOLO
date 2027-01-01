@@ -1,0 +1,26 @@
+{
+  "doi": "10.1145/3372885.3373824",
+  "titulo": "The Lean mathematical library",
+  "autores": [
+    "The mathlib Community"
+  ],
+  "ano": 2020,
+  "fonte": "ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP)",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.385467+00:00",
+  "hash_resposta": "1a9c2d4e807a7ebbd5ff0a3a59d2bf9b03f2b0028cb98e88e7d16ef4ceacbc26",
+  "allowed": false,
+  "referencia_abnt": "THE MATHLIB COMMUNITY. The Lean mathematical library. In: PROCEEDINGS OF THE 9TH ACM SIGPLAN INTERNATIONAL CONFERENCE ON CERTIFIED PROGRAMS AND PROOFS (CPP 2020). Proceedings [...]. [S. l.]: ACM, 2020. p. 367-381. DOI: https://doi.org/10.1145/3372885.3373824.",
+  "doi_conferido": {
+    "doi": "10.1145/3372885.3373824",
+    "url": "https://doi.org/10.1145/3372885.3373824",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://dl.acm.org/doi/10.1145/3372885.3373824"
+  },
+  "como_foi_lida": "Texto completo em cópia aberta, que não pode ser distribuída aqui. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "the number of tests in which more than one program failed was substantially more than expected",
+    "pagina": "resumo",
+    "autor": "Knight",
+    "ano": 1986,
+    "justificativa_relevancia": "Alerta que a segunda implementação, uma das camadas do artigo, vale menos do que parece.",
+    "id_trecho_manuscrito": "A4-15"
+  },
+  {
+    "trecho_literal": "the number of tests in which more than one program failed was substantially more than expected",
+    "pagina": "resumo",
+    "autor": "Knight",
+    "ano": 1986,
+    "justificativa_relevancia": "Alerta que a segunda implementação, uma das camadas do artigo, vale menos do que parece.",
+    "id_trecho_manuscrito": "A4-28"
+  }
+]

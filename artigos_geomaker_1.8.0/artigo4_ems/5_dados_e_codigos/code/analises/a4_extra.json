@@ -1,0 +1,415 @@
+{
+ "perdas": {
+  "UP": {
+   "n": 752,
+   "perde_a": 163,
+   "perde_b": 138,
+   "as_duas": 106,
+   "esperado": 29.9,
+   "esperado_dentro_da_funcao": 35.5,
+   "razao": 3.54,
+   "ic_razao": [
+    2.92,
+    4.97
+   ]
+  },
+  "UL": {
+   "n": 785,
+   "perde_a": 174,
+   "perde_b": 430,
+   "as_duas": 158,
+   "esperado": 95.3,
+   "esperado_dentro_da_funcao": 105.7,
+   "razao": 1.66,
+   "ic_razao": [
+    1.33,
+    2.32
+   ]
+  },
+  "UO": {
+   "n": 128,
+   "perde_a": 22,
+   "perde_b": 39,
+   "as_duas": 15,
+   "esperado": 6.7,
+   "esperado_dentro_da_funcao": 6.7,
+   "razao": 2.24,
+   "ic_razao": [
+    2.24,
+    2.24
+   ]
+  },
+  "UD": {
+   "n": 801,
+   "perde_a": 174,
+   "perde_b": 610,
+   "as_duas": 170,
+   "esperado": 132.5,
+   "esperado_dentro_da_funcao": 136.9,
+   "razao": 1.28,
+   "ic_razao": [
+    1.13,
+    1.48
+   ]
+  },
+  "PL": {
+   "n": 828,
+   "perde_a": 170,
+   "perde_b": 479,
+   "as_duas": 157,
+   "esperado": 98.3,
+   "esperado_dentro_da_funcao": 111.6,
+   "razao": 1.6,
+   "ic_razao": [
+    1.33,
+    2.09
+   ]
+  },
+  "PO": {
+   "n": 128,
+   "perde_a": 46,
+   "perde_b": 39,
+   "as_duas": 31,
+   "esperado": 14.0,
+   "esperado_dentro_da_funcao": 14.0,
+   "razao": 2.21,
+   "ic_razao": [
+    2.21,
+    2.21
+   ]
+  },
+  "PD": {
+   "n": 844,
+   "perde_a": 170,
+   "perde_b": 664,
+   "as_duas": 169,
+   "esperado": 133.7,
+   "esperado_dentro_da_funcao": 135.9,
+   "razao": 1.26,
+   "ic_razao": [
+    1.12,
+    1.45
+   ]
+  },
+  "LO": {
+   "n": 128,
+   "perde_a": 106,
+   "perde_b": 39,
+   "as_duas": 39,
+   "esperado": 32.3,
+   "esperado_dentro_da_funcao": 32.3,
+   "razao": 1.21,
+   "ic_razao": [
+    1.21,
+    1.21
+   ]
+  },
+  "LD": {
+   "n": 877,
+   "perde_a": 502,
+   "perde_b": 690,
+   "as_duas": 457,
+   "esperado": 395.0,
+   "esperado_dentro_da_funcao": 397.9,
+   "razao": 1.16,
+   "ic_razao": [
+    1.06,
+    1.32
+   ]
+  },
+  "OD": {
+   "n": 128,
+   "perde_a": 39,
+   "perde_b": 77,
+   "as_duas": 39,
+   "esperado": 23.5,
+   "esperado_dentro_da_funcao": 23.5,
+   "razao": 1.66,
+   "ic_razao": [
+    1.66,
+    1.66
+   ]
+  }
+ },
+ "perdas_numero": {
+  "UP": {
+   "n": 581,
+   "perde_a": 37,
+   "perde_b": 26,
+   "as_duas": 10,
+   "esperado": 1.7,
+   "esperado_dentro_da_funcao": 1.6,
+   "razao": 6.04,
+   "ic_razao": [
+    1.99,
+    10.72
+   ]
+  },
+  "UL": {
+   "n": 610,
+   "perde_a": 44,
+   "perde_b": 264,
+   "as_duas": 34,
+   "esperado": 19.0,
+   "esperado_dentro_da_funcao": 24.5,
+   "razao": 1.79,
+   "ic_razao": [
+    1.32,
+    2.9
+   ]
+  },
+  "UO": {
+   "n": 91,
+   "perde_a": 7,
+   "perde_b": 2,
+   "as_duas": 0,
+   "esperado": 0.2,
+   "esperado_dentro_da_funcao": 0.2,
+   "razao": 0.0,
+   "ic_razao": [
+    0.0,
+    0.0
+   ]
+  },
+  "UD": {
+   "n": 626,
+   "perde_a": 44,
+   "perde_b": 435,
+   "as_duas": 40,
+   "esperado": 30.6,
+   "esperado_dentro_da_funcao": 28.2,
+   "razao": 1.31,
+   "ic_razao": [
+    1.05,
+    1.69
+   ]
+  },
+  "PL": {
+   "n": 627,
+   "perde_a": 45,
+   "perde_b": 289,
+   "as_duas": 37,
+   "esperado": 20.7,
+   "esperado_dentro_da_funcao": 28.0,
+   "razao": 1.78,
+   "ic_razao": [
+    0.8,
+    2.38
+   ]
+  },
+  "PO": {
+   "n": 91,
+   "perde_a": 16,
+   "perde_b": 2,
+   "as_duas": 1,
+   "esperado": 0.4,
+   "esperado_dentro_da_funcao": 0.4,
+   "razao": 2.84,
+   "ic_razao": [
+    2.84,
+    2.84
+   ]
+  },
+  "PD": {
+   "n": 643,
+   "perde_a": 45,
+   "perde_b": 463,
+   "as_duas": 44,
+   "esperado": 32.4,
+   "esperado_dentro_da_funcao": 32.5,
+   "razao": 1.36,
+   "ic_razao": [
+    1.14,
+    1.7
+   ]
+  },
+  "LO": {
+   "n": 91,
+   "perde_a": 69,
+   "perde_b": 2,
+   "as_duas": 2,
+   "esperado": 1.5,
+   "esperado_dentro_da_funcao": 1.5,
+   "razao": 1.32,
+   "ic_razao": [
+    1.32,
+    1.32
+   ]
+  },
+  "LD": {
+   "n": 672,
+   "perde_a": 308,
+   "perde_b": 485,
+   "as_duas": 263,
+   "esperado": 222.3,
+   "esperado_dentro_da_funcao": 219.5,
+   "razao": 1.18,
+   "ic_razao": [
+    1.04,
+    1.43
+   ]
+  },
+  "OD": {
+   "n": 91,
+   "perde_a": 2,
+   "perde_b": 40,
+   "as_duas": 2,
+   "esperado": 0.9,
+   "esperado_dentro_da_funcao": 0.9,
+   "razao": 2.27,
+   "ic_razao": [
+    2.27,
+    2.27
+   ]
+  }
+ },
+ "quantas": {
+  "0": 140,
+  "1": 171,
+  "2": 230,
+  "3": 301,
+  "4": 238,
+  "5": 19
+ },
+ "quantas_mudos": {
+  "0": 140,
+  "1": 168,
+  "2": 220,
+  "3": 257,
+  "4": 133,
+  "5": 18
+ },
+ "numero": {
+  "n": 790,
+  "U": 672,
+  "P": 650,
+  "L": 418,
+  "O": 95,
+  "D": 228,
+  "so_ela": {
+   "U": 53,
+   "P": 43,
+   "L": 3,
+   "O": 7,
+   "D": 0
+  },
+  "alcance": {
+   "U": 723,
+   "P": 696,
+   "L": 731,
+   "O": 97,
+   "D": 747
+  }
+ },
+ "executado_e_perdido": {
+  "U": {
+   "n": 183,
+   "muda_numero": 51
+  },
+  "P": {
+   "n": 175,
+   "muda_numero": 46
+  },
+  "L": {
+   "n": 510,
+   "muda_numero": 313
+  },
+  "O": {
+   "n": 41,
+   "muda_numero": 2
+  },
+  "D": {
+   "n": 759,
+   "muda_numero": 519
+  }
+ },
+ "fora_do_alcance": {
+  "U": 98,
+  "P": 98,
+  "L": 62,
+  "O": 945,
+  "D": 43
+ },
+ "so_L": {
+  "funcoes": {
+   "evaporacaoFaixa": 3,
+   "recomendar": 3,
+   "propagarFaixa": 1,
+   "caminhoSuperficie": 1,
+   "calagem": 1
+  },
+  "operadores": {
+   "constante inteira": 4,
+   "limite da comparação": 2,
+   "lógico": 2,
+   "aritmético": 1
+  },
+  "mudam_numero": 3,
+  "mudos": 7
+ },
+ "so_O": {
+  "funcoes": {
+   "et0Fao56": 7
+  },
+  "operadores": {
+   "constante +1%": 2,
+   "algarismos trocados": 2,
+   "aritmético": 2,
+   "constante inteira": 1
+  },
+  "mudam_numero": 7,
+  "mudos": 7
+ },
+ "so_U": {
+  "funcoes": {
+   "observar": 36,
+   "et0Fao56": 16,
+   "calagem": 14,
+   "salinidade": 1,
+   "mesDasEstacoes": 1
+  },
+  "operadores": {
+   "comparação invertida": 19,
+   "aritmético": 17,
+   "lógico": 16,
+   "comando apagado": 5,
+   "constante inteira": 5,
+   "negação": 2,
+   "argumentos trocados": 2,
+   "limite da comparação": 1,
+   "mínimo e máximo": 1
+  },
+  "mudam_numero": 53,
+  "mudos": 68
+ },
+ "so_P": {
+  "funcoes": {
+   "recomendar": 44,
+   "planoMensal": 8,
+   "balancoIrrigado": 5,
+   "evaporacaoIntervalo": 5,
+   "et0Diaria": 4,
+   "balancoIntervalo": 4,
+   "percentilSeco": 4,
+   "salinidade": 4,
+   "decisao": 3,
+   "classeTextural": 2,
+   "brutos": 2,
+   "evaporacaoFaixa": 1,
+   "zarcAD": 1
+  },
+  "operadores": {
+   "constante inteira": 20,
+   "comparação invertida": 16,
+   "lógico": 15,
+   "limite da comparação": 11,
+   "comando apagado": 11,
+   "aritmético": 7,
+   "algarismos trocados": 3,
+   "argumentos trocados": 3,
+   "negação": 1
+  },
+  "mudam_numero": 43,
+  "mudos": 86
+ }
+}

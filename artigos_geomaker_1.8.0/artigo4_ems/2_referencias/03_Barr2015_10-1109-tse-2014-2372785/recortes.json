@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "Given an input for a system, the challenge of distinguishing the corresponding desired, correct behaviour from potentially incorrect behavior is called the “test oracle problem”.",
+    "pagina": "1 do PDF; 507 impressa",
+    "autor": "Barr",
+    "ano": 2015,
+    "justificativa_relevancia": "Dá nome ao problema central do artigo: de onde vem a resposta certa com que se compara o cálculo.",
+    "id_trecho_manuscrito": "A4-05"
+  }
+]

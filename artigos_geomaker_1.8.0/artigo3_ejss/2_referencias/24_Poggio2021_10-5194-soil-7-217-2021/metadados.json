@@ -1,0 +1,32 @@
+{
+  "doi": "10.5194/soil-7-217-2021",
+  "titulo": "SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty",
+  "autores": [
+    "Poggio, L.",
+    "Sousa, L. M. de",
+    "Batjes, N. H.",
+    "Heuvelink, G. B. M.",
+    "Kempen, B.",
+    "Ribeiro, E.",
+    "Rossiter, D."
+  ],
+  "ano": 2021,
+  "fonte": "SOIL",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://soil.copernicus.org/articles/7/217/2021/soil-7-217-2021.pdf",
+  "pdf_sha256": "7ef552e8a3d88ffd4979fc13460f11cbc19ae44d5576cd898a42ae4f8796cbf5",
+  "data_consulta": "2026-12-29T03:31:04.437748+00:00",
+  "hash_resposta": "7ffbda9f7d422e7a1826d2d88480ae609813040fc1f0816d0da53142b4ad0f7d",
+  "allowed": true,
+  "referencia_abnt": "POGGIO, L. et al. SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. SOIL, [S. l.], v. 7, n. 1, p. 217-240, 2021. DOI: https://doi.org/10.5194/soil-7-217-2021.",
+  "doi_conferido": {
+    "doi": "10.5194/soil-7-217-2021",
+    "url": "https://doi.org/10.5194/soil-7-217-2021",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://soil.copernicus.org/articles/7/217/2021/"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

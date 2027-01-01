@@ -1,0 +1,29 @@
+{
+  "doi": "10.55761/abclima.v39i23.20989",
+  "titulo": "Água no solo sob diferentes épocas de semeadura e cenários climáticos no Cerrado",
+  "autores": [
+    "Campos, G. M.",
+    "Alievi, L. A.",
+    "Zanuzzi, A. B. da S.",
+    "Santos, G. O."
+  ],
+  "ano": 2026,
+  "fonte": "Revista Brasileira de Climatologia",
+  "licenca": "CC BY-NC 4.0",
+  "pdf_url": "https://ojs.ufgd.edu.br/rbclima/article/download/20989/12147",
+  "pdf_sha256": "71bf0b08987974dc3864b553025dba91b760ffdb2fd240513c6cb7b63b0cd8b0",
+  "data_consulta": "2026-12-29T03:31:11.907465+00:00",
+  "hash_resposta": "868048bcdbdae332ef4e11be3265a3485f53944a37e832ffa84e84b2de12c372",
+  "allowed": true,
+  "referencia_abnt": "CAMPOS, G. M. et al. Água no solo sob diferentes épocas de semeadura e cenários climáticos no Cerrado. Revista Brasileira de Climatologia, Dourados, v. 39, p. 262-282, 2026. DOI: https://doi.org/10.55761/abclima.v39i23.20989.",
+  "doi_conferido": {
+    "doi": "10.55761/abclima.v39i23.20989",
+    "url": "https://doi.org/10.55761/abclima.v39i23.20989",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://ojs.ufgd.edu.br/rbclima/article/view/20989"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

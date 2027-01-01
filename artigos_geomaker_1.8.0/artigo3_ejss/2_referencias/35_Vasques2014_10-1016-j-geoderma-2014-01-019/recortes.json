@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "Based on the validation results, best classification was obtained at the order level (67% agreement rate), followed by suborder (48% agreement) and STC (24% agreement).",
+    "pagina": "página na web (cópia de 2026-12-29)",
+    "autor": "Vasques",
+    "ano": 2014,
+    "justificativa_relevancia": "Mostra a queda entre o acerto nos dados de treino e o acerto em dados novos, ponto central da comparação do artigo.",
+    "id_trecho_manuscrito": "A3-26"
+  }
+]

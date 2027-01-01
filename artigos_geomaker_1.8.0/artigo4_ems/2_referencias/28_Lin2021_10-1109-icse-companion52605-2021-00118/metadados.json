@@ -1,0 +1,30 @@
+{
+  "doi": "10.1109/icse-companion52605.2021.00118",
+  "titulo": "Finding metamorphic relations for scientific software",
+  "autores": [
+    "Lin, X.-Y.",
+    "Peng, Z.",
+    "Niu, N.",
+    "Wang, W.",
+    "Liu, H."
+  ],
+  "ano": 2021,
+  "fonte": "ACM/IEEE International Conference on Software Engineering: Companion Proceedings (ICSE-Companion)",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.282711+00:00",
+  "hash_resposta": "a5cc888ec917788f2d482c8a6e293c61f949d7cbf98a897bae766d70ff602a33",
+  "allowed": false,
+  "referencia_abnt": "LIN, X.-Y. et al. Finding metamorphic relations for scientific software. In: 2021 IEEE/ACM 43RD INTERNATIONAL CONFERENCE ON SOFTWARE ENGINEERING: COMPANION PROCEEDINGS (ICSE-COMPANION). Proceedings [...]. [S. l.]: IEEE, 2021. p. 254-255. DOI: https://doi.org/10.1109/ICSE-Companion52605.2021.00118.",
+  "doi_conferido": {
+    "doi": "10.1109/ICSE-Companion52605.2021.00118",
+    "url": "https://doi.org/10.1109/ICSE-Companion52605.2021.00118",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://ieeexplore.ieee.org/document/9402487/"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 22/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

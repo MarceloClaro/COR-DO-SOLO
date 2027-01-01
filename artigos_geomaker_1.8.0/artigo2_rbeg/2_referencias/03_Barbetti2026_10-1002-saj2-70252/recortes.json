@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "soil texture estimates based on traditional hand‐feel flowcharts are often inaccurate, regardless of the surveyor's experience",
+    "pagina": "resumo",
+    "autor": "Barbetti",
+    "ano": 2026,
+    "justificativa_relevancia": "Confirma, em outro país e com dados recentes, que o erro de textura não é só do iniciante.",
+    "id_trecho_manuscrito": "A2-23"
+  },
+  {
+    "trecho_literal": "the proposed method improved student estimation accuracy by 20% compared with the conventional approach",
+    "pagina": "resumo",
+    "autor": "Barbetti",
+    "ano": 2026,
+    "justificativa_relevancia": "Mostra um caminho para reduzir o erro: comparar com amostras de textura conhecida.",
+    "id_trecho_manuscrito": "A2-45"
+  }
+]

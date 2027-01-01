@@ -1,0 +1,32 @@
+{
+  "doi": "10.2136/sssaj2017.04.0122",
+  "titulo": "Soil property and class maps of the conterminous United States at 100-meter spatial resolution",
+  "autores": [
+    "Ramcharan, A. M.",
+    "Hengl, T.",
+    "Nauman, T. W.",
+    "Brungard, C. W.",
+    "Waltman, S. W.",
+    "Wills, S.",
+    "Thompson, J. A."
+  ],
+  "ano": 2018,
+  "fonte": "Soil Science Society of America Journal",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://arxiv.org/pdf/1705.08323",
+  "pdf_sha256": "85468ea5f60e4a89bb6f78b118e6798811a0ebcc07c4c1b0550d14f3020703f7",
+  "data_consulta": "2026-12-29T03:31:04.482778+00:00",
+  "hash_resposta": "190770f3e25a351df37aa1a7bfe3295016e287a5cfe41c5d7d1eb8bf2e62e734",
+  "allowed": true,
+  "referencia_abnt": "RAMCHARAN, A. M. et al. Soil property and class maps of the conterminous United States at 100-meter spatial resolution. Soil Science Society of America Journal, Madison, v. 82, n. 1, p. 186-201, 2018. DOI: https://doi.org/10.2136/sssaj2017.04.0122.",
+  "doi_conferido": {
+    "doi": "10.2136/sssaj2017.04.0122",
+    "url": "https://doi.org/10.2136/sssaj2017.04.0122",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://acsess.onlinelibrary.wiley.com/doi/10.2136/sssaj2017.04.0122"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": "cópia do arXiv (1705.08323)",
+  "licenca_confirmada_em": "registro do arXiv"
+}

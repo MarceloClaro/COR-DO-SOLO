@@ -1,0 +1,33 @@
+{
+  "doi": "10.1016/j.envsoft.2026.107113",
+  "titulo": "EVAonline: an open-source web platform for global reference evapotranspiration estimation via multi-source data fusion",
+  "autores": [
+    "Cunha, Â. S. M.",
+    "Ribeiro, V. P.",
+    "Duarte, S. N.",
+    "Balestieri, J. A. P.",
+    "Padovani, C. R.",
+    "Bordignon, Á. J. Z.",
+    "Maciel, C. D.",
+    "Marques, P. A. A."
+  ],
+  "ano": 2026,
+  "fonte": "Environmental Modelling & Software",
+  "licenca": "CC BY",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.912309+00:00",
+  "hash_resposta": "7c4832a808f9c3ffbaf9b015fec4461ac53a8b3d93e5fdcd1fbbd2c54299781a",
+  "allowed": false,
+  "referencia_abnt": "CUNHA, Â. S. M. et al. EVAonline: an open-source web platform for global reference evapotranspiration estimation via multi-source data fusion. Environmental Modelling & Software, Oxford, v. 204, 107113, 2026. DOI: https://doi.org/10.1016/j.envsoft.2026.107113.",
+  "doi_conferido": {
+    "doi": "10.1016/j.envsoft.2026.107113",
+    "url": "https://doi.org/10.1016/j.envsoft.2026.107113",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S1364815226002604"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

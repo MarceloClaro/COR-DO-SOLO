@@ -1,0 +1,31 @@
+{
+  "doi": "10.1145/2635868.2635929",
+  "titulo": "Are mutants a valid substitute for real faults in software testing?",
+  "autores": [
+    "Just, R.",
+    "Jalali, D.",
+    "Inozemtseva, L.",
+    "Ernst, M. D.",
+    "Holmes, R.",
+    "Fraser, G."
+  ],
+  "ano": 2014,
+  "fonte": "ACM Joint European Software Engineering Conference and Symposium on the Foundations of Software Engineering (ESEC/FSE)",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.265938+00:00",
+  "hash_resposta": "f4a9abb87afcd41cd77a4e35a997399d4d81f529bc512faaa8dff90af85334ce",
+  "allowed": false,
+  "referencia_abnt": "JUST, R. et al. Are mutants a valid substitute for real faults in software testing? In: PROCEEDINGS OF THE 22ND ACM SIGSOFT INTERNATIONAL SYMPOSIUM ON FOUNDATIONS OF SOFTWARE ENGINEERING (FSE 2014). Proceedings [...]. [S. l.]: ACM, 2014. p. 654-665. DOI: https://doi.org/10.1145/2635868.2635929.",
+  "doi_conferido": {
+    "doi": "10.1145/2635868.2635929",
+    "url": "https://doi.org/10.1145/2635868.2635929",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://dl.acm.org/doi/10.1145/2635868.2635929"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

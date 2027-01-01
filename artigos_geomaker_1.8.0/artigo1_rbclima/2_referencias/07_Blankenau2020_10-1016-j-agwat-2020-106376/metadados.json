@@ -1,0 +1,28 @@
+{
+  "doi": "10.1016/j.agwat.2020.106376",
+  "titulo": "An evaluation of gridded weather data sets for the purpose of estimating reference evapotranspiration in the United States",
+  "autores": [
+    "Blankenau, P. A.",
+    "Kilic, A.",
+    "Allen, R. G."
+  ],
+  "ano": 2020,
+  "fonte": "Agricultural Water Management",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.905339+00:00",
+  "hash_resposta": "176c499e56c56afeb8a399084a147b6e09b400a505ba2b439f4a48e08bb94358",
+  "allowed": false,
+  "referencia_abnt": "BLANKENAU, P. A.; KILIC, A.; ALLEN, R. G. An evaluation of gridded weather data sets for the purpose of estimating reference evapotranspiration in the United States. Agricultural Water Management, Amsterdam, v. 242, 106376, 2020. DOI: https://doi.org/10.1016/j.agwat.2020.106376.",
+  "doi_conferido": {
+    "doi": "10.1016/j.agwat.2020.106376",
+    "url": "https://doi.org/10.1016/j.agwat.2020.106376",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0378377420304753"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

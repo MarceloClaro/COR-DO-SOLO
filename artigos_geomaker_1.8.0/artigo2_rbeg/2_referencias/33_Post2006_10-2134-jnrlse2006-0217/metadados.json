@@ -1,0 +1,29 @@
+{
+  "doi": "10.2134/jnrlse2006.0217",
+  "titulo": "Evaluating the skill of students to determine soil morphology characteristics",
+  "autores": [
+    "Post, D. F.",
+    "Parikh, S. J.",
+    "Papp, R. A.",
+    "Ferriera, L."
+  ],
+  "ano": 2006,
+  "fonte": "Journal of Natural Resources and Life Sciences Education",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.502035+00:00",
+  "hash_resposta": "15d1602e32716e60b44621f9a6ab1bd752ac9f7a9b4080b3c2bb61879ddc3024",
+  "allowed": false,
+  "referencia_abnt": "POST, D. F. et al. Evaluating the skill of students to determine soil morphology characteristics. Journal of Natural Resources and Life Sciences Education, Madison, v. 35, n. 1, p. 217-224, 2006. DOI: https://doi.org/10.2134/jnrlse2006.0217.",
+  "doi_conferido": {
+    "doi": "10.2134/jnrlse2006.0217",
+    "url": "https://doi.org/10.2134/jnrlse2006.0217",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://acsess.onlinelibrary.wiley.com/doi/10.2134/jnrlse2006.0217"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

@@ -1,0 +1,453 @@
+﻿trecho ou expressão do programa;número no texto;valor calculado;origem;situação
+from 199 Brazilian surveys;199;199;a3_resultados.json;confere
+tested in 199 Brazilian surveys;199;199;a3_resultados.json;confere
+profiles of 199 surveys;199;199;a3_resultados.json;confere
+probability of 23 classes;23;23;gerar_referencia_solos.py: CLASSES;confere
+names out of 23, and;23;23;gerar_referencia_solos.py: CLASSES;confere
+orders out of 14;14;14;gerar_referencia_solos.py: ORDENS;confere
+The study uses 22 classes;22;22;gerar_referencia_solos.py: CLASSES, sem o grupo fora da lista;confere
+The SiBCS has 13 orders;13;13;"gerar_referencia_solos.py: ORDENS; SiBCS, 6. ed., cap. 4";confere
+the largest 148;148;148;a3_resultados.json;confere
+"was used; 14 have";14;14;a3_dados.json;confere
+as recorded: 35 fall;35;35;a3_fora.json;confere
+border, 17 of them;17;17;a3_fora.json;confere
+Pampa 80 and the Pantanal 55;80 | 55;80 | 55;a3_resultados.json;confere
+"(a) Location; 2,865 profiles";2,865;2865;a3_dados.json;confere
+Háplico, 17 profiles;17;17;a3_resultados.json;confere
+from all 26 states;26;;"número de estados do Brasil; todas as unidades da Federação aparecem na amostra (a3_dados.json)";método ou obra citada
+Vermelho (394), Vermelho-Amarelo (439), Amarelo (629);394 | 439 | 629;394 | 439 | 629;a3_resultados.json classes;confere
+Vermelho (445), Vermelho-Amarelo (286), Amarelo (638);445 | 286 | 638;445 | 286 | 638;a3_resultados.json classes;confere
+Litólico (277), Quartzarênico (215), Flúvico (195), Regolítico (54);277 | 215 | 195 | 54;277 | 215 | 195 | 54;a3_resultados.json classes;confere
+Háplico (353);353;353;a3_resultados.json classes;confere
+Vermelho (157), Háplico (112);157 | 112;157 | 112;a3_resultados.json classes;confere
+Háplico (97), Nátrico (65);97 | 65;97 | 65;a3_resultados.json classes;confere
+Háplico (139);139;139;a3_resultados.json classes;confere
+Crômico (101);101;101;a3_resultados.json classes;confere
+Háplico (17);17;17;a3_resultados.json classes;confere
+(order), 31 (23 classes);23;23;gerar_referencia_solos.py: CLASSES;confere
+(order), 50 (23 classes);23;23;gerar_referencia_solos.py: CLASSES;confere
+colour at 50 cm, location;50;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+when the horizon at 50 cm;50;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+ended above 50 cm;50;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+The depth of 50 cm;50;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+of the horizon at 50 cm;50;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+the samples at 50 cm;50;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+structure at 50 cm;50;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+horizons at 50 and 10 cm;50 | 10;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+clay at 50 cm divided by clay at 10 cm;50 | 10;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+limits at 150, 350 and 600;150 | 350 | 600;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+below 1.2, 1.2–1.5, 1.5–1.8, 1.8–2.5, 2.5 or more;1.2 | 1.2 | 1.5 | 1.5 | 1.8 | 1.8 | 2.5 | 2.5;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+up to 50 cm, 50–100 cm, more than 100 cm;50 | 50 | 100 | 100;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+between 25 and 120 cm;25 | 120;;"definição da amostra e das respostas (gerar_referencia_solos.py; docs/CLASSIFICACAO_ESPEC.md)";método ou obra citada
+most of the first 100 cm of the B horizon, 2.5YR or redder for Vermelho, 7.5YR or yellower;100 | 2.5 | 7.5;;SiBCS, 6. ed., p. 125-126, 203 e 243;método ou obra citada
+bandwidths of 1.6 units of hue;1.6;1.6;gerar_referencia_solos.py: PARAMETROS;confere
+one Munsell page is 2.5 units;2.5;;carta de Munsell: uma página a cada 2,5 unidades de matiz;método ou obra citada
+0.6 of value and 1.0 of chroma;0.6 | 1.0;0.6 | 1;gerar_referencia_solos.py: PARAMETROS;confere
+Gaussian kernel of 0.8°;0.8;0.8;gerar_referencia_solos.py: PARAMETROS;confere
+equivalent to 5 profiles for colours and answers, 20 for the biome and 30 for the country;5 | 20 | 30;5 | 20 | 30;gerar_referencia_solos.py: PARAMETROS;confere
+The weights, between 0 and 2,;0 | 2;;limites do ajuste (gerar_referencia_solos.py, ajustar_pesos);método ou obra citada
+with 110 rounds;110;110;modelo_solos.py: CONFIGURACAO;confere
+learning rate 0.06, at least 40 profiles per leaf;0.06 | 40;0.06 | 40;modelo_solos.py: CONFIGURACAO;confere
+penalty of 5.;5;5;modelo_solos.py: CONFIGURACAO;confere
+drawn between 2.35 and 9.;2.35 | 9;2.35 | 9;modelo_solos.py: SIGMAS_TREINO;confere
+towards 0 and 1, and boosted trees tend to push them away from 0 and 1;0 | 1 | 0 | 1;;"extremos de uma probabilidade; Niculescu-Mizil e Caruana (2005)";método ou obra citada
+keeps its P1, and;1;;símbolo da Equação 1;método ou obra citada
+with α = 0.10, and;0.10;0.1;gerar_referencia_solos.py: ALFA;confere
+⌊α(n + 1)⌋;1;;"fórmula do corte conformal; Angelopoulos e Bates (2023), p. 4";método ou obra citada
+class in 90% of the profiles did so;90;90;gerar_referencia_solos.py: ALFA: 100 × (1 − 0,10);confere
+close to 90%, with;90;90;gerar_referencia_solos.py: ALFA: 100 × (1 − 0,10);confere
+class in 90% of the profiles, and is;90;90;gerar_referencia_solos.py: ALFA: 100 × (1 − 0,10);confere
+at least 90% of the cases;90;90;gerar_referencia_solos.py: ALFA: 100 × (1 − 0,10);confere
+which seeks 90% for every class;90;90;gerar_referencia_solos.py: ALFA: 100 × (1 − 0,10);confere
+biomes to 90%, with;90;90;gerar_referencia_solos.py: ALFA: 100 × (1 − 0,10);confere
+the target of 90%;90;90;gerar_referencia_solos.py: ALFA: 100 × (1 − 0,10);confere
+class in 90% of the profiles, for three;90;90;gerar_referencia_solos.py: ALFA: 100 × (1 − 0,10);confere
+gives 90% for each;90;90;gerar_referencia_solos.py: ALFA: 100 × (1 − 0,10);confere
+Classes in the 90% set;90;90;gerar_referencia_solos.py: ALFA: 100 × (1 − 0,10);confere
+Sets built for 80% had;80;80;nível pedido na análise (a3_extra2.json, um_80);confere
+95% confidence interval;95;;nível dos intervalos;método ou obra citada
+from 2,000 resamples of whole surveys (Field and Welsh, 2007), or 500 for the calibration error;2,000 | 500;;reamostras (a3_analise.py);método ou obra citada
+given less than 45%;45;45;gerar_referencia_solos.py: LIMITES_CONFIANCA;confere
+one between 45 and 70%;45 | 70;45 | 70;gerar_referencia_solos.py: LIMITES_CONFIANCA;confere
+one above 70%;70;70;gerar_referencia_solos.py: LIMITES_CONFIANCA;confere
+An order given 80% or more;80;;faixa escolhida para mostrar (a3_extra.json, por_probabilidade);método ou obra citada
+orders with at least 30 profiles;30;30;a3_extra2.py: mínimo de perfis para informar a cobertura;confere
+Values below 0.5%;0.5;;regra da figura (fig_a3.py);método ou obra citada
+Up to 3 classes;3;3;a3_extra2.py: ate_3_classes_pct;confere
+0 (three orders);0;;três ordens com cobertura zero só com a frequência nacional (a3_extra2.json);método ou obra citada
+up to 5 km from it;5;;faixa de distância (a3_resultados.json, distancia);método ou obra citada
+beyond 60 km;60;;faixa de distância (a3_resultados.json, distancia);método ou obra citada
+by more than 20 km;20;;faixa de distância ao contorno (a3_fora.json);método ou obra citada
+were covered in about 95% of the cases;95;95.1689;a3_resultados.json: média das duas ordens;confere
+The lowest, 2.35, reproduces;2.35;2.34996;3,75 ÷ √(8/π);confere
+σ√(8/π);8;;média da distância de um erro normal igual em três eixos;método ou obra citada
+mean error of 3.75 CIELAB units;3.75;;Gómez-Robledo et al. (2013), resumo: 3,75 ± 1,81;método ou obra citada
+mean difference of 3.75 CIELAB units;3.75;;Gómez-Robledo et al. (2013), resumo: 3,75 ± 1,81;método ou obra citada
+The value 4.0 stands;4.0;4.03139;a3_extra2.json, erro_da_cor;confere
+out of the value 4.0;4.0;4;gerar_referencia_solos.py: COM_PAPEL;confere
+refer to σ = 4.0;4.0;4;gerar_referencia_solos.py: COM_PAPEL;confere
+The value 7.5 stands;7.5;7.5;a3_extra2.json, erro_da_cor (7,55), arredondado para a grade de valores;confere
+found in 30 soils read;30;;Li et al. (2025): 30 amostras, quatro aparelhos, seis luzes;método ou obra citada
+assumed hue error of 3 CIELAB;3;;suposição declarada (a3_extra2.py);método ou obra citada
+assumed hue error of 4);4;;suposição declarada (a3_extra2.py);método ou obra citada
+one unit of value is 10.09 units of lightness and one of chroma 6.05;10.09 | 6.05;;ajuste sobre as fichas (a3_extra2.py);método ou obra citada
+The values 5.5 and 9.0;5.5 | 9.0;5.5 | 9;gerar_referencia_solos.py: SIGMAS;confere
+at σ = 2.35 to;2.35;;valor de σ;método ou obra citada
+at σ = 9.0;9.0;;valor de σ;método ou obra citada
+(σ = 7.5);7.5;;valor de σ;método ou obra citada
+(σ = 2.35);2.35;;valor de σ;método ou obra citada
+(σ = 4.0);4.0;;valor de σ;método ou obra citada
+version 2, https;2;;versão da base: https://doi.org/10.48432/DDBVFO;método ou obra citada
+BDSolos, version 2, the;2;;versão da base: https://doi.org/10.48432/DDBVFO;método ou obra citada
+CC BY-NC 4.0;4.0;;licença da base (página do Redape);método ou obra citada
+December 2026;2026;;data da busca;método ou obra citada
+Python 3.13 with NumPy 2.5.3, SciPy 1.18.1 and scikit-learn 1.10.0;3.13 | 2.5 | 3 | 1.18 | 1 | 1.10 | 0;;versões instaladas, conferidas por este programa;método ou obra citada
+at only 8 to 14% of the farm sites;8 | 14;;Maynard et al. (2023), resumo;método ou obra citada
+in 46 to 53% of the profiles, against 53 to 60%;46 | 53 | 53 | 60;;Maynard et al. (2020), resumo;método ou obra citada
+46 to 53 (mapped component);46 | 53;;Maynard et al. (2020), resumo;método ou obra citada
+accuracies from about 50 to 90%;50 | 90;;faixa da Tabela 5;método ou obra citada
+only 64% of 4,467 profiles;64 | 4,467;;Vaz et al. (2024), p. 6: 2.844 de 4.467 (63,67%);método ou obra citada
+given 70%, the stated class is right in 70%;70 | 70;;exemplo da definição de calibração;método ou obra citada
+attributes of 4,221 profiles;4,221;;Souza e Camargo Neto (2019);método ou obra citada
+from 92 to 67% for the orders;92 | 67;;Vasques et al. (2014), resumo;método ou obra citada
+from 60% to between 24 and 58%;60 | 24 | 58;;Ramcharan et al. (2018);método ou obra citada
+only 22% of 128 Nitossolos;22 | 128;;Vaz et al. (2024), p. 6: 28 de 128 (21,88%);método ou obra citada
+in 66% of the samples for professional soil scientists and in 27 to 41%;66 | 27 | 41;;Salley et al. (2018), resumo;método ou obra citada
+4,221 profiles, Brazil;4,221;;Souza e Camargo Neto (2019);método ou obra citada
+30% of the profiles, at random | 63 (order), 48 (59 suborders);30 | 63 | 48 | 59;;Souza e Camargo Neto (2019): 63,38 e 48,14%;método ou obra citada
+4,467 profiles, Brazil;4,467;;Vaz et al. (2024), p. 6;método ou obra citada
+Agreement with the recorded order | 64 (order);64;;Vaz et al. (2024), p. 6;método ou obra citada
+734 samples, seven orders, Brazil;734;;Andrade et al. (2020);método ou obra citada
+30% of the samples | 81 (order), 74 (suborder);30 | 81 | 74;;Andrade et al. (2020): 81,19 e 74,35%;método ou obra citada
+291 profiles, São Paulo;291;;Vasques et al. (2014), resumo;método ou obra citada
+89 profiles set apart | 67 (order), 48 (suborder);89 | 67 | 48;;Vasques et al. (2014), resumo;método ou obra citada
+289 profiles, 13,000 ha, São Paulo;289 | 13,000;;Vasques et al. (2015);método ou obra citada
+47 external observations | 52 (suborder);47 | 52;;Vasques et al. (2015);método ou obra citada
+2,287 profiles, Brazil;2,287;;Dotto et al. (2020);método ou obra citada
+88 (10 WRB groups);88 | 10;;Dotto et al. (2020);método ou obra citada
+334 mapping studies;334;;Coelho et al. (2021);método ou obra citada
+Field samples | 56 (mean;56;;Coelho et al. (2021);método ou obra citada
+"data sets | 60; 24 to 58 (great groups)";60 | 24 | 58;;Ramcharan et al. (2018);método ou obra citada
+Independent set | 44 (order);44;;Teng et al. (2018): erro global de 55,6%;método ou obra citada
+n(min(_ece), 0);2;1.715;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(max(_ece), 0);3;3.2998;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(min(_ex), 0);4;3.580705;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(max(_ex), 0);6;5.8070501;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""n""], 0)";5,390;5390;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""frequencia""][""ordem""][0], 0)";25;25.2319;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""cor+lugar""][""ordem""][0], 0)";40;40.3636;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""completo""][""ordem""][0], 0)";63;62.6846;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""frequencia""][""classe""][0], 0)";10;10.334;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""cor+lugar""][""classe""][0], 0)";31;31.1651;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""completo""][""classe""][0], 0)";50;50.026;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(CF[""cor+lugar""][""tamanho""][0])";8.7;8.7177;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(CF[""completo""][""tamanho""][0])";4.7;4.6523;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(100 - CF[""completo""][""por_ordem""][""Nitossolos""][""cobertura""][0], 0)";38;37.9182;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(var[""classe""][""completo""][""tamanho""])";5.8;5.7861596;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(E[""ganho_da_cor""][""2.35 - 7.5""][""completo""][""ordem""][0])";0.9;0.91465677;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(E[""ganho_da_cor""][""2.35 - 7.5""][""cor""][""ordem""][0])";3.0;3.0371058;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gan(""completo"", ""cor+lugar"", ""ordem"")[0])";22.3;22.321;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""cor+lugar""][""ordem""][0], 0)";40;40.3636;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""completo""][""ordem""][0], 0)";63;62.6846;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(G[""ler_perfis""], 0)";8,923;8923;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(G[""com_ordem""], 0)";8,426;8426;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(G[""com_classe""], 0)";6,787;6787;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(G[""com_cor_umida_50""], 0)";5,973;5973;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""n""], 0)";5,390;5390;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""tamanho_levantamento""][""mediana""], 0)";17;17;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""n""] - G[""amostra_contem_50cm""], 0)";666;666;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(sel(""Latossolos""), 0)";93;93.349754;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(sel(""Argissolos""), 0)";91;90.644172;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(sel(""Nitossolos""), 0)";95;95.294118;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(G[""coordenada_propria""], 0)";2,511;2511;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(G[""pelo_municipio""], 0)";2,865;2865;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""biomas""][""Mata Atlântica""], 0)";1,844;1844;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""biomas""][""Amazônia""], 0)";1,560;1560;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""biomas""][""Cerrado""], 0)";1,010;1010;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""biomas""][""Caatinga""], 0)";821;821;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(sum(R[""ordens""][o] for o in (""Latossolos"", ""Argissolos"", ""Nitossolos"")), 0)";3,100;3100;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);1,462;1462;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);1,369;1369;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);741;741;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);353;353;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);279;279;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);269;269;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);162;162;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);139;139;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);123;123;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);101;101;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);77;77;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);40;40;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);17;17;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(e, 0);258;258;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(q['textura'], 0);5,200;5200;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(q['gradiente'], 0);4,677;4677;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(q['profundidade'], 0);5,390;5390;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(q['drenagem'], 0);5,275;5275;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(q['estrutura'], 0);4,562;4562;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(q['cerosidade'], 0);4,590;4590;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(q['relevo'], 0);4,267;4267;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(G[""com_todas_as_respostas""], 0)";3,021;3021;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ec[""depois_sem_vies""][""valor""], 2)";0.36;0.36434873;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ec[""depois_sem_vies""][""croma""], 2)";0.85;0.84671424;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ec[""antes_com_vies""][""valor""], 2)";1.03;1.0341301;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ec[""antes_com_vies""][""croma""], 2)";1.12;1.1243776;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ec[""depois_com_vies""][""sigma""])";5.0;5.0133128;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(E[""pesos""][""2.35""][""cor""], 2)";0.92;0.92307086;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(E[""pesos""][""9.0""][""cor""], 2)";0.35;0.35151645;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""frequencia""][""ordem""], u=""%"")";25.2;25.2319;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""frequencia""][""ordem""], u=""%"")";22.0;22.0092;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""frequencia""][""ordem""], u=""%"")";28.3;28.2531;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""lugar""][""ordem""][0])";34.4;34.3785;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""cor""][""ordem""][0])";33.2;33.1911;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""cor+lugar""][""ordem""], u=""%"")";40.4;40.3636;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""cor+lugar""][""ordem""], u=""%"")";37.9;37.878;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""cor+lugar""][""ordem""], u=""%"")";43.0;42.9553;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""cor+lugar""][""classe""], u=""%"")";31.2;31.1651;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""cor+lugar""][""classe""], u=""%"")";29.0;28.9568;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""cor+lugar""][""classe""], u=""%"")";33.4;33.4165;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""cor+lugar""][""tres""], u=""%"")";60.8;60.7904;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""cor+lugar""][""tres""], u=""%"")";58.3;58.2758;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""cor+lugar""][""tres""], u=""%"")";63.3;63.2892;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gan(""cor+lugar"", ""lugar"", ""classe"")[0], 1, True)";+11.8;11.7588;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""cor+lugar"", ""lugar"", ""classe""))";10.0;9.9957;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""cor+lugar"", ""lugar"", ""classe""))";13.7;13.7409;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gan(""cor+lugar"", ""lugar"", ""ordem"")[0], 1, True)";+6.0;5.9852;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""cor+lugar"", ""lugar"", ""ordem""))";4.3;4.34;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""cor+lugar"", ""lugar"", ""ordem""))";7.8;7.7726;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gan(""cor+lugar+textura"", ""cor+lugar"", ""ordem"")[0])";4.8;4.8256;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""cor+lugar+textura"", ""cor+lugar"", ""ordem""))";3.7;3.7084;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""cor+lugar+textura"", ""cor+lugar"", ""ordem""))";6.0;6.0021;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gan(""completo"", ""cor+lugar+textura"", ""ordem"")[0])";17.5;17.4954;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""completo"", ""cor+lugar+textura"", ""ordem""))";15.3;15.3145;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""completo"", ""cor+lugar+textura"", ""ordem""))";19.6;19.5729;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""completo""][""ordem""], u=""%"")";62.7;62.6846;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""completo""][""ordem""], u=""%"")";60.7;60.6521;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""completo""][""ordem""], u=""%"")";64.6;64.6367;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""completo""][""classe""], u=""%"")";50.0;50.026;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""completo""][""classe""], u=""%"")";48.3;48.3192;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""completo""][""classe""], u=""%"")";51.9;51.8519;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""completo""][""tres""], u=""%"")";80.1;80.0686;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""completo""][""tres""], u=""%"")";78.1;78.1064;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(D[""completo""][""tres""], u=""%"")";81.8;81.8204;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gan(""completo"", ""completo sem lugar"", ""ordem"")[0])";4.3;4.2801;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""completo"", ""completo sem lugar"", ""ordem""))";3.2;3.201;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""completo"", ""completo sem lugar"", ""ordem""))";5.4;5.3738;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""mistura""][""completo""][""ordem""][""dif""][0])";2.2;2.167;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(R[""mistura""][""completo""][""ordem""][""dif""])";1.5;1.4839;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(R[""mistura""][""completo""][""ordem""][""dif""])";2.9;2.8912;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""mistura""][""cor""][""ordem""][""dif""][0])";0.9;0.872;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(R[""mistura""][""cor""][""ordem""][""dif""])";−0.2;-0.2459;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(R[""mistura""][""cor""][""ordem""][""dif""])";2.2;2.1576;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(X[""levantamento""][""completo""][""arvores""][""ordem""])";62.3;62.296846;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(X[""levantamento""][""completo""][""frequencias""][""ordem""])";60.5;60.517625;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(cal[""cor+lugar""][""ece_classe""][0])";3.2;3.1618;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(cal[""cor+lugar+textura""][""ece_classe""][0])";3.0;2.9855;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(cal[""completo""][""ece_classe""])";1.9;1.9199;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(cal[""completo""][""ece_classe""])";1.1;1.1124;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(cal[""completo""][""ece_classe""])";3.1;3.0572;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(cal[""cor+lugar""][""ece_ordem""][0])";2.5;2.5145;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(cal[""cor+lugar+textura""][""ece_ordem""][0])";3.3;3.2998;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(cal[""completo""][""ece_ordem""])";1.7;1.715;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(cal[""completo""][""ece_ordem""])";1.3;1.2864;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(cal[""completo""][""ece_ordem""])";3.1;3.1105;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(-E[""calibracao""][""cor""][""mistura""][""excesso_ordem""])";2.5;2.5145036;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(-E[""calibracao""][""completo""][""mistura""][""excesso_ordem""])";1.2;1.1938667;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pb[""classe""][0][""acerto""], 0)";35;35.388553;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pb[""classe""][1][""acerto""], 0)";56;55.826388;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pb[""classe""][2][""acerto""], 0)";80;79.557277;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pb[""classe""][2][""pct_perfis""], 0)";17;16.762523;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pb[""ordem""][3][""acerto""], 0)";89;89.068935;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(pb[""ordem""][3][""pct_perfis""], 0)";21;20.723562;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(var[""um""][""completo""][""cobertura""])";90.0;90.020408;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(CF[""cor+lugar""][""tamanho""][0])";8.7;8.7177;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(CF[""cor+lugar+textura""][""tamanho""][0])";7.5;7.512;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(CF[""completo""][""tamanho""])";4.7;4.6523;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(CF[""completo""][""tamanho""])";4.5;4.5485;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(CF[""completo""][""tamanho""])";4.8;4.7566;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(CF[""frequencia""][""tamanho""][0])";15.7;15.7058;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(CF[""completo""][""ate_3_classes_pct""], 0)";28;28.039;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(var[""um_80""][""cor+lugar""][""tamanho""])";5.8;5.7765677;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(var[""um_80""][""completo""][""tamanho""])";2.7;2.7322263;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(CF[""completo""][""por_bioma""][""Caatinga""][""cobertura""], u=""%"")";85.6;85.5664;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(CF[""completo""][""por_bioma""][""Caatinga""][""cobertura""], u=""%"")";81.9;81.9496;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(CF[""completo""][""por_bioma""][""Caatinga""][""cobertura""], u=""%"")";88.9;88.9397;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(CF[""completo""][""por_bioma""][""Mata Atlântica""][""cobertura""][0])";92.1;92.0607;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(E[""tamanho_por_bioma""][""bioma""][""Caatinga""])";6.5;6.517296;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(E[""tamanho_por_bioma""][""bioma""][""Mata Atlântica""])";4.2;4.1536876;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(E[""tamanho_por_bioma""][""bioma""][""Amazônia""])";4.5;4.5294231;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(po[""Chernossolos""][""cobertura""][0], 0)";74;73.9837;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(po[""Nitossolos""][""cobertura""], u=""%"")";62.1;62.0818;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(po[""Nitossolos""][""cobertura""], u=""%"")";45.8;45.7756;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(po[""Nitossolos""][""cobertura""], u=""%"")";78.6;78.5979;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(min(vc[""completo""][""por_ordem""].values()))";88.8;88.810409;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(max(vc[""completo""][""por_ordem""].values()))";92.2;92.25;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(vc[""completo""][""tamanho""])";5.8;5.7861596;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(vc[""cor+lugar""][""tamanho""])";10.7;10.667514;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['cobertura']);89.9;89.87013;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho']);15.7;15.705751;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordens_no_conjunto']);9.1;9.1089054;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ate_3_classes_pct'], 0);0;0;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['por_bioma']['Caatinga'], 0);73;72.959805;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['cobertura']);90.0;90.037106;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho']);12.5;12.516512;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordens_no_conjunto']);7.4;7.3818182;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ate_3_classes_pct'], 0);0;0;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(o[k], 0);45;45;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['por_bioma']['Caatinga'], 0);88;87.576127;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['cobertura']);90.0;90.03154;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho']);8.7;8.7177365;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordens_no_conjunto']);5.8;5.8473284;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ate_3_classes_pct'], 0);0;0.29499072;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(o[k], 0);61;60.594796;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['por_bioma']['Caatinga'], 0);87;86.699147;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['cobertura']);90.0;90.042672;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho']);7.5;7.5120223;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordens_no_conjunto']);5.2;5.196679;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ate_3_classes_pct'], 0);2;1.9944341;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(o[k], 0);59;59.29368;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['por_bioma']['Caatinga'], 0);87;87.393423;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['cobertura']);90.0;90.020408;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho']);4.7;4.6522635;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordens_no_conjunto']);3.3;3.3405937;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ate_3_classes_pct'], 0);28;28.038961;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(o[k], 0);62;62.081784;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['por_bioma']['Caatinga'], 0);86;85.566382;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['cobertura']);90.1;90.072356;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho']);8.7;8.7327644;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordens_no_conjunto']);5.9;5.8599814;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ate_3_classes_pct'], 0);1;0.61410019;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(o[k], 0);60;59.739777;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['por_bioma']['Caatinga'], 0);90;90.255786;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['cobertura']);89.9;89.916512;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho']);4.7;4.6912245;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordens_no_conjunto']);3.4;3.3737291;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ate_3_classes_pct'], 0);31;30.51577;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(o[k], 0);61;60.892193;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['por_bioma']['Caatinga'], 0);90;90.328867;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['cobertura']);90.0;90.037106;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho']);10.7;10.667514;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordens_no_conjunto']);7.7;7.6925974;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ate_3_classes_pct'], 0);0;0.038961039;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(o[k], 0);89;89.268293;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['por_bioma']['Caatinga'], 0);88;88.258222;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['cobertura']);90.0;90.044527;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho']);9.4;9.4185343;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordens_no_conjunto']);7.1;7.0509647;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ate_3_classes_pct'], 0);0;0.33580705;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(o[k], 0);89;89.175627;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['por_bioma']['Caatinga'], 0);88;88.355664;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['cobertura']);90.1;90.087199;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho']);5.8;5.7861596;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordens_no_conjunto']);4.6;4.551039;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ate_3_classes_pct'], 0);13;13.057514;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(o[k], 0);89;88.810409;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['por_bioma']['Caatinga'], 0);86;86.467722;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ro[""Latossolos""][""recuperacao""], 0)";80;80.2411;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ro[""Chernossolos""][""recuperacao""], 0)";10;10.3252;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ro[""Argissolos""][""recuperacao""], 0)";73;73.0917;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ro[""Gleissolos""][""recuperacao""], 0)";71;71.0072;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ro[""Neossolos""][""recuperacao""], 0)";72;72.1862;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ro[""Espodossolos""][""recuperacao""], 0)";59;58.7013;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ro[""Planossolos""][""recuperacao""], 0)";57;56.9753;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(cf(""Argissolos"", ""Latossolos""), 0)";15;14.835841;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(cf(""Latossolos"", ""Argissolos""), 0)";13;12.804967;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(cf(""Nitossolos"", ""Argissolos""), 0)";42;41.598513;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(cf(""Chernossolos"", ""Argissolos""), 0)";44;43.577236;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gc[""2.35 - 7.5""][""cor""][""ordem""][0])";3.0;3.0371058;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gc[""2.35 - 7.5""][""cor""][""ordem""])";2.3;2.3160702;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gc[""2.35 - 7.5""][""cor""][""ordem""])";3.8;3.7606331;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gc[""2.35 - 7.5""][""completo""][""ordem""][0])";0.9;0.91465677;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gc[""2.35 - 7.5""][""completo""][""ordem""])";0.6;0.55844201;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gc[""2.35 - 7.5""][""completo""][""ordem""])";1.3;1.2918334;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gc[""2.35 - 7.5""][""cor""][""classe""][0])";7.2;7.1539889;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gc[""2.35 - 7.5""][""cor""][""classe""])";6.3;6.3409562;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gc[""2.35 - 7.5""][""cor""][""classe""])";8.0;7.957545;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gc[""2.35 - 7.5""][""completo""][""classe""][0])";5.9;5.9220779;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gc[""2.35 - 7.5""][""completo""][""classe""])";5.1;5.1420591;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gc[""2.35 - 7.5""][""completo""][""classe""])";6.7;6.6883504;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gc[""4.0 - 7.5""][""cor""][""classe""][0])";4.0;3.9925788;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gc[""4.0 - 7.5""][""cor""][""ordem""][0])";1.8;1.7717996;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gan(""cor+lugar+textura"", ""cor+lugar"", ""ordem"")[0])";4.8;4.8256;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gan(""completo"", ""cor+lugar"", ""ordem"")[0])";22.3;22.321;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""completo"", ""cor+lugar"", ""ordem""))";20.0;19.9699;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"ic(gan(""completo"", ""cor+lugar"", ""ordem""))";24.5;24.5067;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(X[""aleatorio""][""completo""][""mistura""][""ordem""][1])";66.3;66.265306;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""completo""][""ordem""][0])";62.7;62.6846;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(X[""aleatorio""][""completo""][""mistura""][""classe""][1])";54.4;54.394558;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""completo""][""classe""][0])";50.0;50.026;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(X[""aleatorio""][""lugar""][""frequencias""][""classe""][1] - X[""levantamento""][""lugar""][""frequencias""][""classe""])";5.8;5.8070501;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ds[""mediana_km""])";17.7;17.7322;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ds[""faixas""][0][""completo""][0])";62.6;62.5803;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(ds[""faixas""][4][""completo""][0])";65.2;65.2318;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['ordem']);34.4;34.378479;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordem'][1]);38.4;38.447743;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['classe']);19.4;19.406308;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['classe'][1]);25.2;25.213358;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['log'], 2);2.61;2.6104932;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['log'][1], 2);2.43;2.4261959;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['tamanho']);12.5;12.516512;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho'][1]);10.3;10.283117;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['ordem']);40.4;40.363636;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordem'][1]);45.3;45.346939;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['classe']);31.2;31.165121;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['classe'][1]);36.2;36.199134;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['log'], 2);2.19;2.1936041;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['log'][1], 2);2.02;2.0247911;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['tamanho']);8.7;8.7177365;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho'][1]);7.4;7.3564811;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['ordem']);45.2;45.189239;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordem'][1]);49.6;49.564626;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['classe']);34.2;34.230056;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['classe'][1]);39.3;39.317254;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['log'], 2);2.07;2.0652883;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['log'][1], 2);1.90;1.8985877;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['tamanho']);7.5;7.5120223;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho'][1]);6.3;6.3401608;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['ordem']);62.7;62.684601;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['ordem'][1]);66.3;66.265306;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['classe']);50.0;50.025974;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['classe'][1]);54.4;54.394558;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['log'], 2);1.56;1.5587988;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['log'][1], 2);1.39;1.3934606;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(u['tamanho']);4.7;4.6522635;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+n(v['tamanho'][1]);3.8;3.7784416;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(max(x[2] - x[0] for k, _ in NOMES[1:] for x in (b[k][""frequencias"" if k == ""lugar"" else ""mistura""][m] for m in (""ordem"", ""classe""))))";0.5;0.45269017;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(rt[""com_registro""], 0)";5,130;5130;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(rt[""iguais_pct""], 0)";79;78.8499;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(rt[""acerto_registrada""][""completo""])";44.0;44.0039;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(rt[""acerto_pela_cor""][""completo""])";50.6;50.616;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""contraditas_n""], 0)";928;928;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""n""], 0)";5,132;5132;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""contraditas_pct""])";18.1;18.082619;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""por_ordem_pct""][""Nitossolos""][1], 0)";51;50.557621;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""por_ordem_pct""][""Planossolos""][1], 0)";36;35.802469;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""por_ordem_pct""][""Argissolos""][1], 0)";29;29.343365;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(K[""completo""][""cumpre""][""ordem""], u=""%"")";70.1;70.149857;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(K[""completo""][""cumpre""][""ordem""], u=""%"")";68.2;68.218286;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(K[""completo""][""cumpre""][""ordem""], u=""%"")";72.1;72.05837;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(K[""completo""][""nao_cumpre""][""ordem""], u=""%"")";38.8;38.782328;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(K[""completo""][""nao_cumpre""][""ordem""], u=""%"")";33.9;33.910346;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"vi(K[""completo""][""nao_cumpre""][""ordem""], u=""%"")";43.3;43.343065;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""cor+lugar""][""cumpre""][""ordem""][0])";41.2;41.227402;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""cor+lugar""][""nao_cumpre""][""ordem""][0])";39.5;39.50431;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""completo""][""ordem""][0], 0)";63;62.6846;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(R[""n""], 0)";5,390;5390;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""cor+lugar""][""ordem""][0], 0)";40;40.3636;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""cor+lugar""][""classe""][0], 0)";31;31.1651;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""completo""][""ordem""][0], 0)";63;62.6846;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""completo""][""classe""][0], 0)";50;50.026;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""contraditas_pct""], 0)";18;18.082619;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""completo""][""nao_cumpre""][""ordem""][0], 0)";39;38.782328;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(K[""completo""][""cumpre""][""ordem""][0], 0)";70;70.149857;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(CF[""completo""][""tamanho""][0])";4.7;4.6523;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(CF[""completo""][""ordens_no_conjunto""])";3.3;3.3406;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(vc[""completo""][""tamanho""] - CF[""completo""][""tamanho""][0])";1.1;1.1338596;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gc[""2.35 - 7.5""][""cor""][""ordem""][0])";3.0;3.0371058;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gan(""cor+lugar+textura"", ""cor+lugar"", ""ordem"")[0])";4.8;4.8256;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(gan(""completo"", ""cor+lugar"", ""ordem"")[0])";22.3;22.321;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""cor+lugar""][""ordem""][0], 0)";40;40.3636;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""completo""][""ordem""][0], 0)";63;62.6846;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(D[""completo""][""tres""][0], 0)";80;80.0686;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(CF[""completo""][""tamanho""][0])";4.7;4.6523;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado
+"n(vc[""completo""][""tamanho""])";5.8;5.7861596;calculado pelo programa do artigo a partir dos arquivos de resultado;gerado

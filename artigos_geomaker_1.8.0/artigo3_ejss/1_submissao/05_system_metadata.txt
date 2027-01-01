@@ -1,0 +1,82 @@
+METADATA FOR THE WILEY SUBMISSION SYSTEM (copy and paste each field)
+Journal: European Journal of Soil Science
+Article type: Research Article
+
+== TITLE (108 characters)
+Soil class from colour, location and simple field observations: calibrated probabilities for Brazilian soils
+
+== RUNNING TITLE (46 characters)
+Calibrated soil class probabilities for Brazil
+
+== ABSTRACT (1439 characters without spaces)
+Phone applications can record location and colour, and a person in the field can answer simple questions about a soil. How much this tells about the soil class, and whether the probabilities given can be trusted, has rarely been measured. Here, 5,390 profiles from 199 Brazilian surveys were used to estimate the probability of 23 classes of the Brazilian Soil Classification System from moist Munsell colour at 50 cm, location and up to seven field answers (texture, textural gradient, depth, drainage, structure, clay films and relief). No phone photograph was used: the camera error was simulated from published tests. Frequency tables and gradient-boosted trees were combined, and conformal prediction turned the probabilities into sets of classes. All results refer to surveys kept out of the fitting. The soil order was right in 25% of the profiles with national frequencies alone, 40% with colour and location and 63% with all answers; the class in 10, 31 and 50%. Stated probabilities and observed frequencies differed by 2 to 3 percentage points. Sets built to hold the recorded class in 90% of the profiles did so, with 8.7 classes on average from colour and location and 4.7 with all answers, but missed 38% of the Nitossolos (Nitisols). One threshold per class brought every order close to 90%, with 5.8 classes. Improving the colour from an uncorrected picture to controlled light added 0.9 to 3.0 points to the order accuracy, against 22.3 points from the field answers. Random cross-validation overstated accuracy by 4 to 6 points. Colour, location and a few questions therefore support an honest shortlist of classes, not a single name. A test with real photographs and untrained users is still needed.
+
+== KEYWORDS
+conformal prediction, digital soil morphometrics, gradient boosting, grouped cross-validation, label noise, Munsell notation, smartphone camera, uncertainty
+
+== HIGHLIGHTS
+• Phone tools can name a soil class, but seldom say how often that name is right.
+• Class probabilities were tested in 199 Brazilian surveys, each one kept out of the fitting.
+• Order right in 40% of profiles with colour and location and in 63% with seven field answers.
+• A shortlist with a known chance of being right is safer than a single class name.
+
+== AUTHOR (single and corresponding author)
+Name: Marcelo Claro Laranjeira
+ORCID: https://orcid.org/0000-0001-8996-2887
+E-mail: marceloclaro@gmail.com
+Affiliation: Municipal Secretariat of Education, Crateús City Hall, Capistrano de Abreu Street, s/n, Maratoan, 63700-000 Crateús, CE, Brazil
+
+== FUNDING
+This research received no specific grant from any funding agency in the public, commercial or not-for-profit sectors. [confirm]
+
+== CONFLICT OF INTEREST
+The author develops GeoMaker Solo, an Android application that uses the method described here. The author declares no other conflict of interest.
+
+== DATA AVAILABILITY
+The profiles are public (BDSolos, version 2, https://doi.org/10.48432/DDBVFO, licence CC BY-NC 4.0). The scripts, the out-of-fold probabilities by class and the tables behind every figure are available at [DOI of the deposit].
+
+== ETHICS
+The study used public records of soils and involved no human participants.
+
+== PERMISSION TO REPRODUCE MATERIAL
+Not applicable. All figures and tables are original.
+
+== REFERENCES (38; one per line)
+Andrade, R., Silva, S.H.G., Weindorf, D.C., Chakraborty, S., Faria, W.M., Guilherme, L.R.G., Curi, N., 2020. Tropical soil order and suborder prediction combining optical and X-ray approaches. Geoderma Regional 23, e00331. https://doi.org/10.1016/j.geodrs.2020.e00331
+Angelopoulos, A.N., Bates, S., 2023. Conformal prediction: a gentle introduction. Foundations and Trends in Machine Learning 16 (4), 494–591. https://doi.org/10.1561/2200000101
+Barbetti, R., Fantappiè, M., Becagli, C., Lachi, A., Priori, S., 2026. Five decades of hand-feel soil texture estimation: accuracy, challenges, and improvements. Soil Science Society of America Journal 90 (3), e70252. https://doi.org/10.1002/saj2.70252
+Brungard, C.W., Salley, S.W., Wadoux, A.M.J.-C., 2026. Addressing the 10 pedometrics challenges. European Journal of Soil Science 77 (3), e70352. https://doi.org/10.1111/ejss.70352
+Brus, D.J., Kempen, B., Heuvelink, G.B.M., 2011. Sampling for validation of digital soil maps. European Journal of Soil Science 62 (3), 394–407. https://doi.org/10.1111/j.1365-2389.2011.01364.x
+Coelho, F.F., Giasson, É., Campos, A.R., Tiecher, T., Costa, J.J.F., Coblinski, J.A., 2021. Digital soil class mapping in Brazil: a systematic review. Scientia Agricola 78 (5), e20190227. https://doi.org/10.1590/1678-992X-2019-0227
+Dotto, A.C., Demattê, J.A.M., Viscarra Rossel, R.A., Rizzo, R., 2020. Soil environment grouping system based on spectral, climate, and terrain data: a quantitative branch of soil series. SOIL 6 (1), 163–177. https://doi.org/10.5194/soil-6-163-2020
+Embrapa Solos, 2026. Dados morfológicos e analíticos de solos do Brasil [Morphological and analytical data of soils of Brazil], version 2. Redape. https://doi.org/10.48432/DDBVFO
+Fan, Z., Herrick, J.E., Saltzman, R., Matteis, C., Yudina, A., Nocella, N., Crawford, E., Parker, R., Van Zee, J.W., 2017. Measurement of soil color: a comparison between smartphone camera and the Munsell color charts. Soil Science Society of America Journal 81 (5), 1139–1146. https://doi.org/10.2136/sssaj2017.01.0009
+Field, C.A., Welsh, A.H., 2007. Bootstrapping clustered data. Journal of the Royal Statistical Society: Series B (Statistical Methodology) 69 (3), 369–390. https://doi.org/10.1111/j.1467-9868.2007.00593.x
+Friedman, J.H., 2001. Greedy function approximation: a gradient boosting machine. The Annals of Statistics 29 (5), 1189–1232. https://doi.org/10.1214/aos/1013203451
+Genest, C., Zidek, J.V., 1986. Combining probability distributions: a critique and an annotated bibliography. Statistical Science 1 (1), 114–135. https://doi.org/10.1214/ss/1177013825
+Gneiting, T., Raftery, A.E., 2007. Strictly proper scoring rules, prediction, and estimation. Journal of the American Statistical Association 102 (477), 359–378. https://doi.org/10.1198/016214506000001437
+Gómez-Robledo, L., López-Ruiz, N., Melgosa, M., Palma, A.J., Capitán-Vallvey, L.F., Sánchez-Marañón, M., 2013. Using the mobile phone as Munsell soil-colour sensor: an experiment under controlled illumination conditions. Computers and Electronics in Agriculture 99, 200–208. https://doi.org/10.1016/j.compag.2013.10.002
+Huang, Y.-C., Padarian, J., Minasny, B., McBratney, A.B., 2025. Using Monte Carlo conformal prediction to evaluate the uncertainty of deep-learning soil spectral models. SOIL 11 (2), 553–563. https://doi.org/10.5194/soil-11-553-2025
+Kakhani, N., Alamdar, S., Kebonye, N.M., Amani, M., Scholten, T., 2024. Uncertainty quantification of soil organic carbon estimation from remote sensing data with conformal prediction. Remote Sensing 16 (3), 438. https://doi.org/10.3390/rs16030438
+Li, S., Zheng, F., Koiter, A.J., Kupriyanovich, Y., Lobb, D.A., Goharrokhi, M., 2025. Using a reference color plate to correct smartphone-derived soil color measurements with different smartphones under different lighting conditions. Soil Systems 9 (3), 93. https://doi.org/10.3390/soilsystems9030093
+Maynard, J.J., Salley, S.W., Beaudette, D.E., Herrick, J.E., 2020. Numerical soil classification supports soil identification by citizen scientists using limited, simple soil observations. Soil Science Society of America Journal 84 (5), 1675–1692. https://doi.org/10.1002/saj2.20119
+Maynard, J.J., Yeboah, E., Owusu, S., Buenemann, M., Neff, J.C., Herrick, J.E., 2023. Accuracy of regional-to-global soil maps for on-farm decision-making: are soil maps “good enough”? SOIL 9 (1), 277–300. https://doi.org/10.5194/soil-9-277-2023
+Minasny, B., McBratney, A.B., 2016. Digital soil mapping: a brief history and some lessons. Geoderma 264, 301–311. https://doi.org/10.1016/j.geoderma.2015.07.017
+Moritsuka, N., Kawamura, K., Tsujimoto, Y., Rabenarivo, M., Andriamananjara, A., Rakotoson, T., Razafimbelo, T., 2019. Comparison of visual and instrumental measurements of soil color with different low-cost colorimeters. Soil Science and Plant Nutrition 65 (6), 605–615. https://doi.org/10.1080/00380768.2019.1676624
+Niculescu-Mizil, A., Caruana, R., 2005. Predicting good probabilities with supervised learning. In: Proceedings of the 22nd International Conference on Machine Learning (ICML). ACM, pp. 625–632. https://doi.org/10.1145/1102351.1102430
+Nodi, S.S., Paul, M., Robinson, N., Wang, L., ur Rehman, S., 2023. Determination of Munsell soil colour using smartphones. Sensors 23 (6), 3181. https://doi.org/10.3390/s23063181
+Poggio, L., de Sousa, L.M., Batjes, N.H., Heuvelink, G.B.M., Kempen, B., Ribeiro, E., Rossiter, D., 2021. SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. SOIL 7 (1), 217–240. https://doi.org/10.5194/soil-7-217-2021
+Ramcharan, A.M., Hengl, T., Nauman, T.W., Brungard, C.W., Waltman, S.W., Wills, S., Thompson, J.A., 2018. Soil property and class maps of the conterminous United States at 100-meter spatial resolution. Soil Science Society of America Journal 82 (1), 186–201. https://doi.org/10.2136/sssaj2017.04.0122
+Roberts, D.R., Bahn, V., Ciuti, S., Boyce, M.S., Elith, J., Guillera-Arroita, G., et al., 2017. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. Ecography 40 (8), 913–929. https://doi.org/10.1111/ecog.02881
+Rossiter, D.G., Zeng, R., Zhang, G.-L., 2017. Accounting for taxonomic distance in accuracy assessment of soil class predictions. Geoderma 292, 118–127. https://doi.org/10.1016/j.geoderma.2017.01.012
+Salley, S.W., Herrick, J.E., Holmes, C.V., Karl, J.W., Levi, M.R., McCord, S.E., van der Waal, C., Van Zee, J.W., 2018. A comparison of soil texture-by-feel estimates: implications for the citizen soil scientist. Soil Science Society of America Journal 82 (6), 1526–1537. https://doi.org/10.2136/sssaj2018.04.0137
+Santos, H.G. dos, Jacomine, P.K.T., Anjos, L.H.C. dos, Oliveira, V.Á. de, Lumbreras, J.F., Coelho, M.R., et al., 2025. Sistema Brasileiro de Classificação de Solos [Brazilian Soil Classification System], 6th ed. Embrapa, Brasília, DF. https://www.infoteca.cnptia.embrapa.br/infoteca/handle/doc/1176834 (accessed 26 December 2026).
+Schmidinger, J., Heuvelink, G.B.M., 2023. Validation of uncertainty predictions in digital soil mapping. Geoderma 437, 116585. https://doi.org/10.1016/j.geoderma.2023.116585
+Souza, K.X.S. de, Camargo Neto, J., 2019. Uso de redes neurais multicamadas para classificação de perfis de solos [Use of multilayer neural networks to classify soil profiles]. Boletim de Pesquisa e Desenvolvimento, 45. Embrapa Informática Agropecuária, Campinas. http://www.infoteca.cnptia.embrapa.br/infoteca/handle/doc/1116239 (accessed 29 December 2026).
+Stiglitz, R., Mikhailova, E., Post, C., Schlautman, M., Sharp, J., 2016. Evaluation of an inexpensive sensor to measure soil color. Computers and Electronics in Agriculture 121, 141–148. https://doi.org/10.1016/j.compag.2015.11.014
+Teng, H., Viscarra Rossel, R.A., Shi, Z., Behrens, T., 2018. Updating a national soil classification with spectroscopic predictions and digital soil mapping. Catena 164, 125–134. https://doi.org/10.1016/j.catena.2018.01.015
+Vasques, G.M., Demattê, J.A.M., Viscarra Rossel, R.A., Ramírez-López, L., Terra, F.S., 2014. Soil classification using visible/near-infrared diffuse reflectance spectra from multiple depths. Geoderma 223–225, 73–78. https://doi.org/10.1016/j.geoderma.2014.01.019
+Vasques, G.M., Demattê, J.A.M., Viscarra Rossel, R.A., Ramírez-López, L., Terra, F.S., Rizzo, R., de Souza Filho, C.R., 2015. Integrating geospatial and multi-depth laboratory spectral data for mapping soil classes in a geologically complex area in southeastern Brazil. European Journal of Soil Science 66 (4), 767–779. https://doi.org/10.1111/ejss.12255
+Vaz, G.J., da Silva Neto, L.F., Barbedo, J.G.A., 2024. SmartSolos Expert: an expert system for Brazilian soil classification. Smart Agricultural Technology 10, 100735. https://doi.org/10.1016/j.atech.2024.100735
+Wadoux, A.M.J.-C., Heuvelink, G.B.M., de Bruin, S., Brus, D.J., 2021a. Spatial cross-validation is not the right way to evaluate map accuracy. Ecological Modelling 457, 109692. https://doi.org/10.1016/j.ecolmodel.2021.109692
+Wadoux, A.M.J.-C., Heuvelink, G.B.M., Lark, R.M., Lagacherie, P., Bouma, J., Mulder, V.L., Libohova, Z., Yang, L., McBratney, A.B., 2021b. Ten challenges for the future of pedometrics. Geoderma 401, 115155. https://doi.org/10.1016/j.geoderma.2021.115155

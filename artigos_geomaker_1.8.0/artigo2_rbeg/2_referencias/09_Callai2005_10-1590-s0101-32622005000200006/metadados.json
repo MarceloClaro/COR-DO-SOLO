@@ -1,0 +1,26 @@
+{
+  "doi": "10.1590/s0101-32622005000200006",
+  "titulo": "Aprendendo a ler o mundo: a geografia nos anos iniciais do ensino fundamental",
+  "autores": [
+    "Callai, H. C."
+  ],
+  "ano": 2005,
+  "fonte": "Cadernos CEDES",
+  "licenca": "CC BY-NC 4.0",
+  "pdf_url": "https://www.scielo.br/j/ccedes/a/7mpTx9mbrLG6Dd3FQhFqZYH/?lang=pt&format=pdf",
+  "pdf_sha256": "77fec4ebce795fad63eab2281e63d59ef096e191d70297d2b3f857a346796fe9",
+  "data_consulta": "2026-12-29T03:31:04.265946+00:00",
+  "hash_resposta": "2fb43c38c005834f8c35585b69a2d8f8df21adbeaf71dd76d5a87e6e0b5e2387",
+  "allowed": true,
+  "referencia_abnt": "CALLAI, H. C. Aprendendo a ler o mundo: a geografia nos anos iniciais do ensino fundamental. Cadernos CEDES, Campinas, v. 25, n. 66, p. 227-247, 2005. DOI: https://doi.org/10.1590/S0101-32622005000200006.",
+  "doi_conferido": {
+    "doi": "10.1590/S0101-32622005000200006",
+    "url": "https://doi.org/10.1590/S0101-32622005000200006",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://www.scielo.br/scielo.php?script=sci_arttext&pid=S0101-32622005000200006&lng=pt&tlng=pt"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista (SciELO)"
+}

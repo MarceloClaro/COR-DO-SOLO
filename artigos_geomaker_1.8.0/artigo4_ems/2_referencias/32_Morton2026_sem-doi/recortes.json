@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "NumPy functions for computing daily and hourly reference ET following the ASCE Standardized Reference Evapotranspiration Equations",
+    "pagina": "descrição do programa",
+    "autor": "Morton",
+    "ano": 2026,
+    "justificativa_relevancia": "É um dos dois programas independentes usados para conferir o cálculo da ET0.",
+    "id_trecho_manuscrito": "A4-21"
+  }
+]

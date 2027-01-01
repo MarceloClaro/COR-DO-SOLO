@@ -1,0 +1,29 @@
+{
+  "doi": "10.1016/j.geoderma.2015.05.006",
+  "titulo": "Can citizen science assist digital soil mapping?",
+  "autores": [
+    "Rossiter, D. G.",
+    "Liu, J.",
+    "Carlisle, S.",
+    "Zhu, A.-X."
+  ],
+  "ano": 2015,
+  "fonte": "Geoderma",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.521809+00:00",
+  "hash_resposta": "3ef9e918d9ee8e2e8e22bcf47d46cd804e795d12647945c757979046c88e1fce",
+  "allowed": false,
+  "referencia_abnt": "ROSSITER, D. G. et al. Can citizen science assist digital soil mapping? Geoderma, Amsterdam, v. 259-260, p. 71-80, 2015. DOI: https://doi.org/10.1016/j.geoderma.2015.05.006.",
+  "doi_conferido": {
+    "doi": "10.1016/j.geoderma.2015.05.006",
+    "url": "https://doi.org/10.1016/j.geoderma.2015.05.006",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0016706115001548"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 26/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

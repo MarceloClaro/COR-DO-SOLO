@@ -1,0 +1,31 @@
+{
+  "doi": "10.3390/soilsystems9030093",
+  "titulo": "Using a reference color plate to correct smartphone-derived soil color measurements with different smartphones under different lighting conditions",
+  "autores": [
+    "Li, S.",
+    "Zheng, F.",
+    "Koiter, A. J.",
+    "Kupriyanovich, Y.",
+    "Lobb, D. A.",
+    "Goharrokhi, M."
+  ],
+  "ano": 2025,
+  "fonte": "Soil Systems",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://www.mdpi.com/2571-8789/9/3/93/pdf?version=1756255794",
+  "pdf_sha256": "eea491d3b0eb9fe6c4bd94834f4b62b1471be1de689e39982a49b19385272d3d",
+  "data_consulta": "2026-12-29T03:31:04.362320+00:00",
+  "hash_resposta": "7c9d15a57f3da77ac9c5945579ab183cda9bf94ded156652c5c27ac95fb95aa3",
+  "allowed": true,
+  "referencia_abnt": "LI, S. et al. Using a reference color plate to correct smartphone-derived soil color measurements with different smartphones under different lighting conditions. Soil Systems, [S. l.], v. 9, n. 3, 93, 2025. DOI: https://doi.org/10.3390/soilsystems9030093.",
+  "doi_conferido": {
+    "doi": "10.3390/soilsystems9030093",
+    "url": "https://doi.org/10.3390/soilsystems9030093",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.mdpi.com/2571-8789/9/3/93"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

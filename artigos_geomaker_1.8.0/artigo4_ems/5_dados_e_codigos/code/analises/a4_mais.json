@@ -1,0 +1,1117 @@
+{
+ "et0_constantes": {
+  "n": 37,
+  "U": 32,
+  "P": 28,
+  "L": 5,
+  "O": 34,
+  "D": 9
+ },
+ "et0_todos": {
+  "n": 154,
+  "U": 132,
+  "P": 106,
+  "L": 44,
+  "O": 113,
+  "D": 57
+ },
+ "inteiros": {
+  "linhas": 24,
+  "n": 501501,
+  "iguais_ao_lean": 501501,
+  "primeiras_diferencas": [],
+  "as_seis_dao_loamy_sand": true
+ },
+ "fronteira": {
+  "n": 51,
+  "erradas": 6,
+  "chance_10000": 11.3,
+  "pct_da_grade": 0.0011964083820371245,
+  "menores": 6,
+  "maiores": 7,
+  "exatas": 38,
+  "menor": 14.999999999999998
+ },
+ "escapados": {
+  "n": 31,
+  "um_passo_no_limite": 12,
+  "valor_do_limite": 5,
+  "cem_por_cento_e_um": 5,
+  "regra": 8,
+  "outros": [
+   659
+  ]
+ },
+ "grupos": {
+  "lab": {
+   "n": 2,
+   "de": 37.3,
+   "ate": 43.66
+  },
+  "sem_calcario": {
+   "n": 7,
+   "de": 4.12,
+   "ate": 18.84
+  },
+  "gesso": {
+   "n": 7,
+   "de": 0.5,
+   "ate": 16.48
+  },
+  "observar": {
+   "n": 7,
+   "de": 0.18,
+   "ate": 29.18
+  },
+  "calagem": {
+   "n": 5,
+   "de": 0.02,
+   "ate": 18.8
+  },
+  "serie": {
+   "n": 1,
+   "de": 92.0,
+   "ate": 92.0
+  },
+  "zarc": {
+   "n": 1,
+   "de": 0.02,
+   "ate": 0.02
+  },
+  "et0": {
+   "n": 1,
+   "de": 2.0,
+   "ate": 2.0
+  }
+ },
+ "entradas_no_limite": 10,
+ "blocos": {
+  "por_camada": {
+   "U": 989,
+   "P": 964,
+   "L": 959,
+   "O": 138,
+   "D": 932
+  },
+  "alguma": 1091,
+  "nenhuma": 8,
+  "escapados": 31,
+  "escapados_executados": 31
+ },
+ "laudo_solo": 28,
+ "maior_calcario": 26.8,
+ "exemplos": {
+  "aritmético": [
+   {
+    "id": 441,
+    "funcao": "caminhoSuperficie",
+    "velho": "-=",
+    "novo": "+=",
+    "trecho": "w -= e;"
+   },
+   {
+    "id": 314,
+    "funcao": "balancoIrrigado",
+    "velho": "-",
+    "novo": "+",
+    "trecho": "i = j - 1;"
+   },
+   {
+    "id": 347,
+    "funcao": "balancoIrrigado",
+    "velho": "+=",
+    "novo": "-=",
+    "trecho": "etcT += c;"
+   },
+   {
+    "id": 443,
+    "funcao": "caminhoSuperficie",
+    "velho": "+=",
+    "novo": "-=",
+    "trecho": "total += e;"
+   },
+   {
+    "id": 339,
+    "funcao": "balancoIrrigado",
+    "velho": "+=",
+    "novo": "-=",
+    "trecho": "perc += -d1;"
+   },
+   {
+    "id": 349,
+    "funcao": "balancoIrrigado",
+    "velho": "+=",
+    "novo": "-=",
+    "trecho": "etaT += eta;"
+   },
+   {
+    "id": 345,
+    "funcao": "balancoIrrigado",
+    "velho": "+",
+    "novo": "-",
+    "trecho": "D = d1 + eta;"
+   },
+   {
+    "id": 351,
+    "funcao": "balancoIrrigado",
+    "velho": "+=",
+    "novo": "-=",
+    "trecho": "chuvaT += d.chuva;"
+   },
+   {
+    "id": 838,
+    "funcao": "et0Fao56",
+    "velho": "-",
+    "novo": "+",
+    "trecho": "var rn = rns - rnl;"
+   },
+   {
+    "id": 330,
+    "funcao": "balancoIrrigado",
+    "velho": "-",
+    "novo": "+",
+    "trecho": "var d1 = D - d.chuva;"
+   },
+   {
+    "id": 484,
+    "funcao": "percentilSeco",
+    "velho": "+",
+    "novo": "-",
+    "trecho": "var pos = q * (n + 1);"
+   },
+   {
+    "id": 485,
+    "funcao": "percentilSeco",
+    "velho": "*",
+    "novo": "/",
+    "trecho": "var pos = q * (n + 1);"
+   }
+  ],
+  "constante inteira": [
+   {
+    "id": 333,
+    "funcao": "balancoIrrigado",
+    "velho": "0",
+    "novo": "1",
+    "trecho": "d1 = 0;"
+   },
+   {
+    "id": 341,
+    "funcao": "balancoIrrigado",
+    "velho": "0",
+    "novo": "1",
+    "trecho": "d1 = 0;"
+   },
+   {
+    "id": 313,
+    "funcao": "balancoIrrigado",
+    "velho": "1",
+    "novo": "2",
+    "trecho": "i = j - 1;"
+   },
+   {
+    "id": 871,
+    "funcao": "mesDasEstacoes",
+    "velho": "1",
+    "novo": "2",
+    "trecho": "var w = 1;"
+   },
+   {
+    "id": 294,
+    "funcao": "balancoIrrigado",
+    "velho": "0",
+    "novo": "1",
+    "trecho": "while (i >= 0) {"
+   },
+   {
+    "id": 335,
+    "funcao": "balancoIrrigado",
+    "velho": "0",
+    "novo": "1",
+    "trecho": "} else if (d1 < 0) {"
+   },
+   {
+    "id": 483,
+    "funcao": "percentilSeco",
+    "velho": "1",
+    "novo": "2",
+    "trecho": "var pos = q * (n + 1);"
+   },
+   {
+    "id": 947,
+    "funcao": "recomendar",
+    "velho": "0",
+    "novo": "1",
+    "trecho": "calagem.dose_t_ha = 0;"
+   },
+   {
+    "id": 989,
+    "funcao": "recomendar",
+    "velho": "20",
+    "novo": "21",
+    "trecho": "} else if (mEst >= 20) {"
+   },
+   {
+    "id": 486,
+    "funcao": "percentilSeco",
+    "velho": "1",
+    "novo": "2",
+    "trecho": "if (pos <= 1) return v[0];"
+   },
+   {
+    "id": 307,
+    "funcao": "balancoIrrigado",
+    "velho": "1",
+    "novo": "2",
+    "trecho": "if (i - j + 1 >= minimoDias) {"
+   },
+   {
+    "id": 491,
+    "funcao": "percentilSeco",
+    "velho": "1",
+    "novo": "2",
+    "trecho": "if (pos >= n) return v[n - 1];"
+   }
+  ],
+  "comparação invertida": [
+   {
+    "id": 273,
+    "funcao": "decisao",
+    "velho": ">=",
+    "novo": "<",
+    "trecho": "if (lo >= raw) {"
+   },
+   {
+    "id": 296,
+    "funcao": "balancoIrrigado",
+    "velho": ">=",
+    "novo": "<",
+    "trecho": "while (i >= 0) {"
+   },
+   {
+    "id": 332,
+    "funcao": "balancoIrrigado",
+    "velho": ">=",
+    "novo": "<",
+    "trecho": "if (d1 >= raw) {"
+   },
+   {
+    "id": 317,
+    "funcao": "balancoIrrigado",
+    "velho": "===",
+    "novo": "!==",
+    "trecho": "if (ini === null) {"
+   },
+   {
+    "id": 337,
+    "funcao": "balancoIrrigado",
+    "velho": "<",
+    "novo": ">=",
+    "trecho": "} else if (d1 < 0) {"
+   },
+   {
+    "id": 277,
+    "funcao": "decisao",
+    "velho": "<",
+    "novo": ">=",
+    "trecho": "} else if (hi < raw) {"
+   },
+   {
+    "id": 991,
+    "funcao": "recomendar",
+    "velho": ">=",
+    "novo": "<",
+    "trecho": "} else if (mEst >= 20) {"
+   },
+   {
+    "id": 984,
+    "funcao": "recomendar",
+    "velho": "!==",
+    "novo": "===",
+    "trecho": "} else if (mB !== null) {"
+   },
+   {
+    "id": 488,
+    "funcao": "percentilSeco",
+    "velho": "<=",
+    "novo": ">",
+    "trecho": "if (pos <= 1) return v[0];"
+   },
+   {
+    "id": 587,
+    "funcao": "salinidade",
+    "velho": "!==",
+    "novo": "===",
+    "trecho": "if (ecw !== null && tol) {"
+   },
+   {
+    "id": 310,
+    "funcao": "balancoIrrigado",
+    "velho": ">=",
+    "novo": "<",
+    "trecho": "if (i - j + 1 >= minimoDias) {"
+   },
+   {
+    "id": 490,
+    "funcao": "percentilSeco",
+    "velho": ">=",
+    "novo": "<",
+    "trecho": "if (pos >= n) return v[n - 1];"
+   }
+  ],
+  "comando apagado": [
+   {
+    "id": 334,
+    "funcao": "balancoIrrigado",
+    "velho": "d1 = 0;",
+    "novo": ";",
+    "trecho": "d1 = 0;"
+   },
+   {
+    "id": 342,
+    "funcao": "balancoIrrigado",
+    "velho": "d1 = 0;",
+    "novo": ";",
+    "trecho": "d1 = 0;"
+   },
+   {
+    "id": 442,
+    "funcao": "caminhoSuperficie",
+    "velho": "w -= e;",
+    "novo": ";",
+    "trecho": "w -= e;"
+   },
+   {
+    "id": 311,
+    "funcao": "balancoIrrigado",
+    "velho": "ini = j;",
+    "novo": ";",
+    "trecho": "ini = j;"
+   },
+   {
+    "id": 312,
+    "funcao": "balancoIrrigado",
+    "velho": "fim = i;",
+    "novo": ";",
+    "trecho": "fim = i;"
+   },
+   {
+    "id": 315,
+    "funcao": "balancoIrrigado",
+    "velho": "i = j - 1;",
+    "novo": ";",
+    "trecho": "i = j - 1;"
+   },
+   {
+    "id": 348,
+    "funcao": "balancoIrrigado",
+    "velho": "etcT += c;",
+    "novo": ";",
+    "trecho": "etcT += c;"
+   },
+   {
+    "id": 316,
+    "funcao": "balancoIrrigado",
+    "velho": "i--;",
+    "novo": ";",
+    "trecho": "} else i--;"
+   },
+   {
+    "id": 444,
+    "funcao": "caminhoSuperficie",
+    "velho": "total += e;",
+    "novo": ";",
+    "trecho": "total += e;"
+   },
+   {
+    "id": 146,
+    "funcao": "et0Diaria",
+    "velho": "e[x[1]] = v;",
+    "novo": ";",
+    "trecho": "e[x[1]] = v;"
+   },
+   {
+    "id": 270,
+    "funcao": "decisao",
+    "velho": "r.p_ref = p;",
+    "novo": ";",
+    "trecho": "r.p_ref = p;"
+   },
+   {
+    "id": 340,
+    "funcao": "balancoIrrigado",
+    "velho": "perc += -d1;",
+    "novo": ";",
+    "trecho": "perc += -d1;"
+   }
+  ],
+  "limite da comparação": [
+   {
+    "id": 272,
+    "funcao": "decisao",
+    "velho": ">=",
+    "novo": ">",
+    "trecho": "if (lo >= raw) {"
+   },
+   {
+    "id": 295,
+    "funcao": "balancoIrrigado",
+    "velho": ">=",
+    "novo": ">",
+    "trecho": "while (i >= 0) {"
+   },
+   {
+    "id": 331,
+    "funcao": "balancoIrrigado",
+    "velho": ">=",
+    "novo": ">",
+    "trecho": "if (d1 >= raw) {"
+   },
+   {
+    "id": 336,
+    "funcao": "balancoIrrigado",
+    "velho": "<",
+    "novo": "<=",
+    "trecho": "} else if (d1 < 0) {"
+   },
+   {
+    "id": 276,
+    "funcao": "decisao",
+    "velho": "<",
+    "novo": "<=",
+    "trecho": "} else if (hi < raw) {"
+   },
+   {
+    "id": 990,
+    "funcao": "recomendar",
+    "velho": ">=",
+    "novo": ">",
+    "trecho": "} else if (mEst >= 20) {"
+   },
+   {
+    "id": 487,
+    "funcao": "percentilSeco",
+    "velho": "<=",
+    "novo": "<",
+    "trecho": "if (pos <= 1) return v[0];"
+   },
+   {
+    "id": 309,
+    "funcao": "balancoIrrigado",
+    "velho": ">=",
+    "novo": ">",
+    "trecho": "if (i - j + 1 >= minimoDias) {"
+   },
+   {
+    "id": 489,
+    "funcao": "percentilSeco",
+    "velho": ">=",
+    "novo": ">",
+    "trecho": "if (pos >= n) return v[n - 1];"
+   },
+   {
+    "id": 516,
+    "funcao": "planoMensal",
+    "velho": "<",
+    "novo": "<=",
+    "trecho": "for (var i = 0; i < 12; i++) {"
+   },
+   {
+    "id": 325,
+    "funcao": "balancoIrrigado",
+    "velho": "<=",
+    "novo": "<",
+    "trecho": "for (var k = ini; k <= fim; k++) {"
+   },
+   {
+    "id": 603,
+    "funcao": "salinidade",
+    "velho": "<",
+    "novo": "<=",
+    "trecho": "var viavel = lr !== null && lr < 1;"
+   }
+  ],
+  "lógico": [
+   {
+    "id": 588,
+    "funcao": "salinidade",
+    "velho": "&&",
+    "novo": "||",
+    "trecho": "if (ecw !== null && tol) {"
+   },
+   {
+    "id": 605,
+    "funcao": "salinidade",
+    "velho": "&&",
+    "novo": "||",
+    "trecho": "var viavel = lr !== null && lr < 1;"
+   },
+   {
+    "id": 908,
+    "funcao": "recomendar",
+    "velho": "||",
+    "novo": "&&",
+    "trecho": "prnt = Math.max(num(prnt) || 80, 1);"
+   },
+   {
+    "id": 522,
+    "funcao": "planoMensal",
+    "velho": "&&",
+    "novo": "||",
+    "trecho": "if (m && e && finito(e.et0_mm_dia)) {"
+   },
+   {
+    "id": 523,
+    "funcao": "planoMensal",
+    "velho": "&&",
+    "novo": "||",
+    "trecho": "if (m && e && finito(e.et0_mm_dia)) {"
+   },
+   {
+    "id": 91,
+    "funcao": "classeTextural",
+    "velho": "&&",
+    "novo": "||",
+    "trecho": "else if (s >= 80 && c < 12) usda = \"Silt\";"
+   },
+   {
+    "id": 912,
+    "funcao": "recomendar",
+    "velho": "||",
+    "novo": "&&",
+    "trecho": "profundidadeCm = num(profundidadeCm) || 20;"
+   },
+   {
+    "id": 557,
+    "funcao": "planoMensal",
+    "velho": "&&",
+    "novo": "||",
+    "trecho": "if (comValor.length && maximo(comValor) > 0) {"
+   },
+   {
+    "id": 944,
+    "funcao": "recomendar",
+    "velho": "&&",
+    "novo": "||",
+    "trecho": "if (nc <= 0.05 || (ph !== null && ph >= 6.5)) {"
+   },
+   {
+    "id": 945,
+    "funcao": "recomendar",
+    "velho": "||",
+    "novo": "&&",
+    "trecho": "if (nc <= 0.05 || (ph !== null && ph >= 6.5)) {"
+   },
+   {
+    "id": 56,
+    "funcao": "classeTextural",
+    "velho": "&&",
+    "novo": "||",
+    "trecho": "else if (c >= 35 && a > 45) usda = \"Sandy clay\";"
+   },
+   {
+    "id": 304,
+    "funcao": "balancoIrrigado",
+    "velho": "&&",
+    "novo": "||",
+    "trecho": "while (j - 1 >= 0 && completo(dias[j - 1])) j--;"
+   }
+  ],
+  "argumentos trocados": [
+   {
+    "id": 929,
+    "funcao": "recomendar",
+    "velho": "v1, t",
+    "novo": "t, v1",
+    "trecho": "var nc = dose(v1, t);"
+   },
+   {
+    "id": 644,
+    "funcao": "zarcAD",
+    "velho": "areia, \"areia\"",
+    "novo": "\"areia\", areia",
+    "trecho": "percentual(areia, \"areia\");"
+   },
+   {
+    "id": 645,
+    "funcao": "zarcAD",
+    "velho": "silte, \"silte\"",
+    "novo": "\"silte\", silte",
+    "trecho": "percentual(silte, \"silte\");"
+   },
+   {
+    "id": 646,
+    "funcao": "zarcAD",
+    "velho": "argila, \"argila\"",
+    "novo": "\"argila\", argila",
+    "trecho": "percentual(argila, \"argila\");"
+   },
+   {
+    "id": 185,
+    "funcao": "et0Diaria",
+    "velho": "dias, \"chuva\"",
+    "novo": "\"chuva\", dias",
+    "trecho": "var chuvas = de(dias, \"chuva\");"
+   },
+   {
+    "id": 217,
+    "funcao": "propagarFaixa",
+    "velho": "fx[1], 0",
+    "novo": "0, fx[1]",
+    "trecho": "hi = limitar(fx[1], 0, limite);"
+   },
+   {
+    "id": 737,
+    "funcao": "et0Fao56",
+    "velho": "e.altitude, \"altitude (m)\"",
+    "novo": "\"altitude (m)\", e.altitude",
+    "trecho": "z = numero(e.altitude, \"altitude (m)\");"
+   },
+   {
+    "id": 214,
+    "funcao": "propagarFaixa",
+    "velho": "gap ? l1 : fx[0], 0",
+    "novo": "0, gap ? l1 : fx[0]",
+    "trecho": "lo = limitar(gap ? l1 : fx[0], 0, limite);"
+   },
+   {
+    "id": 419,
+    "funcao": "evaporacaoIntervalo",
+    "velho": "ult, 0",
+    "novo": "0, ult",
+    "trecho": "r.ultimos7 = [soma(ult, 0), soma(ult, 1)];"
+   },
+   {
+    "id": 421,
+    "funcao": "evaporacaoIntervalo",
+    "velho": "ult, 1",
+    "novo": "1, ult",
+    "trecho": "r.ultimos7 = [soma(ult, 0), soma(ult, 1)];"
+   },
+   {
+    "id": 545,
+    "funcao": "planoMensal",
+    "velho": "op, r.etc_mm_dia",
+    "novo": "r.etc_mm_dia, op",
+    "trecho": "var raw = pDoDia(op, r.etc_mm_dia) * op.taw;"
+   },
+   {
+    "id": 885,
+    "funcao": "probabilidades",
+    "velho": "ctx.horizonte, grupos",
+    "novo": "grupos, ctx.horizonte",
+    "trecho": "var d = densidadeCor(ctx.horizonte, grupos);"
+   }
+  ],
+  "algarismos trocados": [
+   {
+    "id": 515,
+    "funcao": "planoMensal",
+    "velho": "12",
+    "novo": "21",
+    "trecho": "for (var i = 0; i < 12; i++) {"
+   },
+   {
+    "id": 88,
+    "funcao": "classeTextural",
+    "velho": "12",
+    "novo": "21",
+    "trecho": "else if (s >= 80 && c < 12) usda = \"Silt\";"
+   },
+   {
+    "id": 20,
+    "funcao": "classeTextural",
+    "velho": "1.5",
+    "novo": "5.1",
+    "trecho": "if (s + 1.5 * c < 15 - FOLGA) usda = \"Sand\";"
+   },
+   {
+    "id": 24,
+    "funcao": "classeTextural",
+    "velho": "15",
+    "novo": "51",
+    "trecho": "if (s + 1.5 * c < 15 - FOLGA) usda = \"Sand\";"
+   },
+   {
+    "id": 936,
+    "funcao": "recomendar",
+    "velho": "0.05",
+    "novo": "0.5",
+    "trecho": "if (nc <= 0.05 || (ph !== null && ph >= 6.5)) {"
+   },
+   {
+    "id": 941,
+    "funcao": "recomendar",
+    "velho": "6.5",
+    "novo": "5.6",
+    "trecho": "if (nc <= 0.05 || (ph !== null && ph >= 6.5)) {"
+   },
+   {
+    "id": 49,
+    "funcao": "classeTextural",
+    "velho": "35",
+    "novo": "53",
+    "trecho": "else if (c >= 35 && a > 45) usda = \"Sandy clay\";"
+   },
+   {
+    "id": 53,
+    "funcao": "classeTextural",
+    "velho": "45",
+    "novo": "54",
+    "trecho": "else if (c >= 35 && a > 45) usda = \"Sandy clay\";"
+   },
+   {
+    "id": 101,
+    "funcao": "classeTextural",
+    "velho": "28",
+    "novo": "82",
+    "trecho": "else if (c >= 7 && s >= 28 && a <= 52) usda = \"Loam\";"
+   },
+   {
+    "id": 106,
+    "funcao": "classeTextural",
+    "velho": "52",
+    "novo": "25",
+    "trecho": "else if (c >= 7 && s >= 28 && a <= 52) usda = \"Loam\";"
+   },
+   {
+    "id": 74,
+    "funcao": "classeTextural",
+    "velho": "28",
+    "novo": "82",
+    "trecho": "else if (c >= 20 && s < 28 && a > 45) usda = \"Sandy clay loam\";"
+   },
+   {
+    "id": 79,
+    "funcao": "classeTextural",
+    "velho": "45",
+    "novo": "54",
+    "trecho": "else if (c >= 20 && s < 28 && a > 45) usda = \"Sandy clay loam\";"
+   }
+  ],
+  "constante +1%": [
+   {
+    "id": 19,
+    "funcao": "classeTextural",
+    "velho": "1.5",
+    "novo": "1.515",
+    "trecho": "if (s + 1.5 * c < 15 - FOLGA) usda = \"Sand\";"
+   },
+   {
+    "id": 935,
+    "funcao": "recomendar",
+    "velho": "0.05",
+    "novo": "0.0505",
+    "trecho": "if (nc <= 0.05 || (ph !== null && ph >= 6.5)) {"
+   },
+   {
+    "id": 940,
+    "funcao": "recomendar",
+    "velho": "6.5",
+    "novo": "6.565",
+    "trecho": "if (nc <= 0.05 || (ph !== null && ph >= 6.5)) {"
+   },
+   {
+    "id": 700,
+    "funcao": "zarcAD",
+    "velho": "2.78474",
+    "novo": "2.8125874",
+    "trecho": "var ad = Math.floor(Math.pow(b, 2.78474) * 10 * 100 + 0.5) / 100;"
+   },
+   {
+    "id": 706,
+    "funcao": "zarcAD",
+    "velho": "0.5",
+    "novo": "0.505",
+    "trecho": "var ad = Math.floor(Math.pow(b, 2.78474) * 10 * 100 + 0.5) / 100;"
+   },
+   {
+    "id": 809,
+    "funcao": "et0Fao56",
+    "velho": "0.77",
+    "novo": "0.7777",
+    "trecho": "var razao = rso > 0 ? Math.min(rs / rso, 1) : 1, rns = 0.77 * rs;"
+   },
+   {
+    "id": 751,
+    "funcao": "et0Fao56",
+    "velho": "101.3",
+    "novo": "102.313",
+    "trecho": "else if (z !== null) p = 101.3 * Math.pow((293 - 0.0065 * z) / 293, 5.26);"
+   },
+   {
+    "id": 755,
+    "funcao": "et0Fao56",
+    "velho": "0.0065",
+    "novo": "0.006565",
+    "trecho": "else if (z !== null) p = 101.3 * Math.pow((293 - 0.0065 * z) / 293, 5.26);"
+   },
+   {
+    "id": 762,
+    "funcao": "et0Fao56",
+    "velho": "5.26",
+    "novo": "5.3126",
+    "trecho": "else if (z !== null) p = 101.3 * Math.pow((293 - 0.0065 * z) / 293, 5.26);"
+   },
+   {
+    "id": 135,
+    "funcao": "pDoLimiar",
+    "velho": "0.1",
+    "novo": "0.101",
+    "trecho": "return limitar((1 - param.p_limiar_cc) * cc / (cc - medio(ret.theta_pmp)), 0.1, 0.8);"
+   },
+   {
+    "id": 137,
+    "funcao": "pDoLimiar",
+    "velho": "0.8",
+    "novo": "0.808",
+    "trecho": "return limitar((1 - param.p_limiar_cc) * cc / (cc - medio(ret.theta_pmp)), 0.1, 0.8);"
+   },
+   {
+    "id": 235,
+    "funcao": "balancoIntervalo",
+    "velho": "0.05",
+    "novo": "0.0505",
+    "trecho": "var emax = maiorEt0(dias, op), conv = vazio(op.convergencia) ? 0.05 : op.convergencia;"
+   }
+  ],
+  "negação": [
+   {
+    "id": 264,
+    "funcao": "decisao",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "if (!e0.length) {"
+   },
+   {
+    "id": 482,
+    "funcao": "percentilSeco",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "if (!n) return null;"
+   },
+   {
+    "id": 736,
+    "funcao": "et0Fao56",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "if (!vazio(e.altitude)) {"
+   },
+   {
+    "id": 888,
+    "funcao": "probabilidades",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "if (!ctx.entrada) return saida;"
+   },
+   {
+    "id": 201,
+    "funcao": "maiorEt0",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "if (!vazio(op.et0_max)) return op.et0_max;"
+   },
+   {
+    "id": 711,
+    "funcao": "et0Fao56",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "if (!objeto(e)) erro(\"informe os dados do clima\");"
+   },
+   {
+    "id": 291,
+    "funcao": "balancoIrrigado",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "function completo(d) { return !vazio(d.chuva) && !vazio(d.et0); }"
+   },
+   {
+    "id": 292,
+    "funcao": "balancoIrrigado",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "function completo(d) { return !vazio(d.chuva) && !vazio(d.et0); }"
+   },
+   {
+    "id": 867,
+    "funcao": "mesDasEstacoes",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "if (!v.length || v[0].distancia_km > q.distancia_maxima_km) return null;"
+   },
+   {
+    "id": 229,
+    "funcao": "balancoIntervalo",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "if (!finito(taw) || taw <= 0) erro(\"TAW: informe um número maior que zero\");"
+   },
+   {
+    "id": 930,
+    "funcao": "recomendar",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "if (!temLab) calagem.faixa_t_ha = [dose(q.v_pct.max, t), dose(q.v_pct.min, t)];"
+   },
+   {
+    "id": 747,
+    "funcao": "et0Fao56",
+    "velho": "!",
+    "novo": "!!",
+    "trecho": "if (!vazio(e.pressao_kpa)) p = positivo(e.pressao_kpa, \"pressão atmosférica (kPa)\");"
+   }
+  ],
+  "mínimo e máximo": [
+   {
+    "id": 343,
+    "funcao": "balancoIrrigado",
+    "velho": "min",
+    "novo": "max",
+    "trecho": "var eta = Math.min(c, op.taw - d1);"
+   },
+   {
+    "id": 906,
+    "funcao": "recomendar",
+    "velho": "max",
+    "novo": "min",
+    "trecho": "prnt = Math.max(num(prnt) || 80, 1);"
+   },
+   {
+    "id": 437,
+    "funcao": "caminhoSuperficie",
+    "velho": "min",
+    "novo": "max",
+    "trecho": "var e = Math.min(w, Math.min(kr * ke, teto) * et0);"
+   },
+   {
+    "id": 438,
+    "funcao": "caminhoSuperficie",
+    "velho": "min",
+    "novo": "max",
+    "trecho": "var e = Math.min(w, Math.min(kr * ke, teto) * et0);"
+   },
+   {
+    "id": 248,
+    "funcao": "balancoIntervalo",
+    "velho": "min",
+    "novo": "max",
+    "trecho": "function f(D) { return Math.min(taw, D + c * ks(D)); }"
+   },
+   {
+    "id": 409,
+    "funcao": "evaporacaoIntervalo",
+    "velho": "max",
+    "novo": "min",
+    "trecho": "var ult = r.dias.slice(Math.max(0, r.dias.length - 7));"
+   },
+   {
+    "id": 536,
+    "funcao": "planoMensal",
+    "velho": "max",
+    "novo": "min",
+    "trecho": "if (p80 !== null) r.necessidade = Math.max(0, r.etc_mm - p80);"
+   },
+   {
+    "id": 1,
+    "funcao": "limitar",
+    "velho": "min",
+    "novo": "max",
+    "trecho": "function limitar(x, a, b) { return Math.min(Math.max(x, a), b); }"
+   },
+   {
+    "id": 2,
+    "funcao": "limitar",
+    "velho": "max",
+    "novo": "min",
+    "trecho": "function limitar(x, a, b) { return Math.min(Math.max(x, a), b); }"
+   },
+   {
+    "id": 805,
+    "funcao": "et0Fao56",
+    "velho": "min",
+    "novo": "max",
+    "trecho": "var razao = rso > 0 ? Math.min(rs / rso, 1) : 1, rns = 0.77 * rs;"
+   },
+   {
+    "id": 426,
+    "funcao": "caminhoSuperficie",
+    "velho": "min",
+    "novo": "max",
+    "trecho": "w = vazio(d.chuva) ? (chuvaAlta ? cap : w) : Math.min(cap, w + d.chuva);"
+   },
+   {
+    "id": 923,
+    "funcao": "recomendar",
+    "velho": "max",
+    "novo": "min",
+    "trecho": "function dose(v1_, t_) { return Math.max(0, (v2 - v1_) * t_ / prnt * fator); }"
+   }
+  ],
+  "sinal": [
+   {
+    "id": 338,
+    "funcao": "balancoIrrigado",
+    "velho": "-",
+    "novo": "+",
+    "trecho": "perc += -d1;"
+   },
+   {
+    "id": 740,
+    "funcao": "et0Fao56",
+    "velho": "-",
+    "novo": "+",
+    "trecho": "if (z < -500 || z > 9000) erro(\"altitude: informe um valor de -500 a 9.000 m\");"
+   },
+   {
+    "id": 689,
+    "funcao": "zarcAD",
+    "velho": "-",
+    "novo": "+",
+    "trecho": "(0.0002073924 * at * ar) + (0.00006118707 * si * ar) + (-0.000006373789 * at * si * ar));"
+   },
+   {
+    "id": 660,
+    "funcao": "zarcAD",
+    "velho": "-",
+    "novo": "+",
+    "trecho": "var b = 1 + 0.3591 * ((-0.02128887 * at) + (-0.01005814 * si) + (-0.01901894 * ar) + (0.0001171219 * at * si) +"
+   },
+   {
+    "id": 664,
+    "funcao": "zarcAD",
+    "velho": "-",
+    "novo": "+",
+    "trecho": "var b = 1 + 0.3591 * ((-0.02128887 * at) + (-0.01005814 * si) + (-0.01901894 * ar) + (0.0001171219 * at * si) +"
+   },
+   {
+    "id": 669,
+    "funcao": "zarcAD",
+    "velho": "-",
+    "novo": "+",
+    "trecho": "var b = 1 + 0.3591 * ((-0.02128887 * at) + (-0.01005814 * si) + (-0.01901894 * ar) + (0.0001171219 * at * si) +"
+   }
+  ]
+ },
+ "tempo": {
+  "U": 26.9,
+  "P": 6.5,
+  "L": 13.1,
+  "O": 0.95,
+  "D": 2.7,
+  "soma": 50.1
+ },
+ "experimento": {
+  "execucoes": 1099,
+  "horas_de_um_nucleo": 3.1
+ },
+ "depois_dos_dois": 18,
+ "maior_diferenca_O": 0.0017,
+ "linhas": {
+  "U": 3696,
+  "P": 8807,
+  "L": 2422,
+  "O": 91,
+  "D": 352
+ },
+ "gerador": 107
+}

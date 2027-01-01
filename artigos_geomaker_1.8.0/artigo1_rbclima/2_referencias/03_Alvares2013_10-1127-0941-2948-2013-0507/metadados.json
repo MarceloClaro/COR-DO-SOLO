@@ -1,0 +1,30 @@
+{
+  "doi": "10.1127/0941-2948/2013/0507",
+  "titulo": "Köppen’s climate classification map for Brazil",
+  "autores": [
+    "Alvares, C. A.",
+    "Stape, J. L.",
+    "Sentelhas, P. C.",
+    "Gonçalves, J. L. de M.",
+    "Sparovek, G."
+  ],
+  "ano": 2013,
+  "fonte": "Meteorologische Zeitschrift",
+  "licenca": "CC BY",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.893413+00:00",
+  "hash_resposta": "c67c915b2de2664b18e973f62d6c5774143793a21e75b28bbd806b5f84373620",
+  "allowed": false,
+  "referencia_abnt": "ALVARES, C. A. et al. Köppen’s climate classification map for Brazil. Meteorologische Zeitschrift, Stuttgart, v. 22, n. 6, p. 711-728, 2013. DOI: https://doi.org/10.1127/0941-2948/2013/0507.",
+  "doi_conferido": {
+    "doi": "10.1127/0941-2948/2013/0507",
+    "url": "https://doi.org/10.1127/0941-2948/2013/0507",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://www.schweizerbart.de/papers/metz/detail/22/82078/Koppen_s_climate_classification_map_for_Brazil?af=crossref"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

@@ -1,0 +1,276 @@
+{
+ "ventos": {
+  "power": {
+   "BR": {
+    "vies_pct": 9.715975276242435,
+    "rmse_pct": 20.1883071888575
+   },
+   "N": {
+    "vies_pct": 4.149466697813092,
+    "rmse_pct": 17.488892990354223
+   },
+   "NE": {
+    "vies_pct": 19.295499461263855,
+    "rmse_pct": 25.93713841854262
+   },
+   "CO": {
+    "vies_pct": 11.274550306166175,
+    "rmse_pct": 19.882841893601125
+   },
+   "SE": {
+    "vies_pct": 11.107503801141474,
+    "rmse_pct": 18.247302453951608
+   },
+   "S": {
+    "vies_pct": -4.330700053812142,
+    "rmse_pct": 13.329404003949188
+   }
+  },
+  "vento_2": {
+   "BR": {
+    "vies_pct": 11.151938688685854,
+    "rmse_pct": 16.57944550671575
+   },
+   "N": {
+    "vies_pct": 12.442742690366472,
+    "rmse_pct": 18.878849982794637
+   },
+   "NE": {
+    "vies_pct": 10.075459406379144,
+    "rmse_pct": 14.901083925242679
+   },
+   "CO": {
+    "vies_pct": 16.260254813758856,
+    "rmse_pct": 20.0419208623703
+   },
+   "SE": {
+    "vies_pct": 12.453279210527098,
+    "rmse_pct": 17.440236154413547
+   },
+   "S": {
+    "vies_pct": 3.4968989921493123,
+    "rmse_pct": 9.460938310502678
+   }
+  },
+  "vento_medio_pais": {
+   "BR": {
+    "vies_pct": 3.8602454979727563,
+    "rmse_pct": 11.332937732792555
+   },
+   "N": {
+    "vies_pct": 6.365723477163679,
+    "rmse_pct": 12.8679837357521
+   },
+   "NE": {
+    "vies_pct": 2.442376785217546,
+    "rmse_pct": 10.975698526565584
+   },
+   "CO": {
+    "vies_pct": 7.015900464321809,
+    "rmse_pct": 12.286433439952466
+   },
+   "SE": {
+    "vies_pct": 4.994174795472585,
+    "rmse_pct": 11.898295474201337
+   },
+   "S": {
+    "vies_pct": -1.4776484043919682,
+    "rmse_pct": 7.850613499983979
+   }
+  },
+  "vento_medio_regiao": {
+   "BR": {
+    "vies_pct": 3.6815163593452778,
+    "rmse_pct": 10.792668995855744
+   },
+   "N": {
+    "vies_pct": 2.1253991196558424,
+    "rmse_pct": 9.16345329613795
+   },
+   "NE": {
+    "vies_pct": 4.478984790905608,
+    "rmse_pct": 11.77223150173953
+   },
+   "CO": {
+    "vies_pct": 5.175564345596919,
+    "rmse_pct": 11.058502262101708
+   },
+   "SE": {
+    "vies_pct": 3.615239358588177,
+    "rmse_pct": 11.185349377889034
+   },
+   "S": {
+    "vies_pct": 1.9275891188631216,
+    "rmse_pct": 8.452858955238325
+   }
+  },
+  "vento_vizinhas": {
+   "BR": {
+    "vies_pct": 3.8682300582159583,
+    "rmse_pct": 10.715611649310793
+   },
+   "N": {
+    "vies_pct": 2.401531409517963,
+    "rmse_pct": 9.473889692959878
+   },
+   "NE": {
+    "vies_pct": 4.6758627532631944,
+    "rmse_pct": 10.577598539582262
+   },
+   "CO": {
+    "vies_pct": 5.8543143340167125,
+    "rmse_pct": 11.593915043158576
+   },
+   "SE": {
+    "vies_pct": 3.6876199935376017,
+    "rmse_pct": 11.454289989825575
+   },
+   "S": {
+    "vies_pct": 1.7084443464148806,
+    "rmse_pct": 8.621454349448827
+   }
+  },
+  "corrigida": {
+   "BR": {
+    "vies_pct": 0.42970289510897136,
+    "rmse_pct": 9.303699104490772
+   },
+   "N": {
+    "vies_pct": -0.29373417497234605,
+    "rmse_pct": 8.391192741897232
+   },
+   "NE": {
+    "vies_pct": 0.5834626479226129,
+    "rmse_pct": 9.28155018606361
+   },
+   "CO": {
+    "vies_pct": 0.9306034315112784,
+    "rmse_pct": 9.424502840715249
+   },
+   "SE": {
+    "vies_pct": 0.5000299077470038,
+    "rmse_pct": 10.229559655235985
+   },
+   "S": {
+    "vies_pct": -0.07101295829084128,
+    "rmse_pct": 7.490038255396429
+   }
+  },
+  "so_razao": {
+   "BR": {
+    "vies_pct": 0.6064946852483687,
+    "rmse_pct": 11.225563369442087
+   },
+   "N": {
+    "vies_pct": -0.5325794819957637,
+    "rmse_pct": 11.590666250625047
+   },
+   "NE": {
+    "vies_pct": 0.9793139220676469,
+    "rmse_pct": 10.813089080291205
+   },
+   "CO": {
+    "vies_pct": 0.6049511049917526,
+    "rmse_pct": 11.212007329179
+   },
+   "SE": {
+    "vies_pct": 0.6081196911931895,
+    "rmse_pct": 11.312286856984155
+   },
+   "S": {
+    "vies_pct": 0.7580119767106582,
+    "rmse_pct": 11.270750094029374
+   }
+  }
+ },
+ "classe": {
+  "BR": {
+   "n": 133,
+   "troca_power": 35,
+   "troca_corrigida": 20,
+   "mais_seca_power": 30,
+   "mais_umida_power": 5,
+   "mais_seca_corr": 8,
+   "mais_umida_corr": 12
+  },
+  "N": {
+   "n": 11,
+   "troca_power": 2,
+   "troca_corrigida": 1,
+   "mais_seca_power": 2,
+   "mais_umida_power": 0,
+   "mais_seca_corr": 1,
+   "mais_umida_corr": 0
+  },
+  "NE": {
+   "n": 25,
+   "troca_power": 7,
+   "troca_corrigida": 2,
+   "mais_seca_power": 6,
+   "mais_umida_power": 1,
+   "mais_seca_corr": 1,
+   "mais_umida_corr": 1
+  },
+  "CO": {
+   "n": 20,
+   "troca_power": 6,
+   "troca_corrigida": 4,
+   "mais_seca_power": 5,
+   "mais_umida_power": 1,
+   "mais_seca_corr": 0,
+   "mais_umida_corr": 4
+  },
+  "SE": {
+   "n": 75,
+   "troca_power": 19,
+   "troca_corrigida": 13,
+   "mais_seca_power": 17,
+   "mais_umida_power": 2,
+   "mais_seca_corr": 6,
+   "mais_umida_corr": 7
+  },
+  "S": {
+   "n": 2,
+   "troca_power": 1,
+   "troca_corrigida": 0,
+   "mais_seca_power": 0,
+   "mais_umida_power": 1,
+   "mais_seca_corr": 0,
+   "mais_umida_corr": 0
+  }
+ },
+ "classe_contagem": {
+  "E": {
+   "hiperárido": 0,
+   "árido": 1,
+   "semiárido": 14,
+   "subúmido seco": 15,
+   "subúmido úmido": 64,
+   "úmido": 39
+  },
+  "Ep": {
+   "hiperárido": 0,
+   "árido": 3,
+   "semiárido": 16,
+   "subúmido seco": 20,
+   "subúmido úmido": 65,
+   "úmido": 29
+  },
+  "Ec": {
+   "hiperárido": 0,
+   "árido": 1,
+   "semiárido": 15,
+   "subúmido seco": 10,
+   "subúmido úmido": 67,
+   "úmido": 40
+  }
+ },
+ "ia_vies": {
+  "Ep": -11.97666646708473,
+  "Ec": 0.2969097501597018
+ },
+ "ia_vies_ne": {
+  "Ep": -17.51077816349612,
+  "Ec": -0.4968233551585821
+ }
+}

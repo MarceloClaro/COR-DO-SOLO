@@ -1,0 +1,26 @@
+{
+  "doi": "10.25080/majora-342d178e-016",
+  "titulo": "Falsify your software: validating scientific code with property-based testing",
+  "autores": [
+    "Hatfield-Dodds, Z."
+  ],
+  "ano": 2020,
+  "fonte": "Proceedings of the Python in Science Conferences",
+  "licenca": "CC BY",
+  "pdf_url": "https://proceedings.scipy.org/articles/Majora-342d178e-016.pdf",
+  "pdf_sha256": "8b7d4ddcd8680aa7999b7e5984c64dc75d23e13fb27894a4d604ec50a3e47c08",
+  "data_consulta": "2026-12-29T03:31:12.255843+00:00",
+  "hash_resposta": "8cecdfb8da5da0bdfd2b833ad75e0b12a7c56aeb6db66cee90253067f65b91a9",
+  "allowed": true,
+  "referencia_abnt": "HATFIELD-DODDS, Z. Falsify your software: validating scientific code with property-based testing. In: PYTHON IN SCIENCE CONFERENCE, 19., 2020. Proceedings [...]. [S. l.]: SciPy, 2020. p. 162-165. DOI: https://doi.org/10.25080/Majora-342d178e-016.",
+  "doi_conferido": {
+    "doi": "10.25080/Majora-342d178e-016",
+    "url": "https://doi.org/10.25080/Majora-342d178e-016",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://doi.curvenote.com/10.25080/Majora-342d178e-016"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

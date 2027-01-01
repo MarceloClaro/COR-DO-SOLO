@@ -1,0 +1,161 @@
+{
+ "ler_perfis": 8923,
+ "perfis_lidos": 8426,
+ "com_ordem": 8426,
+ "com_classe": 6787,
+ "com_cor_umida_50": 5973,
+ "usados": 5390,
+ "coordenada_propria": 2511,
+ "pelo_municipio": 2865,
+ "sem_lugar": 14,
+ "levantamentos": 199,
+ "campos_do_perfil": [
+  "bioma",
+  "classe",
+  "drenagem",
+  "hz",
+  "lat",
+  "lon",
+  "mun",
+  "ordem",
+  "parte",
+  "propria",
+  "relevo",
+  "subordem",
+  "trab",
+  "uf"
+ ],
+ "estados": 27,
+ "por_estado": {
+  "AM": 606,
+  "MG": 581,
+  "RJ": 427,
+  "BA": 389,
+  "PA": 343,
+  "SC": 313,
+  "MT": 236,
+  "PR": 179,
+  "PI": 179,
+  "SE": 178,
+  "MA": 173,
+  "GO": 168,
+  "SP": 168,
+  "PE": 162,
+  "CE": 146,
+  "RS": 142,
+  "MS": 122,
+  "RR": 109,
+  "ES": 109,
+  "AC": 101,
+  "AL": 96,
+  "RO": 95,
+  "PB": 88,
+  "DF": 86,
+  "AP": 82,
+  "RN": 67,
+  "TO": 38,
+  "": 7
+ },
+ "amostra_contem_50cm": 4724,
+ "com_todas_as_respostas": 3021,
+ "cores_distintas": 390,
+ "cor_media_hvc": [
+  6.99,
+  4.45,
+  4.78
+ ],
+ "matiz_pct": {
+  "2.5YR ou mais vermelho": 20.166975881261596,
+  "7.5YR ou mais amarelo": 59.554730983302406
+ },
+ "niveis": {
+  "textura": [
+   763,
+   1562,
+   1851,
+   1024
+  ],
+  "gradiente": [
+   1854,
+   1132,
+   659,
+   566,
+   466
+  ],
+  "profundidade": [
+   416,
+   1144,
+   3830
+  ],
+  "drenagem": [
+   3433,
+   922,
+   613,
+   307
+  ],
+  "estrutura": [
+   272,
+   892,
+   2440,
+   228,
+   730
+  ],
+  "cerosidade": [
+   3454,
+   399,
+   737
+  ],
+  "relevo": [
+   1710,
+   1270,
+   676,
+   489,
+   122
+  ]
+ },
+ "nomes_dos_niveis": {
+  "textura": [
+   "arenosa",
+   "media",
+   "argilosa",
+   "muito_argilosa"
+  ],
+  "gradiente": [
+   "abaixo de 1,2",
+   "1,2 a 1,5",
+   "1,5 a 1,8",
+   "1,8 a 2,5",
+   "2,5 ou mais"
+  ],
+  "profundidade": [
+   "ate_50",
+   "50_a_100",
+   "mais_de_100"
+  ],
+  "drenagem": [
+   "boa",
+   "moderada",
+   "imperfeita",
+   "ma"
+  ],
+  "estrutura": [
+   "graos_soltos",
+   "granular",
+   "blocos",
+   "prismas",
+   "macica"
+  ],
+  "cerosidade": [
+   "nao",
+   "fraca",
+   "nitida"
+  ],
+  "relevo": [
+   "plano",
+   "suave_ondulado",
+   "ondulado",
+   "forte_ondulado",
+   "montanhoso"
+  ]
+ }
+}
