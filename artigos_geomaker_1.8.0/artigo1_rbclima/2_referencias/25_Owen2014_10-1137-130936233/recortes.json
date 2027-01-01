@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "The primary result, known as the Shapley value, is the unique method satisfying some intuitively necessary criteria.",
+    "pagina": "resumo",
+    "autor": "Owen",
+    "ano": 2014,
+    "justificativa_relevancia": "Justifica a escolha do valor de Shapley para repartir o erro da ET0 entre vento, temperatura, radiação, orvalho e pressão.",
+    "id_trecho_manuscrito": "A1-19"
+  }
+]

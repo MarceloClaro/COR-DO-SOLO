@@ -1,0 +1,33 @@
+{
+  "doi": "10.2136/sssaj2018.04.0137",
+  "titulo": "A comparison of soil texture-by-feel estimates: implications for the citizen soil scientist",
+  "autores": [
+    "Salley, S. W.",
+    "Herrick, J. E.",
+    "Holmes, C. V.",
+    "Karl, J. W.",
+    "Levi, M. R.",
+    "McCord, S. E.",
+    "van der Waal, C.",
+    "Van Zee, J. W."
+  ],
+  "ano": 2018,
+  "fonte": "Soil Science Society of America Journal",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.529877+00:00",
+  "hash_resposta": "cebc2984e86133f18ae5f9a96c41e07b29c491700d358227e24e000b0fa1ec71",
+  "allowed": false,
+  "referencia_abnt": "SALLEY, S. W. et al. A comparison of soil texture-by-feel estimates: implications for the citizen soil scientist. Soil Science Society of America Journal, Madison, v. 82, n. 6, p. 1526-1537, 2018. DOI: https://doi.org/10.2136/sssaj2018.04.0137.",
+  "doi_conferido": {
+    "doi": "10.2136/sssaj2018.04.0137",
+    "url": "https://doi.org/10.2136/sssaj2018.04.0137",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://acsess.onlinelibrary.wiley.com/doi/10.2136/sssaj2018.04.0137"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

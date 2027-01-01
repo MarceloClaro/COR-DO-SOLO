@@ -1,0 +1,30 @@
+{
+  "doi": "10.11137/1982-3908_2024_47_60749",
+  "titulo": "Comparison of climate data from NASA POWER reanalysis and data measured at surface weather stations for application in Brazilian paving projects",
+  "autores": [
+    "Faccin, C.",
+    "Specht, L. P.",
+    "Almeida Junior, P. O. B. de",
+    "Schuster, S. L.",
+    "Pacheco, L. C."
+  ],
+  "ano": 2024,
+  "fonte": "Anuário do Instituto de Geociências",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://revistas.ufrj.br/index.php/aigeo/article/download/60749/42191",
+  "pdf_sha256": "cb7d7e8eab3e9f52c754627b70af61222b20e34a182eddc13f6a7ca41b144177",
+  "data_consulta": "2026-12-29T03:31:11.920385+00:00",
+  "hash_resposta": "27fbb55c2898e599219d10a37354bd579c719ec2205476811437867ae580cb80",
+  "allowed": true,
+  "referencia_abnt": "FACCIN, C. et al. Comparison of climate data from NASA POWER reanalysis and data measured at surface weather stations for application in Brazilian paving projects. Anuário do Instituto de Geociências, Rio de Janeiro, v. 47, 60749, 2024. DOI: https://doi.org/10.11137/1982-3908_2024_47_60749.",
+  "doi_conferido": {
+    "doi": "10.11137/1982-3908_2024_47_60749",
+    "url": "https://doi.org/10.11137/1982-3908_2024_47_60749",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://revistas.ufrj.br/index.php/aigeo/article/view/60749"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

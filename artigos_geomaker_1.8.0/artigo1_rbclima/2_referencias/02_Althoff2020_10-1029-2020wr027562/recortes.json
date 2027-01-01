@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "The developed data set presented root mean square error of 0.65 mm day−1, or 16% lower than previous ETo data set developed for Brazil using interpolation techniques.",
+    "pagina": "resumo",
+    "autor": "Althoff",
+    "ano": 2020,
+    "justificativa_relevancia": "Dá uma referência de erro diário para situar o 0,66 mm por dia obtido no artigo com a correção por vizinhas.",
+    "id_trecho_manuscrito": "A1-41"
+  }
+]

@@ -1,0 +1,21 @@
+﻿tabela;coluna;o que é;unidade
+S1;cod;código da estação do INMET;
+S1;"antes; depois";RMSE da ET0 média do mês, com a POWER e com a correção;mm por dia
+S1;media;ET0 média medida;mm por dia
+S1;meses;meses usados;
+S1;"vies_antes; vies_depois";viés médio, com a POWER e com a correção;mm por dia
+S1;"lat; lon; alt";coordenadas e altitude;"graus; m"
+S1;"uf; regiao";estado e região;
+S1;"u_e; u_p";vento a 2 m, da estação e da POWER;m/s
+S1;ia;índice de aridez (chuva dividida pela ET0 medida do ano), quando há doze meses e chuva;
+S2;"mes; n; anos";mês, dias usados e anos com dados;
+S2;"et_e; et_p";ET0 média do mês, com os dados da estação e com os da POWER;mm por dia
+S2;so_vento;ET0 da POWER com o vento das oito estações vizinhas;mm por dia
+S2;corrigida;ET0 com o vento e o fator das vizinhas;mm por dia
+S2;"h_e; h_p";umidade relativa mínima, da estação e da POWER;%
+S2;fator;razão entre a ET0 medida e a da POWER com o vento medido;
+S2;perto_km;distância da estação vizinha mais próxima;km
+S3;P;chuva média do ano;mm
+S3;"E; Ep; Ec";ET0 do ano: medida, da POWER e corrigida;mm
+S3;"ia_E; ia_Ep; ia_Ec";índice de aridez com cada ET0;
+S3;"cl_E; cl_Ep; cl_Ec";classe de aridez com cada ET0, da mais seca (0) à mais úmida;

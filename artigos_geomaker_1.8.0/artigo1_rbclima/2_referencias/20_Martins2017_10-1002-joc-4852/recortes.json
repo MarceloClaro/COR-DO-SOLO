@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "the wind speed from reanalysis highly overestimated observations and this is likely a reason for the slight overestimation of ETo computed from reanalysis",
+    "pagina": "resumo",
+    "autor": "Martins",
+    "ano": 2017,
+    "justificativa_relevancia": "Liga o excesso de vento da reanálise ao erro da ET0, a relação que o artigo mede no Brasil.",
+    "id_trecho_manuscrito": "A1-08"
+  },
+  {
+    "trecho_literal": "poorer results correspond to the southern and south‐eastern coastal areas of Iberia, where climate is semi‐arid",
+    "pagina": "resumo",
+    "autor": "Martins",
+    "ano": 2017,
+    "justificativa_relevancia": "Antecipa o padrão do Nordeste brasileiro, região semiárida com os maiores erros do estudo.",
+    "id_trecho_manuscrito": "A1-08"
+  }
+]

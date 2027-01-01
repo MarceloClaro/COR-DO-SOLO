@@ -1,0 +1,28 @@
+{
+  "doi": "10.48550/arxiv.2609.19352",
+  "titulo": "FloatLib: verified floating-point arithmetic and numerical computation in Lean",
+  "autores": [
+    "George, R. J.",
+    "Adkisson, W.",
+    "Anandkumar, A."
+  ],
+  "ano": 2026,
+  "fonte": "arXiv",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://arxiv.org/pdf/2609.19352",
+  "pdf_sha256": "4f2ed4fd23bd094dcafaa5c83c9b0a9a570a0916add858f2ab077a0b74e31bc4",
+  "data_consulta": "2026-12-29T03:31:12.246189+00:00",
+  "hash_resposta": "52aef3e6594edc0284dbf3e27d70c806a5380a5bcfee36547b2b8c145bf3ecde",
+  "allowed": true,
+  "referencia_abnt": "GEORGE, R. J.; ADKISSON, W.; ANANDKUMAR, A. FloatLib: verified floating-point arithmetic and numerical computation in Lean. arXiv, [S. l.], 2026. DOI: https://doi.org/10.48550/arXiv.2609.19352.",
+  "doi_conferido": {
+    "doi": "10.48550/arXiv.2609.19352",
+    "url": "https://doi.org/10.48550/arXiv.2609.19352",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://arxiv.org/abs/2609.19352"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": "segunda versão no arXiv (4 dez. 2026)",
+  "licenca_confirmada_em": "registro do arXiv"
+}

@@ -1,0 +1,27 @@
+{
+  "doi": "10.46789/edugeo.v13i23.1246",
+  "titulo": "Os componentes físico-naturais e a Geografia Escolar no Ensino Médio",
+  "autores": [
+    "Xavier, M. P. da S.",
+    "Morais, E. M. B. de"
+  ],
+  "ano": 2023,
+  "fonte": "Revista Brasileira de Educação em Geografia",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://www.revistaedugeo.com.br/revistaedugeo/article/download/1246/604",
+  "pdf_sha256": "1624b71a3fdc595b113d2ff280b323c1ef541a353070e5cbf3ae7483d291964e",
+  "data_consulta": "2026-12-29T03:31:04.562368+00:00",
+  "hash_resposta": "bccd2b647f90797bb676acca0adcb773fe237f1d9e027fbaeb2f75d444e6c408",
+  "allowed": true,
+  "referencia_abnt": "XAVIER, M. P. da S.; MORAIS, E. M. B. de. Os componentes físico-naturais e a Geografia Escolar no Ensino Médio. Revista Brasileira de Educação em Geografia, Campinas, v. 13, n. 23, p. 5-24, 2023. DOI: https://doi.org/10.46789/edugeo.v13i23.1246.",
+  "doi_conferido": {
+    "doi": "10.46789/edugeo.v13i23.1246",
+    "url": "https://doi.org/10.46789/edugeo.v13i23.1246",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.revistaedugeo.com.br/revistaedugeo/article/view/1246"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

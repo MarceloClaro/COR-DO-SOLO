@@ -1,0 +1,26 @@
+{
+  "doi": "10.46789/edugeo.v11i21.1112",
+  "titulo": "Materiais pedagógicos para o ensino de Geografia Física no Ensino Fundamental II",
+  "autores": [
+    "Rangel, L. de A."
+  ],
+  "ano": 2021,
+  "fonte": "Revista Brasileira de Educação em Geografia",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://revistaedugeo.com.br/revistaedugeo/article/download/1112/531",
+  "pdf_sha256": "1183518309b34291a82040a96bebe2801d13d4ec01e15a20b241b9e408a63bdb",
+  "data_consulta": "2026-12-29T03:31:04.510126+00:00",
+  "hash_resposta": "b7d25fa3548c9e4ab5c8f4f3a39324c8af62e3eaaf6ffab7d257cc7e2c69185f",
+  "allowed": true,
+  "referencia_abnt": "RANGEL, L. de A. Materiais pedagógicos para o ensino de Geografia Física no Ensino Fundamental II. Revista Brasileira de Educação em Geografia, Campinas, v. 11, n. 21, p. 5-26, 2021. DOI: https://doi.org/10.46789/edugeo.v11i21.1112.",
+  "doi_conferido": {
+    "doi": "10.46789/edugeo.v11i21.1112",
+    "url": "https://doi.org/10.46789/edugeo.v11i21.1112",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://revistaedugeo.com.br/revistaedugeo/article/view/1112"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

@@ -1,0 +1,27 @@
+{
+  "doi": "10.46789/edugeo.v14i24.1341",
+  "titulo": "O ensino dos componentes físico-naturais em escolas públicas na cidade de Marcelino Vieira/RN",
+  "autores": [
+    "Albuquerque, D. S.",
+    "Gomes, E. de A."
+  ],
+  "ano": 2024,
+  "fonte": "Revista Brasileira de Educação em Geografia",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://www.revistaedugeo.com.br/revistaedugeo/article/download/1341/657",
+  "pdf_sha256": "b4947bd1873bfa810005d0df995436720969e4a0c062a9351228c2b93a62e23e",
+  "data_consulta": "2026-12-29T03:31:04.190306+00:00",
+  "hash_resposta": "4c870b63ef2583f9fdd2668cec78385f49257355370cb5a10d5a3b6585e2951b",
+  "allowed": true,
+  "referencia_abnt": "ALBUQUERQUE, D. S.; GOMES, E. de A. O ensino dos componentes físico-naturais em escolas públicas na cidade de Marcelino Vieira/RN. Revista Brasileira de Educação em Geografia, Campinas, v. 14, n. 24, p. 5-25, 2024. DOI: https://doi.org/10.46789/edugeo.v14i24.1341.",
+  "doi_conferido": {
+    "doi": "10.46789/edugeo.v14i24.1341",
+    "url": "https://doi.org/10.46789/edugeo.v14i24.1341",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.revistaedugeo.com.br/revistaedugeo/article/view/1341"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

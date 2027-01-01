@@ -1,0 +1,39 @@
+{
+  "doi": "10.1016/j.jhydrol.2011.10.024",
+  "titulo": "Global review and synthesis of trends in observed terrestrial near-surface wind speeds: implications for evaporation",
+  "autores": [
+    "McVicar, T. R.",
+    "Roderick, M. L.",
+    "Donohue, R. J.",
+    "Li, L. T.",
+    "Van Niel, T. G.",
+    "Thomas, A.",
+    "Grieser, J.",
+    "Jhajharia, D.",
+    "Himri, Y.",
+    "Mahowald, N. M.",
+    "Mescherskaya, A. V.",
+    "Kruger, A. C.",
+    "Rehman, S.",
+    "Dinpashoh, Y."
+  ],
+  "ano": 2012,
+  "fonte": "Journal of Hydrology",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.950138+00:00",
+  "hash_resposta": "522af344b1c5341b350868769eccc0cf8671e425a0b953e21bddd9150b92eddf",
+  "allowed": false,
+  "referencia_abnt": "McVICAR, T. R. et al. Global review and synthesis of trends in observed terrestrial near-surface wind speeds: implications for evaporation. Journal of Hydrology, Amsterdam, v. 416-417, p. 182-205, 2012. DOI: https://doi.org/10.1016/j.jhydrol.2011.10.024.",
+  "doi_conferido": {
+    "doi": "10.1016/j.jhydrol.2011.10.024",
+    "url": "https://doi.org/10.1016/j.jhydrol.2011.10.024",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0022169411007487"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 26/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

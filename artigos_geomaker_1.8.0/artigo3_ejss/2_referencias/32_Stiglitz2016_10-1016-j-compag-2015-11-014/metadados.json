@@ -1,0 +1,30 @@
+{
+  "doi": "10.1016/j.compag.2015.11.014",
+  "titulo": "Evaluation of an inexpensive sensor to measure soil color",
+  "autores": [
+    "Stiglitz, R.",
+    "Mikhailova, E.",
+    "Post, C.",
+    "Schlautman, M.",
+    "Sharp, J."
+  ],
+  "ano": 2016,
+  "fonte": "Computers and Electronics in Agriculture",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.520402+00:00",
+  "hash_resposta": "8856909b4d8558a0f955ea720a40771247b2b9c91750f707b715d35fa6f8f2d2",
+  "allowed": false,
+  "referencia_abnt": "STIGLITZ, R. et al. Evaluation of an inexpensive sensor to measure soil color. Computers and Electronics in Agriculture, [S. l.], v. 121, p. 141-148, 2016. DOI: https://doi.org/10.1016/j.compag.2015.11.014.",
+  "doi_conferido": {
+    "doi": "10.1016/j.compag.2015.11.014",
+    "url": "https://doi.org/10.1016/j.compag.2015.11.014",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0168169915003634"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

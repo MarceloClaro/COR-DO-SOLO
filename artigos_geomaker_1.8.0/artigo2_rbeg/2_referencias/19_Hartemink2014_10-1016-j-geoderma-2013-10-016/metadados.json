@@ -1,0 +1,38 @@
+{
+  "doi": "10.1016/j.geoderma.2013.10.016",
+  "titulo": "The joy of teaching soil science",
+  "autores": [
+    "Hartemink, A. E.",
+    "Balks, M. R.",
+    "Chen, Z.-S.",
+    "Drohan, P. J.",
+    "Field, D. J.",
+    "Krasilnikov, P. V.",
+    "Lowe, D. J.",
+    "Rabenhorst, M. C.",
+    "Van Rees, K. C.",
+    "Schád, P.",
+    "Schipper, L. A.",
+    "Sonneveld, M. P.",
+    "Walter, C."
+  ],
+  "ano": 2014,
+  "fonte": "Geoderma",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.391111+00:00",
+  "hash_resposta": "53f9255765a6008e11b98b88822d5507dc8216d2d3391fff6a7690177fdb8dc2",
+  "allowed": false,
+  "referencia_abnt": "HARTEMINK, A. E. et al. The joy of teaching soil science. Geoderma, Amsterdam, v. 217-218, p. 1-9, 2014. DOI: https://doi.org/10.1016/j.geoderma.2013.10.016.",
+  "doi_conferido": {
+    "doi": "10.1016/j.geoderma.2013.10.016",
+    "url": "https://doi.org/10.1016/j.geoderma.2013.10.016",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0016706113003698"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 26/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

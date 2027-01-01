@@ -1,0 +1,30 @@
+{
+  "doi": "10.1002/saj2.70252",
+  "titulo": "Five decades of hand-feel soil texture estimation: accuracy, challenges, and improvements",
+  "autores": [
+    "Barbetti, R.",
+    "Fantappiè, M.",
+    "Becagli, C.",
+    "Lachi, A.",
+    "Priori, S."
+  ],
+  "ano": 2026,
+  "fonte": "Soil Science Society of America Journal",
+  "licenca": "CC BY",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.218462+00:00",
+  "hash_resposta": "1946b8205e6a5550c7ef48f7abe9c8c20e7a510636b04d1aa4069e57b95aade2",
+  "allowed": false,
+  "referencia_abnt": "BARBETTI, R. et al. Five decades of hand-feel soil texture estimation: accuracy, challenges, and improvements. Soil Science Society of America Journal, Madison, v. 90, n. 3, e70252, 2026. DOI: https://doi.org/10.1002/saj2.70252.",
+  "doi_conferido": {
+    "doi": "10.1002/saj2.70252",
+    "url": "https://doi.org/10.1002/saj2.70252",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://acsess.onlinelibrary.wiley.com/doi/10.1002/saj2.70252"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

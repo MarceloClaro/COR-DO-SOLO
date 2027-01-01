@@ -1,0 +1,18 @@
+{
+  "titulo": "StormwaterLean: a Lean 4 formalization of NRCS stormwater hydrology standards",
+  "autores": [
+    "Pudur Vrushailapathi, E. C."
+  ],
+  "ano": 2026,
+  "fonte": "https://github.com/iq60890-maker/Formalizing-Stormwater-Engineering",
+  "licenca": "Apache 2.0",
+  "doi": null,
+  "url_oficial": "https://github.com/iq60890-maker/Formalizing-Stormwater-Engineering",
+  "data_consulta": "2026-12-29T03:31:03.144469+00:00",
+  "allowed": false,
+  "referencia_abnt": "PUDUR VRUSHAILAPATHI, E. C. StormwaterLean: a Lean 4 formalization of NRCS stormwater hydrology standards. Versão 1.0.0. [S. l.: s. n.], 2026. Programa de computador. Disponível em: https://github.com/iq60890-maker/Formalizing-Stormwater-Engineering. Acesso em: 26 dez. 2026.",
+  "doi_conferido": null,
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 24/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

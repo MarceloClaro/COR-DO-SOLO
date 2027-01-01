@@ -1,0 +1,28 @@
+{
+  "doi": "10.1111/j.1475-2743.2011.00354.x",
+  "titulo": "Improvements in the visual evaluation of soil structure",
+  "autores": [
+    "Guimarães, R. M. L.",
+    "Ball, B. C.",
+    "Tormena, C. A."
+  ],
+  "ano": 2011,
+  "fonte": "Soil Use and Management",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.390088+00:00",
+  "hash_resposta": "5081a0d0f9dd0535c40eccaaeea064cce76f4472e47755cde78fd148127a7006",
+  "allowed": false,
+  "referencia_abnt": "GUIMARÃES, R. M. L.; BALL, B. C.; TORMENA, C. A. Improvements in the visual evaluation of soil structure. Soil Use and Management, [S. l.], v. 27, n. 3, p. 395-403, 2011. DOI: https://doi.org/10.1111/j.1475-2743.2011.00354.x.",
+  "doi_conferido": {
+    "doi": "10.1111/j.1475-2743.2011.00354.x",
+    "url": "https://doi.org/10.1111/j.1475-2743.2011.00354.x",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://bsssjournals.onlinelibrary.wiley.com/doi/10.1111/j.1475-2743.2011.00354.x"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

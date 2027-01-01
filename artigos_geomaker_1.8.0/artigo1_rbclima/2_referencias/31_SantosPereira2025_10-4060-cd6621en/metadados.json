@@ -1,0 +1,33 @@
+{
+  "doi": "10.4060/cd6621en",
+  "titulo": "Crop evapotranspiration: guidelines for computing crop water requirements",
+  "autores": [
+    "Santos Pereira, L.",
+    "Allen, R. G.",
+    "Paredes, P.",
+    "López-Urrea, R.",
+    "Raes, D.",
+    "Smith, M.",
+    "Kilic, A.",
+    "Salman, M."
+  ],
+  "ano": 2025,
+  "fonte": "FAO eBooks",
+  "licenca": "CC BY 4.0",
+  "pdf_url": null,
+  "pdf_sha256": "f0dcfe5e31c485814fe3523316444172a52239e2743bdfd43897a0e3fcc3d8e8",
+  "data_consulta": "2026-12-29T03:31:12.010512+00:00",
+  "hash_resposta": "038fbfdd641033b2fb680dca04beecf62b0b360b0f7147ee2a49b86eedff5252",
+  "allowed": true,
+  "referencia_abnt": "SANTOS PEREIRA, L. et al. Crop evapotranspiration: guidelines for computing crop water requirements. 2. ed. rev. Rome: FAO, 2025. (FAO Irrigation and Drainage Paper, 56 Rev. 1). DOI: https://doi.org/10.4060/cd6621en.",
+  "doi_conferido": {
+    "doi": "10.4060/cd6621en",
+    "url": "https://doi.org/10.4060/cd6621en",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://openknowledge.fao.org/handle/20.500.14283/cd6621en"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página de créditos do PDF"
+}

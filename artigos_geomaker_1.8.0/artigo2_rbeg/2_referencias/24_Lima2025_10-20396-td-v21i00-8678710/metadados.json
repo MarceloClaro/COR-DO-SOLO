@@ -1,0 +1,27 @@
+{
+  "doi": "10.20396/td.v21i00.8678710",
+  "titulo": "Do livro didático à geotinta: uma intervenção pedagógica para o ensino de solos na educação básica",
+  "autores": [
+    "Lima, N. Q. de",
+    "Olímpio, J. L. S."
+  ],
+  "ano": 2025,
+  "fonte": "Terrae Didatica",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://periodicos.sbu.unicamp.br/ojs/index.php/td/article/download/8678710/35835",
+  "pdf_sha256": "b3c30e4e0adbf11b0bc4e62216facd689e5721f6d26849996a1da8f014fc5d2c",
+  "data_consulta": "2026-12-29T03:31:04.411381+00:00",
+  "hash_resposta": "dce365e22efec35b82b00d041ad1ca7067f386b94af3efaa7191c009ade397bf",
+  "allowed": true,
+  "referencia_abnt": "LIMA, N. Q. de; OLÍMPIO, J. L. S. Do livro didático à geotinta: uma intervenção pedagógica para o ensino de solos na educação básica. Terrae Didatica, Campinas, v. 21, e025004, 2025. DOI: https://doi.org/10.20396/td.v21i00.8678710.",
+  "doi_conferido": {
+    "doi": "10.20396/td.v21i00.8678710",
+    "url": "https://doi.org/10.20396/td.v21i00.8678710",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://periodicos.sbu.unicamp.br/ojs/index.php/td/article/view/8678710"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

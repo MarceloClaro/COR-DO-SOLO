@@ -1,0 +1,1108 @@
+﻿number,module,function_in_code,function,line,type,original,changed,loud,reach_U,reach_P,reach_L,reach_O,reach_D,place_U,place_P,place_L,place_O,place_D,detected_U,detected_P,detected_L,detected_O,detected_D,integration,effect,inputs,inputs_changed_pct
+1,agua.js,limitar,Limits of a value,66,Minimum and maximum,min,max,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3300,57.424
+2,agua.js,limitar,Limits of a value,66,Minimum and maximum,max,min,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3300,57.545
+3,agua.js,classeTextural,Soil texture class and water retention,355,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,96.433
+4,agua.js,classeTextural,Soil texture class and water retention,355,Integer constant plus one,0,1,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,"refusal, crash or endless loop",3000,10.133
+5,agua.js,classeTextural,Soil texture class and water retention,355,Comparison boundary,<,<=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,"refusal, crash or endless loop",3000,6.067
+6,agua.js,classeTextural,Soil texture class and water retention,355,Inverted comparison,<,>=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,96.433
+7,agua.js,classeTextural,Soil texture class and water retention,355,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,3000,0.0
+8,agua.js,classeTextural,Soil texture class and water retention,355,Integer constant plus one,100,101,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,3000,0.0
+9,agua.js,classeTextural,Soil texture class and water retention,355,Comparison boundary,>,>=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,"refusal, crash or endless loop",3000,0.733
+10,agua.js,classeTextural,Soil texture class and water retention,355,Inverted comparison,>,<=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,96.433
+11,agua.js,classeTextural,Soil texture class and water retention,355,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,3000,0.0
+12,agua.js,classeTextural,Soil texture class and water retention,357,Arithmetic operator,+,-,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,93.333
+13,agua.js,classeTextural,Soil texture class and water retention,357,Arithmetic operator,+,-,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,93.233
+14,agua.js,classeTextural,Soil texture class and water retention,358,Integer constant plus one,100,101,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,97.633
+15,agua.js,classeTextural,Soil texture class and water retention,358,Arithmetic operator,-,+,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,96.433
+16,agua.js,classeTextural,Soil texture class and water retention,358,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+17,agua.js,classeTextural,Soil texture class and water retention,358,Inverted comparison,>,<=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,100.0
+18,agua.js,classeTextural,Soil texture class and water retention,358,Integer constant plus one,2,3,0,1,1,1,0,1,1,1,0,0,0,0,0,0,0,0,0,none seen,5000,0.0
+19,agua.js,classeTextural,Soil texture class and water retention,361,Constant plus 1%,1.5,1.515,0,1,1,1,0,1,1,1,1,0,1,1,0,1,0,0,,number or decision,3000,0.067
+20,agua.js,classeTextural,Soil texture class and water retention,361,Swapped digits,1.5,5.1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,6.033
+21,agua.js,classeTextural,Soil texture class and water retention,361,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,32.067
+22,agua.js,classeTextural,Soil texture class and water retention,361,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,62.2
+23,agua.js,classeTextural,Soil texture class and water retention,361,Integer constant plus one,15,16,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.633
+24,agua.js,classeTextural,Soil texture class and water retention,361,Swapped digits,15,51,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,27.9
+25,agua.js,classeTextural,Soil texture class and water retention,361,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.3
+26,agua.js,classeTextural,Soil texture class and water retention,361,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+27,agua.js,classeTextural,Soil texture class and water retention,361,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+28,agua.js,classeTextural,Soil texture class and water retention,361,Deleted statement,"usda = ""Sand"";",;,1,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,"refusal, crash or endless loop",3000,12.0
+29,agua.js,classeTextural,Soil texture class and water retention,362,Integer constant plus one,2,3,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,3.867
+30,agua.js,classeTextural,Soil texture class and water retention,362,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,43.933
+31,agua.js,classeTextural,Soil texture class and water retention,362,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,65.267
+32,agua.js,classeTextural,Soil texture class and water retention,362,Integer constant plus one,30,31,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.633
+33,agua.js,classeTextural,Soil texture class and water retention,362,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.3
+34,agua.js,classeTextural,Soil texture class and water retention,362,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+35,agua.js,classeTextural,Soil texture class and water retention,362,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,84.433
+36,agua.js,classeTextural,Soil texture class and water retention,362,Deleted statement,"usda = ""Loamy sand"";",;,1,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,"refusal, crash or endless loop",3000,8.067
+37,agua.js,classeTextural,Soil texture class and water retention,363,Integer constant plus one,40,41,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.5
+38,agua.js,classeTextural,Soil texture class and water retention,363,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.267
+39,agua.js,classeTextural,Soil texture class and water retention,363,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,72.067
+40,agua.js,classeTextural,Soil texture class and water retention,363,Integer constant plus one,45,46,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.5
+41,agua.js,classeTextural,Soil texture class and water retention,363,Swapped digits,45,54,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,1.967
+42,agua.js,classeTextural,Soil texture class and water retention,363,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.167
+43,agua.js,classeTextural,Soil texture class and water retention,363,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,22.967
+44,agua.js,classeTextural,Soil texture class and water retention,363,Integer constant plus one,40,41,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.2
+45,agua.js,classeTextural,Soil texture class and water retention,363,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.1
+46,agua.js,classeTextural,Soil texture class and water retention,363,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,20.6
+47,agua.js,classeTextural,Soil texture class and water retention,363,Deleted statement,"usda = a > 45 ? ""Sandy clay"" : s >= 40 ? ""Silty clay"" : ""Clay"";",;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,22.967
+48,agua.js,classeTextural,Soil texture class and water retention,364,Integer constant plus one,35,36,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.4
+49,agua.js,classeTextural,Soil texture class and water retention,364,Swapped digits,35,53,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,1.933
+50,agua.js,classeTextural,Soil texture class and water retention,364,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.267
+51,agua.js,classeTextural,Soil texture class and water retention,364,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,30.533
+52,agua.js,classeTextural,Soil texture class and water retention,364,Integer constant plus one,45,46,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,none seen,3000,0.0
+53,agua.js,classeTextural,Soil texture class and water retention,364,Swapped digits,45,54,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,3000,0.967
+54,agua.js,classeTextural,Soil texture class and water retention,364,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,none seen,3000,0.0
+55,agua.js,classeTextural,Soil texture class and water retention,364,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,3000,4.767
+56,agua.js,classeTextural,Soil texture class and water retention,364,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,3000,31.433
+57,agua.js,classeTextural,Soil texture class and water retention,364,Deleted statement,"usda = ""Sandy clay"";",;,1,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,"refusal, crash or endless loop",3000,1.933
+58,agua.js,classeTextural,Soil texture class and water retention,365,Integer constant plus one,27,28,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.5
+59,agua.js,classeTextural,Soil texture class and water retention,365,Swapped digits,27,72,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,7.5
+60,agua.js,classeTextural,Soil texture class and water retention,365,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.3
+61,agua.js,classeTextural,Soil texture class and water retention,365,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,41.6
+62,agua.js,classeTextural,Soil texture class and water retention,365,Integer constant plus one,20,21,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.233
+63,agua.js,classeTextural,Soil texture class and water retention,365,Comparison boundary,<=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.1
+64,agua.js,classeTextural,Soil texture class and water retention,365,Inverted comparison,<=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,11.833
+65,agua.js,classeTextural,Soil texture class and water retention,365,Integer constant plus one,45,46,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.267
+66,agua.js,classeTextural,Soil texture class and water retention,365,Swapped digits,45,54,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,1.4
+67,agua.js,classeTextural,Soil texture class and water retention,365,Comparison boundary,<=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.1
+68,agua.js,classeTextural,Soil texture class and water retention,365,Inverted comparison,<=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,8.967
+69,agua.js,classeTextural,Soil texture class and water retention,365,Deleted statement,"usda = a <= 20 ? ""Silty clay loam"" : a <= 45 ? ""Clay loam"" : ""Sandy clay loam"";",;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,11.833
+70,agua.js,classeTextural,Soil texture class and water retention,366,Integer constant plus one,20,21,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.833
+71,agua.js,classeTextural,Soil texture class and water retention,366,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.367
+72,agua.js,classeTextural,Soil texture class and water retention,366,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,16.933
+73,agua.js,classeTextural,Soil texture class and water retention,366,Integer constant plus one,28,29,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.267
+74,agua.js,classeTextural,Soil texture class and water retention,366,Swapped digits,28,82,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.4
+75,agua.js,classeTextural,Soil texture class and water retention,366,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.133
+76,agua.js,classeTextural,Soil texture class and water retention,366,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,5.933
+77,agua.js,classeTextural,Soil texture class and water retention,366,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,15.767
+78,agua.js,classeTextural,Soil texture class and water retention,366,Integer constant plus one,45,46,0,1,1,1,0,1,1,1,1,0,1,1,0,1,0,0,,none seen,3000,0.0
+79,agua.js,classeTextural,Soil texture class and water retention,366,Swapped digits,45,54,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.767
+80,agua.js,classeTextural,Soil texture class and water retention,366,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+81,agua.js,classeTextural,Soil texture class and water retention,366,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,5.533
+82,agua.js,classeTextural,Soil texture class and water retention,366,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,18.733
+83,agua.js,classeTextural,Soil texture class and water retention,366,Deleted statement,"usda = ""Sandy clay loam"";",;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,5.533
+84,agua.js,classeTextural,Soil texture class and water retention,367,Integer constant plus one,80,81,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.1
+85,agua.js,classeTextural,Soil texture class and water retention,367,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.033
+86,agua.js,classeTextural,Soil texture class and water retention,367,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,16.4
+87,agua.js,classeTextural,Soil texture class and water retention,367,Integer constant plus one,12,13,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,3000,0.167
+88,agua.js,classeTextural,Soil texture class and water retention,367,Swapped digits,12,21,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,3000,0.3
+89,agua.js,classeTextural,Soil texture class and water retention,367,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,3000,0.067
+90,agua.js,classeTextural,Soil texture class and water retention,367,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,3000,2.267
+91,agua.js,classeTextural,Soil texture class and water retention,367,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,3000,14.733
+92,agua.js,classeTextural,Soil texture class and water retention,367,Deleted statement,"usda = ""Silt"";",;,1,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,"refusal, crash or endless loop",3000,1.967
+93,agua.js,classeTextural,Soil texture class and water retention,368,Integer constant plus one,50,51,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.233
+94,agua.js,classeTextural,Soil texture class and water retention,368,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.1
+95,agua.js,classeTextural,Soil texture class and water retention,368,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,32.133
+96,agua.js,classeTextural,Soil texture class and water retention,368,Deleted statement,"usda = ""Silt loam"";",;,1,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,"refusal, crash or endless loop",3000,9.967
+97,agua.js,classeTextural,Soil texture class and water retention,369,Integer constant plus one,7,8,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.133
+98,agua.js,classeTextural,Soil texture class and water retention,369,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.067
+99,agua.js,classeTextural,Soil texture class and water retention,369,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,6.533
+100,agua.js,classeTextural,Soil texture class and water retention,369,Integer constant plus one,28,29,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.267
+101,agua.js,classeTextural,Soil texture class and water retention,369,Swapped digits,28,82,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,5.633
+102,agua.js,classeTextural,Soil texture class and water retention,369,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.133
+103,agua.js,classeTextural,Soil texture class and water retention,369,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,5.633
+104,agua.js,classeTextural,Soil texture class and water retention,369,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,12.7
+105,agua.js,classeTextural,Soil texture class and water retention,369,Integer constant plus one,52,53,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.333
+106,agua.js,classeTextural,Soil texture class and water retention,369,Swapped digits,52,25,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,5.6
+107,agua.js,classeTextural,Soil texture class and water retention,369,Comparison boundary,<=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,0.233
+108,agua.js,classeTextural,Soil texture class and water retention,369,Inverted comparison,<=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,7.433
+109,agua.js,classeTextural,Soil texture class and water retention,369,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,2.7
+110,agua.js,classeTextural,Soil texture class and water retention,369,Deleted statement,"usda = ""Loam"";",;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,5.633
+111,agua.js,classeTextural,Soil texture class and water retention,370,Deleted statement,"usda = ""Sandy loam"";",;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,16.533
+112,agua.js,classeTextural,Soil texture class and water retention,372,Swapped arguments,"cl, ""argila_muito_argilosa""","""argila_muito_argilosa"", cl",0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,9.233
+113,agua.js,classeTextural,Soil texture class and water retention,372,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,3000,0.167
+114,agua.js,classeTextural,Soil texture class and water retention,372,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,18.5
+115,agua.js,classeTextural,Soil texture class and water retention,372,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,9.267
+116,agua.js,classeTextural,Soil texture class and water retention,374,Swapped arguments,"t, ""calculada""","""calculada"", t",0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,18.8
+117,agua.js,fracaoP,Depletion fraction,493,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3300,64.121
+118,agua.js,fracaoP,Depletion fraction,493,Constant plus 1%,0.04,0.0404,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3300,94.273
+119,agua.js,fracaoP,Depletion fraction,493,Swapped digits,0.04,0.4,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3300,94.273
+120,agua.js,fracaoP,Depletion fraction,493,Integer constant plus one,5,6,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3300,95.697
+121,agua.js,fracaoP,Depletion fraction,493,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3300,98.242
+122,agua.js,fracaoP,Depletion fraction,493,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3300,100.0
+123,agua.js,fracaoP,Depletion fraction,493,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3300,100.0
+124,agua.js,fracaoP,Depletion fraction,493,Constant plus 1%,0.1,0.101,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3300,4.242
+125,agua.js,fracaoP,Depletion fraction,493,Swapped digits,0.1,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3300,98.242
+126,agua.js,fracaoP,Depletion fraction,493,Constant plus 1%,0.8,0.808,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3300,2.0
+127,agua.js,fracaoP,Depletion fraction,493,Swapped digits,0.8,8,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3300,2.0
+128,agua.js,fracaoP,Depletion fraction,493,Swapped arguments,"pTab * fator + 0.04 * (5 - etc), 0.1","0.1, pTab * fator + 0.04 * (5 - etc)",0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5500,0.0
+129,agua.js,pDoDia,Depletion fraction of the day,494,Swapped arguments,"op.p_tab, op.fator","op.fator, op.p_tab",0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5500,0.0
+130,agua.js,pDoLimiar,"Depletion fraction, upland rice",500,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,100.0
+131,agua.js,pDoLimiar,"Depletion fraction, upland rice",500,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,100.0
+132,agua.js,pDoLimiar,"Depletion fraction, upland rice",500,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,100.0
+133,agua.js,pDoLimiar,"Depletion fraction, upland rice",500,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,100.0
+134,agua.js,pDoLimiar,"Depletion fraction, upland rice",500,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,100.0
+135,agua.js,pDoLimiar,"Depletion fraction, upland rice",500,Constant plus 1%,0.1,0.101,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+136,agua.js,pDoLimiar,"Depletion fraction, upland rice",500,Swapped digits,0.1,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,100.0
+137,agua.js,pDoLimiar,"Depletion fraction, upland rice",500,Constant plus 1%,0.8,0.808,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+138,agua.js,pDoLimiar,"Depletion fraction, upland rice",500,Swapped digits,0.8,8,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+139,agua.js,pDoLimiar,"Depletion fraction, upland rice",500,Swapped arguments,"(1 - param.p_limiar_cc) * cc / (cc - medio(ret.theta_pmp)), 0.1","0.1, (1 - param.p_limiar_cc) * cc / (cc - medio(ret.theta_pmp))",0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+140,agua.js,et0Diaria,"Evapotranspiration series, corrected",527,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+141,agua.js,et0Diaria,"Evapotranspiration series, corrected",528,Integer constant plus one,5,6,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,79.333
+142,agua.js,et0Diaria,"Evapotranspiration series, corrected",528,Integer constant plus one,7,8,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,79.333
+143,agua.js,et0Diaria,"Evapotranspiration series, corrected",528,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,79.333
+144,agua.js,et0Diaria,"Evapotranspiration series, corrected",528,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,79.333
+145,agua.js,et0Diaria,"Evapotranspiration series, corrected",531,Inverted comparison,===,!==,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+146,agua.js,et0Diaria,"Evapotranspiration series, corrected",532,Deleted statement,e[x[1]] = v;,;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+147,agua.js,et0Diaria,"Evapotranspiration series, corrected",536,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+148,agua.js,et0Diaria,"Evapotranspiration series, corrected",536,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+149,agua.js,et0Diaria,"Evapotranspiration series, corrected",536,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,300,0.0
+150,agua.js,et0Diaria,"Evapotranspiration series, corrected",536,Swapped arguments,"tmax, tdew","tdew, tmax",0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+151,agua.js,et0Diaria,"Evapotranspiration series, corrected",539,Deleted statement,"d.motivo = ""sem "" + faltam.join("", "");",;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,message,300,0.0
+152,agua.js,et0Diaria,"Evapotranspiration series, corrected",540,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,number or decision,500,92.0
+153,agua.js,et0Diaria,"Evapotranspiration series, corrected",540,Inverted comparison,>,<=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+154,agua.js,et0Diaria,"Evapotranspiration series, corrected",540,Deleted statement,"d.motivo = ""temperatura mínima maior que a máxima"";",;,0,1,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,none seen,300,0.0
+155,agua.js,et0Diaria,"Evapotranspiration series, corrected",544,Deleted statement,d.et0_nasa = d.et0 = r.et0;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+156,agua.js,et0Diaria,"Evapotranspiration series, corrected",546,Deleted statement,e.u2 = aj.u2;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,79.333
+157,agua.js,et0Diaria,"Evapotranspiration series, corrected",547,Deleted statement,r = Agro.et0Fao56(e);,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,79.333
+158,agua.js,et0Diaria,"Evapotranspiration series, corrected",548,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,79.333
+159,agua.js,et0Diaria,"Evapotranspiration series, corrected",548,Deleted statement,d.et0 = r.et0 * aj.fator;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,79.333
+160,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,30.667
+161,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+162,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+163,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Constant plus 1%,0.408,0.41208,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+164,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Swapped digits,0.408,0.48,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+165,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+166,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+167,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+168,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+169,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Constant plus 1%,0.34,0.3434,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+170,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Swapped digits,0.34,0.43,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+171,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+172,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+173,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+174,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+175,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+176,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+177,agua.js,et0Diaria,"Evapotranspiration series, corrected",550,Deleted statement,d.frac_rad = r.et0 > 0 ? 0.408 * r.delta * (r.rn - r.g) / (r.delta + r.gama * (1 + 0.34 * e.u2)) / r.et0 : null;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+178,agua.js,et0Diaria,"Evapotranspiration series, corrected",551,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+179,agua.js,et0Diaria,"Evapotranspiration series, corrected",551,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+180,agua.js,et0Diaria,"Evapotranspiration series, corrected",551,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+181,agua.js,et0Diaria,"Evapotranspiration series, corrected",551,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+182,agua.js,et0Diaria,"Evapotranspiration series, corrected",551,Deleted statement,d.rs_rso = r.rso > 0 ? e.rs / r.rso : null;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+183,agua.js,et0Diaria,"Evapotranspiration series, corrected",553,Deleted statement,d.motivo = err.message;,;,0,1,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,none seen,300,0.0
+184,agua.js,et0Diaria,"Evapotranspiration series, corrected",558,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+185,agua.js,et0Diaria,"Evapotranspiration series, corrected",565,Swapped arguments,"dias, ""chuva""","""chuva"", dias",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+186,agua.js,et0Diaria,"Evapotranspiration series, corrected",567,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+187,agua.js,et0Diaria,"Evapotranspiration series, corrected",568,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+188,agua.js,et0Diaria,"Evapotranspiration series, corrected",569,Swapped arguments,"com, ""frac_rad""","""frac_rad"", com",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+189,agua.js,et0Diaria,"Evapotranspiration series, corrected",569,Swapped arguments,"com, ""rs_rso""","""rs_rso"", com",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+190,agua.js,et0Diaria,"Evapotranspiration series, corrected",571,Swapped arguments,"com, ""et0_nasa""","""et0_nasa"", com",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+191,agua.js,et0Diaria,"Evapotranspiration series, corrected",571,Swapped arguments,"de(com, ""et0_nasa""), ventos","ventos, de(com, ""et0_nasa"")",0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+192,agua.js,et0Diaria,"Evapotranspiration series, corrected",572,Swapped arguments,"com, ""et0""","""et0"", com",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+193,agua.js,et0Diaria,"Evapotranspiration series, corrected",572,Swapped arguments,"dias, ""u2""","""u2"", dias",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+194,agua.js,et0Diaria,"Evapotranspiration series, corrected",572,Swapped arguments,"dias, ""rhmin""","""rhmin"", dias",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+195,agua.js,et0Diaria,"Evapotranspiration series, corrected",572,Swapped arguments,"de(com, ""et0""), de(dias, ""u2"")","de(dias, ""u2""), de(com, ""et0"")",0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+196,agua.js,extremos,Extremes of a band,579,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,1000,0.0
+197,agua.js,extremos,Extremes of a band,579,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,71.167
+198,agua.js,extremos,Extremes of a band,579,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,1000,0.0
+199,agua.js,extremos,Extremes of a band,579,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+200,agua.js,extremos,Extremes of a band,579,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+201,agua.js,maiorEt0,Largest evapotranspiration,585,Removed negation,!,!!,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,1,,number or decision,600,97.333
+202,agua.js,maiorEt0,Largest evapotranspiration,587,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",600,100.0
+203,agua.js,propagarFaixa,Day-by-day propagation of a band,593,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,600,100.0
+204,agua.js,propagarFaixa,Day-by-day propagation of a band,595,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,600,97.333
+205,agua.js,propagarFaixa,Day-by-day propagation of a band,595,Minimum and maximum,max,min,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+206,agua.js,propagarFaixa,Day-by-day propagation of a band,595,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+207,agua.js,propagarFaixa,Day-by-day propagation of a band,595,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,600,99.667
+208,agua.js,propagarFaixa,Day-by-day propagation of a band,595,Minimum and maximum,max,min,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+209,agua.js,propagarFaixa,Day-by-day propagation of a band,595,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+210,agua.js,propagarFaixa,Day-by-day propagation of a band,595,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,600,92.0
+211,agua.js,propagarFaixa,Day-by-day propagation of a band,596,Swapped arguments,"P.f, l1","l1, P.f",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",600,100.0
+212,agua.js,propagarFaixa,Day-by-day propagation of a band,597,Swapped arguments,"P.perda, l1","l1, P.perda",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",600,100.0
+213,agua.js,propagarFaixa,Day-by-day propagation of a band,598,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0,0,,number or decision,600,62.333
+214,agua.js,propagarFaixa,Day-by-day propagation of a band,598,Swapped arguments,"gap ? l1 : fx[0], 0","0, gap ? l1 : fx[0]",0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,1000,0.0
+215,agua.js,propagarFaixa,Day-by-day propagation of a band,598,Deleted statement,"lo = limitar(gap ? l1 : fx[0], 0, limite);",;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+216,agua.js,propagarFaixa,Day-by-day propagation of a band,599,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,1,0,0,,number or decision,600,12.0
+217,agua.js,propagarFaixa,Day-by-day propagation of a band,599,Swapped arguments,"fx[1], 0","0, fx[1]",0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,1000,0.0
+218,agua.js,propagarFaixa,Day-by-day propagation of a band,599,Deleted statement,"hi = limitar(fx[1], 0, limite);",;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+219,agua.js,propagarFaixa,Day-by-day propagation of a band,600,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,600,97.333
+220,agua.js,propagarFaixa,Day-by-day propagation of a band,601,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,600,94.667
+221,agua.js,propagarFaixa,Day-by-day propagation of a band,601,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,600,78.667
+222,agua.js,propagarFaixa,Day-by-day propagation of a band,601,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,1000,0.0
+223,agua.js,propagarFaixa,Day-by-day propagation of a band,601,Comparison boundary,<=,<,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,1000,0.0
+224,agua.js,propagarFaixa,Day-by-day propagation of a band,601,Inverted comparison,<=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,600,100.0
+225,agua.js,propagarFaixa,Day-by-day propagation of a band,601,Deleted statement,x.convergiu = hi - lo <= conv * limite + FOLGA;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,600,100.0
+226,agua.js,propagarFaixa,Day-by-day propagation of a band,603,Deleted statement,convergidos++;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,600,94.667
+227,agua.js,propagarFaixa,Day-by-day propagation of a band,604,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,600,94.667
+228,agua.js,propagarFaixa,Day-by-day propagation of a band,604,Deleted statement,primeiro = d.data;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,600,94.667
+229,agua.js,balancoIntervalo,"Root-zone water balance, band",615,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+230,agua.js,balancoIntervalo,"Root-zone water balance, band",615,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+231,agua.js,balancoIntervalo,"Root-zone water balance, band",615,Comparison boundary,<=,<,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,300,0.0
+232,agua.js,balancoIntervalo,"Root-zone water balance, band",615,Inverted comparison,<=,>,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+233,agua.js,balancoIntervalo,"Root-zone water balance, band",615,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,300,0.0
+234,agua.js,balancoIntervalo,"Root-zone water balance, band",616,Swapped arguments,"dias, op","op, dias",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+235,agua.js,balancoIntervalo,"Root-zone water balance, band",616,Constant plus 1%,0.05,0.0505,0,1,1,1,0,1,1,1,1,0,0,0,0,0,0,0,0,none seen,500,0.0
+236,agua.js,balancoIntervalo,"Root-zone water balance, band",616,Swapped digits,0.05,0.5,0,1,1,1,0,1,1,1,1,0,0,0,1,0,0,0,,none seen,300,0.0
+237,agua.js,balancoIntervalo,"Root-zone water balance, band",618,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+238,agua.js,balancoIntervalo,"Root-zone water balance, band",618,Swapped arguments,"op, c","c, op",0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+239,agua.js,balancoIntervalo,"Root-zone water balance, band",618,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+240,agua.js,balancoIntervalo,"Root-zone water balance, band",619,Comparison boundary,<=,<,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,rounding shown,500,0.0
+241,agua.js,balancoIntervalo,"Root-zone water balance, band",619,Inverted comparison,<=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+242,agua.js,balancoIntervalo,"Root-zone water balance, band",619,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+243,agua.js,balancoIntervalo,"Root-zone water balance, band",619,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,98.333
+244,agua.js,balancoIntervalo,"Root-zone water balance, band",619,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,96.667
+245,agua.js,balancoIntervalo,"Root-zone water balance, band",619,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,96.667
+246,agua.js,balancoIntervalo,"Root-zone water balance, band",619,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,96.667
+247,agua.js,balancoIntervalo,"Root-zone water balance, band",619,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,96.667
+248,agua.js,balancoIntervalo,"Root-zone water balance, band",620,Minimum and maximum,min,max,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+249,agua.js,balancoIntervalo,"Root-zone water balance, band",620,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,96.667
+250,agua.js,balancoIntervalo,"Root-zone water balance, band",620,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+251,agua.js,balancoIntervalo,"Root-zone water balance, band",621,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+252,agua.js,balancoIntervalo,"Root-zone water balance, band",621,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,rounding shown,500,0.0
+253,agua.js,balancoIntervalo,"Root-zone water balance, band",622,Deleted statement,x.etc = gap ? null : c;,;,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,100.0
+254,agua.js,balancoIntervalo,"Root-zone water balance, band",623,Deleted statement,x.p = gap ? null : p;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+255,agua.js,balancoIntervalo,"Root-zone water balance, band",624,Deleted statement,x.raw = gap ? null : raw;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+256,agua.js,balancoIntervalo,"Root-zone water balance, band",625,Deleted statement,"x.ks = gap ? null : [ks(h1), ks(l1)];",;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+257,agua.js,balancoIntervalo,"Root-zone water balance, band",628,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,60.667
+258,agua.js,balancoIntervalo,"Root-zone water balance, band",628,Swapped arguments,"dias, op.dr0 ? [op.dr0[0], op.dr0[1]] : [0, taw]","op.dr0 ? [op.dr0[0], op.dr0[1]] : [0, taw], dias",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+259,agua.js,balancoIntervalo,"Root-zone water balance, band",629,Deleted statement,x.eta = x.perda;,;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+260,agua.js,decisao,Irrigation decision,635,Integer constant plus one,7,8,0,1,1,1,0,1,0,1,1,0,0,0,0,0,0,0,0,none seen,500,0.0
+261,agua.js,decisao,Irrigation decision,635,Minimum and maximum,max,min,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+262,agua.js,decisao,Irrigation decision,635,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+263,agua.js,decisao,Irrigation decision,635,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+264,agua.js,decisao,Irrigation decision,638,Removed negation,!,!!,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+265,agua.js,decisao,Irrigation decision,639,Deleted statement,"r.acao = ""indeterminada"";",;,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,none seen,300,0.0
+266,agua.js,decisao,Irrigation decision,642,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+267,agua.js,decisao,Irrigation decision,642,Swapped arguments,"op, etc","etc, op",0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+268,agua.js,decisao,Irrigation decision,642,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+269,agua.js,decisao,Irrigation decision,643,Deleted statement,r.etc_ref = etc;,;,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,100.0
+270,agua.js,decisao,Irrigation decision,644,Deleted statement,r.p_ref = p;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+271,agua.js,decisao,Irrigation decision,645,Deleted statement,r.raw_ref = raw;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+272,agua.js,decisao,Irrigation decision,646,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,300,0.0
+273,agua.js,decisao,Irrigation decision,646,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+274,agua.js,decisao,Irrigation decision,647,Deleted statement,"r.acao = ""irrigar"";",;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,10.333
+275,agua.js,decisao,Irrigation decision,648,Deleted statement,"r.lamina = [lo, hi];",;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,10.333
+276,agua.js,decisao,Irrigation decision,649,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,0,0,1,0,0,0,,none seen,300,0.0
+277,agua.js,decisao,Irrigation decision,649,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,300,89.667
+278,agua.js,decisao,Irrigation decision,650,Deleted statement,"r.acao = ""aguardar"";",;,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,300,76.333
+279,agua.js,decisao,Irrigation decision,651,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,0,0,0,0,0,0,0,none seen,500,0.0
+280,agua.js,decisao,Irrigation decision,651,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,0,0,1,0,0,0,,none seen,300,0.0
+281,agua.js,decisao,Irrigation decision,651,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,0,1,1,0,0,0,,number or decision,300,76.333
+282,agua.js,decisao,Irrigation decision,651,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,0,1,1,0,0,0,,number or decision,300,76.333
+283,agua.js,decisao,Irrigation decision,651,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,0,1,1,0,0,0,,number or decision,300,76.333
+284,agua.js,decisao,Irrigation decision,651,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,0,1,1,0,0,0,,number or decision,300,76.333
+285,agua.js,decisao,Irrigation decision,651,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,0,1,1,0,0,0,,number or decision,300,76.333
+286,agua.js,decisao,Irrigation decision,651,Deleted statement,"r.dias = etc > 0 ? [(raw - hi) / etc, (raw - lo) / etc] : null;",;,0,1,1,1,0,1,1,1,1,0,0,1,1,0,0,0,,number or decision,300,76.333
+287,agua.js,decisao,Irrigation decision,652,Deleted statement,"r.acao = ""medir"";",;,0,1,1,1,0,1,1,1,1,0,0,1,1,1,0,0,,number or decision,300,13.333
+288,agua.js,balancoIrrigado,Water balance with irrigation,658,Integer constant plus one,7,8,0,1,1,1,0,1,0,1,0,0,0,0,0,0,0,0,0,none seen,500,0.0
+289,agua.js,balancoIrrigado,Water balance with irrigation,658,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0,0,,number or decision,300,65.0
+290,agua.js,balancoIrrigado,Water balance with irrigation,658,Arithmetic operator,-,+,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+291,agua.js,balancoIrrigado,Water balance with irrigation,659,Removed negation,!,!!,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+292,agua.js,balancoIrrigado,Water balance with irrigation,659,Removed negation,!,!!,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+293,agua.js,balancoIrrigado,Water balance with irrigation,659,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,99.0
+294,agua.js,balancoIrrigado,Water balance with irrigation,660,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+295,agua.js,balancoIrrigado,Water balance with irrigation,660,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+296,agua.js,balancoIrrigado,Water balance with irrigation,660,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+297,agua.js,balancoIrrigado,Water balance with irrigation,663,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0,0,,none seen,300,0.0
+298,agua.js,balancoIrrigado,Water balance with irrigation,663,Arithmetic operator,-,+,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,none seen,300,0.0
+299,agua.js,balancoIrrigado,Water balance with irrigation,663,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0,0,,none seen,300,0.0
+300,agua.js,balancoIrrigado,Water balance with irrigation,663,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0,0,,none seen,300,0.0
+301,agua.js,balancoIrrigado,Water balance with irrigation,663,Inverted comparison,>=,<,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+302,agua.js,balancoIrrigado,Water balance with irrigation,663,Integer constant plus one,1,2,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+303,agua.js,balancoIrrigado,Water balance with irrigation,663,Arithmetic operator,-,+,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+304,agua.js,balancoIrrigado,Water balance with irrigation,663,Logical operator,&&,||,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+305,agua.js,balancoIrrigado,Water balance with irrigation,663,Deleted statement,j--;,;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",,
+306,agua.js,balancoIrrigado,Water balance with irrigation,664,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,32.0
+307,agua.js,balancoIrrigado,Water balance with irrigation,664,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,5.667
+308,agua.js,balancoIrrigado,Water balance with irrigation,664,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,10.667
+309,agua.js,balancoIrrigado,Water balance with irrigation,664,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,4.667
+310,agua.js,balancoIrrigado,Water balance with irrigation,664,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+311,agua.js,balancoIrrigado,Water balance with irrigation,665,Deleted statement,ini = j;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+312,agua.js,balancoIrrigado,Water balance with irrigation,666,Deleted statement,fim = i;,;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+313,agua.js,balancoIrrigado,Water balance with irrigation,669,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,0,0,0,0,0,0,0,0,0,none seen,500,0.0
+314,agua.js,balancoIrrigado,Water balance with irrigation,669,Arithmetic operator,-,+,1,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,"refusal, crash or endless loop",,
+315,agua.js,balancoIrrigado,Water balance with irrigation,669,Deleted statement,i = j - 1;,;,1,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,"refusal, crash or endless loop",,
+316,agua.js,balancoIrrigado,Water balance with irrigation,670,Deleted statement,i--;,;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",,
+317,agua.js,balancoIrrigado,Water balance with irrigation,672,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+318,agua.js,balancoIrrigado,Water balance with irrigation,673,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,0,0,0,0,1,0,0,0,,none seen,300,0.0
+319,agua.js,balancoIrrigado,Water balance with irrigation,673,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,0,0,0,0,1,0,0,0,,none seen,300,0.0
+320,agua.js,balancoIrrigado,Water balance with irrigation,676,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+321,agua.js,balancoIrrigado,Water balance with irrigation,676,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+322,agua.js,balancoIrrigado,Water balance with irrigation,676,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+323,agua.js,balancoIrrigado,Water balance with irrigation,676,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+324,agua.js,balancoIrrigado,Water balance with irrigation,676,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+325,agua.js,balancoIrrigado,Water balance with irrigation,677,Comparison boundary,<=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+326,agua.js,balancoIrrigado,Water balance with irrigation,677,Inverted comparison,<=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+327,agua.js,balancoIrrigado,Water balance with irrigation,678,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+328,agua.js,balancoIrrigado,Water balance with irrigation,678,Swapped arguments,"op, c","c, op",0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,19.667
+329,agua.js,balancoIrrigado,Water balance with irrigation,678,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+330,agua.js,balancoIrrigado,Water balance with irrigation,679,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,94.0
+331,agua.js,balancoIrrigado,Water balance with irrigation,680,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+332,agua.js,balancoIrrigado,Water balance with irrigation,680,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+333,agua.js,balancoIrrigado,Water balance with irrigation,683,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,19.667
+334,agua.js,balancoIrrigado,Water balance with irrigation,683,Deleted statement,d1 = 0;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,19.667
+335,agua.js,balancoIrrigado,Water balance with irrigation,684,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0,0,,number or decision,300,5.0
+336,agua.js,balancoIrrigado,Water balance with irrigation,684,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+337,agua.js,balancoIrrigado,Water balance with irrigation,684,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+338,agua.js,balancoIrrigado,Water balance with irrigation,685,Changed sign,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,88.333
+339,agua.js,balancoIrrigado,Water balance with irrigation,685,Arithmetic operator,+=,-=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,88.333
+340,agua.js,balancoIrrigado,Water balance with irrigation,685,Deleted statement,perc += -d1;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,88.333
+341,agua.js,balancoIrrigado,Water balance with irrigation,686,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,88.333
+342,agua.js,balancoIrrigado,Water balance with irrigation,686,Deleted statement,d1 = 0;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,88.333
+343,agua.js,balancoIrrigado,Water balance with irrigation,688,Minimum and maximum,min,max,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+344,agua.js,balancoIrrigado,Water balance with irrigation,688,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+345,agua.js,balancoIrrigado,Water balance with irrigation,689,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+346,agua.js,balancoIrrigado,Water balance with irrigation,689,Deleted statement,D = d1 + eta;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+347,agua.js,balancoIrrigado,Water balance with irrigation,690,Arithmetic operator,+=,-=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+348,agua.js,balancoIrrigado,Water balance with irrigation,690,Deleted statement,etcT += c;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+349,agua.js,balancoIrrigado,Water balance with irrigation,691,Arithmetic operator,+=,-=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+350,agua.js,balancoIrrigado,Water balance with irrigation,691,Deleted statement,etaT += eta;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+351,agua.js,balancoIrrigado,Water balance with irrigation,692,Arithmetic operator,+=,-=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,94.0
+352,agua.js,balancoIrrigado,Water balance with irrigation,692,Deleted statement,chuvaT += d.chuva;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,94.0
+353,agua.js,balancoIrrigado,Water balance with irrigation,695,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,11.0
+354,agua.js,balancoIrrigado,Water balance with irrigation,695,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,19.667
+355,agua.js,balancoIrrigado,Water balance with irrigation,695,Inverted comparison,<,>=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,"refusal, crash or endless loop",,
+356,agua.js,balancoIrrigado,Water balance with irrigation,695,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,11.0
+357,agua.js,balancoIrrigado,Water balance with irrigation,695,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,11.0
+358,agua.js,balancoIrrigado,Water balance with irrigation,695,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,11.0
+359,agua.js,balancoIrrigado,Water balance with irrigation,696,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+360,agua.js,balancoIrrigado,Water balance with irrigation,696,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+361,agua.js,balancoIrrigado,Water balance with irrigation,696,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+362,agua.js,balancoIrrigado,Water balance with irrigation,698,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,11.0
+363,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+364,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+365,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,300,0.0
+366,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,300,0.0
+367,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Inverted comparison,>,<=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+368,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+369,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,300,0.0
+370,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+371,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+372,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Inverted comparison,<,>=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+373,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",704,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,300,0.0
+374,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",705,Swapped arguments,"dias, op","op, dias",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+375,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",705,Constant plus 1%,0.05,0.0505,0,1,1,1,0,1,1,1,1,0,0,0,0,0,0,0,0,none seen,500,0.0
+376,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",705,Swapped digits,0.05,0.5,0,1,1,1,0,1,1,1,1,0,0,0,1,0,0,0,,none seen,300,0.0
+377,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",706,Minimum and maximum,min,max,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,rounding shown,500,0.0
+378,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",706,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,rounding shown,500,0.0
+379,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",706,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,rounding shown,500,0.0
+380,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",706,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+381,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",706,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+382,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",706,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+383,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",707,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,rounding shown,500,0.0
+384,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",707,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+385,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",707,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,rounding shown,500,0.0
+386,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",707,Arithmetic operator,-,+,0,1,1,1,0,1,0,1,1,0,0,0,0,0,0,0,0,none seen,500,0.0
+387,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",707,Arithmetic operator,*,/,0,1,1,1,0,1,0,1,1,0,0,0,0,0,0,0,0,none seen,500,0.0
+388,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",707,Arithmetic operator,-,+,0,1,1,1,0,1,0,1,1,0,0,0,0,0,0,0,0,none seen,500,0.0
+389,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",709,Comparison boundary,<=,<,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+390,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",709,Inverted comparison,<=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+391,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",709,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+392,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",709,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+393,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",709,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+394,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",709,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+395,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",710,Minimum and maximum,min,max,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+396,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",710,Minimum and maximum,min,max,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+397,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",710,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+398,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",710,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+399,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",710,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+400,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",710,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+401,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",710,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+402,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",711,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,rounding shown,500,0.0
+403,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",711,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,rounding shown,500,0.0
+404,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",712,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+405,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",713,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+406,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",715,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,60.667
+407,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",715,Swapped arguments,"dias, op.de0 ? [op.de0[0], op.de0[1]] : [0, tew]","op.de0 ? [op.de0[0], op.de0[1]] : [0, tew], dias",0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+408,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",716,Deleted statement,x.e = x.perda;,;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+409,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",717,Minimum and maximum,max,min,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+410,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",717,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+411,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",717,Integer constant plus one,7,8,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,93.667
+412,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",717,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,98.667
+413,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",719,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+414,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",719,Swapped arguments,"r.dias, 0","0, r.dias",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+415,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",719,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+416,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",719,Swapped arguments,"r.dias, 1","1, r.dias",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+417,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",719,Deleted statement,"r.total = [soma(r.dias, 0), soma(r.dias, 1)];",;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+418,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",720,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,44.667
+419,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",720,Swapped arguments,"ult, 0","0, ult",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+420,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",720,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+421,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",720,Swapped arguments,"ult, 1","1, ult",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+422,agua.js,evaporacaoIntervalo,"Bare-soil evaporation, daily band",720,Deleted statement,"r.ultimos7 = [soma(ult, 0), soma(ult, 1)];",;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+423,agua.js,caminhoSuperficie,Drying path of the surface layer,727,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+424,agua.js,caminhoSuperficie,Drying path of the surface layer,727,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+425,agua.js,caminhoSuperficie,Drying path of the surface layer,727,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,600,100.0
+426,agua.js,caminhoSuperficie,Drying path of the surface layer,729,Minimum and maximum,min,max,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+427,agua.js,caminhoSuperficie,Drying path of the surface layer,729,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+428,agua.js,caminhoSuperficie,Drying path of the surface layer,729,Deleted statement,"w = vazio(d.chuva) ? (chuvaAlta ? cap : w) : Math.min(cap, w + d.chuva);",;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+429,agua.js,caminhoSuperficie,Drying path of the surface layer,730,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,96.0
+430,agua.js,caminhoSuperficie,Drying path of the surface layer,730,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,1000,0.0
+431,agua.js,caminhoSuperficie,Drying path of the surface layer,730,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,1,0,0,,none seen,600,0.0
+432,agua.js,caminhoSuperficie,Drying path of the surface layer,730,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+433,agua.js,caminhoSuperficie,Drying path of the surface layer,730,Minimum and maximum,min,max,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+434,agua.js,caminhoSuperficie,Drying path of the surface layer,730,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,600,100.0
+435,agua.js,caminhoSuperficie,Drying path of the surface layer,730,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+436,agua.js,caminhoSuperficie,Drying path of the surface layer,730,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,0,0,1,1,0,0,,number or decision,600,3.333
+437,agua.js,caminhoSuperficie,Drying path of the surface layer,731,Minimum and maximum,min,max,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+438,agua.js,caminhoSuperficie,Drying path of the surface layer,731,Minimum and maximum,min,max,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+439,agua.js,caminhoSuperficie,Drying path of the surface layer,731,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+440,agua.js,caminhoSuperficie,Drying path of the surface layer,731,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+441,agua.js,caminhoSuperficie,Drying path of the surface layer,732,Arithmetic operator,-=,+=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+442,agua.js,caminhoSuperficie,Drying path of the surface layer,732,Deleted statement,w -= e;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+443,agua.js,caminhoSuperficie,Drying path of the surface layer,733,Arithmetic operator,+=,-=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+444,agua.js,caminhoSuperficie,Drying path of the surface layer,733,Deleted statement,total += e;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,600,100.0
+445,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",742,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,300,0.0
+446,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",742,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,300,0.0
+447,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",742,Comparison boundary,<=,<,1,1,1,1,0,1,1,1,1,0,1,1,0,1,0,0,,none seen,300,0.0
+448,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",742,Inverted comparison,<=,>,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+449,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",742,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,300,0.0
+450,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+451,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+452,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,300,0.0
+453,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Integer constant plus one,0,1,1,1,1,1,0,1,1,1,1,0,1,0,0,1,0,0,,none seen,300,0.0
+454,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Comparison boundary,<,<=,1,1,1,1,0,1,1,1,1,0,1,0,0,1,0,0,,none seen,300,0.0
+455,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Inverted comparison,<,>=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+456,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,300,0.0
+457,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+458,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,300,0.0
+459,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Inverted comparison,>,<=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+460,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+461,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,300,0.0
+462,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,300,0.0
+463,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Inverted comparison,<,>=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+464,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+465,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",743,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,none seen,300,0.0
+466,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",744,Swapped arguments,"dias, op","op, dias",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+467,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",744,Minimum and maximum,max,min,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+468,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",744,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0,0,,none seen,300,0.0
+469,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",744,Integer constant plus one,7,8,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,99.667
+470,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",744,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+471,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",744,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,1,0,0,,none seen,300,0.0
+472,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",745,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,94.667
+473,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",745,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+474,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",745,Swapped arguments,"v, 0","0, v",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+475,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",746,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0,0,,number or decision,300,49.667
+476,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",746,Swapped arguments,"antes, T[1]","T[1], antes",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+477,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",747,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+478,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",747,Swapped arguments,"dias, T[1]","T[1], dias",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+479,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",748,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,99.333
+480,agua.js,evaporacaoFaixa,"Bare-soil evaporation, total",748,Swapped arguments,"ult, cheio","cheio, ult",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+481,agua.js,percentilSeco,Dry-year percentile,839,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,98.4
+482,agua.js,percentilSeco,Dry-year percentile,840,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,100.0
+483,agua.js,percentilSeco,Dry-year percentile,841,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+484,agua.js,percentilSeco,Dry-year percentile,841,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+485,agua.js,percentilSeco,Dry-year percentile,841,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+486,agua.js,percentilSeco,Dry-year percentile,842,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,3000,0.0
+487,agua.js,percentilSeco,Dry-year percentile,842,Comparison boundary,<=,<,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+488,agua.js,percentilSeco,Dry-year percentile,842,Inverted comparison,<=,>,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+489,agua.js,percentilSeco,Dry-year percentile,843,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,3000,0.0
+490,agua.js,percentilSeco,Dry-year percentile,843,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+491,agua.js,percentilSeco,Dry-year percentile,843,Integer constant plus one,1,2,0,1,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,none seen,3000,0.0
+492,agua.js,percentilSeco,Dry-year percentile,843,Arithmetic operator,-,+,0,1,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,none seen,3000,0.0
+493,agua.js,percentilSeco,Dry-year percentile,844,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+494,agua.js,percentilSeco,Dry-year percentile,845,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+495,agua.js,percentilSeco,Dry-year percentile,845,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+496,agua.js,percentilSeco,Dry-year percentile,845,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,64.467
+497,agua.js,percentilSeco,Dry-year percentile,845,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,64.467
+498,agua.js,percentilSeco,Dry-year percentile,845,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,64.467
+499,agua.js,percentilSeco,Dry-year percentile,845,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,64.467
+500,agua.js,percentilSeco,Dry-year percentile,845,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,64.467
+501,agua.js,brutos,Gross irrigation depth,855,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+502,agua.js,brutos,Gross irrigation depth,855,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,89.0
+503,agua.js,brutos,Gross irrigation depth,855,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,40.0
+504,agua.js,brutos,Gross irrigation depth,855,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,40.0
+505,agua.js,brutos,Gross irrigation depth,856,Swapped arguments,"sistemaId, TAB","TAB, sistemaId",0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,"refusal, crash or endless loop",300,40.667
+506,agua.js,brutos,Gross irrigation depth,858,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+507,agua.js,brutos,Gross irrigation depth,858,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,89.0
+508,agua.js,brutos,Gross irrigation depth,859,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,100.0
+509,agua.js,brutos,Gross irrigation depth,859,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,89.0
+510,agua.js,brutos,Gross irrigation depth,860,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+511,agua.js,brutos,Gross irrigation depth,860,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,89.0
+512,agua.js,brutos,Gross irrigation depth,860,Deleted statement,r.m3_ha = b === null ? null : b * m3;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+513,agua.js,planoMensal,Monthly irrigation need,868,Integer constant plus one,0,1,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+514,agua.js,planoMensal,Monthly irrigation need,868,Integer constant plus one,12,13,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+515,agua.js,planoMensal,Monthly irrigation need,868,Swapped digits,12,21,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+516,agua.js,planoMensal,Monthly irrigation need,868,Comparison boundary,<,<=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+517,agua.js,planoMensal,Monthly irrigation need,868,Inverted comparison,<,>=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+518,agua.js,planoMensal,Monthly irrigation need,870,Swapped arguments,"anos.map(function (a) {
+        var v = normais.chuva_anos[a];
+        return Array.isArray(v) ? nulo(v[i]) : null;
+      }), op.percentil","op.percentil, anos.map(function (a) {
+        var v = normais.chuva_anos[a];
+        return Array.isArray(v) ? nulo(v[i]) : null;
+      })",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+519,agua.js,planoMensal,Monthly irrigation need,874,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+520,agua.js,planoMensal,Monthly irrigation need,874,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+521,agua.js,planoMensal,Monthly irrigation need,875,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,300,0.0
+522,agua.js,planoMensal,Monthly irrigation need,877,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,11.0
+523,agua.js,planoMensal,Monthly irrigation need,877,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,11.0
+524,agua.js,planoMensal,Monthly irrigation need,878,Swapped arguments,"m.tmax, m.tdew","m.tdew, m.tmax",0,1,1,1,0,1,1,1,1,0,0,1,1,0,0,0,,number or decision,300,20.333
+525,agua.js,planoMensal,Monthly irrigation need,878,Swapped arguments,"param, fase","fase, param",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,100.0
+526,agua.js,planoMensal,Monthly irrigation need,879,Deleted statement,r.u2 = e.u2;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+527,agua.js,planoMensal,Monthly irrigation need,880,Deleted statement,r.rhmin = rh;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+528,agua.js,planoMensal,Monthly irrigation need,881,Deleted statement,r.kc = k.kc;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,1,,number or decision,300,100.0
+529,agua.js,planoMensal,Monthly irrigation need,882,Deleted statement,r.et0_mm_dia = e.et0_mm_dia;,;,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,1,,number or decision,300,100.0
+530,agua.js,planoMensal,Monthly irrigation need,883,Deleted statement,r.et0_mm = e.et0_mm;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+531,agua.js,planoMensal,Monthly irrigation need,884,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,1,,number or decision,300,100.0
+532,agua.js,planoMensal,Monthly irrigation need,884,Deleted statement,r.etc_mm_dia = k.kc * e.et0_mm_dia;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,1,,number or decision,300,100.0
+533,agua.js,planoMensal,Monthly irrigation need,885,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,1,,number or decision,300,100.0
+534,agua.js,planoMensal,Monthly irrigation need,885,Deleted statement,r.etc_mm = r.etc_mm_dia * Agro.DIAS_MES[i];,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,1,,number or decision,300,100.0
+535,agua.js,planoMensal,Monthly irrigation need,886,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+536,agua.js,planoMensal,Monthly irrigation need,886,Minimum and maximum,max,min,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+537,agua.js,planoMensal,Monthly irrigation need,886,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0,0,,number or decision,300,62.333
+538,agua.js,planoMensal,Monthly irrigation need,886,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,300,100.0
+539,agua.js,planoMensal,Monthly irrigation need,886,Deleted statement,"r.necessidade = Math.max(0, r.etc_mm - p80);",;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+540,agua.js,planoMensal,Monthly irrigation need,887,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+541,agua.js,planoMensal,Monthly irrigation need,887,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,2.333
+542,agua.js,planoMensal,Monthly irrigation need,887,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,62.0
+543,agua.js,planoMensal,Monthly irrigation need,887,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+544,agua.js,planoMensal,Monthly irrigation need,887,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,62.0
+545,agua.js,planoMensal,Monthly irrigation need,888,Swapped arguments,"op, r.etc_mm_dia","r.etc_mm_dia, op",0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+546,agua.js,planoMensal,Monthly irrigation need,888,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+547,agua.js,planoMensal,Monthly irrigation need,889,Deleted statement,r.lamina = raw;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+548,agua.js,planoMensal,Monthly irrigation need,890,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+549,agua.js,planoMensal,Monthly irrigation need,890,Deleted statement,r.intervalo = raw / r.etc_mm_dia;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+550,agua.js,planoMensal,Monthly irrigation need,892,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+551,agua.js,planoMensal,Monthly irrigation need,892,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+552,agua.js,planoMensal,Monthly irrigation need,892,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+553,agua.js,planoMensal,Monthly irrigation need,892,Deleted statement,r.lixiviacao_natural = r.chuva_normal > r.etc_mm;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+554,agua.js,planoMensal,Monthly irrigation need,897,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+555,agua.js,planoMensal,Monthly irrigation need,897,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+556,agua.js,planoMensal,Monthly irrigation need,897,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+557,agua.js,planoMensal,Monthly irrigation need,897,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+558,agua.js,planoMensal,Monthly irrigation need,899,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+559,agua.js,planoMensal,Monthly irrigation need,899,Integer constant plus one,12,13,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+560,agua.js,planoMensal,Monthly irrigation need,899,Swapped digits,12,21,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+561,agua.js,planoMensal,Monthly irrigation need,899,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+562,agua.js,planoMensal,Monthly irrigation need,899,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+563,agua.js,planoMensal,Monthly irrigation need,899,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+564,agua.js,planoMensal,Monthly irrigation need,899,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+565,agua.js,planoMensal,Monthly irrigation need,899,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+566,agua.js,planoMensal,Monthly irrigation need,899,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+567,agua.js,planoMensal,Monthly irrigation need,899,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+568,agua.js,planoMensal,Monthly irrigation need,899,Deleted statement,critico = i + 1;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+569,agua.js,planoMensal,Monthly irrigation need,901,Integer constant plus one,12,13,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,89.0
+570,agua.js,planoMensal,Monthly irrigation need,901,Swapped digits,12,21,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,89.0
+571,agua.js,planoMensal,Monthly irrigation need,901,Inverted comparison,===,!==,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+572,agua.js,planoMensal,Monthly irrigation need,901,Swapped arguments,"total, op.lr","op.lr, total",0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+573,agua.js,planoMensal,Monthly irrigation need,902,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,100.0
+574,agua.js,planoMensal,Monthly irrigation need,902,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,300,100.0
+575,agua.js,planoMensal,Monthly irrigation need,904,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,100.0
+576,agua.js,salinidade,Salinity and leaching,963,Swapped arguments,"e, TAB","TAB, e",0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,98.067
+577,agua.js,salinidade,Salinity and leaching,965,Swapped arguments,"e.cees, ""CE do extrato de saturação (dS/m)""","""CE do extrato de saturação (dS/m)"", e.cees",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,100.0
+578,agua.js,salinidade,Salinity and leaching,965,Swapped arguments,"e.pst, ""PST (%)""","""PST (%)"", e.pst",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,100.0
+579,agua.js,salinidade,Salinity and leaching,966,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,none seen,3000,0.0
+580,agua.js,salinidade,Salinity and leaching,966,Integer constant plus one,100,101,0,1,1,1,0,1,1,1,0,0,0,0,1,0,0,0,,none seen,3000,0.0
+581,agua.js,salinidade,Salinity and leaching,966,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,0,0,0,0,1,0,0,0,,none seen,3000,0.0
+582,agua.js,salinidade,Salinity and leaching,966,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,"refusal, crash or endless loop",3000,40.2
+583,agua.js,salinidade,Salinity and leaching,966,Logical operator,&&,||,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,"refusal, crash or endless loop",3000,40.2
+584,agua.js,salinidade,Salinity and leaching,967,Swapped arguments,"sistemaId, TAB","TAB, sistemaId",0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,"refusal, crash or endless loop",3000,49.7
+585,agua.js,salinidade,Salinity and leaching,968,Inverted comparison,!==,===,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,66.467
+586,agua.js,salinidade,Salinity and leaching,968,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,42.567
+587,agua.js,salinidade,Salinity and leaching,969,Inverted comparison,!==,===,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,56.8
+588,agua.js,salinidade,Salinity and leaching,969,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,1,,number or decision,3000,44.167
+589,agua.js,salinidade,Salinity and leaching,970,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,0,,number or decision,3000,0.433
+590,agua.js,salinidade,Salinity and leaching,970,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,51.3
+591,agua.js,salinidade,Salinity and leaching,970,Integer constant plus one,10,11,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,6.167
+592,agua.js,salinidade,Salinity and leaching,970,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,6.167
+593,agua.js,salinidade,Salinity and leaching,970,Arithmetic operator,+,-,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,6.167
+594,agua.js,salinidade,Salinity and leaching,970,Integer constant plus one,5,6,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,35.033
+595,agua.js,salinidade,Salinity and leaching,970,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,32.233
+596,agua.js,salinidade,Salinity and leaching,970,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,51.067
+597,agua.js,salinidade,Salinity and leaching,970,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+598,agua.js,salinidade,Salinity and leaching,970,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+599,agua.js,salinidade,Salinity and leaching,970,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,40.667
+600,agua.js,salinidade,Salinity and leaching,970,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,32.7
+601,agua.js,salinidade,Salinity and leaching,971,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,41.033
+602,agua.js,salinidade,Salinity and leaching,971,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,1,,number or decision,3000,4.167
+603,agua.js,salinidade,Salinity and leaching,971,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,0,1,0,0,1,,number or decision,3000,0.1
+604,agua.js,salinidade,Salinity and leaching,971,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,42.967
+605,agua.js,salinidade,Salinity and leaching,971,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,1,,number or decision,3000,18.6
+606,agua.js,salinidade,Salinity and leaching,972,Deleted statement,"lix = { ecw: ecw, alvo: alvo, lr: viavel ? lr : null, viavel: viavel, texto: viavel ? null : S.inviavel };",;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,51.3
+607,agua.js,salinidade,Salinity and leaching,974,Inverted comparison,===,!==,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,100.0
+608,agua.js,salinidade,Salinity and leaching,974,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,89.167
+609,agua.js,salinidade,Salinity and leaching,974,Inverted comparison,!==,===,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,93.933
+610,agua.js,salinidade,Salinity and leaching,976,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+611,agua.js,salinidade,Salinity and leaching,977,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+612,agua.js,salinidade,Salinity and leaching,978,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+613,agua.js,salinidade,Salinity and leaching,979,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+614,agua.js,salinidade,Salinity and leaching,980,Inverted comparison,===,!==,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,50.3
+615,agua.js,salinidade,Salinity and leaching,980,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,message,3000,0.0
+616,agua.js,salinidade,Salinity and leaching,980,Logical operator,||,&&,1,1,1,1,0,1,1,1,0,0,0,1,1,1,0,1,,"refusal, crash or endless loop",3000,50.3
+617,agua.js,salinidade,Salinity and leaching,983,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+618,agua.js,salinidade,Salinity and leaching,983,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,message,3000,0.0
+619,agua.js,salinidade,Salinity and leaching,983,Logical operator,&&,||,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,message,3000,0.0
+620,agua.js,salinidade,Salinity and leaching,985,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+621,agua.js,salinidade,Salinity and leaching,985,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,60.0
+622,agua.js,salinidade,Salinity and leaching,986,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,56.8
+623,agua.js,salinidade,Salinity and leaching,986,Logical operator,&&,||,1,1,1,1,0,1,1,1,1,0,1,1,1,0,0,1,,number or decision,3000,44.233
+624,agua.js,salinidade,Salinity and leaching,986,Integer constant plus one,100,101,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,23.833
+625,agua.js,salinidade,Salinity and leaching,986,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,33.9
+626,agua.js,salinidade,Salinity and leaching,986,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,42.967
+627,agua.js,salinidade,Salinity and leaching,986,Arithmetic operator,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,53.167
+628,agua.js,salinidade,Salinity and leaching,986,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,19.6
+629,agua.js,salinidade,Salinity and leaching,986,Integer constant plus one,100,101,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0,0,,number or decision,3000,10.2
+630,agua.js,salinidade,Salinity and leaching,986,Swapped arguments,"100 - tol.b * (usada - tol.limiar), 0","0, 100 - tol.b * (usada - tol.limiar)",0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+631,agua.js,salinidade,Salinity and leaching,989,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+632,agua.js,salinidade,Salinity and leaching,989,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,number or decision,3000,0.133
+633,agua.js,salinidade,Salinity and leaching,989,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,number or decision,3000,40.0
+634,agua.js,salinidade,Salinity and leaching,989,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,number or decision,3000,0.1
+635,agua.js,salinidade,Salinity and leaching,989,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,number or decision,3000,13.9
+636,agua.js,salinidade,Salinity and leaching,990,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,3000,100.0
+637,agua.js,salinidade,Salinity and leaching,990,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,number or decision,3000,0.167
+638,agua.js,salinidade,Salinity and leaching,990,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,number or decision,3000,40.2
+639,agua.js,salinidade,Salinity and leaching,990,Comparison boundary,>=,>,0,1,1,1,0,1,1,1,0,0,0,1,0,0,0,0,,number or decision,3000,0.133
+640,agua.js,salinidade,Salinity and leaching,990,Inverted comparison,>=,<,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,number or decision,3000,10.167
+641,agua.js,salinidade,Salinity and leaching,993,Inverted comparison,!==,===,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,58.567
+642,agua.js,salinidade,Salinity and leaching,993,Inverted comparison,===,!==,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,,number or decision,3000,49.7
+643,agua.js,salinidade,Salinity and leaching,993,Logical operator,&&,||,1,1,1,1,0,1,1,1,0,0,0,1,1,1,0,1,,number or decision,3000,91.733
+644,agro.js,zarcAD,Available water class,174,Swapped arguments,"areia, ""areia""","""areia"", areia",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,100.0
+645,agro.js,zarcAD,Available water class,175,Swapped arguments,"silte, ""silte""","""silte"", silte",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,100.0
+646,agro.js,zarcAD,Available water class,176,Swapped arguments,"argila, ""argila""","""argila"", argila",1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",3000,100.0
+647,agro.js,zarcAD,Available water class,177,Arithmetic operator,+,-,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,93.333
+648,agro.js,zarcAD,Available water class,177,Arithmetic operator,+,-,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,93.233
+649,agro.js,zarcAD,Available water class,178,Integer constant plus one,100,101,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,97.633
+650,agro.js,zarcAD,Available water class,178,Arithmetic operator,-,+,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,96.433
+651,agro.js,zarcAD,Available water class,178,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+652,agro.js,zarcAD,Available water class,178,Inverted comparison,>,<=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,100.0
+653,agro.js,zarcAD,Available water class,180,Integer constant plus one,2,3,0,1,1,1,0,1,1,1,0,0,0,0,0,0,0,0,0,none seen,5000,0.0
+654,agro.js,zarcAD,Available water class,180,Swapped arguments,"soma, 2","2, soma",0,1,1,1,0,1,1,1,0,0,0,0,1,0,0,0,,message,3000,0.0
+655,agro.js,zarcAD,Available water class,184,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+656,agro.js,zarcAD,Available water class,184,Constant plus 1%,0.3591,0.362691,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+657,agro.js,zarcAD,Available water class,184,Swapped digits,0.3591,0.3519,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+658,agro.js,zarcAD,Available water class,184,Constant plus 1%,0.02128887,0.0215017587,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,88.367
+659,agro.js,zarcAD,Available water class,184,Swapped digits,0.02128887,0.02128878,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,number or decision,5000,0.02
+660,agro.js,zarcAD,Available water class,184,Changed sign,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,95.933
+661,agro.js,zarcAD,Available water class,184,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,95.933
+662,agro.js,zarcAD,Available water class,184,Constant plus 1%,0.01005814,0.0101587214,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,47.7
+663,agro.js,zarcAD,Available water class,184,Swapped digits,0.01005814,0.01005841,0,1,1,1,0,1,1,1,1,0,1,1,0,1,0,0,,number or decision,3000,0.167
+664,agro.js,zarcAD,Available water class,184,Changed sign,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,92.9
+665,agro.js,zarcAD,Available water class,184,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,93.633
+666,agro.js,zarcAD,Available water class,184,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,92.9
+667,agro.js,zarcAD,Available water class,184,Constant plus 1%,0.01901894,0.0192091294,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,63.533
+668,agro.js,zarcAD,Available water class,184,Swapped digits,0.01901894,0.01901849,0,1,1,1,0,1,1,1,1,0,1,1,0,1,0,0,,number or decision,3000,0.2
+669,agro.js,zarcAD,Available water class,184,Changed sign,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,93.0
+670,agro.js,zarcAD,Available water class,184,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,94.133
+671,agro.js,zarcAD,Available water class,184,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,93.0
+672,agro.js,zarcAD,Available water class,184,Constant plus 1%,0.0001171219,0.000118293119,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,22.133
+673,agro.js,zarcAD,Available water class,184,Swapped digits,0.0001171219,0.0001171291,0,1,1,1,0,1,1,1,1,0,1,1,0,1,0,0,,number or decision,3000,0.167
+674,agro.js,zarcAD,Available water class,184,Arithmetic operator,*,/,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,91.367
+675,agro.js,zarcAD,Available water class,184,Arithmetic operator,*,/,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,92.6
+676,agro.js,zarcAD,Available water class,184,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,92.1
+677,agro.js,zarcAD,Available water class,185,Constant plus 1%,0.0002073924,0.000209466324,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,35.333
+678,agro.js,zarcAD,Available water class,185,Swapped digits,0.0002073924,0.0002073942,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+679,agro.js,zarcAD,Available water class,185,Arithmetic operator,*,/,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,92.0
+680,agro.js,zarcAD,Available water class,185,Arithmetic operator,*,/,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,93.1
+681,agro.js,zarcAD,Available water class,184,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,92.2
+682,agro.js,zarcAD,Available water class,185,Constant plus 1%,0.00006118707,0.0000617989407,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,8.767
+683,agro.js,zarcAD,Available water class,185,Swapped digits,0.00006118707,0.0000611877,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+684,agro.js,zarcAD,Available water class,185,Arithmetic operator,*,/,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,78.633
+685,agro.js,zarcAD,Available water class,185,Arithmetic operator,*,/,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,78.533
+686,agro.js,zarcAD,Available water class,184,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,81.0
+687,agro.js,zarcAD,Available water class,185,Constant plus 1%,0.000006373789,0.00000643752689,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,23.367
+688,agro.js,zarcAD,Available water class,185,Swapped digits,0.000006373789,0.000006373798,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+689,agro.js,zarcAD,Available water class,185,Changed sign,-,+,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,88.167
+690,agro.js,zarcAD,Available water class,185,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,86.433
+691,agro.js,zarcAD,Available water class,185,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,87.7
+692,agro.js,zarcAD,Available water class,185,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,88.0
+693,agro.js,zarcAD,Available water class,184,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,88.167
+694,agro.js,zarcAD,Available water class,184,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+695,agro.js,zarcAD,Available water class,184,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+696,agro.js,zarcAD,Available water class,186,Integer constant plus one,0,1,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,96.433
+697,agro.js,zarcAD,Available water class,186,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+698,agro.js,zarcAD,Available water class,186,Inverted comparison,>,<=,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,96.433
+699,agro.js,zarcAD,Available water class,186,Removed negation,!,!!,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,96.433
+700,agro.js,zarcAD,Available water class,187,Constant plus 1%,2.78474,2.8125874,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,95.267
+701,agro.js,zarcAD,Available water class,187,Swapped digits,2.78474,2.78447,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,2.0
+702,agro.js,zarcAD,Available water class,187,Integer constant plus one,10,11,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+703,agro.js,zarcAD,Available water class,187,Arithmetic operator,*,/,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+704,agro.js,zarcAD,Available water class,187,Integer constant plus one,100,101,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,80.133
+705,agro.js,zarcAD,Available water class,187,Arithmetic operator,*,/,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,96.433
+706,agro.js,zarcAD,Available water class,187,Constant plus 1%,0.5,0.505,0,1,1,1,0,1,1,1,1,0,1,1,0,1,0,0,,number or decision,3000,0.233
+707,agro.js,zarcAD,Available water class,187,Swapped digits,0.5,5,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+708,agro.js,zarcAD,Available water class,187,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+709,agro.js,zarcAD,Available water class,187,Integer constant plus one,100,101,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,3000,96.433
+710,agro.js,zarcAD,Available water class,187,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,number or decision,3000,96.433
+711,agro.js,et0Fao56,Reference evapotranspiration of a day,921,Removed negation,!,!!,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+712,agro.js,et0Fao56,Reference evapotranspiration of a day,922,Swapped arguments,"e.tmax, ""temperatura máxima (°C)""","""temperatura máxima (°C)"", e.tmax",1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+713,agro.js,et0Fao56,Reference evapotranspiration of a day,922,Swapped arguments,"e.tmin, ""temperatura mínima (°C)""","""temperatura mínima (°C)"", e.tmin",1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+714,agro.js,et0Fao56,Reference evapotranspiration of a day,923,Comparison boundary,>,>=,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,"refusal, crash or endless loop",5000,2.0
+715,agro.js,et0Fao56,Reference evapotranspiration of a day,923,Inverted comparison,>,<=,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+716,agro.js,et0Fao56,Reference evapotranspiration of a day,924,Swapped arguments,"e.u2, ""vento a 2 m (m/s)""","""vento a 2 m (m/s)"", e.u2",1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+717,agro.js,et0Fao56,Reference evapotranspiration of a day,924,Swapped arguments,"e.rs, ""radiação solar (MJ/m²/dia)""","""radiação solar (MJ/m²/dia)"", e.rs",1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+718,agro.js,et0Fao56,Reference evapotranspiration of a day,927,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+719,agro.js,et0Fao56,Reference evapotranspiration of a day,927,Integer constant plus one,2,3,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+720,agro.js,et0Fao56,Reference evapotranspiration of a day,927,Arithmetic operator,/,*,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+721,agro.js,et0Fao56,Reference evapotranspiration of a day,928,Removed negation,!,!!,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+722,agro.js,et0Fao56,Reference evapotranspiration of a day,928,Swapped arguments,"e.tdew, ""ponto de orvalho (°C)""","""ponto de orvalho (°C)"", e.tdew",1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+723,agro.js,et0Fao56,Reference evapotranspiration of a day,928,Deleted statement,"ea = pressaoVapor(numero(e.tdew, ""ponto de orvalho (°C)""));",;,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,100.0
+724,agro.js,et0Fao56,Reference evapotranspiration of a day,928,Deleted statement,"origem = ""orvalho"";",;,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,,number or decision,3000,100.0
+725,agro.js,et0Fao56,Reference evapotranspiration of a day,929,Removed negation,!,!!,0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+726,agro.js,et0Fao56,Reference evapotranspiration of a day,929,Swapped arguments,"e.ur_media, ""umidade relativa média""","""umidade relativa média"", e.ur_media",0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+727,agro.js,et0Fao56,Reference evapotranspiration of a day,929,Integer constant plus one,100,101,0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+728,agro.js,et0Fao56,Reference evapotranspiration of a day,929,Arithmetic operator,/,*,0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+729,agro.js,et0Fao56,Reference evapotranspiration of a day,929,Arithmetic operator,*,/,0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+730,agro.js,et0Fao56,Reference evapotranspiration of a day,929,Deleted statement,"ea = percentual(e.ur_media, ""umidade relativa média"") / 100 * es;",;,0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+731,agro.js,et0Fao56,Reference evapotranspiration of a day,929,Deleted statement,"origem = ""umidade"";",;,0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+732,agro.js,et0Fao56,Reference evapotranspiration of a day,930,Removed negation,!,!!,0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+733,agro.js,et0Fao56,Reference evapotranspiration of a day,930,Swapped arguments,"e.ea, ""pressão de vapor real (kPa)""","""pressão de vapor real (kPa)"", e.ea",0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+734,agro.js,et0Fao56,Reference evapotranspiration of a day,930,Deleted statement,"ea = naoNegativo(e.ea, ""pressão de vapor real (kPa)"");",;,0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+735,agro.js,et0Fao56,Reference evapotranspiration of a day,930,Deleted statement,"origem = ""informado"";",;,0,1,1,1,1,1,1,0,0,0,0,1,0,0,0,0,,none seen,3000,0.0
+736,agro.js,et0Fao56,Reference evapotranspiration of a day,933,Removed negation,!,!!,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+737,agro.js,et0Fao56,Reference evapotranspiration of a day,934,Swapped arguments,"e.altitude, ""altitude (m)""","""altitude (m)"", e.altitude",1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+738,agro.js,et0Fao56,Reference evapotranspiration of a day,934,Deleted statement,"z = numero(e.altitude, ""altitude (m)"");",;,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+739,agro.js,et0Fao56,Reference evapotranspiration of a day,935,Integer constant plus one,500,501,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,none seen,5000,0.0
+740,agro.js,et0Fao56,Reference evapotranspiration of a day,935,Changed sign,-,+,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,25.8
+741,agro.js,et0Fao56,Reference evapotranspiration of a day,935,Comparison boundary,<,<=,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,none seen,5000,0.0
+742,agro.js,et0Fao56,Reference evapotranspiration of a day,935,Inverted comparison,<,>=,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+743,agro.js,et0Fao56,Reference evapotranspiration of a day,935,Integer constant plus one,9000,9001,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,,none seen,3000,0.0
+744,agro.js,et0Fao56,Reference evapotranspiration of a day,935,Comparison boundary,>,>=,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,none seen,5000,0.0
+745,agro.js,et0Fao56,Reference evapotranspiration of a day,935,Inverted comparison,>,<=,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+746,agro.js,et0Fao56,Reference evapotranspiration of a day,935,Logical operator,||,&&,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,,none seen,3000,0.0
+747,agro.js,et0Fao56,Reference evapotranspiration of a day,937,Removed negation,!,!!,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+748,agro.js,et0Fao56,Reference evapotranspiration of a day,937,Swapped arguments,"e.pressao_kpa, ""pressão atmosférica (kPa)""","""pressão atmosférica (kPa)"", e.pressao_kpa",1,1,1,1,1,1,1,1,1,0,1,1,1,1,0,0,,none seen,3000,0.0
+749,agro.js,et0Fao56,Reference evapotranspiration of a day,937,Deleted statement,"p = positivo(e.pressao_kpa, ""pressão atmosférica (kPa)"");",;,1,1,1,1,1,1,1,1,1,0,1,1,1,1,0,1,,none seen,3000,0.0
+750,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Inverted comparison,!==,===,1,1,1,1,1,1,1,0,1,1,0,1,0,1,1,0,,"refusal, crash or endless loop",3000,100.0
+751,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Constant plus 1%,101.3,102.313,0,1,1,1,1,1,1,0,1,1,0,1,0,0,1,0,,number or decision,3000,100.0
+752,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Swapped digits,101.3,103.1,0,1,1,1,1,1,1,0,1,1,0,1,0,0,1,0,,number or decision,3000,100.0
+753,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Integer constant plus one,293,294,0,1,1,1,1,1,1,0,1,1,0,1,0,0,1,0,,number or decision,3000,100.0
+754,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Swapped digits,293,239,0,1,1,1,1,1,1,0,1,1,0,1,0,0,1,0,,number or decision,3000,100.0
+755,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Constant plus 1%,0.0065,0.006565,0,1,1,1,1,1,1,0,1,1,0,0,0,0,1,0,,number or decision,3000,100.0
+756,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Swapped digits,0.0065,0.0056,0,1,1,1,1,1,1,0,1,1,0,0,0,0,1,0,,number or decision,3000,100.0
+757,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Arithmetic operator,*,/,0,1,1,1,1,1,1,0,1,1,0,1,0,0,1,0,,number or decision,3000,100.0
+758,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Arithmetic operator,-,+,0,1,1,1,1,1,1,0,1,1,0,0,0,0,1,0,,number or decision,3000,100.0
+759,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Integer constant plus one,293,294,0,1,1,1,1,1,1,0,1,1,0,1,0,0,1,0,,number or decision,3000,100.0
+760,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Swapped digits,293,239,0,1,1,1,1,1,1,0,1,1,0,1,0,0,1,0,,number or decision,3000,100.0
+761,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Arithmetic operator,/,*,0,1,1,1,1,1,1,0,1,1,0,1,0,0,1,0,,number or decision,3000,100.0
+762,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Constant plus 1%,5.26,5.3126,0,1,1,1,1,1,1,0,1,1,0,0,0,0,1,0,,number or decision,3000,100.0
+763,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Swapped digits,5.26,5.62,0,1,1,1,1,1,1,0,1,1,0,0,0,0,1,0,,number or decision,3000,100.0
+764,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Arithmetic operator,*,/,0,1,1,1,1,1,1,0,1,1,0,0,0,0,1,0,,number or decision,3000,100.0
+765,agro.js,et0Fao56,Reference evapotranspiration of a day,938,Deleted statement,"p = 101.3 * Math.pow((293 - 0.0065 * z) / 293, 5.26);",;,1,1,1,1,1,1,1,0,1,1,0,1,0,1,1,0,,number or decision,3000,100.0
+766,agro.js,et0Fao56,Reference evapotranspiration of a day,940,Integer constant plus one,0,1,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,none seen,5000,0.0
+767,agro.js,et0Fao56,Reference evapotranspiration of a day,940,Swapped arguments,"e.g, ""fluxo de calor no solo (MJ/m²/dia)""","""fluxo de calor no solo (MJ/m²/dia)"", e.g",1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+768,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+769,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Integer constant plus one,2,3,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+770,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Arithmetic operator,/,*,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+771,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Integer constant plus one,4098,4099,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+772,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Swapped digits,4098,4089,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+773,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+774,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Constant plus 1%,237.3,239.673,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+775,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Swapped digits,237.3,233.7,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+776,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+777,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Integer constant plus one,2,3,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+778,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Arithmetic operator,/,*,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+779,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Constant plus 1%,0.000665,0.00067165,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+780,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Swapped digits,0.000665,0.000656,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+781,agro.js,et0Fao56,Reference evapotranspiration of a day,941,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+782,agro.js,et0Fao56,Reference evapotranspiration of a day,942,Swapped arguments,"e.lat, e.dia_ano","e.dia_ano, e.lat",1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,"refusal, crash or endless loop",3000,100.0
+783,agro.js,et0Fao56,Reference evapotranspiration of a day,942,Constant plus 1%,0.75,0.7575,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+784,agro.js,et0Fao56,Reference evapotranspiration of a day,942,Swapped digits,0.75,0.57,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+785,agro.js,et0Fao56,Reference evapotranspiration of a day,942,Constant plus 1%,2e-5,0.0000202,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,,number or decision,3000,100.0
+786,agro.js,et0Fao56,Reference evapotranspiration of a day,942,Inverted comparison,===,!==,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+787,agro.js,et0Fao56,Reference evapotranspiration of a day,942,Integer constant plus one,0,1,0,1,1,1,1,1,1,1,0,0,0,1,1,0,0,0,,none seen,3000,0.0
+788,agro.js,et0Fao56,Reference evapotranspiration of a day,942,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+789,agro.js,et0Fao56,Reference evapotranspiration of a day,942,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+790,agro.js,et0Fao56,Reference evapotranspiration of a day,942,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+791,agro.js,et0Fao56,Reference evapotranspiration of a day,943,Comparison boundary,>,>=,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,none seen,5000,0.0
+792,agro.js,et0Fao56,Reference evapotranspiration of a day,943,Inverted comparison,>,<=,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,,message,3000,0.0
+793,agro.js,et0Fao56,Reference evapotranspiration of a day,944,Integer constant plus one,0,1,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,none seen,5000,0.0
+794,agro.js,et0Fao56,Reference evapotranspiration of a day,944,Comparison boundary,>,>=,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,none seen,5000,0.0
+795,agro.js,et0Fao56,Reference evapotranspiration of a day,944,Inverted comparison,>,<=,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,,message,3000,0.0
+796,agro.js,et0Fao56,Reference evapotranspiration of a day,944,Arithmetic operator,/,*,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,,message,3000,0.0
+797,agro.js,et0Fao56,Reference evapotranspiration of a day,944,Constant plus 1%,0.3,0.303,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,message,5000,0.0
+798,agro.js,et0Fao56,Reference evapotranspiration of a day,944,Swapped digits,0.3,3,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,,message,3000,0.0
+799,agro.js,et0Fao56,Reference evapotranspiration of a day,944,Comparison boundary,<,<=,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,none seen,5000,0.0
+800,agro.js,et0Fao56,Reference evapotranspiration of a day,944,Inverted comparison,<,>=,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,,message,3000,0.0
+801,agro.js,et0Fao56,Reference evapotranspiration of a day,944,Logical operator,&&,||,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,,message,3000,0.0
+802,agro.js,et0Fao56,Reference evapotranspiration of a day,945,Integer constant plus one,0,1,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,none seen,5000,0.0
+803,agro.js,et0Fao56,Reference evapotranspiration of a day,945,Comparison boundary,>,>=,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,none seen,5000,0.0
+804,agro.js,et0Fao56,Reference evapotranspiration of a day,945,Inverted comparison,>,<=,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,83.067
+805,agro.js,et0Fao56,Reference evapotranspiration of a day,945,Minimum and maximum,min,max,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+806,agro.js,et0Fao56,Reference evapotranspiration of a day,945,Arithmetic operator,/,*,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,81.1
+807,agro.js,et0Fao56,Reference evapotranspiration of a day,945,Integer constant plus one,1,2,0,1,1,1,1,1,1,1,1,1,1,0,0,0,1,0,,number or decision,3000,16.933
+808,agro.js,et0Fao56,Reference evapotranspiration of a day,945,Integer constant plus one,1,2,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,none seen,5000,0.0
+809,agro.js,et0Fao56,Reference evapotranspiration of a day,945,Constant plus 1%,0.77,0.7777,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,98.033
+810,agro.js,et0Fao56,Reference evapotranspiration of a day,945,Swapped digits,0.77,7.07,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,98.033
+811,agro.js,et0Fao56,Reference evapotranspiration of a day,945,Arithmetic operator,*,/,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+812,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Constant plus 1%,273.16,275.8916,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+813,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Swapped digits,273.16,273.61,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+814,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+815,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Integer constant plus one,4,5,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+816,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Constant plus 1%,273.16,275.8916,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+817,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Swapped digits,273.16,273.61,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+818,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+819,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Integer constant plus one,4,5,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+820,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+821,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+822,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Integer constant plus one,2,3,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+823,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,/,*,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+824,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Constant plus 1%,0.34,0.3434,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+825,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Swapped digits,0.34,0.43,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+826,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Constant plus 1%,0.14,0.1414,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+827,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Swapped digits,0.14,0.41,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+828,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+829,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,-,+,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+830,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,*,/,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+831,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Constant plus 1%,1.35,1.3635,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,98.033
+832,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Swapped digits,1.35,1.53,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,98.033
+833,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,83.067
+834,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Constant plus 1%,0.35,0.3535,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,,number or decision,3000,100.0
+835,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Swapped digits,0.35,0.53,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+836,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,-,+,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+837,agro.js,et0Fao56,Reference evapotranspiration of a day,946,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,83.067
+838,agro.js,et0Fao56,Reference evapotranspiration of a day,947,Arithmetic operator,-,+,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,,number or decision,3000,100.0
+839,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Constant plus 1%,0.408,0.41208,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,number or decision,3000,100.0
+840,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Swapped digits,0.408,0.48,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,100.0
+841,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,100.0
+842,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,-,+,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,,none seen,3000,0.0
+843,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,100.0
+844,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Integer constant plus one,900,901,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,number or decision,3000,99.933
+845,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.933
+846,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Integer constant plus one,273,274,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,number or decision,3000,99.933
+847,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Swapped digits,273,237,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.933
+848,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.933
+849,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,/,*,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.933
+850,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.867
+851,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,-,+,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.933
+852,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.933
+853,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.933
+854,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Integer constant plus one,1,2,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,100.0
+855,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Constant plus 1%,0.34,0.3434,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,,number or decision,3000,99.933
+856,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Swapped digits,0.34,0.43,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.933
+857,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.867
+858,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.933
+859,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,*,/,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,99.933
+860,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,+,-,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,100.0
+861,agro.js,et0Fao56,Reference evapotranspiration of a day,948,Arithmetic operator,/,*,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,,number or decision,3000,100.0
+862,agro.js,et0Fao56,Reference evapotranspiration of a day,949,Integer constant plus one,0,1,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,message,5000,0.0
+863,agro.js,et0Fao56,Reference evapotranspiration of a day,949,Comparison boundary,<,<=,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,none seen,5000,0.0
+864,agro.js,et0Fao56,Reference evapotranspiration of a day,949,Inverted comparison,<,>=,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,,message,3000,0.0
+865,agro.js,mesDasEstacoes,Monthly correction from stations,1255,Inverted comparison,!==,===,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,55.333
+866,agro.js,mesDasEstacoes,Monthly correction from stations,1255,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,55.333
+867,agro.js,mesDasEstacoes,Monthly correction from stations,1256,Removed negation,!,!!,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,55.333
+868,agro.js,mesDasEstacoes,Monthly correction from stations,1256,Comparison boundary,>,>=,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+869,agro.js,mesDasEstacoes,Monthly correction from stations,1256,Inverted comparison,>,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,100.0
+870,agro.js,mesDasEstacoes,Monthly correction from stations,1256,Logical operator,||,&&,0,1,1,1,0,1,1,1,1,0,1,1,0,0,0,0,,number or decision,300,57.667
+871,agro.js,mesDasEstacoes,Monthly correction from stations,1258,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,0,0,none seen,500,0.0
+872,agro.js,mesDasEstacoes,Monthly correction from stations,1259,Integer constant plus one,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,55.333
+873,agro.js,mesDasEstacoes,Monthly correction from stations,1259,Comparison boundary,<,<=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,55.333
+874,agro.js,mesDasEstacoes,Monthly correction from stations,1259,Inverted comparison,<,>=,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,55.333
+875,agro.js,mesDasEstacoes,Monthly correction from stations,1259,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,55.333
+876,agro.js,mesDasEstacoes,Monthly correction from stations,1259,Deleted statement,w /= e.distancia_km + q.d0_km;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,55.333
+877,agro.js,mesDasEstacoes,Monthly correction from stations,1262,Arithmetic operator,*,/,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,55.333
+878,agro.js,mesDasEstacoes,Monthly correction from stations,1262,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,1,0,0,,number or decision,300,55.333
+879,agro.js,mesDasEstacoes,Monthly correction from stations,1263,Arithmetic operator,/,*,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,55.333
+880,agro.js,mesDasEstacoes,Monthly correction from stations,1263,Arithmetic operator,+=,-=,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,55.333
+881,agro.js,mesDasEstacoes,Monthly correction from stations,1263,Deleted statement,e.peso += pesos[k] / total;,;,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,55.333
+882,agro.js,mesDasEstacoes,Monthly correction from stations,1263,Deleted statement,e.meses++;,;,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,,"refusal, crash or endless loop",300,55.333
+883,agro.js,mesDasEstacoes,Monthly correction from stations,1264,Integer constant plus one,1,2,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,55.333
+884,agro.js,mesDasEstacoes,Monthly correction from stations,1264,Arithmetic operator,+,-,0,1,1,1,0,1,1,1,1,0,1,1,1,0,0,0,,number or decision,300,55.333
+885,motor.js,probabilidades,Soil class probabilities,564,Swapped arguments,"ctx.horizonte, grupos","grupos, ctx.horizonte",1,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,"refusal, crash or endless loop",60,100.0
+886,motor.js,probabilidades,Soil class probabilities,565,Arithmetic operator,*,/,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+887,motor.js,probabilidades,Soil class probabilities,565,Arithmetic operator,+,-,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+888,motor.js,probabilidades,Soil class probabilities,567,Removed negation,!,!!,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,0,,number or decision,60,100.0
+889,motor.js,probabilidades,Soil class probabilities,568,Integer constant plus one,0,1,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+890,motor.js,probabilidades,Soil class probabilities,570,Swapped arguments,"arvores, coordenadasCor(g[1]).concat(ctx.entrada)","coordenadasCor(g[1]).concat(ctx.entrada), arvores",1,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,"refusal, crash or endless loop",60,100.0
+891,motor.js,probabilidades,Soil class probabilities,570,Arithmetic operator,*,/,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,0,,number or decision,60,100.0
+892,motor.js,probabilidades,Soil class probabilities,570,Arithmetic operator,+=,-=,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+893,motor.js,probabilidades,Soil class probabilities,570,Deleted statement,q[j] += g[0] * x;,;,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+894,motor.js,probabilidades,Soil class probabilities,572,Arithmetic operator,+=,-=,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+895,motor.js,probabilidades,Soil class probabilities,572,Deleted statement,massa += freq[doModelo[j]];,;,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+896,motor.js,probabilidades,Soil class probabilities,572,Arithmetic operator,*,/,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+897,motor.js,probabilidades,Soil class probabilities,573,Arithmetic operator,/,*,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+898,motor.js,probabilidades,Soil class probabilities,573,Deleted statement,saida.constante = massa / soma(raizes);,;,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+899,motor.js,probabilidades,Soil class probabilities,574,Deleted statement,saida.p = freq.slice();,;,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,0,,number or decision,60,100.0
+900,motor.js,probabilidades,Soil class probabilities,575,Deleted statement,saida.modelo = freq.map(function () { return null; });,;,1,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,"refusal, crash or endless loop",60,100.0
+901,motor.js,probabilidades,Soil class probabilities,576,Arithmetic operator,*,/,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+902,motor.js,probabilidades,Soil class probabilities,576,Deleted statement,saida.p[doModelo[j]] = saida.constante * raizes[j];,;,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+903,motor.js,probabilidades,Soil class probabilities,576,Deleted statement,saida.modelo[doModelo[j]] = x;,;,0,1,1,0,0,1,1,1,0,0,1,1,1,0,0,1,,number or decision,60,100.0
+904,motor.js,recomendar,Lime and gypsum advice,1016,Logical operator,||,&&,1,0,1,1,0,1,0,1,0,0,0,0,1,1,0,0,,number or decision,3000,91.867
+905,motor.js,recomendar,Lime and gypsum advice,1016,Deleted statement,a[k] = num(analise[k]);,;,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,,number or decision,3000,91.867
+906,motor.js,recomendar,Lime and gypsum advice,1018,Minimum and maximum,max,min,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,,number or decision,3000,100.0
+907,motor.js,recomendar,Lime and gypsum advice,1018,Integer constant plus one,80,81,0,0,1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,none seen,5000,0.0
+908,motor.js,recomendar,Lime and gypsum advice,1018,Logical operator,||,&&,0,0,1,1,0,1,0,0,0,0,0,0,0,1,0,0,,number or decision,3000,85.833
+909,motor.js,recomendar,Lime and gypsum advice,1018,Integer constant plus one,1,2,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+910,motor.js,recomendar,Lime and gypsum advice,1018,Deleted statement,"prnt = Math.max(num(prnt) || 80, 1);",;,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+911,motor.js,recomendar,Lime and gypsum advice,1019,Integer constant plus one,20,21,0,0,1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,none seen,5000,0.0
+912,motor.js,recomendar,Lime and gypsum advice,1019,Logical operator,||,&&,0,0,1,1,0,1,0,0,0,0,0,0,0,1,0,0,,none seen,3000,0.0
+913,motor.js,recomendar,Lime and gypsum advice,1019,Deleted statement,profundidadeCm = num(profundidadeCm) || 20;,;,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+914,motor.js,recomendar,Lime and gypsum advice,1020,Integer constant plus one,20,21,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,,number or decision,3000,60.3
+915,motor.js,recomendar,Lime and gypsum advice,1020,Arithmetic operator,/,*,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,,number or decision,3000,60.333
+916,motor.js,recomendar,Lime and gypsum advice,1021,Inverted comparison,!==,===,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,,number or decision,3000,74.767
+917,motor.js,recomendar,Lime and gypsum advice,1021,Inverted comparison,!==,===,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,,number or decision,3000,56.167
+918,motor.js,recomendar,Lime and gypsum advice,1021,Logical operator,&&,||,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,1,,number or decision,3000,37.233
+919,motor.js,recomendar,Lime and gypsum advice,1021,Inverted comparison,!==,===,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,,number or decision,3000,74.8
+920,motor.js,recomendar,Lime and gypsum advice,1021,Logical operator,&&,||,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,number or decision,5000,37.3
+921,motor.js,recomendar,Lime and gypsum advice,1021,Inverted comparison,!==,===,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,,number or decision,3000,56.167
+922,motor.js,recomendar,Lime and gypsum advice,1021,Logical operator,&&,||,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,number or decision,5000,43.66
+923,motor.js,recomendar,Lime and gypsum advice,1023,Minimum and maximum,max,min,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,,number or decision,3000,67.1
+924,motor.js,recomendar,Lime and gypsum advice,1023,Integer constant plus one,0,1,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,,number or decision,3000,53.1
+925,motor.js,recomendar,Lime and gypsum advice,1023,Arithmetic operator,-,+,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,,number or decision,3000,83.267
+926,motor.js,recomendar,Lime and gypsum advice,1023,Arithmetic operator,*,/,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,,number or decision,3000,60.233
+927,motor.js,recomendar,Lime and gypsum advice,1023,Arithmetic operator,/,*,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,,number or decision,3000,60.333
+928,motor.js,recomendar,Lime and gypsum advice,1023,Arithmetic operator,*,/,0,0,1,1,0,1,0,1,1,0,1,0,0,1,0,0,,none seen,3000,0.0
+929,motor.js,recomendar,Lime and gypsum advice,1024,Swapped arguments,"v1, t","t, v1",0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,,number or decision,3000,70.767
+930,motor.js,recomendar,Lime and gypsum advice,1028,Removed negation,!,!!,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,100.0
+931,motor.js,recomendar,Lime and gypsum advice,1028,Swapped arguments,"q.v_pct.max, t","t, q.v_pct.max",0,0,1,1,0,1,0,1,0,0,1,0,1,0,0,0,,number or decision,3000,43.833
+932,motor.js,recomendar,Lime and gypsum advice,1028,Swapped arguments,"q.v_pct.min, t","t, q.v_pct.min",0,0,1,1,0,1,0,1,0,0,1,0,1,0,0,0,,number or decision,3000,43.833
+933,motor.js,recomendar,Lime and gypsum advice,1028,Deleted statement,"calagem.faixa_t_ha = [dose(q.v_pct.max, t), dose(q.v_pct.min, t)];",;,0,0,1,1,0,1,0,1,0,0,1,0,1,0,0,0,,number or decision,3000,43.833
+934,motor.js,recomendar,Lime and gypsum advice,1029,Inverted comparison,===,!==,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,number or decision,5000,18.32
+935,motor.js,recomendar,Lime and gypsum advice,1030,Constant plus 1%,0.05,0.0505,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+936,motor.js,recomendar,Lime and gypsum advice,1030,Swapped digits,0.05,0.5,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,,number or decision,3000,3.667
+937,motor.js,recomendar,Lime and gypsum advice,1030,Comparison boundary,<=,<,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+938,motor.js,recomendar,Lime and gypsum advice,1030,Inverted comparison,<=,>,0,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,,number or decision,3000,42.8
+939,motor.js,recomendar,Lime and gypsum advice,1030,Inverted comparison,!==,===,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,number or decision,5000,18.32
+940,motor.js,recomendar,Lime and gypsum advice,1030,Constant plus 1%,6.5,6.565,0,0,1,1,0,1,0,1,0,0,1,0,0,0,0,0,0,number or decision,5000,4.12
+941,motor.js,recomendar,Lime and gypsum advice,1030,Swapped digits,6.5,5.6,0,0,1,1,0,1,0,1,0,0,1,0,0,0,0,0,0,number or decision,5000,8.14
+942,motor.js,recomendar,Lime and gypsum advice,1030,Comparison boundary,>=,>,0,0,1,1,0,1,0,1,0,0,1,0,0,0,0,0,0,number or decision,5000,4.12
+943,motor.js,recomendar,Lime and gypsum advice,1030,Inverted comparison,>=,<,0,0,1,1,0,1,0,1,0,0,1,0,1,0,0,0,,number or decision,3000,43.233
+944,motor.js,recomendar,Lime and gypsum advice,1030,Logical operator,&&,||,0,0,1,1,0,1,0,1,0,0,1,0,1,0,0,0,,number or decision,3000,24.567
+945,motor.js,recomendar,Lime and gypsum advice,1030,Logical operator,||,&&,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,number or decision,5000,18.62
+946,motor.js,recomendar,Lime and gypsum advice,1031,Deleted statement,"calagem.texto = ""Calagem não necessária para esta cultura (V% já atende ou pH ≥ 6,5)."";",;,0,0,1,1,0,1,0,0,1,0,1,0,0,0,0,0,0,message,5000,0.0
+947,motor.js,recomendar,Lime and gypsum advice,1032,Integer constant plus one,0,1,0,0,1,1,0,1,0,0,1,0,1,0,0,1,0,1,,number or decision,3000,57.567
+948,motor.js,recomendar,Lime and gypsum advice,1032,Deleted statement,calagem.dose_t_ha = 0;,;,0,0,1,1,0,1,0,0,1,0,1,0,0,0,0,0,0,number or decision,5000,18.84
+949,motor.js,recomendar,Lime and gypsum advice,1034,Integer constant plus one,1,2,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+950,motor.js,recomendar,Lime and gypsum advice,1034,Integer constant plus one,0,1,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+951,motor.js,recomendar,Lime and gypsum advice,1034,Deleted statement,"calagem.texto = ""Aplicar ≈ "" + nc.toFixed(1).replace(""."", "","") + "" t/ha de calcário (PRNT "" + prnt.toFixed(0) +
+        ""%), de preferência dolomítico (fornece Ca e Mg), 60 a 90 dias antes do plantio."";",;,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+952,motor.js,recomendar,Lime and gypsum advice,1038,Logical operator,||,&&,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,60.933
+953,motor.js,recomendar,Lime and gypsum advice,1038,Logical operator,||,&&,1,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,,number or decision,3000,47.767
+954,motor.js,recomendar,Lime and gypsum advice,1039,Inverted comparison,!==,===,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,number or decision,5000,16.48
+955,motor.js,recomendar,Lime and gypsum advice,1039,Inverted comparison,!==,===,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,9.867
+956,motor.js,recomendar,Lime and gypsum advice,1039,Logical operator,&&,||,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,6.9
+957,motor.js,recomendar,Lime and gypsum advice,1039,Inverted comparison,===,!==,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,70.867
+958,motor.js,recomendar,Lime and gypsum advice,1039,Inverted comparison,===,!==,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,44.3
+959,motor.js,recomendar,Lime and gypsum advice,1039,Logical operator,||,&&,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,32.433
+960,motor.js,recomendar,Lime and gypsum advice,1039,Integer constant plus one,75,76,0,0,1,1,0,1,0,1,1,0,0,0,1,0,0,0,,number or decision,3000,32.433
+961,motor.js,recomendar,Lime and gypsum advice,1039,Swapped digits,75,57,0,0,1,1,0,1,0,1,1,0,0,0,1,0,0,0,,number or decision,3000,32.433
+962,motor.js,recomendar,Lime and gypsum advice,1039,Integer constant plus one,50,51,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,41.367
+963,motor.js,recomendar,Lime and gypsum advice,1040,Arithmetic operator,*,/,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,73.8
+964,motor.js,recomendar,Lime and gypsum advice,1040,Integer constant plus one,1000,1001,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,73.8
+965,motor.js,recomendar,Lime and gypsum advice,1040,Arithmetic operator,/,*,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,73.8
+966,motor.js,recomendar,Lime and gypsum advice,1040,Integer constant plus one,0,1,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+967,motor.js,recomendar,Lime and gypsum advice,1040,Integer constant plus one,1,2,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+968,motor.js,recomendar,Lime and gypsum advice,1041,Inverted comparison,!==,===,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,41.167
+969,motor.js,recomendar,Lime and gypsum advice,1041,Integer constant plus one,20,21,0,0,1,1,0,1,0,1,0,0,0,0,0,0,0,0,0,number or decision,5000,0.5
+970,motor.js,recomendar,Lime and gypsum advice,1041,Comparison boundary,>,>=,0,0,1,1,0,1,0,1,0,0,0,0,0,0,0,0,0,number or decision,5000,5.06
+971,motor.js,recomendar,Lime and gypsum advice,1041,Inverted comparison,>,<=,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,number or decision,3000,56.033
+972,motor.js,recomendar,Lime and gypsum advice,1041,Logical operator,&&,||,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,number or decision,3000,14.867
+973,motor.js,recomendar,Lime and gypsum advice,1041,Integer constant plus one,0,1,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,message,3000,0.0
+974,motor.js,recomendar,Lime and gypsum advice,1042,Inverted comparison,!==,===,1,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,,number or decision,3000,42.167
+975,motor.js,recomendar,Lime and gypsum advice,1042,Constant plus 1%,0.5,0.505,0,0,1,1,0,1,0,1,0,0,0,0,0,0,0,0,0,number or decision,5000,3.14
+976,motor.js,recomendar,Lime and gypsum advice,1042,Swapped digits,0.5,5,0,0,1,1,0,1,0,1,0,0,0,0,0,0,0,0,1,number or decision,5000,24.96
+977,motor.js,recomendar,Lime and gypsum advice,1042,Comparison boundary,<,<=,0,0,1,1,0,1,0,1,0,0,0,0,0,0,0,0,0,number or decision,5000,3.14
+978,motor.js,recomendar,Lime and gypsum advice,1042,Inverted comparison,<,>=,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,number or decision,3000,32.333
+979,motor.js,recomendar,Lime and gypsum advice,1042,Logical operator,&&,||,1,0,1,1,0,1,0,1,0,0,0,0,1,1,0,1,,number or decision,3000,70.033
+980,motor.js,recomendar,Lime and gypsum advice,1042,Integer constant plus one,1,2,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,message,3000,0.0
+981,motor.js,recomendar,Lime and gypsum advice,1043,Inverted comparison,===,!==,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,76.233
+982,motor.js,recomendar,Lime and gypsum advice,1043,Deleted statement,"semGesso = ""o cultivo é em solo alagado"";",;,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,message,3000,0.0
+983,motor.js,recomendar,Lime and gypsum advice,1045,Deleted statement,"gessagem = { dose_t_ha: doseG, medida: true, texto: ""Subsolo pobre, medido na camada de baixo: "" + sinais.join("" e "") + "". Aplicar gesso agrícola: "" + contaG };",;,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,number or decision,3000,45.0
+984,motor.js,recomendar,Lime and gypsum advice,1046,Inverted comparison,!==,===,1,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,,number or decision,3000,48.767
+985,motor.js,recomendar,Lime and gypsum advice,1047,Integer constant plus one,0,1,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,message,3000,0.0
+986,motor.js,recomendar,Lime and gypsum advice,1047,Inverted comparison,===,!==,1,0,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,"refusal, crash or endless loop",3000,6.4
+987,motor.js,recomendar,Lime and gypsum advice,1047,Integer constant plus one,1,2,0,0,1,1,0,1,0,0,0,0,0,0,0,0,0,0,1,message,5000,0.0
+988,motor.js,recomendar,Lime and gypsum advice,1047,Deleted statement,"semGesso = ""a camada de baixo tem saturação por Al de "" + mB.toFixed(0) + ""%"" + (caB === null ? ""; falta medir o cálcio dela"" : "" e cálcio de "" + caB.toFixed(1).replace(""."", "","") + "" cmolc/dm³"");",;,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,0,,message,3000,0.0
+989,motor.js,recomendar,Lime and gypsum advice,1048,Integer constant plus one,20,21,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,number or decision,5000,0.78
+990,motor.js,recomendar,Lime and gypsum advice,1048,Comparison boundary,>=,>,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,number or decision,5000,0.66
+991,motor.js,recomendar,Lime and gypsum advice,1048,Inverted comparison,>=,<,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,number or decision,3000,37.067
+992,motor.js,recomendar,Lime and gypsum advice,1049,Integer constant plus one,0,1,0,0,1,1,0,1,0,1,0,0,1,0,1,0,0,0,,message,3000,0.0
+993,motor.js,recomendar,Lime and gypsum advice,1049,Deleted statement,"gessagem = { dose_t_ha: doseG, medida: false, texto: ""Provável subsolo ácido (saturação por Al ≈ "" + mEst.toFixed(0) +
+        ""%). Se a análise de 20 a 60 cm confirmar Ca < 0,5 cmolc/dm³ ou m > 20%, aplicar gesso agrícola: "" + contaG };",;,0,0,1,1,0,1,0,1,0,0,1,0,1,0,0,0,,number or decision,3000,28.8
+994,motor.js,recomendar,Lime and gypsum advice,1051,Deleted statement,"semGesso = ""sem sinal de subsolo ácido com alumínio"";",;,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+995,motor.js,recomendar,Lime and gypsum advice,1053,Inverted comparison,===,!==,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+996,motor.js,recomendar,Lime and gypsum advice,1053,Inverted comparison,===,!==,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+997,motor.js,recomendar,Lime and gypsum advice,1053,Logical operator,||,&&,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+998,motor.js,recomendar,Lime and gypsum advice,1054,Integer constant plus one,0,1,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,message,5000,0.0
+999,motor.js,recomendar,Lime and gypsum advice,1054,Comparison boundary,>=,>,0,0,1,1,0,1,0,1,1,0,1,0,0,0,0,0,0,message,5000,0.0
+1000,motor.js,recomendar,Lime and gypsum advice,1054,Inverted comparison,>=,<,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+1001,motor.js,recomendar,Lime and gypsum advice,1055,Inverted comparison,===,!==,0,0,1,1,0,1,0,1,1,0,1,0,1,0,0,0,,message,3000,0.0
+1002,criterios.js,observar,Observations for the class criteria,62,Logical operator,||,&&,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,,number or decision,3000,99.7
+1003,criterios.js,observar,Observations for the class criteria,62,Inverted comparison,===,!==,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,100.0
+1004,criterios.js,observar,Observations for the class criteria,63,Inverted comparison,!==,===,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,41.533
+1005,criterios.js,observar,Observations for the class criteria,63,Inverted comparison,!==,===,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,41.467
+1006,criterios.js,observar,Observations for the class criteria,63,Logical operator,&&,||,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,number or decision,5000,24.92
+1007,criterios.js,observar,Observations for the class criteria,63,Arithmetic operator,*,/,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,28.633
+1008,criterios.js,observar,Observations for the class criteria,63,Integer constant plus one,100,101,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,number or decision,5000,29.18
+1009,criterios.js,observar,Observations for the class criteria,63,Arithmetic operator,/,*,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,28.9
+1010,criterios.js,observar,Observations for the class criteria,64,Inverted comparison,!==,===,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,23.233
+1011,criterios.js,observar,Observations for the class criteria,64,Comparison boundary,>=,>,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,number or decision,5000,0.34
+1012,criterios.js,observar,Observations for the class criteria,64,Inverted comparison,>=,<,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,27.467
+1013,criterios.js,observar,Observations for the class criteria,64,Logical operator,&&,||,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,16.733
+1014,criterios.js,observar,Observations for the class criteria,64,Inverted comparison,!==,===,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,33.767
+1015,criterios.js,observar,Observations for the class criteria,64,Logical operator,&&,||,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,56.333
+1016,criterios.js,observar,Observations for the class criteria,64,Integer constant plus one,100,101,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,number or decision,5000,23.16
+1017,criterios.js,observar,Observations for the class criteria,64,Arithmetic operator,*,/,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,23.067
+1018,criterios.js,observar,Observations for the class criteria,64,Arithmetic operator,/,*,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,23.233
+1019,criterios.js,observar,Observations for the class criteria,65,Inverted comparison,!==,===,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,100.0
+1020,criterios.js,observar,Observations for the class criteria,65,Inverted comparison,!==,===,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,100.0
+1021,criterios.js,observar,Observations for the class criteria,65,Inverted comparison,!==,===,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,59.6
+1022,criterios.js,observar,Observations for the class criteria,65,Inverted comparison,!==,===,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,47.867
+1023,criterios.js,observar,Observations for the class criteria,65,Logical operator,&&,||,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,49.5
+1024,criterios.js,observar,Observations for the class criteria,65,Integer constant plus one,100,101,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,number or decision,5000,0.18
+1025,criterios.js,observar,Observations for the class criteria,65,Comparison boundary,<,<=,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,number or decision,5000,0.18
+1026,criterios.js,observar,Observations for the class criteria,65,Inverted comparison,<,>=,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,29.233
+1027,criterios.js,observar,Observations for the class criteria,65,Logical operator,&&,||,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,70.8
+1028,criterios.js,observar,Observations for the class criteria,65,Arithmetic operator,*,/,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,28.9
+1029,criterios.js,observar,Observations for the class criteria,65,Integer constant plus one,100,101,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,number or decision,5000,29.18
+1030,criterios.js,observar,Observations for the class criteria,65,Arithmetic operator,-,+,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,28.9
+1031,criterios.js,observar,Observations for the class criteria,65,Arithmetic operator,/,*,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,28.6
+1032,criterios.js,observar,Observations for the class criteria,66,Inverted comparison,===,!==,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,100.0
+1033,criterios.js,observar,Observations for the class criteria,66,Integer constant plus one,1,2,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,23.233
+1034,criterios.js,observar,Observations for the class criteria,66,Arithmetic operator,-,+,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,23.233
+1035,criterios.js,observar,Observations for the class criteria,66,Arithmetic operator,*,/,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,23.233
+1036,criterios.js,observar,Observations for the class criteria,66,Integer constant plus one,1,2,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,23.233
+1037,criterios.js,observar,Observations for the class criteria,66,Arithmetic operator,+,-,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,23.233
+1038,criterios.js,observar,Observations for the class criteria,66,Arithmetic operator,*,/,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,23.233
+1039,criterios.js,observar,Observations for the class criteria,66,Logical operator,||,&&,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,100.0
+1040,criterios.js,observar,Observations for the class criteria,67,Inverted comparison,===,!==,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,100.0
+1041,criterios.js,observar,Observations for the class criteria,67,Logical operator,||,&&,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,100.0
+1042,criterios.js,observar,Observations for the class criteria,67,Logical operator,||,&&,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,100.0
+1043,criterios.js,observar,Observations for the class criteria,67,Logical operator,||,&&,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,100.0
+1044,criterios.js,observar,Observations for the class criteria,68,Logical operator,||,&&,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,,number or decision,3000,100.0
+1045,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Inverted comparison,===,!==,1,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,40.467
+1046,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Inverted comparison,===,!==,1,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,30.0
+1047,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Logical operator,||,&&,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,10.467
+1048,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Inverted comparison,===,!==,1,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,39.9
+1049,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Logical operator,||,&&,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,9.9
+1050,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Inverted comparison,===,!==,1,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,42.033
+1051,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Logical operator,||,&&,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,21.933
+1052,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Integer constant plus one,0,1,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,0.5
+1053,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Comparison boundary,<=,<,0,1,0,1,0,1,1,0,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+1054,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Inverted comparison,<=,>,1,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,30.0
+1055,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Logical operator,||,&&,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,12.033
+1056,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Integer constant plus one,100,101,0,1,0,1,0,1,1,0,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+1057,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Comparison boundary,>=,>,0,1,0,1,0,1,1,0,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+1058,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Inverted comparison,>=,<,1,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,30.0
+1059,criterios.js,calagem,"Lime from Al, Ca and Mg",221,Logical operator,||,&&,0,1,0,1,0,1,1,0,1,0,1,0,0,0,0,0,0,none seen,5000,0.0
+1060,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Arithmetic operator,*,/,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,29.833
+1061,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Integer constant plus one,100,101,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,30.0
+1062,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Arithmetic operator,/,*,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,30.0
+1063,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Arithmetic operator,*,/,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,29.8
+1064,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Integer constant plus one,100,101,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,29.8
+1065,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Arithmetic operator,-,+,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,29.8
+1066,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Arithmetic operator,/,*,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,29.8
+1067,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Minimum and maximum,max,min,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,30.0
+1068,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Integer constant plus one,0,1,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,4.933
+1069,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Inverted comparison,===,!==,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,17.967
+1070,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Integer constant plus one,0,1,0,1,0,1,0,1,1,0,1,0,1,0,0,1,0,0,,number or decision,3000,12.033
+1071,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Arithmetic operator,*,/,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,17.667
+1072,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Arithmetic operator,-,+,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,,number or decision,3000,17.967
+1073,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Integer constant plus one,100,101,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,29.9
+1074,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Arithmetic operator,/,*,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,29.9
+1075,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Comparison boundary,<,<=,0,1,0,1,0,1,1,0,1,0,1,0,0,0,0,0,0,number or decision,5000,0.32
+1076,criterios.js,calagem,"Lime from Al, Ca and Mg",222,Inverted comparison,<,>=,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,30.0
+1077,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Minimum and maximum,max,min,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,4.6
+1078,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Integer constant plus one,2,3,0,1,0,1,0,1,1,0,1,0,1,0,0,1,0,1,,number or decision,3000,4.1
+1079,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Arithmetic operator,*,/,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,4.6
+1080,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Arithmetic operator,-,+,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,2.333
+1081,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Integer constant plus one,2,3,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,25.333
+1082,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Arithmetic operator,*,/,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,25.4
+1083,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Minimum and maximum,max,min,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,25.367
+1084,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Integer constant plus one,0,1,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,21.3
+1085,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Arithmetic operator,-,+,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,25.133
+1086,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Arithmetic operator,+,-,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,7.2
+1087,criterios.js,calagem,"Lime from Al, Ca and Mg",223,Arithmetic operator,*,/,0,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,,number or decision,3000,30.0
+1088,criterios.js,calagem,"Lime from Al, Ca and Mg",224,Inverted comparison,===,!==,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,30.0
+1089,criterios.js,calagem,"Lime from Al, Ca and Mg",224,Comparison boundary,<,<=,0,1,0,1,0,1,1,0,1,0,1,0,0,0,0,0,0,number or decision,5000,0.02
+1090,criterios.js,calagem,"Lime from Al, Ca and Mg",224,Inverted comparison,<,>=,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,25.4
+1091,criterios.js,calagem,"Lime from Al, Ca and Mg",224,Minimum and maximum,min,max,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,30.0
+1092,criterios.js,calagem,"Lime from Al, Ca and Mg",224,Integer constant plus one,100,101,0,1,0,1,0,1,1,0,1,0,1,0,0,0,0,0,0,number or decision,5000,18.8
+1093,criterios.js,calagem,"Lime from Al, Ca and Mg",224,Arithmetic operator,*,/,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,29.9
+1094,criterios.js,calagem,"Lime from Al, Ca and Mg",224,Arithmetic operator,/,*,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,11.233
+1095,criterios.js,calagem,"Lime from Al, Ca and Mg",224,Arithmetic operator,+,-,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,29.9
+1096,criterios.js,calagem,"Lime from Al, Ca and Mg",225,Comparison boundary,<,<=,0,1,0,1,0,1,1,0,1,0,1,0,0,0,0,0,0,number or decision,5000,0.16
+1097,criterios.js,calagem,"Lime from Al, Ca and Mg",225,Inverted comparison,<,>=,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,30.0
+1098,criterios.js,calagem,"Lime from Al, Ca and Mg",225,Comparison boundary,>,>=,0,1,0,1,0,1,1,0,1,0,1,0,0,0,0,0,0,number or decision,5000,0.2
+1099,criterios.js,calagem,"Lime from Al, Ca and Mg",225,Inverted comparison,>,<=,0,1,0,1,0,1,1,0,1,0,1,1,0,0,0,0,,number or decision,3000,25.333

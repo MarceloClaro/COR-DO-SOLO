@@ -1,0 +1,38 @@
+﻿coluna;o que é
+linha_na_amostra;posição do perfil na amostra de 5.390, na ordem do programa gerar_referencia_solos.py
+levantamento;número do levantamento (sem o título)
+bioma;bioma do lugar
+"classe; ordem";classe e ordem registradas no BDSolos, atualizadas pelo programa do projeto
+ordem_certa_ABCDEFG;1 quando a ordem mais provável é a registrada, com a combinação ABCDEFG de observações
+"classe_certa_…; tres_primeiras_…";o mesmo para a classe e para as três primeiras classes
+chance_da_certa_…;probabilidade dada à classe registrada
+ABCDEFG;sete dígitos, 1 = observação usada. Da direita para a esquerda: textura, gradiente, profundidade, drenagem, estrutura, cerosidade e relevo
+textura;0 = arenosa
+textura;1 = média
+textura;2 = argilosa
+textura;3 = muito argilosa
+gradiente;0 = abaixo de 1,2
+gradiente;1 = 1,2 a 1,5
+gradiente;2 = 1,5 a 1,8
+gradiente;3 = 1,8 a 2,5
+gradiente;4 = 2,5 ou mais
+profundidade;0 = até 50 cm
+profundidade;1 = de 50 a 100 cm
+profundidade;2 = mais de 100 cm
+drenagem;0 = boa
+drenagem;1 = moderada
+drenagem;2 = imperfeita
+drenagem;3 = má
+estrutura;0 = grãos soltos
+estrutura;1 = granular
+estrutura;2 = blocos
+estrutura;3 = prismas
+estrutura;4 = maciça
+cerosidade;0 = ausente
+cerosidade;1 = fraca
+cerosidade;2 = nítida
+relevo;0 = plano
+relevo;1 = suave ondulado
+relevo;2 = ondulado
+relevo;3 = forte ondulado
+relevo;4 = montanhoso

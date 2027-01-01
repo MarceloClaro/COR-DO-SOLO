@@ -1,0 +1,35 @@
+{
+  "doi": "10.36334/modsim.2013.c8.leighton",
+  "titulo": "Comparative code verification using redundancy in a system for national scale hydrological modelling",
+  "autores": [
+    "Leighton, B.",
+    "Penton, D.",
+    "Stenson, M.",
+    "Manser, P.",
+    "Perraud, J.-M.",
+    "Vleeshouwer, J.",
+    "Collins, D.",
+    "Bridgart, R.",
+    "Mirza, F.",
+    "Kim, S."
+  ],
+  "ano": 2013,
+  "fonte": "International Congress on Modelling and Simulation (MODSIM)",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.270713+00:00",
+  "hash_resposta": "879f89be7d36cacb27bbf4eb683c96186f8bb0da7bab2ea432da8224f42806c1",
+  "allowed": false,
+  "referencia_abnt": "LEIGHTON, B. et al. Comparative code verification using redundancy in a system for national scale hydrological modelling. In: MODSIM2013, 20TH INTERNATIONAL CONGRESS ON MODELLING AND SIMULATION. Proceedings [...]. [S. l.]: MSSANZ, 2013. p. 894-900. DOI: https://doi.org/10.36334/modsim.2013.c8.leighton.",
+  "doi_conferido": {
+    "doi": "10.36334/modsim.2013.c8.leighton",
+    "url": "https://doi.org/10.36334/modsim.2013.c8.leighton",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.mssanz.org.au/modsim2013/C8/leighton.pdf"
+  },
+  "como_foi_lida": "Texto completo em cópia aberta, que não pode ser distribuída aqui. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

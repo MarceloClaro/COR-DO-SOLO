@@ -1,0 +1,27 @@
+{
+  "doi": "10.1109/arith.2011.40",
+  "titulo": "Flocq: a unified library for proving floating-point algorithms in Coq",
+  "autores": [
+    "Boldo, S.",
+    "Melquiond, G."
+  ],
+  "ano": 2011,
+  "fonte": "IEEE Symposium on Computer Arithmetic (ARITH)",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.235549+00:00",
+  "hash_resposta": "224534dc96366bbc055b8fafaf9b33fac6bafc4386b10b7c09bf839c5b619b37",
+  "allowed": false,
+  "referencia_abnt": "BOLDO, S.; MELQUIOND, G. Flocq: a unified library for proving floating-point algorithms in Coq. In: 2011 IEEE 20TH SYMPOSIUM ON COMPUTER ARITHMETIC. Proceedings [...]. [S. l.]: IEEE, 2011. p. 243-252. DOI: https://doi.org/10.1109/ARITH.2011.40.",
+  "doi_conferido": {
+    "doi": "10.1109/ARITH.2011.40",
+    "url": "https://doi.org/10.1109/ARITH.2011.40",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://ieeexplore.ieee.org/document/5992132/"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

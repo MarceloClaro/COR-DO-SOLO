@@ -1,0 +1,31 @@
+{
+  "doi": "10.1590/1678-992x-2019-0227",
+  "titulo": "Digital soil class mapping in Brazil: a systematic review",
+  "autores": [
+    "Coelho, F. F.",
+    "Giasson, É.",
+    "Campos, A. R.",
+    "Tiecher, T.",
+    "Costa, J. J. F.",
+    "Coblinski, J. A."
+  ],
+  "ano": 2021,
+  "fonte": "Scientia Agricola",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://www.scielo.br/j/sa/a/YfN4xN33zCj8SBGw4TrwD3s/?format=pdf&lang=en",
+  "pdf_sha256": "84942876fa9120a9e699e7b514da4dc7641036fba4ba10e2ce229eda7f799889",
+  "data_consulta": "2026-12-29T03:31:04.227131+00:00",
+  "hash_resposta": "6302bea3442ec1b1fcc3a58a8c6c996b17761ea8805a1df78203765c3ac2403a",
+  "allowed": true,
+  "referencia_abnt": "COELHO, F. F. et al. Digital soil class mapping in Brazil: a systematic review. Scientia Agricola, [S. l.], v. 78, n. 5, e20190227, 2021. DOI: https://doi.org/10.1590/1678-992X-2019-0227.",
+  "doi_conferido": {
+    "doi": "10.1590/1678-992X-2019-0227",
+    "url": "https://doi.org/10.1590/1678-992X-2019-0227",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://www.scielo.br/scielo.php?script=sci_arttext&pid=S0103-90162021000501401&tlng=en"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista (SciELO)"
+}

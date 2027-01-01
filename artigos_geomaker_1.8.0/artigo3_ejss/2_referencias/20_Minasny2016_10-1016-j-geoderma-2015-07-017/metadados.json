@@ -1,0 +1,27 @@
+{
+  "doi": "10.1016/j.geoderma.2015.07.017",
+  "titulo": "Digital soil mapping: a brief history and some lessons",
+  "autores": [
+    "Minasny, B.",
+    "McBratney, A. B."
+  ],
+  "ano": 2016,
+  "fonte": "Geoderma",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.407860+00:00",
+  "hash_resposta": "91b7f15cb5cd85381f290c06b0a7cb69dad1fbd940a73808f18a4d5d49636f0b",
+  "allowed": false,
+  "referencia_abnt": "MINASNY, B.; McBRATNEY, A. B. Digital soil mapping: a brief history and some lessons. Geoderma, Amsterdam, v. 264, p. 301-311, 2016. DOI: https://doi.org/10.1016/j.geoderma.2015.07.017.",
+  "doi_conferido": {
+    "doi": "10.1016/j.geoderma.2015.07.017",
+    "url": "https://doi.org/10.1016/j.geoderma.2015.07.017",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0016706115300276"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 26/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

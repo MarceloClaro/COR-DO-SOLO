@@ -1,0 +1,27 @@
+{
+  "doi": "10.20396/td.v16i0.8656092",
+  "titulo": "O uso de aplicativos para o ensino de Geociências na educação básica",
+  "autores": [
+    "München, S. V.",
+    "Schwanke, C."
+  ],
+  "ano": 2020,
+  "fonte": "Terrae Didatica",
+  "licenca": "CC BY-NC 4.0",
+  "pdf_url": "https://periodicos.sbu.unicamp.br/ojs/index.php/td/article/download/8656092/22274",
+  "pdf_sha256": "e72fa41ad6988df10f2abc3243954166aba44483a9554b10c55c29950a099a88",
+  "data_consulta": "2026-12-29T03:31:04.471279+00:00",
+  "hash_resposta": "4160607ed3027b49a8580d0fa35dde7e877a86ec1e729f08839a8c8bbb262bf7",
+  "allowed": true,
+  "referencia_abnt": "MÜNCHEN, S. V.; SCHWANKE, C. O uso de aplicativos para o ensino de Geociências na educação básica. Terrae Didatica, Campinas, v. 16, e020012, 2020. DOI: https://doi.org/10.20396/td.v16i0.8656092.",
+  "doi_conferido": {
+    "doi": "10.20396/td.v16i0.8656092",
+    "url": "https://doi.org/10.20396/td.v16i0.8656092",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://periodicos.sbu.unicamp.br/ojs/index.php/td/article/view/8656092"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

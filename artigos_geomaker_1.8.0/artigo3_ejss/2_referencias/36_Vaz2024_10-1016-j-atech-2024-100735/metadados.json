@@ -1,0 +1,28 @@
+{
+  "doi": "10.1016/j.atech.2024.100735",
+  "titulo": "SmartSolos Expert: an expert system for Brazilian soil classification",
+  "autores": [
+    "Vaz, G. J.",
+    "Silva Neto, L. F. da",
+    "Barbedo, J. G. A."
+  ],
+  "ano": 2024,
+  "fonte": "Smart Agricultural Technology",
+  "licenca": "CC BY-NC 4.0",
+  "pdf_url": "http://www.alice.cnptia.embrapa.br/bitstream/doc/1172050/1/AP-SmartSolos-Expert-2025.pdf",
+  "pdf_sha256": "65513cc4847a4133745c043f059d22d524b74ced6262514dc7272e83ba7c097c",
+  "data_consulta": "2026-12-29T03:31:04.529520+00:00",
+  "hash_resposta": "30005d08efe5cc84c7562a1cea4c6e5d441cf7140e4fc1633afd241f7504038a",
+  "allowed": true,
+  "referencia_abnt": "VAZ, G. J.; SILVA NETO, L. F. da; BARBEDO, J. G. A. SmartSolos Expert: an expert system for Brazilian soil classification. Smart Agricultural Technology, [S. l.], v. 10, 100735, 2024. DOI: https://doi.org/10.1016/j.atech.2024.100735.",
+  "doi_conferido": {
+    "doi": "10.1016/j.atech.2024.100735",
+    "url": "https://doi.org/10.1016/j.atech.2024.100735",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S2772375524003393"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

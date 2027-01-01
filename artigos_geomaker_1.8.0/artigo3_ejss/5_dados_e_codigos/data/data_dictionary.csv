@@ -1,0 +1,39 @@
+﻿column;meaning
+profiles: row;position of the profile in the sample, in the order of the program gerar_referencia_solos.py
+profiles: survey;number of the soil survey (without its title)
+profiles: fold;fold in which the profile was held out (whole surveys)
+profiles: latitude, longitude;"degrees; own coordinate or, when absent, that of the municipality"
+profiles: class, order;recorded in BDSolos, updated to the current names by the program
+profiles: hue_number;moist colour at 50 cm: 0 = 10R, 2.5 = 2.5YR, 5 = 5YR, 7.5 = 7.5YR, 10 = 10YR, and so on
+profiles: value, chroma, neutral;"Munsell value and chroma; neutral = 1 for colours without hue"
+probabilities: draw;draw of the simulated colour error (sigma = 4.0 per CIELAB channel)
+probabilities: other columns;probability of each class, profile not used in the fit
+texture;0 = sandy
+texture;1 = medium
+texture;2 = clayey
+texture;3 = very clayey
+textural_gradient;0 = below 1.2
+textural_gradient;1 = 1.2 to 1.5
+textural_gradient;2 = 1.5 to 1.8
+textural_gradient;3 = 1.8 to 2.5
+textural_gradient;4 = 2.5 or more
+depth;0 = up to 50 cm
+depth;1 = 50 to 100 cm
+depth;2 = more than 100 cm
+drainage;0 = good
+drainage;1 = moderate
+drainage;2 = imperfect
+drainage;3 = poor
+structure;0 = loose grains
+structure;1 = granular
+structure;2 = blocks
+structure;3 = prisms
+structure;4 = massive
+waxiness;0 = absent
+waxiness;1 = weak
+waxiness;2 = clear
+relief;0 = flat
+relief;1 = gently undulating
+relief;2 = undulating
+relief;3 = strongly undulating
+relief;4 = mountainous

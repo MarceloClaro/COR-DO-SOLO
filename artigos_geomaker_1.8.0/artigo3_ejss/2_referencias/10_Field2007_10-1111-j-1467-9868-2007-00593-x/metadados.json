@@ -1,0 +1,27 @@
+{
+  "doi": "10.1111/j.1467-9868.2007.00593.x",
+  "titulo": "Bootstrapping clustered data",
+  "autores": [
+    "Field, C. A.",
+    "Welsh, A. H."
+  ],
+  "ano": 2007,
+  "fonte": "Journal of the Royal Statistical Society: Series B (Statistical Methodology)",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.252427+00:00",
+  "hash_resposta": "22e357a9f61b2e4596e6e0c372b4587183386b7d876a204b6e9f6d97e29f2234",
+  "allowed": false,
+  "referencia_abnt": "FIELD, C. A.; WELSH, A. H. Bootstrapping clustered data. Journal of the Royal Statistical Society: Series B (Statistical Methodology), [S. l.], v. 69, n. 3, p. 369-390, 2007. DOI: https://doi.org/10.1111/j.1467-9868.2007.00593.x.",
+  "doi_conferido": {
+    "doi": "10.1111/j.1467-9868.2007.00593.x",
+    "url": "https://doi.org/10.1111/j.1467-9868.2007.00593.x",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://academic.oup.com/jrsssb/article/69/3/369/7109361"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

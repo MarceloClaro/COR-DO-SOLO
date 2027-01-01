@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "complex spatial interpolation methods do not contribute in improving quality of the simulation",
+    "pagina": "2 do PDF; 1 impressa",
+    "autor": "Gruber",
+    "ano": 2019,
+    "justificativa_relevancia": "Apoia a escolha do artigo por uma interpolação simples, já que modelos mais complexos ganharam no máximo 0,7 ponto de RMSE.",
+    "id_trecho_manuscrito": "A1-37"
+  }
+]

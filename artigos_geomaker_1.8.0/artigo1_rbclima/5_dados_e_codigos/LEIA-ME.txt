@@ -1,0 +1,30 @@
+DADOS E PROGRAMAS DO ARTIGO 1
+Erro da evapotranspiração de referência da NASA POWER no Brasil: decomposição por variável e correção por estações vizinhas
+
+ATENÇÃO: a avaliação da revista é cega. Esta pasta leva ao nome do autor pelo endereço do repositório. Não a envie com o manuscrito.
+Use-a para conferir os números e para o depósito público, depois da decisão da revista.
+
+1. O QUE HÁ AQUI
+dados/S1_erro_por_estacao.csv     477 estações: erro e viés da ET0 antes e depois da correção (mm por dia), vento medido e da POWER
+dados/S2_estacao_mes.csv          4.112 pares estação-mês: ET0 medida, da POWER, com o vento trocado e corrigida, fator e distância da vizinha
+dados/S3_aridez_por_estacao.csv   133 estações: chuva e ET0 do ano, índice e classe de aridez com cada ET0
+dados/dicionario.csv              o que é cada coluna e a unidade
+confere_numeros.py                refaz os números principais só com as três tabelas (alguns segundos)
+rastreabilidade_dos_numeros.csv   cada número do manuscrito, o valor calculado e o arquivo de onde ele sai
+programas/                        todos os programas das análises e das figuras, com os resultados que eles gravaram (.json)
+
+2. PARA CONFERIR SEM INSTALAR O PROJETO
+python3 confere_numeros.py        (Python 3 com numpy e pandas)
+
+3. PARA REFAZER TUDO DESDE OS DADOS PÚBLICOS
+a) Baixe o projeto pelo link anônimo [criar e inserir antes do envio], versão de 26 de dezembro de 2026: commit 7410687 (o commit e2a0ef7, do ramo principal, tem o mesmo conteúdo). Indique a pasta em COR_DO_SOLO.
+b) Baixe os dados com SOIL/ferramentas/baixar_estacoes.py, do projeto: estações do INMET (portal.inmet.gov.br/dadoshistoricos), normais
+   climatológicas do INMET e NASA POWER (power.larc.nasa.gov). Indique a pasta em DADOS_BRUTOS (os programas esperam a subpasta ajuste_et0).
+c) Rode, em programas/analises: a1_bruto.py, a1_analise.py, a1_extra.py, a1_ml_regiao.py, a1_exemplo.py, a1_ws10.py e a1_ws10_analise.py.
+d) Rode, em programas/figuras: fig_a1.py.
+As sementes são fixas. Os intervalos de confiança reamostram estações inteiras 2.000 vezes.
+
+4. ORIGEM E USO DOS DADOS
+Estações: Instituto Nacional de Meteorologia (INMET), dados públicos. NASA POWER: dados públicos, com citação da fonte.
+Os programas ainda não têm licença definida. A licença será definida antes do depósito público.
+Programas e textos foram preparados com apoio de inteligência artificial (Claude, Anthropic), sob a direção do autor.

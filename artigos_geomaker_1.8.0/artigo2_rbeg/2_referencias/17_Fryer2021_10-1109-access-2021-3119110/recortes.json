@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "in feature selection, the high correlation implies that one of the two features is redundant",
+    "pagina": "4 do PDF",
+    "autor": "Fryer",
+    "ano": 2021,
+    "justificativa_relevancia": "É o cuidado que levou o artigo a informar também a melhor sequência, e não só a média de Shapley.",
+    "id_trecho_manuscrito": "A2-28"
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "doi": "10.1016/j.envsoft.2006.01.004",
+  "titulo": "Ten iterative steps in development and evaluation of environmental models",
+  "autores": [
+    "Jakeman, A. J.",
+    "Letcher, R. A.",
+    "Norton, J. P."
+  ],
+  "ano": 2006,
+  "fonte": "Environmental Modelling & Software",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.263588+00:00",
+  "hash_resposta": "bd6812d55e25d60f079f4244186e1e94d6256d7861151c05abff9bf2ef4de1ba",
+  "allowed": false,
+  "referencia_abnt": "JAKEMAN, A. J.; LETCHER, R. A.; NORTON, J. P. Ten iterative steps in development and evaluation of environmental models. Environmental Modelling & Software, Oxford, v. 21, n. 5, p. 602-614, 2006. DOI: https://doi.org/10.1016/j.envsoft.2006.01.004.",
+  "doi_conferido": {
+    "doi": "10.1016/j.envsoft.2006.01.004",
+    "url": "https://doi.org/10.1016/j.envsoft.2006.01.004",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S1364815206000107"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 26/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

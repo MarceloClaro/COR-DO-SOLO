@@ -1,0 +1,28 @@
+{
+  "doi": "10.1111/ejss.70352",
+  "titulo": "Addressing the 10 pedometrics challenges",
+  "autores": [
+    "Brungard, C. W.",
+    "Salley, S. W.",
+    "Wadoux, A. M. J.-C."
+  ],
+  "ano": 2026,
+  "fonte": "European Journal of Soil Science",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.223240+00:00",
+  "hash_resposta": "d55b4b27d1985cd799c8e39f251d028f9a7402eed6434a1c47d187fb2977adbe",
+  "allowed": false,
+  "referencia_abnt": "BRUNGARD, C. W.; SALLEY, S. W.; WADOUX, A. M. J.-C. Addressing the 10 pedometrics challenges. European Journal of Soil Science, [S. l.], v. 77, n. 3, e70352, 2026. DOI: https://doi.org/10.1111/ejss.70352.",
+  "doi_conferido": {
+    "doi": "10.1111/ejss.70352",
+    "url": "https://doi.org/10.1111/ejss.70352",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://bsssjournals.onlinelibrary.wiley.com/doi/10.1111/ejss.70352"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

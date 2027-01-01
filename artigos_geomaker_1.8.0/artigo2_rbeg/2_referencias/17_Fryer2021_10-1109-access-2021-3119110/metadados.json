@@ -1,0 +1,28 @@
+{
+  "doi": "10.1109/access.2021.3119110",
+  "titulo": "Shapley values for feature selection: the good, the bad, and the axioms",
+  "autores": [
+    "Fryer, D.",
+    "Strümke, I.",
+    "Nguyen, H."
+  ],
+  "ano": 2021,
+  "fonte": "IEEE Access",
+  "licenca": "CC BY-NC-ND 4.0",
+  "pdf_url": "https://arxiv.org/pdf/2102.10936",
+  "pdf_sha256": "c6bc9b7851ce693842449b01274d556ef165bff94b3cf8963a18ff918547d61e",
+  "data_consulta": "2026-12-29T03:31:04.384988+00:00",
+  "hash_resposta": "01c05ed9acb361ebce0f00cb3f3413653d3b193690323d8c2d081cfce18f94db",
+  "allowed": true,
+  "referencia_abnt": "FRYER, D.; STRÜMKE, I.; NGUYEN, H. Shapley values for feature selection: the good, the bad, and the axioms. IEEE Access, [S. l.], v. 9, p. 144352-144360, 2021. DOI: https://doi.org/10.1109/ACCESS.2021.3119110.",
+  "doi_conferido": {
+    "doi": "10.1109/ACCESS.2021.3119110",
+    "url": "https://doi.org/10.1109/ACCESS.2021.3119110",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://ieeexplore.ieee.org/document/9565902/"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": "versão do arXiv (2102.10936v1); a referência é a do artigo publicado",
+  "licenca_confirmada_em": "registro do arXiv"
+}

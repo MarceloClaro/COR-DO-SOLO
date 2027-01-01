@@ -1,0 +1,27 @@
+{
+  "doi": "10.3389/feduc.2022.959776",
+  "titulo": "Field science in the age of online learning: dynamic instruction of techniques to assess soil physical properties",
+  "autores": [
+    "Hinckley, E.-L. S.",
+    "Fendorf, S."
+  ],
+  "ano": 2022,
+  "fonte": "Frontiers in Education",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://www.frontiersin.org/articles/10.3389/feduc.2022.959776/pdf",
+  "pdf_sha256": "38cd9c1b26576e80e04d2da3b49e93852ed89386f5712d8f8db654ee96db23c0",
+  "data_consulta": "2026-12-29T03:31:04.392840+00:00",
+  "hash_resposta": "d5d97f03986bedfa10ebcf049ed25c650f189d6583278552ae410d7c6e2b11db",
+  "allowed": true,
+  "referencia_abnt": "HINCKLEY, E.-L. S.; FENDORF, S. Field science in the age of online learning: dynamic instruction of techniques to assess soil physical properties. Frontiers in Education, Lausanne, v. 7, 959776, 2022. DOI: https://doi.org/10.3389/feduc.2022.959776.",
+  "doi_conferido": {
+    "doi": "10.3389/feduc.2022.959776",
+    "url": "https://doi.org/10.3389/feduc.2022.959776",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.frontiersin.org/articles/10.3389/feduc.2022.959776/full"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

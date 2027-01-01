@@ -1,0 +1,27 @@
+{
+  "doi": "10.1109/tse.2010.62",
+  "titulo": "An analysis and survey of the development of mutation testing",
+  "autores": [
+    "Jia, Y.",
+    "Harman, M."
+  ],
+  "ano": 2011,
+  "fonte": "IEEE Transactions on Software Engineering",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.264466+00:00",
+  "hash_resposta": "de41d384eb744e5ffa3e6ee6cf4181e35cd42012cebd02088decd3e55f106bcd",
+  "allowed": false,
+  "referencia_abnt": "JIA, Y.; HARMAN, M. An analysis and survey of the development of mutation testing. IEEE Transactions on Software Engineering, [S. l.], v. 37, n. 5, p. 649-678, 2011. DOI: https://doi.org/10.1109/TSE.2010.62.",
+  "doi_conferido": {
+    "doi": "10.1109/TSE.2010.62",
+    "url": "https://doi.org/10.1109/TSE.2010.62",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://ieeexplore.ieee.org/document/5487526/"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

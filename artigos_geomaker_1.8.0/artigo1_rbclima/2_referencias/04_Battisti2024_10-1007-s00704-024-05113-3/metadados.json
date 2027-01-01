@@ -1,0 +1,31 @@
+{
+  "doi": "10.1007/s00704-024-05113-3",
+  "titulo": "Assessment of the reliability to use NASAPOWER gridded weather applied to irrigation planning and management in Brazil",
+  "autores": [
+    "Battisti, R.",
+    "Silva, O.",
+    "Knapp, F. M.",
+    "Alves Júnior, J.",
+    "Mesquita, M.",
+    "Monteiro, L. A."
+  ],
+  "ano": 2024,
+  "fonte": "Theoretical and Applied Climatology",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.900521+00:00",
+  "hash_resposta": "2d186d2b1d683778b44bc2f2ad06697a57a001c64f4f719438f8b19b7a11052a",
+  "allowed": false,
+  "referencia_abnt": "BATTISTI, R. et al. Assessment of the reliability to use NASAPOWER gridded weather applied to irrigation planning and management in Brazil. Theoretical and Applied Climatology, Wien, v. 155, n. 8, p. 8287-8297, 2024. DOI: https://doi.org/10.1007/s00704-024-05113-3.",
+  "doi_conferido": {
+    "doi": "10.1007/s00704-024-05113-3",
+    "url": "https://doi.org/10.1007/s00704-024-05113-3",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://link.springer.com/10.1007/s00704-024-05113-3"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 18/08/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

@@ -1,0 +1,31 @@
+{
+  "doi": "10.1016/j.compag.2013.10.002",
+  "titulo": "Using the mobile phone as Munsell soil-colour sensor: an experiment under controlled illumination conditions",
+  "autores": [
+    "Gómez-Robledo, L.",
+    "López-Ruiz, N.",
+    "Melgosa, M.",
+    "Palma, A. J.",
+    "Capitán-Vallvey, L. F.",
+    "Sánchez-Marañón, M."
+  ],
+  "ano": 2013,
+  "fonte": "Computers and Electronics in Agriculture",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.258758+00:00",
+  "hash_resposta": "4ec3c85d733108d9afcfc53b5d115206d396fe527dcf23817e6107969d8a31db",
+  "allowed": false,
+  "referencia_abnt": "GÓMEZ-ROBLEDO, L. et al. Using the mobile phone as Munsell soil-colour sensor: an experiment under controlled illumination conditions. Computers and Electronics in Agriculture, [S. l.], v. 99, p. 200-208, 2013. DOI: https://doi.org/10.1016/j.compag.2013.10.002.",
+  "doi_conferido": {
+    "doi": "10.1016/j.compag.2013.10.002",
+    "url": "https://doi.org/10.1016/j.compag.2013.10.002",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0168169913002445"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

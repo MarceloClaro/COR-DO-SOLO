@@ -1,0 +1,149 @@
+﻿trecho do manuscrito;número no texto;valor calculado;origem;situação
+Foram usados 422.304 dias de 477 estações;422.304 | 477;422304 | 477;a1_resultados.json: dados;confere
+Se usaron 422.304 días de 477 estaciones;422.304 | 477;422304 | 477;a1_resultados.json: dados;confere
+viés de 9,7% e raiz do erro quadrático médio (RMSE) de 20,2%;9,7 | 20,2;9.71598 | 20.1883;a1_resultados.json: mes.BR.et_p;confere
+sesgo de 9,7% y raíz del error cuadrático medio (RMSE) de 20,2%;9,7 | 20,2;9.71598 | 20.1883;a1_resultados.json: mes.BR.et_p;confere
+respondeu por 76% do erro quadrático no país e por 82% no Nordeste;76 | 82;75.7327 | 82.0375;a1_resultados.json: shapley.eqm_pct.vento;confere
+explicó 76% del error cuadrático en el país y 82% en el Nordeste;76 | 82;75.7327 | 82.0375;a1_resultados.json: shapley.eqm_pct.vento;confere
+superestimada em 19%;19;19.2955;a1_resultados.json: mes.NE.et_p.vies_pct;confere
+sobrestima en 19%;19;19.2955;a1_resultados.json: mes.NE.et_p.vies_pct;confere
+erraria menos (16,6%);16,6;16.5794;a1_extra.json: ventos.vento_2.BR;confere
+erraría menos (16,6%);16,6;16.5794;a1_extra.json: ventos.vento_2.BR;confere
+caiu para 0,4% e o RMSE, para 9,3%;0,4 | 9,3;0.4297 | 9.3037;a1_resultados.json: mes.BR.corrigida;confere
+bajó a 0,4% y el RMSE a 9,3%;0,4 | 9,3;0.4297 | 9.3037;a1_resultados.json: mes.BR.corrigida;confere
+sem estações a menos de 500 km (10,5%) e com só 24 estações no país (10,7%);500 | 10,5 | 24 | 10,7;500 | 10.533 | 24 | 10.7053;a1_resultados.json: raio e rede;confere
+sin estaciones a menos de 500 km (10,5%) y con solo 24 estaciones (10,7%);500 | 10,5 | 24 | 10,7;500 | 10.533 | 24 | 10.7053;a1_resultados.json: raio e rede;confere
+"26% das estações mudaram de classe de aridez, em geral para uma mais seca; com ela, 15%";26 | 15;26.3158 | 15.0376;a1_extra.json: classe.BR;confere
+"26% de las estaciones cambió de clase de aridez, en general a una más seca; con ella, 15%";26 | 15;26.3158 | 15.0376;a1_extra.json: classe.BR;confere
+(2020–2025);2020 | 2025;;período dos dados;método ou obra citada
+um vento fixo de 2 m/s;2;;definição do método (seção 2.6);método ou obra citada
+un viento fijo de 2 m/s;2;;definição do método (seção 2.6);método ou obra citada
+629 dias sem dados;629;;Silva, Monteiro e Olímpio (2026), texto completo;método ou obra citada
+103 estações, com vieses medianos de 12% a 31%;103 | 12 | 31;;Blankenau, Kilic e Allen (2020), resumo;método ou obra citada
+superestimou em 10% a 20%;10 | 20;;Volk et al. (2026), resumo;método ou obra citada
+em 36,1%, em média;36,1;;Hobbins et al. (2023), PDF p. 5;método ou obra citada
+21 estações de cinco países;21;;Rosa, Souza e Santos (2023), resumo;método ou obra citada
+de 53% a 93% da sensibilidade;53 | 93;;Sabino e Souza (2023), resumo;método ou obra citada
+em 477 estações automáticas do Brasil;477;477;a1_resultados.json: dados.estacoes_validacao;confere
+de 2020 a 2025 e, para um teste separado, de janeiro a novembro de 2026, obtidos em 25 de dezembro de 2026;2020 | 2025 | 2026 | 25 | 2026;;período e data dos arquivos do INMET (a1_bruto.py);método ou obra citada
+com 24 leituras de temperatura, ponto de orvalho e vento e pelo menos 12 das 13 leituras;24 | 12 | 13;;regra de dia completo (SOIL/ferramentas/gerar_ajuste_et0.py);método ou obra citada
+de 0 a 46 °C, mínima de −12 a 32 °C;0 | 46 | −12 | 32;;limites de qualidade (gerar_ajuste_et0.py);método ou obra citada
+vento de até 20 m s;20;;limites de qualidade (gerar_ajuste_et0.py);método ou obra citada
+entre 3% da radiação no topo da atmosfera e 112% da radiação;3 | 112;;limites de qualidade (gerar_ajuste_et0.py);método ou obra citada
+"calmaria nas 24 horas; os meses com calmaria de 20 ou mais horas em 30% ou mais dos dias";24 | 20 | 30;;limites de qualidade (gerar_ajuste_et0.py);método ou obra citada
+(percentil 95) da estação e do satélite diferiam em mais de 10%;95 | 10;;limites de qualidade (gerar_ajuste_et0.py);método ou obra citada
+menos de 15 dias bons;15;;limites de qualidade (gerar_ajuste_et0.py);método ou obra citada
+Dos 599.696 dias completos de 2020–2025, restaram 460.606;599.696 | 2020 | 2025 | 460.606;599696 | 2020 | 2025 | 460606;a1_extra.py (599.696 dias completos antes das regras) e a1_resultados.json: dados.dias_2020_2025;confere
+com pelo menos dois anos e 40 dias;40;;regra da tabela mensal (gerar_ajuste_et0.py);método ou obra citada
+reúne 422.304 dias de 477 estações, em 4.112 pares de estação e mês, de 2 a 1.790 m;422.304 | 477 | 4.112 | 2 | 1.790;422304 | 477 | 4112 | 2 | 1790.38;"a1_resultados.json: dados; a1_tabelas.pkl: por.alt";confere
+57 estações no Norte, 99 no Nordeste, 92 no Centro-Oeste, 141 no Sudeste e 88 no Sul;57 | 99 | 92 | 141 | 88;57 | 99 | 92 | 141 | 88;a1_resultados.json: dados.estacoes_por_regiao;confere
+pressão e vento a 2 m;2;;variáveis pedidas à NASA POWER;método ou obra citada
+0,5° de latitude por 0,625° de longitude, e seu vento a 2 m;0,5 | 0,625 | 2;;Hobbins et al. (2023), PDF p. 4;método ou obra citada
+com o vento a 10 m da mesma fonte, convertido para 2 m;10 | 2;;definição da verificação (a1_ws10.py);método ou obra citada
+o vento a 2 m (m s;2;;definição da Equação 1;método ou obra citada
+O albedo foi de 0,23;0,23;;FAO-56 (Santos Pereira et al., 2025);método ou obra citada
+medido a 10 m, foi levado a 2 m pelo perfil logarítmico da FAO (fator de 0,748);10 | 2 | 0,748;;FAO-56: 4,87/ln(67,8 × 10 − 5,42) = 0,748;método ou obra citada
+diferença máxima de 0,002 mm;0,002;;docs/PROVAS_ESPEC.md e camada_o.js: 0,0017 mm/dia;método ou obra citada
+25 = 32 combinações;25 | 32;;dois elevado a cinco;método ou obra citada
+Os 50 km somados à distância;50;;definição do método (gerar_ajuste_et0.py);método ou obra citada
+estação a até 250 km;250;;definição do método (gerar_ajuste_et0.py);método ou obra citada
+a menos de 50, 100, 150, 200, 250, 300, 400 e 500 km;50 | 100 | 150 | 200 | 250 | 300 | 400 | 500;;definição da validação (a1_analise.py);método ou obra citada
+com 50%, 25%, 10% e 5% das estações;50 | 25 | 10 | 5;;definição da validação (a1_analise.py);método ou obra citada
+de confiança de 95% (IC 95%) vieram de 2.000 reamostragens;95 | 95 | 2.000;;definição da estatística (a1_analise.py);método ou obra citada
+blocos de 2° de latitude por 2° de longitude;2 | 2;;definição da estatística (a1_analise.py);método ou obra citada
+e 999 permutações;999;;definição da estatística (a1_analise.py);método ou obra citada
+pelo valor de 2 m s;2;;FAO-56, p. 105;método ou obra citada
+os limites de classe 0,05, 0,20, 0,50, 0,65 e 1,00;0,05 | 0,20 | 0,50 | 0,65 | 1,00;;Sales et al. (2024), preprint p. 7;método ou obra citada
+usaram-se os dias de 2026 e as normais climatológicas de 1991–2020;2026 | 1991 | 2020;;períodos dos testes;método ou obra citada
+de 86 estações convencionais;86;86;docs/AGUA_ESPEC.md e a1_resultados.json: publicado.convencionais;confere
+com correlações de 0,84 a 0,93;0,84 | 0,93;0.84465 | 0.9263;a1_resultados.json: entradas.*.BR.r;confere
+é de 0,38, e o RMSE, de 1,23 m s−1, quase alcança a própria média medida, de 1,41;0,38 | 1,23 | 1,41;0.37554 | 1.22845 | 1.41417;a1_resultados.json: entradas.vento.BR;confere
+indica 2,58 m s−1, contra 1,51 medidos, e superestima o vento em 83% das estações;2,58 | 1,51 | 83;2.57586 | 1.51177 | 82.8283;"a1_resultados.json: entradas.vento.NE; a1_tabelas.pkl: por";confere
+1,32 contra 1,81 m s−1, com subestimação em 72% das estações;1,32 | 1,81 | 72;1.32358 | 1.8073 | 71.5909;"a1_resultados.json: entradas.vento.S; a1_tabelas.pkl: por";confere
+dados horários de 2021;2021;;Faccin et al. (2024), resumo;método ou obra citada
+só ocorreu em 28% das estações;28;28.4091;a1_tabelas.pkl: por;confere
+supera a medida em 9,7%, com RMSE de 20,2% (0,84 mm;9,7 | 20,2 | 0,84;9.71598 | 20.1883 | 0.8438;a1_resultados.json: mes.BR.et_p;confere
+O vento responde por 76% do erro quadrático, a temperatura, por 16%, a radiação, por 6%, e o ponto de orvalho, por 2%;76 | 16 | 6 | 2;75.7327 | 16.2471 | 6.21158 | 2.02897;a1_resultados.json: shapley.BR.eqm_pct;confere
+fica abaixo de 68%;68;68;a1_resultados.json: shapley.*.eqm_pct.vento (mínimo 68,5);confere
+de 16,1% com o vento, 5,9% com a temperatura, 3,7% com a radiação e 2,8% com o ponto de orvalho;16,1 | 5,9 | 3,7 | 2,8;16.1346 | 5.86554 | 3.65714 | 2.81389;a1_resultados.json: uma_so.BR;confere
+(r = 0,92);0,92;0.92375;a1_resultados.json: entradas.radiacao.BR.r;confere
+(−4,3%) esconde erros que se compensam: o vento baixo tira 5,5 pontos, o ponto de orvalho tira 1,5, e a temperatura e a radiação devolvem 1,9 e 0,8;−4,3 | 5,5 | 1,5 | 1,9 | 0,8;-4.3307 | 5.50926 | 1.48408 | 1.88819 | 0.82658;a1_resultados.json: shapley.S.vies;confere
+na passagem de 10 para 2 m. A 10 m, a NASA;10 | 2 | 10;;alturas do vento;método ou obra citada
+já indica 2,91 m s−1, contra 1,90 medidos;2,91 | 1,90;2.91 | 1.9;a1_ws10.json: regioes.BR;confere
+aumentou o RMSE do país para 22,6%;22,6;22.64;a1_ws10.json: regioes.BR.ws10m_x_0748;confere
+reduziu o RMSE de 13,3% para 10,8%;13,3 | 10,8;13.33 | 10.82;a1_ws10.json: regioes.S;confere
+o vento a 2 m e o vento a 10 m na NASA;2 | 10;;alturas do vento;método ou obra citada
+mediana de 0,46, bem menor que os 0,75;0,46 | 0,75;0.456 | 0.748;"a1_ws10.json: regioes.S.razao_ws2_ws10; perfil da FAO";confere
+Nas 163 estações em que a NASA POWER subestima o vento, o viés médio da ET0 é de −6,4%;163 | −6,4;163 | -6.36277;a1_tabelas.pkl: por;confere
+só em seis passa de −20%;−20;;a1_tabelas.pkl: por (seis estações, conferido no programa);método ou obra citada
+Nas 314 em que superestima, o viés médio é de 17,4%, passa de 25% em 65 e chega a 71%;314 | 17,4 | 25 | 65 | 71;314 | 17.4448 | 25 | 65 | 70.9475;a1_tabelas.pkl: por;confere
+nele 54% das estações têm viés acima de 20%;54 | 20;53.5354 | 20;a1_tabelas.pkl: por;confere
+excede a das estações em 36,1%;36,1;;Hobbins et al. (2023), PDF p. 5;método ou obra citada
+reduz o RMSE de 20,2% para 9,3% e o viés de 9,7% para 0,4%;20,2 | 9,3 | 9,7 | 0,4;20.1883 | 9.3037 | 9.71598 | 0.4297;a1_resultados.json: mes.BR;confere
+cai de 0,63 para 0,29 mm dia−1, o índice d sobe de 0,87 para 0,96, e a NSE, de 0,29 para 0,85;0,63 | 0,29 | 0,87 | 0,96 | 0,29 | 0,85;0.63153 | 0.29332 | 0.86684 | 0.95947 | 0.29258 | 0.84976;a1_resultados.json: mes.BR;confere
+"por blocos de 2°, os intervalos do RMSE quase não mudam (18,7% a 21,8% antes; 8,6% a 10,0% depois)";2 | 18,7 | 21,8 | 8,6 | 10,0;2 | 18.7132 | 21.7548 | 8.61201 | 9.96069;a1_resultados.json: mes.BR.blocos_2_graus;confere
+em 381 das 477 estações (80%), com ganho mediano de 0,32 mm;381 | 477 | 80 | 0,32;381 | 477 | 79.8742 | 0.32214;a1_resultados.json: pareado;confere
+"W = 12.758; p < 0,001";12.758 | 0,001;12758 | 0.001;a1_resultados.json: pareado (p calculado menor que 0,001);confere
+em 24 de 30 locais agrícolas;24 | 30;;Volk et al. (2026), resumo;método ou obra citada
+em 25,5% dos pares;25,5;25.535;a1_resultados.json: pareado;confere
+acima de 20% caiu de 29,2% para 5,2%;20 | 29,2 | 5,2;20 | 29.2072 | 5.17996;a1_resultados.json: pareado;confere
+"(I = 0,43; p = 0,001)";0,43 | 0,001;0.43362 | 0.001;a1_resultados.json: moran.antes;confere
+"(I = −0,10; p = 1,00)";−0,10 | 1,00;-0.09969 | 1;a1_resultados.json: moran.depois;confere
+em 50% e o viés em 95% em 17 locais;50 | 95 | 17;;Cunha et al. (2026), resumo;método ou obra citada
+as reduções foram de 54% e 96%;54 | 96;53.5541 | 95.5774;a1_resultados.json: mes.BR (mae e vies);confere
+Usar 2 m s;2;;definição do método;método ou obra citada
+baixaria o RMSE de 20,2% para 16,6%;20,2 | 16,6;20.1883 | 16.5794;a1_extra.json: ventos;confere
+"baixaria para 11,3%; a média da região, para 10,8%; e a das oito vizinhas, para 10,7%";11,3 | 10,8 | 10,7;11.3329 | 10.7927 | 10.7156;a1_extra.json: ventos;confere
+leva o RMSE a 9,3%. Uma razão única, sem separar o vento, deixa 11,2%;9,3 | 11,2;9.3037 | 11.2256;a1_extra.json: ventos;confere
+a menos de 500 km, o RMSE sobe de 9,3% para só 10,5%;500 | 9,3 | 10,5;500 | 9.3037 | 10.533;a1_resultados.json: raio;confere
+Com 24 estações no país inteiro, fica em 10,7%, em média, e em 11,8% no pior;24 | 10,7 | 11,8;24 | 10.7053 | 11.7502;a1_resultados.json: rede;confere
+de 238 para 477 estações reduz o erro em apenas 0,3 ponto;238 | 477 | 0,3;238 | 477 | 0.26545;a1_resultados.json: rede;confere
+cerca de 55 km por 69 km;55 | 69;;0,5° e 0,625° de 111,2 km por grau, no equador;método ou obra citada
+de 0,4 a 0,7 ponto em relação às oito vizinhas;0,4 | 0,7;0.39735 | 0.69411;a1_resultados.json: aprendizado;confere
+Nas 19 estações com P/ET0 abaixo de 0,50, o RMSE cai de 25,7% para 7,8%;19 | 0,50 | 25,7 | 7,8;19 | 0.5 | 25.7156 | 7.77557;a1_resultados.json: aridez[0];confere
+fica 12,0% menor (mediana), e 17,5% menor no Nordeste;12,0 | 17,5;11.9767 | 17.5108;a1_extra.json: ia_vies;confere
+Das 133 estações com chuva e ET0 validadas nos doze meses, 35 (26%) mudam de classe, 30 delas;133 | 35 | 26 | 30;133 | 35 | 26.3158 | 30;a1_extra.json: classe.BR;confere
+mudam 20 (15%): oito para mais seca e doze para mais úmida;20 | 15;20 | 15.0376;a1_extra.json: classe.BR;confere
+"vai de 11% em março a 26% em setembro; no Sudeste e no Centro-Oeste, chega a 21% em agosto e a 20% em julho";11 | 26 | 21 | 20;11.1918 | 26.2054 | 21.4174 | 19.5577;a1_resultados.json: sazonal;confere
+com mínimo de −13% em agosto;−13;-13.4781;a1_resultados.json: sazonal.S;confere
+entre −2% e 2% em quase todos os meses;−2 | 2;;a1_resultados.json: sazonal: só um dos 60 meses fica fora, conferido no programa;método ou obra citada
+junho no Sul (−5%);−5;-4.50989;a1_resultados.json: sazonal.S.corrigida;confere
+"as 145 estações com doze meses somam 1.519 mm medidos. A NASA POWER acrescenta 184 mm, e 331 mm no Nordeste; com a correção, os excessos caem para 0 e 12 mm";145 | 1.519 | 184 | 331 | 0 | 12;145 | 1519.35 | 184.454 | 331.425 | 0.38714 | 12.3027;a1_resultados.json: anual;confere
+equivale a 13,8 m³ de água por hectare por dia e cai para 0,3;13,8 | 0,3;13.761 | 0.29625;a1_resultados.json: milho.NE;confere
+encontraram RMSE de 53%;53;;Battisti et al. (2024), resumo (nRMSE);método ou obra citada
+Os fatores de 2020–2025 valem;2020 | 2025;2020 | 2025;período dos dados;confere
+Nos meses de 2026, o RMSE cai de 23,1% para 11,0%;2026 | 23,1 | 11,0;2026 | 23.1 | 11;a1_resultados.json: publicado.ano_seguinte;confere
+Nas normais de 1991–2020 das estações convencionais, com outros instrumentos, cai de 19,4% para 7,7%;1991 | 2020 | 19,4 | 7,7;1991 | 2020 | 19.4 | 7.7;a1_resultados.json: publicado.convencionais;confere
+passa de 1,02 para 0,66 mm;1,02 | 0,66;1.02 | 0.66;a1_resultados.json: publicado.dia;confere
+valor próximo do 0,65 mm;0,65;;Althoff et al. (2020), resumo;método ou obra citada
+e 849 estações;849;;Althoff et al. (2020), resumo;método ou obra citada
+de 15,7%, é pior que o de sete dias, de 11,9%;15,7 | 11,9;15.7 | 11.9;a1_resultados.json: publicado;confere
+RMSE de 24,7% antes e 6,5% depois;24,7 | 6,5;24.6741 | 6.50821;a1_exemplo.json;confere
+indica vento de 5,08 m s−1 e ET0 de 8,82 mm;5,08 | 8,82;5.07761 | 8.82364;a1_exemplo.json;confere
+de 71 a 182 km, dão vento de 2,25 m s−1 e fator de 0,972;71 | 182 | 2,25 | 0,972;71.1635 | 181.636 | 2.25283 | 0.972052;a1_exemplo.json;confere
+"a ET0 cai para 6,69 mm dia−1; com o fator, para 6,50. A estação mediu 2,47 m s−1 e 7,06 mm";6,69 | 6,50 | 2,47 | 7,06;6.68757 | 6.50066 | 2.47086 | 7.05922;a1_exemplo.json;confere
+O erro passa de +25,0% para −7,9%;+25,0 | −7,9;24.9945 | -7.91244;a1_exemplo.json;confere
+"vai de 1,06 a 3,64 m s−1; com uma só vizinha, o RMSE do país seria de 11,9%, contra 9,3% com oito";1,06 | 3,64 | 11,9 | 9,3;1.06 | 3.64 | 11.9305 | 9.3037;"a1_exemplo.json; a1_resultados.json: variantes";confere
+A conversão do vento de 10 para 2 m;10 | 2;;alturas do vento;método ou obra citada
+em 20% a 30%;20 | 30;;FAO-56 (2025), p. 50;método ou obra citada
+supera a das estações em 9,7% no Brasil e em 19,3% no Nordeste;9,7 | 19,3;9.71598 | 19.2955;a1_resultados.json: mes;confere
+um valor fixo de 2 m s;2;;definição do método;método ou obra citada
+reduzem o RMSE de 20,2% para 9,3%;20,2 | 9,3;20.1883 | 9.3037;a1_resultados.json: mes.BR;confere
+as mudanças caem para 15%;15;15.0376;a1_extra.json: classe.BR;confere
+Autor 1 (Calibri 12);1 | 12;;marca do modelo da revista;método ou obra citada
+Submetido em: xx/xx/20xx;20;;marca do modelo da revista;método ou obra citada
+Aceito para publicação em: xx/xx/20xx;20;;marca do modelo da revista;método ou obra citada
+Publicado em: xx/xx/20xx;20;;marca do modelo da revista;método ou obra citada
+ERA5;5;;nome próprio;método ou obra citada
+pyfao56;56;;nome próprio;método ou obra citada
+	(1);1;;número da equação;método ou obra citada
+	(2);2;;número da equação;método ou obra citada
+	(3);3;;número da equação;método ou obra citada
+	(4);4;;número da equação;método ou obra citada
+	(5);5;;número da equação;método ou obra citada
+NASA POWER em 477 estações, em porcentagem;477;;"legenda da Figura 1; dados.estacoes_validacao";método ou obra citada
+"(2020–2025; 422.304 dias)";2020 | 2025 | 422.304;;"legenda da Tabela 1; dados.dias_nas_medias";método ou obra citada
+total de 153;153;153;a1_resultados.json: aridez;confere
+Elaboração própria (2026);;;ano de elaboração;método ou obra citada
+com substitutos simples e complexos;;;legenda;método ou obra citada
+Abstract (inglês), 18 números;422,304 | 477 | 2020 | 2025 | 9.7 | 20.2 | 76 | 82 | 19 | 2 | 16.6 | 0.4 | 9.3 | 500 | 10.5 | 24 | 10.7 | 26 | 15;;os mesmos valores do Resumo, conferidos um a um;confere

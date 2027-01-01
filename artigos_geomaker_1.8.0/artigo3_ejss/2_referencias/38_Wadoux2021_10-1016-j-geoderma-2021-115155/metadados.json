@@ -1,0 +1,34 @@
+{
+  "doi": "10.1016/j.geoderma.2021.115155",
+  "titulo": "Ten challenges for the future of pedometrics",
+  "autores": [
+    "Wadoux, A. M. J.-C.",
+    "Heuvelink, G. B. M.",
+    "Lark, R. M.",
+    "Lagacherie, P.",
+    "Bouma, J.",
+    "Mulder, V. L.",
+    "Libohova, Z.",
+    "Yang, L.",
+    "McBratney, A. B."
+  ],
+  "ano": 2021,
+  "fonte": "Geoderma",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.553196+00:00",
+  "hash_resposta": "968123bed8506cf9f06cb7426eea5a85908e69e89c81ad3a629027a38fe92c6b",
+  "allowed": false,
+  "referencia_abnt": "WADOUX, A. M. J.-C. et al. Ten challenges for the future of pedometrics. Geoderma, Amsterdam, v. 401, 115155, 2021. DOI: https://doi.org/10.1016/j.geoderma.2021.115155.",
+  "doi_conferido": {
+    "doi": "10.1016/j.geoderma.2021.115155",
+    "url": "https://doi.org/10.1016/j.geoderma.2021.115155",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0016706121002354"
+  },
+  "como_foi_lida": "Texto completo em cópia aberta, que não pode ser distribuída aqui. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

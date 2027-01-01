@@ -1,0 +1,1938 @@
+{
+ "n": 3021,
+ "levantamentos": 180,
+ "sigma": 4.0,
+ "observacoes": [
+  "textura",
+  "gradiente",
+  "profundidade",
+  "drenagem",
+  "estrutura",
+  "cerosidade",
+  "relevo"
+ ],
+ "medidas": {
+  "ordem": {
+   "vazio": 41.377,
+   "tudo": 63.191,
+   "ganho": 21.814,
+   "ic_vazio": [
+    38.4368,
+    44.3335
+   ],
+   "ic_tudo": [
+    60.2113,
+    66.0548
+   ],
+   "ic_ganho": [
+    19.0644,
+    24.5856
+   ],
+   "shapley": {
+    "textura": {
+     "valor": 3.3373,
+     "ic": [
+      2.4454,
+      4.2508
+     ],
+     "parte_pct": 15.2988,
+     "sozinha": 4.899,
+     "ic_sozinha": [
+      3.3476,
+      6.6669
+     ],
+     "por_ultimo": 2.1185,
+     "ic_por_ultimo": [
+      1.1714,
+      3.1061
+     ],
+     "posicao_nas_reamostras": [
+      1.6,
+      5.7,
+      11.5,
+      29.4,
+      51.0,
+      0.8,
+      0.0
+     ]
+    },
+    "gradiente": {
+     "valor": 4.2051,
+     "ic": [
+      3.1846,
+      5.2689
+     ],
+     "parte_pct": 19.277,
+     "sozinha": 6.521,
+     "ic_sozinha": [
+      4.5955,
+      8.7458
+     ],
+     "por_ultimo": 2.2178,
+     "ic_por_ultimo": [
+      1.0317,
+      3.3345
+     ],
+     "posicao_nas_reamostras": [
+      37.6,
+      28.5,
+      18.8,
+      10.0,
+      5.0,
+      0.0,
+      0.0
+     ]
+    },
+    "profundidade": {
+     "valor": 1.6485,
+     "ic": [
+      0.8799,
+      2.4397
+     ],
+     "parte_pct": 7.5573,
+     "sozinha": 2.5819,
+     "ic_sozinha": [
+      1.0855,
+      3.9485
+     ],
+     "por_ultimo": 0.6289,
+     "ic_por_ultimo": [
+      -0.145,
+      1.4262
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      0.8,
+      95.2,
+      3.9
+     ]
+    },
+    "drenagem": {
+     "valor": 4.0765,
+     "ic": [
+      3.1238,
+      5.0735
+     ],
+     "parte_pct": 18.6878,
+     "sozinha": 4.568,
+     "ic_sozinha": [
+      2.642,
+      6.6161
+     ],
+     "por_ultimo": 3.4757,
+     "ic_por_ultimo": [
+      2.1655,
+      4.6816
+     ],
+     "posicao_nas_reamostras": [
+      23.8,
+      28.0,
+      29.0,
+      13.4,
+      5.8,
+      0.0,
+      0.0
+     ]
+    },
+    "estrutura": {
+     "valor": 3.6115,
+     "ic": [
+      2.5084,
+      4.7221
+     ],
+     "parte_pct": 16.5557,
+     "sozinha": 6.4217,
+     "ic_sozinha": [
+      4.5751,
+      8.2408
+     ],
+     "por_ultimo": 1.1586,
+     "ic_por_ultimo": [
+      0.0,
+      2.3577
+     ],
+     "posicao_nas_reamostras": [
+      7.1,
+      11.4,
+      19.8,
+      31.8,
+      29.8,
+      0.2,
+      0.0
+     ]
+    },
+    "cerosidade": {
+     "valor": 4.1196,
+     "ic": [
+      3.0046,
+      5.3329
+     ],
+     "parte_pct": 18.885,
+     "sozinha": 5.4949,
+     "ic_sozinha": [
+      3.418,
+      7.7262
+     ],
+     "por_ultimo": 3.1447,
+     "ic_por_ultimo": [
+      1.9707,
+      4.3518
+     ],
+     "posicao_nas_reamostras": [
+      29.9,
+      26.5,
+      20.8,
+      15.3,
+      7.4,
+      0.0,
+      0.0
+     ]
+    },
+    "relevo": {
+     "valor": 0.8155,
+     "ic": [
+      0.1724,
+      1.481
+     ],
+     "parte_pct": 3.7383,
+     "sozinha": 0.7944,
+     "ic_sozinha": [
+      -0.7488,
+      2.3905
+     ],
+     "por_ultimo": 0.7944,
+     "ic_por_ultimo": [
+      -0.0398,
+      1.6052
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      3.9,
+      96.1
+     ]
+    }
+   },
+   "sequencia": [
+    {
+     "passo": 1,
+     "observacao": "gradiente",
+     "valor": 47.898,
+     "ganho": 6.521,
+     "ic": [
+      44.6165,
+      50.9566
+     ]
+    },
+    {
+     "passo": 2,
+     "observacao": "estrutura",
+     "valor": 52.764,
+     "ganho": 4.8659,
+     "ic": [
+      49.7198,
+      55.6693
+     ]
+    },
+    {
+     "passo": 3,
+     "observacao": "drenagem",
+     "valor": 56.5376,
+     "ganho": 3.7736,
+     "ic": [
+      53.7051,
+      59.3431
+     ]
+    },
+    {
+     "passo": 4,
+     "observacao": "cerosidade",
+     "valor": 59.3181,
+     "ganho": 2.7805,
+     "ic": [
+      56.1453,
+      62.4151
+     ]
+    },
+    {
+     "passo": 5,
+     "observacao": "textura",
+     "valor": 61.5028,
+     "ganho": 2.1847,
+     "ic": [
+      58.3707,
+      64.5598
+     ]
+    },
+    {
+     "passo": 6,
+     "observacao": "relevo",
+     "valor": 62.5621,
+     "ganho": 1.0593,
+     "ic": [
+      59.474,
+      65.5724
+     ]
+    },
+    {
+     "passo": 7,
+     "observacao": "profundidade",
+     "valor": 63.191,
+     "ganho": 0.6289,
+     "ic": [
+      60.2113,
+      66.0548
+     ]
+    }
+   ],
+   "melhor_por_tamanho": [
+    {
+     "k": 0,
+     "valor": 41.377,
+     "quais": []
+    },
+    {
+     "k": 1,
+     "valor": 47.898,
+     "quais": [
+      "gradiente"
+     ]
+    },
+    {
+     "k": 2,
+     "valor": 52.764,
+     "quais": [
+      "gradiente",
+      "estrutura"
+     ]
+    },
+    {
+     "k": 3,
+     "valor": 56.8355,
+     "quais": [
+      "textura",
+      "drenagem",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 4,
+     "valor": 59.4836,
+     "quais": [
+      "textura",
+      "gradiente",
+      "drenagem",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 5,
+     "valor": 61.5028,
+     "quais": [
+      "textura",
+      "gradiente",
+      "drenagem",
+      "estrutura",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 6,
+     "valor": 62.5621,
+     "quais": [
+      "textura",
+      "gradiente",
+      "drenagem",
+      "estrutura",
+      "cerosidade",
+      "relevo"
+     ]
+    },
+    {
+     "k": 7,
+     "valor": 63.191,
+     "quais": [
+      "textura",
+      "gradiente",
+      "profundidade",
+      "drenagem",
+      "estrutura",
+      "cerosidade",
+      "relevo"
+     ]
+    }
+   ]
+  },
+  "classe": {
+   "vazio": 32.1748,
+   "tudo": 50.0497,
+   "ganho": 17.8749,
+   "ic_vazio": [
+    29.4779,
+    35.1976
+   ],
+   "ic_tudo": [
+    47.4048,
+    52.7033
+   ],
+   "ic_ganho": [
+    15.4884,
+    20.0879
+   ],
+   "shapley": {
+    "textura": {
+     "valor": 2.0125,
+     "ic": [
+      1.2535,
+      2.7777
+     ],
+     "parte_pct": 11.2588,
+     "sozinha": 1.8537,
+     "ic_sozinha": [
+      0.5,
+      3.2372
+     ],
+     "por_ultimo": 1.4565,
+     "ic_por_ultimo": [
+      0.537,
+      2.4027
+     ],
+     "posicao_nas_reamostras": [
+      0.1,
+      0.4,
+      2.8,
+      12.9,
+      55.2,
+      21.5,
+      7.1
+     ]
+    },
+    "gradiente": {
+     "valor": 2.7733,
+     "ic": [
+      1.9311,
+      3.6538
+     ],
+     "parte_pct": 15.515,
+     "sozinha": 3.7074,
+     "ic_sozinha": [
+      2.1598,
+      5.2936
+     ],
+     "por_ultimo": 2.0523,
+     "ic_por_ultimo": [
+      0.9312,
+      3.2794
+     ],
+     "posicao_nas_reamostras": [
+      1.9,
+      11.6,
+      33.3,
+      40.8,
+      10.3,
+      1.6,
+      0.4
+     ]
+    },
+    "profundidade": {
+     "valor": 1.6765,
+     "ic": [
+      0.8939,
+      2.4036
+     ],
+     "parte_pct": 9.3792,
+     "sozinha": 2.3171,
+     "ic_sozinha": [
+      0.9522,
+      3.4856
+     ],
+     "por_ultimo": 1.0262,
+     "ic_por_ultimo": [
+      0.0349,
+      1.9964
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      0.0,
+      0.4,
+      3.4,
+      25.2,
+      55.8,
+      15.2
+     ]
+    },
+    "drenagem": {
+     "valor": 3.9147,
+     "ic": [
+      3.0593,
+      4.7868
+     ],
+     "parte_pct": 21.9008,
+     "sozinha": 3.5419,
+     "ic_sozinha": [
+      1.9458,
+      5.1805
+     ],
+     "por_ultimo": 4.5018,
+     "ic_por_ultimo": [
+      3.468,
+      5.6135
+     ],
+     "posicao_nas_reamostras": [
+      77.8,
+      18.8,
+      2.9,
+      0.3,
+      0.2,
+      0.0,
+      0.0
+     ]
+    },
+    "estrutura": {
+     "valor": 3.0331,
+     "ic": [
+      2.0496,
+      3.9982
+     ],
+     "parte_pct": 16.9687,
+     "sozinha": 4.568,
+     "ic_sozinha": [
+      2.886,
+      6.2872
+     ],
+     "por_ultimo": 1.3903,
+     "ic_por_ultimo": [
+      0.2153,
+      2.4876
+     ],
+     "posicao_nas_reamostras": [
+      5.0,
+      30.2,
+      32.0,
+      27.8,
+      4.6,
+      0.6,
+      0.0
+     ]
+    },
+    "cerosidade": {
+     "valor": 3.2455,
+     "ic": [
+      2.2055,
+      4.3078
+     ],
+     "parte_pct": 18.157,
+     "sozinha": 3.9722,
+     "ic_sozinha": [
+      2.3109,
+      5.7124
+     ],
+     "por_ultimo": 2.5157,
+     "ic_por_ultimo": [
+      1.271,
+      3.8102
+     ],
+     "posicao_nas_reamostras": [
+      15.2,
+      39.0,
+      28.7,
+      14.8,
+      2.2,
+      0.2,
+      0.0
+     ]
+    },
+    "relevo": {
+     "valor": 1.2192,
+     "ic": [
+      0.507,
+      1.8985
+     ],
+     "parte_pct": 6.8205,
+     "sozinha": 0.9599,
+     "ic_sozinha": [
+      -0.4304,
+      2.289
+     ],
+     "por_ultimo": 0.662,
+     "ic_por_ultimo": [
+      -0.3676,
+      1.6556
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      2.2,
+      20.3,
+      77.4
+     ]
+    }
+   },
+   "sequencia": [
+    {
+     "passo": 1,
+     "observacao": "estrutura",
+     "valor": 36.7428,
+     "ganho": 4.568,
+     "ic": [
+      34.1818,
+      39.5413
+     ]
+    },
+    {
+     "passo": 2,
+     "observacao": "drenagem",
+     "valor": 40.1523,
+     "ganho": 3.4095,
+     "ic": [
+      37.5113,
+      42.9012
+     ]
+    },
+    {
+     "passo": 3,
+     "observacao": "cerosidade",
+     "valor": 43.6279,
+     "ganho": 3.4757,
+     "ic": [
+      40.7087,
+      46.6802
+     ]
+    },
+    {
+     "passo": 4,
+     "observacao": "gradiente",
+     "valor": 46.0775,
+     "ganho": 2.4495,
+     "ic": [
+      43.2814,
+      48.8886
+     ]
+    },
+    {
+     "passo": 5,
+     "observacao": "profundidade",
+     "valor": 47.7987,
+     "ganho": 1.7213,
+     "ic": [
+      45.2193,
+      50.4121
+     ]
+    },
+    {
+     "passo": 6,
+     "observacao": "textura",
+     "valor": 49.3876,
+     "ganho": 1.5889,
+     "ic": [
+      46.783,
+      52.0776
+     ]
+    },
+    {
+     "passo": 7,
+     "observacao": "relevo",
+     "valor": 50.0497,
+     "ganho": 0.662,
+     "ic": [
+      47.4048,
+      52.7033
+     ]
+    }
+   ],
+   "melhor_por_tamanho": [
+    {
+     "k": 0,
+     "valor": 32.1748,
+     "quais": []
+    },
+    {
+     "k": 1,
+     "valor": 36.7428,
+     "quais": [
+      "estrutura"
+     ]
+    },
+    {
+     "k": 2,
+     "valor": 40.1523,
+     "quais": [
+      "drenagem",
+      "estrutura"
+     ]
+    },
+    {
+     "k": 3,
+     "valor": 43.6279,
+     "quais": [
+      "drenagem",
+      "estrutura",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 4,
+     "valor": 46.0775,
+     "quais": [
+      "gradiente",
+      "drenagem",
+      "estrutura",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 5,
+     "valor": 47.9311,
+     "quais": [
+      "textura",
+      "gradiente",
+      "drenagem",
+      "cerosidade",
+      "relevo"
+     ]
+    },
+    {
+     "k": 6,
+     "valor": 49.3876,
+     "quais": [
+      "textura",
+      "gradiente",
+      "profundidade",
+      "drenagem",
+      "estrutura",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 7,
+     "valor": 50.0497,
+     "quais": [
+      "textura",
+      "gradiente",
+      "profundidade",
+      "drenagem",
+      "estrutura",
+      "cerosidade",
+      "relevo"
+     ]
+    }
+   ]
+  },
+  "tres_primeiras": {
+   "vazio": 60.7746,
+   "tudo": 79.6425,
+   "ganho": 18.8679,
+   "ic_vazio": [
+    57.6105,
+    64.0098
+   ],
+   "ic_tudo": [
+    77.1956,
+    82.2243
+   ],
+   "ic_ganho": [
+    16.8782,
+    20.9199
+   ],
+   "shapley": {
+    "textura": {
+     "valor": 2.9898,
+     "ic": [
+      2.243,
+      3.7622
+     ],
+     "parte_pct": 15.8459,
+     "sozinha": 3.9391,
+     "ic_sozinha": [
+      2.6395,
+      5.1928
+     ],
+     "por_ultimo": 2.0523,
+     "ic_por_ultimo": [
+      1.2436,
+      3.0408
+     ],
+     "posicao_nas_reamostras": [
+      4.4,
+      39.7,
+      25.5,
+      18.8,
+      8.2,
+      3.2,
+      0.2
+     ]
+    },
+    "gradiente": {
+     "valor": 2.8612,
+     "ic": [
+      2.1846,
+      3.5796
+     ],
+     "parte_pct": 15.1646,
+     "sozinha": 3.7074,
+     "ic_sozinha": [
+      2.4352,
+      4.9825
+     ],
+     "por_ultimo": 1.953,
+     "ic_por_ultimo": [
+      0.9585,
+      3.0236
+     ],
+     "posicao_nas_reamostras": [
+      1.1,
+      25.8,
+      29.6,
+      26.6,
+      13.5,
+      3.2,
+      0.3
+     ]
+    },
+    "profundidade": {
+     "valor": 2.1771,
+     "ic": [
+      1.5291,
+      2.8179
+     ],
+     "parte_pct": 11.5388,
+     "sozinha": 3.4095,
+     "ic_sozinha": [
+      2.0703,
+      4.6581
+     ],
+     "por_ultimo": 1.291,
+     "ic_por_ultimo": [
+      0.5618,
+      2.0272
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      0.4,
+      1.7,
+      7.2,
+      21.1,
+      62.2,
+      7.6
+     ]
+    },
+    "drenagem": {
+     "valor": 3.889,
+     "ic": [
+      3.121,
+      4.6591
+     ],
+     "parte_pct": 20.6119,
+     "sozinha": 5.2632,
+     "ic_sozinha": [
+      3.8116,
+      6.7444
+     ],
+     "por_ultimo": 2.6812,
+     "ic_por_ultimo": [
+      1.734,
+      3.6215
+     ],
+     "posicao_nas_reamostras": [
+      93.3,
+      5.6,
+      0.8,
+      0.3,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "estrutura": {
+     "valor": 2.8563,
+     "ic": [
+      2.1994,
+      3.5446
+     ],
+     "parte_pct": 15.1383,
+     "sozinha": 5.4287,
+     "ic_sozinha": [
+      4.2085,
+      6.6802
+     ],
+     "por_ultimo": 1.1255,
+     "ic_por_ultimo": [
+      0.3661,
+      1.9035
+     ],
+     "posicao_nas_reamostras": [
+      0.6,
+      23.2,
+      30.2,
+      27.4,
+      15.8,
+      2.8,
+      0.0
+     ]
+    },
+    "cerosidade": {
+     "valor": 2.5043,
+     "ic": [
+      1.78,
+      3.2418
+     ],
+     "parte_pct": 13.2728,
+     "sozinha": 3.7405,
+     "ic_sozinha": [
+      2.4522,
+      4.9547
+     ],
+     "por_ultimo": 1.2248,
+     "ic_por_ultimo": [
+      0.4957,
+      2.0
+     ],
+     "posicao_nas_reamostras": [
+      0.7,
+      5.3,
+      12.2,
+      19.6,
+      40.3,
+      20.1,
+      1.7
+     ]
+    },
+    "relevo": {
+     "valor": 1.5901,
+     "ic": [
+      1.0125,
+      2.1966
+     ],
+     "parte_pct": 8.4277,
+     "sozinha": 2.946,
+     "ic_sozinha": [
+      1.6898,
+      4.1241
+     ],
+     "por_ultimo": 0.9268,
+     "ic_por_ultimo": [
+      0.1033,
+      1.7949
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      8.6,
+      90.2
+     ]
+    }
+   },
+   "sequencia": [
+    {
+     "passo": 1,
+     "observacao": "estrutura",
+     "valor": 66.2032,
+     "ganho": 5.4287,
+     "ic": [
+      63.1928,
+      69.3335
+     ]
+    },
+    {
+     "passo": 2,
+     "observacao": "drenagem",
+     "valor": 70.4071,
+     "ganho": 4.2039,
+     "ic": [
+      67.8113,
+      73.1867
+     ]
+    },
+    {
+     "passo": 3,
+     "observacao": "gradiente",
+     "valor": 73.3201,
+     "ganho": 2.9129,
+     "ic": [
+      70.7494,
+      76.0803
+     ]
+    },
+    {
+     "passo": 4,
+     "observacao": "profundidade",
+     "valor": 75.3724,
+     "ganho": 2.0523,
+     "ic": [
+      72.8083,
+      77.9339
+     ]
+    },
+    {
+     "passo": 5,
+     "observacao": "textura",
+     "valor": 76.9613,
+     "ganho": 1.5889,
+     "ic": [
+      74.5179,
+      79.4749
+     ]
+    },
+    {
+     "passo": 6,
+     "observacao": "cerosidade",
+     "valor": 78.7157,
+     "ganho": 1.7544,
+     "ic": [
+      76.2609,
+      81.2061
+     ]
+    },
+    {
+     "passo": 7,
+     "observacao": "relevo",
+     "valor": 79.6425,
+     "ganho": 0.9268,
+     "ic": [
+      77.1956,
+      82.2243
+     ]
+    }
+   ],
+   "melhor_por_tamanho": [
+    {
+     "k": 0,
+     "valor": 60.7746,
+     "quais": []
+    },
+    {
+     "k": 1,
+     "valor": 66.2032,
+     "quais": [
+      "estrutura"
+     ]
+    },
+    {
+     "k": 2,
+     "valor": 70.4071,
+     "quais": [
+      "drenagem",
+      "estrutura"
+     ]
+    },
+    {
+     "k": 3,
+     "valor": 73.6842,
+     "quais": [
+      "textura",
+      "gradiente",
+      "drenagem"
+     ]
+    },
+    {
+     "k": 4,
+     "valor": 76.2661,
+     "quais": [
+      "textura",
+      "gradiente",
+      "drenagem",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 5,
+     "valor": 78.3184,
+     "quais": [
+      "textura",
+      "gradiente",
+      "profundidade",
+      "drenagem",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 6,
+     "valor": 78.7157,
+     "quais": [
+      "textura",
+      "gradiente",
+      "profundidade",
+      "drenagem",
+      "estrutura",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 7,
+     "valor": 79.6425,
+     "quais": [
+      "textura",
+      "gradiente",
+      "profundidade",
+      "drenagem",
+      "estrutura",
+      "cerosidade",
+      "relevo"
+     ]
+    }
+   ]
+  },
+  "informacao_bits": {
+   "vazio": -3.1779,
+   "tudo": -2.272,
+   "ganho": 0.9059,
+   "ic_vazio": [
+    -3.3013,
+    -3.0522
+   ],
+   "ic_tudo": [
+    -2.4225,
+    -2.1258
+   ],
+   "ic_ganho": [
+    0.8261,
+    0.9786
+   ],
+   "shapley": {
+    "textura": {
+     "valor": 0.1319,
+     "ic": [
+      0.1072,
+      0.1589
+     ],
+     "parte_pct": 14.5627,
+     "sozinha": 0.185,
+     "ic_sozinha": [
+      0.1558,
+      0.2152
+     ],
+     "por_ultimo": 0.0817,
+     "ic_por_ultimo": [
+      0.0582,
+      0.1072
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      31.9,
+      30.5,
+      20.0,
+      12.6,
+      4.8,
+      0.2
+     ]
+    },
+    "gradiente": {
+     "valor": 0.1222,
+     "ic": [
+      0.0986,
+      0.1445
+     ],
+     "parte_pct": 13.4864,
+     "sozinha": 0.1652,
+     "ic_sozinha": [
+      0.1377,
+      0.1919
+     ],
+     "por_ultimo": 0.0859,
+     "ic_por_ultimo": [
+      0.0644,
+      0.1068
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      12.2,
+      18.1,
+      24.7,
+      31.2,
+      12.0,
+      1.8
+     ]
+    },
+    "profundidade": {
+     "valor": 0.1081,
+     "ic": [
+      0.0816,
+      0.1354
+     ],
+     "parte_pct": 11.9315,
+     "sozinha": 0.1282,
+     "ic_sozinha": [
+      0.0977,
+      0.1597
+     ],
+     "por_ultimo": 0.0851,
+     "ic_por_ultimo": [
+      0.0623,
+      0.108
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      3.0,
+      6.1,
+      9.0,
+      16.6,
+      56.0,
+      9.4
+     ]
+    },
+    "drenagem": {
+     "valor": 0.1986,
+     "ic": [
+      0.1706,
+      0.2252
+     ],
+     "parte_pct": 21.9194,
+     "sozinha": 0.2414,
+     "ic_sozinha": [
+      0.2102,
+      0.2724
+     ],
+     "por_ultimo": 0.1607,
+     "ic_por_ultimo": [
+      0.1359,
+      0.1857
+     ],
+     "posicao_nas_reamostras": [
+      99.8,
+      0.2,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "estrutura": {
+     "valor": 0.13,
+     "ic": [
+      0.0985,
+      0.1588
+     ],
+     "parte_pct": 14.3464,
+     "sozinha": 0.2168,
+     "ic_sozinha": [
+      0.1781,
+      0.2525
+     ],
+     "por_ultimo": 0.0525,
+     "ic_por_ultimo": [
+      0.0263,
+      0.0765
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      29.9,
+      23.0,
+      23.2,
+      17.9,
+      4.8,
+      1.2
+     ]
+    },
+    "cerosidade": {
+     "valor": 0.1276,
+     "ic": [
+      0.0971,
+      0.1598
+     ],
+     "parte_pct": 14.0904,
+     "sozinha": 0.1801,
+     "ic_sozinha": [
+      0.146,
+      0.218
+     ],
+     "por_ultimo": 0.0824,
+     "ic_por_ultimo": [
+      0.0542,
+      0.1117
+     ],
+     "posicao_nas_reamostras": [
+      0.2,
+      23.0,
+      22.2,
+      22.8,
+      19.8,
+      11.0,
+      1.0
+     ]
+    },
+    "relevo": {
+     "valor": 0.0875,
+     "ic": [
+      0.0676,
+      0.1075
+     ],
+     "parte_pct": 9.6633,
+     "sozinha": 0.1228,
+     "ic_sozinha": [
+      0.1004,
+      0.1446
+     ],
+     "por_ultimo": 0.0552,
+     "ic_por_ultimo": [
+      0.035,
+      0.0746
+     ],
+     "posicao_nas_reamostras": [
+      0.0,
+      0.0,
+      0.0,
+      0.2,
+      1.8,
+      11.4,
+      86.4
+     ]
+    }
+   },
+   "sequencia": [
+    {
+     "passo": 1,
+     "observacao": "drenagem",
+     "valor": -2.9365,
+     "ganho": 0.2414,
+     "ic": [
+      -3.0539,
+      -2.8191
+     ]
+    },
+    {
+     "passo": 2,
+     "observacao": "estrutura",
+     "valor": -2.7521,
+     "ganho": 0.1844,
+     "ic": [
+      -2.8842,
+      -2.6217
+     ]
+    },
+    {
+     "passo": 3,
+     "observacao": "gradiente",
+     "valor": -2.621,
+     "ganho": 0.1311,
+     "ic": [
+      -2.7608,
+      -2.4863
+     ]
+    },
+    {
+     "passo": 4,
+     "observacao": "profundidade",
+     "valor": -2.5079,
+     "ganho": 0.1131,
+     "ic": [
+      -2.6401,
+      -2.3806
+     ]
+    },
+    {
+     "passo": 5,
+     "observacao": "cerosidade",
+     "valor": -2.4108,
+     "ganho": 0.0971,
+     "ic": [
+      -2.5573,
+      -2.2732
+     ]
+    },
+    {
+     "passo": 6,
+     "observacao": "textura",
+     "valor": -2.3272,
+     "ganho": 0.0836,
+     "ic": [
+      -2.4807,
+      -2.1812
+     ]
+    },
+    {
+     "passo": 7,
+     "observacao": "relevo",
+     "valor": -2.272,
+     "ganho": 0.0552,
+     "ic": [
+      -2.4225,
+      -2.1258
+     ]
+    }
+   ],
+   "melhor_por_tamanho": [
+    {
+     "k": 0,
+     "valor": -3.1779,
+     "quais": []
+    },
+    {
+     "k": 1,
+     "valor": -2.9365,
+     "quais": [
+      "drenagem"
+     ]
+    },
+    {
+     "k": 2,
+     "valor": -2.7521,
+     "quais": [
+      "drenagem",
+      "estrutura"
+     ]
+    },
+    {
+     "k": 3,
+     "valor": -2.5956,
+     "quais": [
+      "textura",
+      "drenagem",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 4,
+     "valor": -2.4793,
+     "quais": [
+      "textura",
+      "profundidade",
+      "drenagem",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 5,
+     "valor": -2.3826,
+     "quais": [
+      "textura",
+      "gradiente",
+      "profundidade",
+      "drenagem",
+      "cerosidade"
+     ]
+    },
+    {
+     "k": 6,
+     "valor": -2.3245,
+     "quais": [
+      "textura",
+      "gradiente",
+      "profundidade",
+      "drenagem",
+      "cerosidade",
+      "relevo"
+     ]
+    },
+    {
+     "k": 7,
+     "valor": -2.272,
+     "quais": [
+      "textura",
+      "gradiente",
+      "profundidade",
+      "drenagem",
+      "estrutura",
+      "cerosidade",
+      "relevo"
+     ]
+    }
+   ]
+  }
+ },
+ "interacao_ordem": {
+  "textura": {
+   "gradiente": -0.8993,
+   "profundidade": -0.5545,
+   "drenagem": -0.2411,
+   "estrutura": -2.0038,
+   "cerosidade": 0.5125,
+   "relevo": 0.4055
+  },
+  "gradiente": {
+   "textura": -0.8993,
+   "profundidade": -0.6074,
+   "drenagem": -0.4568,
+   "estrutura": -1.0692,
+   "cerosidade": -1.4548,
+   "relevo": 0.1843
+  },
+  "profundidade": {
+   "textura": -0.5545,
+   "gradiente": -0.6074,
+   "drenagem": -0.1148,
+   "estrutura": -0.4154,
+   "cerosidade": 0.0679,
+   "relevo": -0.3288
+  },
+  "drenagem": {
+   "textura": -0.2411,
+   "gradiente": -0.4568,
+   "profundidade": -0.1148,
+   "estrutura": -0.4193,
+   "cerosidade": 0.1109,
+   "relevo": 0.0287
+  },
+  "estrutura": {
+   "textura": -2.0038,
+   "gradiente": -1.0692,
+   "profundidade": -0.4154,
+   "drenagem": -0.4193,
+   "cerosidade": -1.3263,
+   "relevo": -0.0292
+  },
+  "cerosidade": {
+   "textura": 0.5125,
+   "gradiente": -1.4548,
+   "profundidade": 0.0679,
+   "drenagem": 0.1109,
+   "estrutura": -1.3263,
+   "relevo": -0.2604
+  },
+  "relevo": {
+   "textura": 0.4055,
+   "gradiente": 0.1843,
+   "profundidade": -0.3288,
+   "drenagem": 0.0287,
+   "estrutura": -0.0292,
+   "cerosidade": -0.2604
+  }
+ },
+ "biomas": {
+  "Amazônia": {
+   "n": 773,
+   "levantamentos": 54,
+   "vazio": 43.467,
+   "tudo": 63.0013,
+   "shapley": {
+    "textura": 4.716,
+    "gradiente": 3.0213,
+    "profundidade": 0.7315,
+    "drenagem": 4.2611,
+    "estrutura": 3.1227,
+    "cerosidade": 3.1593,
+    "relevo": 0.5224
+   },
+   "shapley_bits": {
+    "textura": 0.1617,
+    "gradiente": 0.0763,
+    "profundidade": 0.0428,
+    "drenagem": 0.2065,
+    "estrutura": 0.0874,
+    "cerosidade": 0.1101,
+    "relevo": 0.0458
+   },
+   "primeira": "textura",
+   "primeira_sozinha": "textura",
+   "sequencia": [
+    "textura",
+    "drenagem",
+    "cerosidade",
+    "estrutura",
+    "gradiente",
+    "profundidade",
+    "relevo"
+   ]
+  },
+  "Caatinga": {
+   "n": 516,
+   "levantamentos": 28,
+   "vazio": 29.2636,
+   "tudo": 57.5581,
+   "shapley": {
+    "textura": 3.385,
+    "gradiente": 4.7093,
+    "profundidade": 3.6757,
+    "drenagem": 7.1835,
+    "estrutura": 6.2339,
+    "cerosidade": 1.376,
+    "relevo": 1.7313
+   },
+   "shapley_bits": {
+    "textura": 0.1171,
+    "gradiente": 0.1364,
+    "profundidade": 0.2128,
+    "drenagem": 0.2707,
+    "estrutura": 0.2093,
+    "cerosidade": 0.0259,
+    "relevo": 0.1175
+   },
+   "primeira": "drenagem",
+   "primeira_sozinha": "estrutura",
+   "sequencia": [
+    "estrutura",
+    "drenagem",
+    "profundidade",
+    "gradiente",
+    "textura",
+    "relevo",
+    "cerosidade"
+   ]
+  },
+  "Cerrado": {
+   "n": 545,
+   "levantamentos": 51,
+   "vazio": 51.7431,
+   "tudo": 72.6606,
+   "shapley": {
+    "textura": 2.7982,
+    "gradiente": 3.4373,
+    "profundidade": 0.9113,
+    "drenagem": 3.1774,
+    "estrutura": 2.8654,
+    "cerosidade": 6.4954,
+    "relevo": 1.2324
+   },
+   "shapley_bits": {
+    "textura": 0.1476,
+    "gradiente": 0.1031,
+    "profundidade": 0.1147,
+    "drenagem": 0.1563,
+    "estrutura": 0.1745,
+    "cerosidade": 0.1966,
+    "relevo": 0.1117
+   },
+   "primeira": "cerosidade",
+   "primeira_sozinha": "cerosidade",
+   "sequencia": [
+    "cerosidade",
+    "textura",
+    "drenagem",
+    "estrutura",
+    "gradiente",
+    "relevo",
+    "profundidade"
+   ]
+  },
+  "Mata Atlântica": {
+   "n": 1114,
+   "levantamentos": 93,
+   "vazio": 41.4722,
+   "tudo": 62.4776,
+   "shapley": {
+    "textura": 2.6197,
+    "gradiente": 5.3755,
+    "profundidade": 1.5649,
+    "drenagem": 3.1329,
+    "estrutura": 2.7753,
+    "cerosidade": 5.0628,
+    "relevo": 0.4743
+   },
+   "shapley_bits": {
+    "textura": 0.1074,
+    "gradiente": 0.1639,
+    "profundidade": 0.0972,
+    "drenagem": 0.1767,
+    "estrutura": 0.1012,
+    "cerosidade": 0.1495,
+    "relevo": 0.0918
+   },
+   "primeira": "gradiente",
+   "primeira_sozinha": "gradiente",
+   "sequencia": [
+    "gradiente",
+    "cerosidade",
+    "drenagem",
+    "textura",
+    "profundidade",
+    "estrutura",
+    "relevo"
+   ]
+  }
+ },
+ "ordens": {
+  "Latossolos": {
+   "n": 862,
+   "vazio": 57.7726,
+   "tudo": 79.8144,
+   "shapley": {
+    "textura": 1.9675,
+    "gradiente": 2.9226,
+    "profundidade": 2.9361,
+    "drenagem": 3.7443,
+    "estrutura": 2.9593,
+    "cerosidade": 4.568,
+    "relevo": 2.9439
+   },
+   "primeira": "cerosidade"
+  },
+  "Argissolos": {
+   "n": 831,
+   "vazio": 64.1396,
+   "tudo": 76.8953,
+   "shapley": {
+    "textura": -1.6068,
+    "gradiente": 8.8304,
+    "profundidade": 0.3186,
+    "drenagem": -1.0492,
+    "estrutura": 2.6852,
+    "cerosidade": 6.1068,
+    "relevo": -2.5294
+   },
+   "primeira": "gradiente"
+  },
+  "Neossolos": {
+   "n": 300,
+   "vazio": 27.6667,
+   "tudo": 64.6667,
+   "shapley": {
+    "textura": 23.373,
+    "gradiente": -0.1603,
+    "profundidade": 0.7508,
+    "drenagem": 2.6841,
+    "estrutura": 8.4063,
+    "cerosidade": 1.073,
+    "relevo": 0.873
+   },
+   "primeira": "textura"
+  },
+  "Cambissolos": {
+   "n": 202,
+   "vazio": 8.9109,
+   "tudo": 31.6832,
+   "shapley": {
+    "textura": 1.8576,
+    "gradiente": 7.4269,
+    "profundidade": 3.4253,
+    "drenagem": 1.8659,
+    "estrutura": 0.2982,
+    "cerosidade": 3.45,
+    "relevo": 4.4484
+   },
+   "primeira": "gradiente"
+  },
+  "Nitossolos": {
+   "n": 180,
+   "vazio": 4.4444,
+   "tudo": 27.7778,
+   "shapley": {
+    "textura": 2.9643,
+    "gradiente": 4.0198,
+    "profundidade": 0.0291,
+    "drenagem": 0.4458,
+    "estrutura": 0.5198,
+    "cerosidade": 12.4921,
+    "relevo": 2.8624
+   },
+   "primeira": "cerosidade"
+  },
+  "Plintossolos": {
+   "n": 135,
+   "vazio": 14.0741,
+   "tudo": 46.6667,
+   "shapley": {
+    "textura": -0.2646,
+    "gradiente": 0.1305,
+    "profundidade": 0.6614,
+    "drenagem": 28.0317,
+    "estrutura": 2.1305,
+    "cerosidade": -0.0917,
+    "relevo": 1.9947
+   },
+   "primeira": "drenagem"
+  },
+  "outras": {
+   "n": 127,
+   "vazio": 25.1969,
+   "tudo": 26.7717,
+   "shapley": {
+    "textura": 5.4237,
+    "gradiente": -0.6787,
+    "profundidade": -1.1249,
+    "drenagem": 2.0904,
+    "estrutura": 0.5156,
+    "cerosidade": -1.9516,
+    "relevo": -2.6997
+   },
+   "primeira": "textura"
+  },
+  "Planossolos": {
+   "n": 97,
+   "vazio": 12.3711,
+   "tudo": 58.7629,
+   "shapley": {
+    "textura": 3.5911,
+    "gradiente": 4.433,
+    "profundidade": -2.3368,
+    "drenagem": 35.567,
+    "estrutura": 3.5911,
+    "cerosidade": 2.1821,
+    "relevo": -0.6357
+   },
+   "primeira": "drenagem"
+  },
+  "Chernossolos": {
+   "n": 78,
+   "vazio": 2.5641,
+   "tudo": 3.8462,
+   "shapley": {
+    "textura": 0.0641,
+    "gradiente": -0.8547,
+    "profundidade": 1.3462,
+    "drenagem": 0.6838,
+    "estrutura": 0.8333,
+    "cerosidade": -0.1282,
+    "relevo": -0.6624
+   },
+   "primeira": "profundidade"
+  },
+  "Luvissolos": {
+   "n": 74,
+   "vazio": 5.4054,
+   "tudo": 51.3514,
+   "shapley": {
+    "textura": 2.0142,
+    "gradiente": 1.7889,
+    "profundidade": 15.0322,
+    "drenagem": 0.9781,
+    "estrutura": 19.1538,
+    "cerosidade": 1.4961,
+    "relevo": 5.4826
+   },
+   "primeira": "estrutura"
+  },
+  "Gleissolos": {
+   "n": 63,
+   "vazio": 39.6825,
+   "tudo": 68.254,
+   "shapley": {
+    "textura": -0.1436,
+    "gradiente": 4.9622,
+    "profundidade": 1.2056,
+    "drenagem": 13.8511,
+    "estrutura": 3.9569,
+    "cerosidade": 1.0204,
+    "relevo": 3.7188
+   },
+   "primeira": "drenagem"
+  },
+  "Espodossolos": {
+   "n": 47,
+   "vazio": 21.2766,
+   "tudo": 55.3191,
+   "shapley": {
+    "textura": 12.7153,
+    "gradiente": 0.8004,
+    "profundidade": 2.8217,
+    "drenagem": -3.8095,
+    "estrutura": 21.4742,
+    "cerosidade": 0.8359,
+    "relevo": -0.7953
+   },
+   "primeira": "estrutura"
+  },
+  "Vertissolos": {
+   "n": 15,
+   "vazio": 20.0,
+   "tudo": 40.0,
+   "shapley": {
+    "textura": 8.8413,
+    "gradiente": 1.9524,
+    "profundidade": 4.3968,
+    "drenagem": 6.619,
+    "estrutura": 3.619,
+    "cerosidade": -0.381,
+    "relevo": -5.0476
+   },
+   "primeira": "textura"
+  },
+  "Organossolos": {
+   "n": 10,
+   "vazio": 30.0,
+   "tudo": 40.0,
+   "shapley": {
+    "textura": -7.619,
+    "gradiente": -13.619,
+    "profundidade": 5.0476,
+    "drenagem": 27.881,
+    "estrutura": -4.4524,
+    "cerosidade": 1.5476,
+    "relevo": 1.2143
+   },
+   "primeira": "drenagem"
+  }
+ },
+ "sensibilidade": {
+  "cor com sigma 2,35": {
+   "shapley": {
+    "textura": 2.9791,
+    "gradiente": 4.2144,
+    "profundidade": 1.692,
+    "drenagem": 4.2447,
+    "estrutura": 3.5314,
+    "cerosidade": 3.9965,
+    "relevo": 0.8248
+   },
+   "ordem_de_importancia": [
+    "drenagem",
+    "gradiente",
+    "cerosidade",
+    "estrutura",
+    "textura",
+    "profundidade",
+    "relevo"
+   ]
+  },
+  "cor com sigma 7,5": {
+   "shapley": {
+    "textura": 3.6498,
+    "gradiente": 4.1987,
+    "profundidade": 1.6466,
+    "drenagem": 4.5485,
+    "estrutura": 3.8738,
+    "cerosidade": 3.8373,
+    "relevo": 1.0524
+   },
+   "ordem_de_importancia": [
+    "drenagem",
+    "gradiente",
+    "estrutura",
+    "cerosidade",
+    "textura",
+    "profundidade",
+    "relevo"
+   ]
+  },
+  "sem o lugar": {
+   "shapley": {
+    "textura": 4.2373,
+    "gradiente": 6.3553,
+    "profundidade": 1.9081,
+    "drenagem": 4.5694,
+    "estrutura": 4.5678,
+    "cerosidade": 5.0445,
+    "relevo": 1.454
+   },
+   "ordem_de_importancia": [
+    "gradiente",
+    "cerosidade",
+    "drenagem",
+    "estrutura",
+    "textura",
+    "profundidade",
+    "relevo"
+   ]
+  },
+  "sem o modelo de árvores": {
+   "shapley": {
+    "textura": 3.2459,
+    "gradiente": 4.1225,
+    "profundidade": 2.3692,
+    "drenagem": 3.6624,
+    "estrutura": 3.4654,
+    "cerosidade": 3.6116,
+    "relevo": 0.7412
+   },
+   "ordem_de_importancia": [
+    "gradiente",
+    "drenagem",
+    "cerosidade",
+    "estrutura",
+    "textura",
+    "profundidade",
+    "relevo"
+   ]
+  }
+ }
+}

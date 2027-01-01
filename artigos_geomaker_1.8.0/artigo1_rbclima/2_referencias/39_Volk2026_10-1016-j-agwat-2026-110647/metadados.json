@@ -1,0 +1,39 @@
+{
+  "doi": "10.1016/j.agwat.2026.110647",
+  "titulo": "Assessing and correcting bias in gridded reference evapotranspiration over agricultural lands across the contiguous United States",
+  "autores": [
+    "Volk, J. M.",
+    "Dunkerly, C.",
+    "Majumdar, S.",
+    "Huntington, J.",
+    "Minor, B. A.",
+    "Kim, Y.",
+    "Morton, C. G.",
+    "ReVelle, P. M.",
+    "Kiliç, A.",
+    "Melton, F. S.",
+    "Allen, R. G.",
+    "Pearson, C.",
+    "Purdy, A. J.",
+    "Caldwell, T. G."
+  ],
+  "ano": 2026,
+  "fonte": "Agricultural Water Management",
+  "licenca": "CC BY",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.062117+00:00",
+  "hash_resposta": "4c8c0e950df6ecc85e23221d4871e9a3817301f6989fcb70d38f543d0f51f702",
+  "allowed": false,
+  "referencia_abnt": "VOLK, J. M. et al. Assessing and correcting bias in gridded reference evapotranspiration over agricultural lands across the contiguous United States. Agricultural Water Management, Amsterdam, v. 333, 110647, 2026. DOI: https://doi.org/10.1016/j.agwat.2026.110647.",
+  "doi_conferido": {
+    "doi": "10.1016/j.agwat.2026.110647",
+    "url": "https://doi.org/10.1016/j.agwat.2026.110647",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0378377426005287"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 26/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

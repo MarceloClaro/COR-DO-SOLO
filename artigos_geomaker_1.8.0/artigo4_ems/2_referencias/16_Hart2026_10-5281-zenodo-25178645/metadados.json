@@ -1,0 +1,26 @@
+{
+  "doi": "10.5281/zenodo.25178645",
+  "titulo": "A Lean proof of the telescoping catchment water balance and its runoff bound",
+  "autores": [
+    "Hart, J. D."
+  ],
+  "ano": 2026,
+  "fonte": "Zenodo (CERN European Organization for Nuclear Research)",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://zenodo.org/api/records/25178646/files/2026-12-11_P11.pdf/content",
+  "pdf_sha256": "c0e6e09bf13fa33354f9fdebe9a9035d9d8cb2db2963b695f83f7ce62d263280",
+  "data_consulta": "2026-12-29T03:31:12.253724+00:00",
+  "hash_resposta": "d6f3ce1a2eba09895dc0f99d4522d96741a85ec7bda17d32cf021820fe8b631b",
+  "allowed": true,
+  "referencia_abnt": "HART, J. D. A Lean proof of the telescoping catchment water balance and its runoff bound. Zenodo, [S. l.], 2026. DOI: https://doi.org/10.5281/zenodo.25178645.",
+  "doi_conferido": {
+    "doi": "10.5281/zenodo.25178645",
+    "url": "https://doi.org/10.5281/zenodo.25178645",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://zenodo.org/doi/10.5281/zenodo.25178645"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "registro do Zenodo"
+}

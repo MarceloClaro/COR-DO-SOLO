@@ -1,0 +1,28 @@
+{
+  "doi": "10.1016/j.agrformet.2017.05.022",
+  "titulo": "Assessing the suitability of American National Aeronautics and Space Administration (NASA) agro-climatology archive to predict daily meteorological variables and reference evapotranspiration in Sicily, Italy",
+  "autores": [
+    "Negm, A.",
+    "Jabro, J.",
+    "Provenzano, G."
+  ],
+  "ano": 2017,
+  "fonte": "Agricultural and Forest Meteorology",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.953698+00:00",
+  "hash_resposta": "632f4786865ea1df98d2d94d16a186f54bb25261c2253e138947b66d3a73f54d",
+  "allowed": false,
+  "referencia_abnt": "NEGM, A.; JABRO, J.; PROVENZANO, G. Assessing the suitability of American National Aeronautics and Space Administration (NASA) agro-climatology archive to predict daily meteorological variables and reference evapotranspiration in Sicily, Italy. Agricultural and Forest Meteorology, Amsterdam, v. 244-245, p. 111-121, 2017. DOI: https://doi.org/10.1016/j.agrformet.2017.05.022.",
+  "doi_conferido": {
+    "doi": "10.1016/j.agrformet.2017.05.022",
+    "url": "https://doi.org/10.1016/j.agrformet.2017.05.022",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0168192317301880"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

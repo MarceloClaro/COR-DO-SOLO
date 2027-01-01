@@ -1,0 +1,31 @@
+{
+  "doi": "10.1002/nse2.20077",
+  "titulo": "Soil science education: a multinational look at current perspectives",
+  "autores": [
+    "Brevik, E. C.",
+    "Krzic, M.",
+    "Muggler, C.",
+    "Field, D.",
+    "Hannam, J.",
+    "Uchida, Y."
+  ],
+  "ano": 2022,
+  "fonte": "Natural Sciences Education",
+  "licenca": "CC BY-NC-ND",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.254442+00:00",
+  "hash_resposta": "26e372278b2d7bf645a94cd437c5fe292794c5cfa7d41740a75486e210c5c920",
+  "allowed": false,
+  "referencia_abnt": "BREVIK, E. C. et al. Soil science education: a multinational look at current perspectives. Natural Sciences Education, Madison, v. 51, n. 1, e20077, 2022. DOI: https://doi.org/10.1002/nse2.20077.",
+  "doi_conferido": {
+    "doi": "10.1002/nse2.20077",
+    "url": "https://doi.org/10.1002/nse2.20077",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://acsess.onlinelibrary.wiley.com/doi/10.1002/nse2.20077"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

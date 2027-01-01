@@ -1,0 +1,26 @@
+{
+  "doi": "10.1080/02723646.1981.10642213",
+  "titulo": "On the validation of models",
+  "autores": [
+    "Willmott, C. J."
+  ],
+  "ano": 1981,
+  "fonte": "Physical Geography",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.064774+00:00",
+  "hash_resposta": "9ad13d49207d06937e4f7dc394dec2529e1ece7b9416adaeae38eedb08ce7b63",
+  "allowed": false,
+  "referencia_abnt": "WILLMOTT, C. J. On the validation of models. Physical Geography, [S. l.], v. 2, n. 2, p. 184-194, 1981. DOI: https://doi.org/10.1080/02723646.1981.10642213.",
+  "doi_conferido": {
+    "doi": "10.1080/02723646.1981.10642213",
+    "url": "https://doi.org/10.1080/02723646.1981.10642213",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.tandfonline.com/doi/full/10.1080/02723646.1981.10642213"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

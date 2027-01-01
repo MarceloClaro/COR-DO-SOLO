@@ -1,0 +1,32 @@
+{
+  "doi": "10.5194/hess-28-2505-2024",
+  "titulo": "Metamorphic testing of machine learning and conceptual hydrologic models",
+  "autores": [
+    "Reichert, P.",
+    "Ma, K.",
+    "Höge, M.",
+    "Fenicia, F.",
+    "Baity-Jesi, M.",
+    "Feng, D.",
+    "Shen, C."
+  ],
+  "ano": 2024,
+  "fonte": "Hydrology and Earth System Sciences",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://www.dora.lib4ri.ch/eawag/dload/eawag:33001/PDF/view",
+  "pdf_sha256": "a2cc61492a779a28eaecc91863384d6abf3565a0b0e5cfc2664eee99154a98ad",
+  "data_consulta": "2026-12-29T03:31:12.302284+00:00",
+  "hash_resposta": "6cbce2765be5d71efde87d579e53876c692efe8665d690b102c1c81e0b547492",
+  "allowed": true,
+  "referencia_abnt": "REICHERT, P. et al. Metamorphic testing of machine learning and conceptual hydrologic models. Hydrology and Earth System Sciences, [S. l.], v. 28, n. 11, p. 2505-2529, 2024. DOI: https://doi.org/10.5194/hess-28-2505-2024.",
+  "doi_conferido": {
+    "doi": "10.5194/hess-28-2505-2024",
+    "url": "https://doi.org/10.5194/hess-28-2505-2024",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://hess.copernicus.org/articles/28/2505/2024/"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

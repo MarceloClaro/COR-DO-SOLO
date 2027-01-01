@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "Different software implementations may choose to expose these choices to the analyst, but the sets of choices available may vary between these implementations, as may default settings.",
+    "pagina": "página na web (cópia de 2026-11-25)",
+    "autor": "Bivand",
+    "ano": 2018,
+    "justificativa_relevancia": "Justifica informar no artigo o número de vizinhas (oito) e de permutações (999) do índice de Moran.",
+    "id_trecho_manuscrito": "A1-25"
+  }
+]

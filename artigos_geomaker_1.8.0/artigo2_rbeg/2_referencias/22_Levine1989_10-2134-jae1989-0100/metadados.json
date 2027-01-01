@@ -1,0 +1,28 @@
+{
+  "doi": "10.2134/jae1989.0100",
+  "titulo": "An evaluation of student proficiency in field estimation of soil texture",
+  "autores": [
+    "Levine, S. J.",
+    "Post, D. F.",
+    "Ellsworth, T. J."
+  ],
+  "ano": 1989,
+  "fonte": "Journal of Agronomic Education",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.406506+00:00",
+  "hash_resposta": "2d8502852dfa0ffc2f5be6f60b41f72eb8df97853d2002a800721aeac5e3550c",
+  "allowed": false,
+  "referencia_abnt": "LEVINE, S. J.; POST, D. F.; ELLSWORTH, T. J. An evaluation of student proficiency in field estimation of soil texture. Journal of Agronomic Education, Madison, v. 18, n. 2, p. 100-104, 1989. DOI: https://doi.org/10.2134/jae1989.0100.",
+  "doi_conferido": {
+    "doi": "10.2134/jae1989.0100",
+    "url": "https://doi.org/10.2134/jae1989.0100",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://acsess.onlinelibrary.wiley.com/doi/10.2134/jae1989.0100"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

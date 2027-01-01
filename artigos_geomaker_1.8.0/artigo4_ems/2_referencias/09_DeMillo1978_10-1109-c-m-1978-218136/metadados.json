@@ -1,0 +1,28 @@
+{
+  "doi": "10.1109/c-m.1978.218136",
+  "titulo": "Hints on test data selection: help for the practicing programmer",
+  "autores": [
+    "DeMillo, R. A.",
+    "Lipton, R. J.",
+    "Sayward, F. G."
+  ],
+  "ano": 1978,
+  "fonte": "Computer",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.238763+00:00",
+  "hash_resposta": "615348446d7347b01449d8af0324ed30ef16beb904e6334fca6adb7c459d82e3",
+  "allowed": false,
+  "referencia_abnt": "DEMILLO, R. A.; LIPTON, R. J.; SAYWARD, F. G. Hints on test data selection: help for the practicing programmer. Computer, [S. l.], v. 11, n. 4, p. 34-41, 1978. DOI: https://doi.org/10.1109/C-M.1978.218136.",
+  "doi_conferido": {
+    "doi": "10.1109/C-M.1978.218136",
+    "url": "https://doi.org/10.1109/C-M.1978.218136",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://ieeexplore.ieee.org/document/1646911/"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

@@ -1,0 +1,1380 @@
+{
+ "n": 1099,
+ "funcoes": 26,
+ "operadores": {
+  "aritmético": 259,
+  "constante inteira": 186,
+  "comparação invertida": 169,
+  "comando apagado": 102,
+  "limite da comparação": 92,
+  "lógico": 72,
+  "argumentos trocados": 66,
+  "algarismos trocados": 58,
+  "constante +1%": 40,
+  "negação": 25,
+  "mínimo e máximo": 24,
+  "sinal": 6
+ },
+ "por_funcao_n": {
+  "et0Fao56": 154,
+  "classeTextural": 114,
+  "recomendar": 98,
+  "balancoIrrigado": 75,
+  "salinidade": 68,
+  "zarcAD": 67,
+  "planoMensal": 63,
+  "evaporacaoIntervalo": 60,
+  "et0Diaria": 56,
+  "calagem": 55,
+  "observar": 43,
+  "evaporacaoFaixa": 36,
+  "balancoIntervalo": 31,
+  "decisao": 28,
+  "propagarFaixa": 26,
+  "caminhoSuperficie": 22,
+  "percentilSeco": 20,
+  "mesDasEstacoes": 20,
+  "probabilidades": 19,
+  "fracaoP": 12,
+  "brutos": 12,
+  "pDoLimiar": 10,
+  "extremos": 5,
+  "limitar": 2,
+  "maiorEt0": 2,
+  "pDoDia": 1
+ },
+ "arquivos": {
+  "agua.js": 643,
+  "agro.js": 241,
+  "motor.js": 117,
+  "criterios.js": 98
+ },
+ "sem_fim": 5,
+ "camadas": {
+  "U": {
+   "funcoes": 25,
+   "alcance": 1001,
+   "pegos": 818,
+   "taxa_total": 74.4,
+   "taxa_alcance": 81.7,
+   "ic_alcance": [
+    76.6,
+    85.9
+   ],
+   "so_ela": 68,
+   "mudos_alcance": 844,
+   "mudos_pegos": 663,
+   "taxa_mudos": 78.6,
+   "ic_mudos": [
+    72.7,
+    83.4
+   ],
+   "numero_alcance": 669,
+   "numero_pegos": 618
+  },
+  "P": {
+   "funcoes": 24,
+   "alcance": 1001,
+   "pegos": 826,
+   "taxa_total": 75.2,
+   "taxa_alcance": 82.5,
+   "ic_alcance": [
+    76.7,
+    89.2
+   ],
+   "so_ela": 87,
+   "mudos_alcance": 844,
+   "mudos_pegos": 674,
+   "taxa_mudos": 79.9,
+   "ic_mudos": [
+    73.4,
+    87.6
+   ],
+   "numero_alcance": 643,
+   "numero_pegos": 598
+  },
+  "L": {
+   "funcoes": 24,
+   "alcance": 1037,
+   "pegos": 527,
+   "taxa_total": 48.0,
+   "taxa_alcance": 50.8,
+   "ic_alcance": [
+    38.5,
+    65.2
+   ],
+   "so_ela": 9,
+   "mudos_alcance": 877,
+   "mudos_pegos": 375,
+   "taxa_mudos": 42.8,
+   "ic_mudos": [
+    29.6,
+    58.6
+   ],
+   "numero_alcance": 672,
+   "numero_pegos": 364
+  },
+  "O": {
+   "funcoes": 1,
+   "alcance": 154,
+   "pegos": 113,
+   "taxa_total": 10.3,
+   "taxa_alcance": 73.4,
+   "ic_alcance": [
+    73.4,
+    73.4
+   ],
+   "so_ela": 7,
+   "mudos_alcance": 128,
+   "mudos_pegos": 89,
+   "taxa_mudos": 69.5,
+   "ic_mudos": [
+    69.5,
+    69.5
+   ],
+   "numero_alcance": 91,
+   "numero_pegos": 89
+  },
+  "D": {
+   "funcoes": 25,
+   "alcance": 1056,
+   "pegos": 297,
+   "taxa_total": 27.0,
+   "taxa_alcance": 28.1,
+   "ic_alcance": [
+    21.3,
+    35.5
+   ],
+   "so_ela": 0,
+   "mudos_alcance": 893,
+   "mudos_pegos": 200,
+   "taxa_mudos": 22.4,
+   "ic_mudos": [
+    13.0,
+    32.2
+   ],
+   "numero_alcance": 688,
+   "numero_pegos": 200
+  }
+ },
+ "uniao": {
+  "pegos": 959,
+  "taxa": 87.3,
+  "ic": [
+   82.5,
+   91.0
+  ],
+  "vivos": 140,
+  "altos": 163,
+  "mudos": 936,
+  "mudos_pegos": 796,
+  "ic_mudos": [
+   80.0,
+   89.3
+  ]
+ },
+ "sem_uma": {
+  "U": 891,
+  "P": 872,
+  "L": 950,
+  "O": 952,
+  "D": 959
+ },
+ "pares": {
+  "UP": 941,
+  "UL": 861,
+  "UO": 825,
+  "UD": 835,
+  "PL": 876,
+  "PO": 843,
+  "PD": 847,
+  "LO": 598,
+  "LD": 593,
+  "OD": 354
+ },
+ "trios": {
+  "UPL": 952,
+  "UPO": 948,
+  "UPD": 943,
+  "ULO": 868,
+  "ULD": 865,
+  "UOD": 842,
+  "PLO": 891,
+  "PLD": 876,
+  "POD": 864,
+  "LOD": 627
+ },
+ "shapley": {
+  "U": 329.5,
+  "P": 344.6,
+  "L": 169.2,
+  "O": 36.3,
+  "D": 79.4
+ },
+ "cenarios": {
+  "gemeo_repete_o_erro": 872,
+  "gemeo_e_testes_repetem": 627,
+  "so_no_aparelho": 297,
+  "sem_exata": 950
+ },
+ "cenarios_mudos": {
+  "gemeo_repete_o_erro": 710,
+  "gemeo_e_testes_repetem": 467,
+  "so_no_aparelho": 200,
+  "sem_exata": 789
+ },
+ "combinacoes": {
+  "UPL": 225,
+  "UPLD": 180,
+  "UP": 177,
+  "-": 140,
+  "P": 87,
+  "U": 68,
+  "UPOD": 37,
+  "UPD": 25,
+  "PL": 21,
+  "UPLO": 21,
+  "UPLOD": 19,
+  "UPO": 19,
+  "ULD": 19,
+  "UL": 18,
+  "PLD": 11,
+  "L": 9,
+  "UO": 8,
+  "O": 7,
+  "PD": 4,
+  "ULO": 2,
+  "LD": 2
+ },
+ "por_operador": {
+  "aritmético": {
+   "n": 259,
+   "uniao": 245,
+   "U": [
+    230,
+    252
+   ],
+   "P": [
+    209,
+    231
+   ],
+   "L": [
+    138,
+    240
+   ],
+   "O": [
+    43,
+    47
+   ],
+   "D": [
+    106,
+    248
+   ]
+  },
+  "constante inteira": {
+   "n": 186,
+   "uniao": 147,
+   "U": [
+    108,
+    165
+   ],
+   "P": [
+    126,
+    169
+   ],
+   "L": [
+    89,
+    179
+   ],
+   "O": [
+    13,
+    22
+   ],
+   "D": [
+    36,
+    180
+   ]
+  },
+  "comparação invertida": {
+   "n": 169,
+   "uniao": 164,
+   "U": [
+    141,
+    145
+   ],
+   "P": [
+    137,
+    144
+   ],
+   "L": [
+    84,
+    156
+   ],
+   "O": [
+    6,
+    10
+   ],
+   "D": [
+    30,
+    156
+   ]
+  },
+  "comando apagado": {
+   "n": 102,
+   "uniao": 98,
+   "U": [
+    85,
+    90
+   ],
+   "P": [
+    92,
+    102
+   ],
+   "L": [
+    44,
+    95
+   ],
+   "O": [
+    3,
+    9
+   ],
+   "D": [
+    38,
+    102
+   ]
+  },
+  "limite da comparação": {
+   "n": 92,
+   "uniao": 44,
+   "U": [
+    29,
+    86
+   ],
+   "P": [
+    40,
+    84
+   ],
+   "L": [
+    25,
+    90
+   ],
+   "O": [
+    0,
+    8
+   ],
+   "D": [
+    3,
+    90
+   ]
+  },
+  "lógico": {
+   "n": 72,
+   "uniao": 65,
+   "U": [
+    44,
+    57
+   ],
+   "P": [
+    47,
+    56
+   ],
+   "L": [
+    15,
+    61
+   ],
+   "O": [
+    0,
+    2
+   ],
+   "D": [
+    10,
+    61
+   ]
+  },
+  "argumentos trocados": {
+   "n": 66,
+   "uniao": 60,
+   "U": [
+    56,
+    63
+   ],
+   "P": [
+    58,
+    66
+   ],
+   "L": [
+    43,
+    64
+   ],
+   "O": [
+    8,
+    11
+   ],
+   "D": [
+    34,
+    66
+   ]
+  },
+  "algarismos trocados": {
+   "n": 58,
+   "uniao": 50,
+   "U": [
+    44,
+    54
+   ],
+   "P": [
+    42,
+    58
+   ],
+   "L": [
+    28,
+    58
+   ],
+   "O": [
+    19,
+    20
+   ],
+   "D": [
+    12,
+    58
+   ]
+  },
+  "constante +1%": {
+   "n": 40,
+   "uniao": 32,
+   "U": [
+    30,
+    37
+   ],
+   "P": [
+    27,
+    40
+   ],
+   "L": [
+    16,
+    40
+   ],
+   "O": [
+    15,
+    17
+   ],
+   "D": [
+    1,
+    40
+   ]
+  },
+  "negação": {
+   "n": 25,
+   "uniao": 25,
+   "U": [
+    24,
+    24
+   ],
+   "P": [
+    23,
+    25
+   ],
+   "L": [
+    20,
+    24
+   ],
+   "O": [
+    4,
+    6
+   ],
+   "D": [
+    12,
+    25
+   ]
+  },
+  "mínimo e máximo": {
+   "n": 24,
+   "uniao": 23,
+   "U": [
+    21,
+    22
+   ],
+   "P": [
+    19,
+    20
+   ],
+   "L": [
+    19,
+    24
+   ],
+   "O": [
+    1,
+    1
+   ],
+   "D": [
+    14,
+    24
+   ]
+  },
+  "sinal": {
+   "n": 6,
+   "uniao": 6,
+   "U": [
+    6,
+    6
+   ],
+   "P": [
+    6,
+    6
+   ],
+   "L": [
+    6,
+    6
+   ],
+   "O": [
+    1,
+    1
+   ],
+   "D": [
+    1,
+    6
+   ]
+  }
+ },
+ "por_funcao": {
+  "balancoIntervalo": {
+   "arquivo": "agua.js",
+   "n": 31,
+   "uniao": 27,
+   "altos": 5,
+   "numero": 21,
+   "vivos_numero": 0,
+   "U": 23,
+   "P": 27,
+   "L": 20,
+   "O": null,
+   "D": 16
+  },
+  "balancoIrrigado": {
+   "arquivo": "agua.js",
+   "n": 75,
+   "uniao": 68,
+   "altos": 12,
+   "numero": 54,
+   "vivos_numero": 0,
+   "U": 58,
+   "P": 68,
+   "L": 47,
+   "O": null,
+   "D": 32
+  },
+  "brutos": {
+   "arquivo": "agua.js",
+   "n": 12,
+   "uniao": 12,
+   "altos": 0,
+   "numero": 11,
+   "vivos_numero": 0,
+   "U": 10,
+   "P": 12,
+   "L": 6,
+   "O": null,
+   "D": 6
+  },
+  "calagem": {
+   "arquivo": "criterios.js",
+   "n": 55,
+   "uniao": 46,
+   "altos": 6,
+   "numero": 51,
+   "vivos_numero": 5,
+   "U": 44,
+   "P": null,
+   "L": 32,
+   "O": null,
+   "D": 20
+  },
+  "caminhoSuperficie": {
+   "arquivo": "agua.js",
+   "n": 22,
+   "uniao": 21,
+   "altos": 0,
+   "numero": 20,
+   "vivos_numero": 0,
+   "U": 19,
+   "P": 20,
+   "L": 21,
+   "O": null,
+   "D": 17
+  },
+  "classeTextural": {
+   "arquivo": "agua.js",
+   "n": 114,
+   "uniao": 109,
+   "altos": 21,
+   "numero": 82,
+   "vivos_numero": 0,
+   "U": 107,
+   "P": 107,
+   "L": 101,
+   "O": null,
+   "D": 13
+  },
+  "decisao": {
+   "arquivo": "agua.js",
+   "n": 28,
+   "uniao": 25,
+   "altos": 0,
+   "numero": 21,
+   "vivos_numero": 0,
+   "U": 22,
+   "P": 25,
+   "L": 9,
+   "O": null,
+   "D": 3
+  },
+  "et0Diaria": {
+   "arquivo": "agua.js",
+   "n": 56,
+   "uniao": 51,
+   "altos": 10,
+   "numero": 41,
+   "vivos_numero": 1,
+   "U": 47,
+   "P": 51,
+   "L": 18,
+   "O": null,
+   "D": 12
+  },
+  "et0Fao56": {
+   "arquivo": "agro.js",
+   "n": 154,
+   "uniao": 139,
+   "altos": 26,
+   "numero": 97,
+   "vivos_numero": 0,
+   "U": 132,
+   "P": 106,
+   "L": 44,
+   "O": 113,
+   "D": 57
+  },
+  "evaporacaoFaixa": {
+   "arquivo": "agua.js",
+   "n": 36,
+   "uniao": 35,
+   "altos": 16,
+   "numero": 8,
+   "vivos_numero": 0,
+   "U": 29,
+   "P": 31,
+   "L": 26,
+   "O": null,
+   "D": 15
+  },
+  "evaporacaoIntervalo": {
+   "arquivo": "agua.js",
+   "n": 60,
+   "uniao": 40,
+   "altos": 11,
+   "numero": 24,
+   "vivos_numero": 0,
+   "U": 35,
+   "P": 40,
+   "L": 26,
+   "O": null,
+   "D": 11
+  },
+  "extremos": {
+   "arquivo": "agua.js",
+   "n": 5,
+   "uniao": 3,
+   "altos": 0,
+   "numero": 3,
+   "vivos_numero": 0,
+   "U": 3,
+   "P": 3,
+   "L": 3,
+   "O": null,
+   "D": 3
+  },
+  "fracaoP": {
+   "arquivo": "agua.js",
+   "n": 12,
+   "uniao": 11,
+   "altos": 0,
+   "numero": 11,
+   "vivos_numero": 0,
+   "U": 11,
+   "P": 11,
+   "L": 11,
+   "O": null,
+   "D": 8
+  },
+  "limitar": {
+   "arquivo": "agua.js",
+   "n": 2,
+   "uniao": 2,
+   "altos": 0,
+   "numero": 2,
+   "vivos_numero": 0,
+   "U": 2,
+   "P": 2,
+   "L": 2,
+   "O": null,
+   "D": 2
+  },
+  "maiorEt0": {
+   "arquivo": "agua.js",
+   "n": 2,
+   "uniao": 2,
+   "altos": 1,
+   "numero": 1,
+   "vivos_numero": 0,
+   "U": 2,
+   "P": 2,
+   "L": 1,
+   "O": null,
+   "D": 2
+  },
+  "mesDasEstacoes": {
+   "arquivo": "agro.js",
+   "n": 20,
+   "uniao": 18,
+   "altos": 1,
+   "numero": 17,
+   "vivos_numero": 0,
+   "U": 18,
+   "P": 17,
+   "L": 12,
+   "O": null,
+   "D": 1
+  },
+  "observar": {
+   "arquivo": "criterios.js",
+   "n": 43,
+   "uniao": 36,
+   "altos": 0,
+   "numero": 43,
+   "vivos_numero": 7,
+   "U": 36,
+   "P": null,
+   "L": null,
+   "O": null,
+   "D": null
+  },
+  "pDoDia": {
+   "arquivo": "agua.js",
+   "n": 1,
+   "uniao": 0,
+   "altos": 0,
+   "numero": 0,
+   "vivos_numero": 0,
+   "U": 0,
+   "P": 0,
+   "L": 0,
+   "O": null,
+   "D": 0
+  },
+  "pDoLimiar": {
+   "arquivo": "agua.js",
+   "n": 10,
+   "uniao": 6,
+   "altos": 0,
+   "numero": 6,
+   "vivos_numero": 0,
+   "U": 6,
+   "P": 6,
+   "L": 6,
+   "O": null,
+   "D": 0
+  },
+  "percentilSeco": {
+   "arquivo": "agua.js",
+   "n": 20,
+   "uniao": 19,
+   "altos": 1,
+   "numero": 15,
+   "vivos_numero": 0,
+   "U": 15,
+   "P": 19,
+   "L": 2,
+   "O": null,
+   "D": 0
+  },
+  "planoMensal": {
+   "arquivo": "agua.js",
+   "n": 63,
+   "uniao": 54,
+   "altos": 10,
+   "numero": 51,
+   "vivos_numero": 0,
+   "U": 44,
+   "P": 54,
+   "L": 16,
+   "O": null,
+   "D": 13
+  },
+  "probabilidades": {
+   "arquivo": "motor.js",
+   "n": 19,
+   "uniao": 19,
+   "altos": 3,
+   "numero": 16,
+   "vivos_numero": 0,
+   "U": 19,
+   "P": 19,
+   "L": null,
+   "O": null,
+   "D": 16
+  },
+  "propagarFaixa": {
+   "arquivo": "agua.js",
+   "n": 26,
+   "uniao": 22,
+   "altos": 2,
+   "numero": 20,
+   "vivos_numero": 0,
+   "U": 20,
+   "P": 21,
+   "L": 14,
+   "O": null,
+   "D": 8
+  },
+  "recomendar": {
+   "arquivo": "motor.js",
+   "n": 98,
+   "uniao": 70,
+   "altos": 6,
+   "numero": 67,
+   "vivos_numero": 17,
+   "U": null,
+   "P": 66,
+   "L": 25,
+   "O": null,
+   "D": 13
+  },
+  "salinidade": {
+   "arquivo": "agua.js",
+   "n": 68,
+   "uniao": 64,
+   "altos": 13,
+   "numero": 51,
+   "vivos_numero": 0,
+   "U": 57,
+   "P": 63,
+   "L": 26,
+   "O": null,
+   "D": 16
+  },
+  "zarcAD": {
+   "arquivo": "agro.js",
+   "n": 67,
+   "uniao": 60,
+   "altos": 19,
+   "numero": 57,
+   "vivos_numero": 1,
+   "U": 59,
+   "P": 56,
+   "L": 59,
+   "O": null,
+   "D": 13
+  }
+ },
+ "efeito_app": {
+  "numero": 790,
+  "recusa": 103,
+  "nada": 162,
+  "texto": 35,
+  "arredondamento": 9
+ },
+ "efeito_funcao": {
+  "numero": 801,
+  "recusa": 112,
+  "nada": 134,
+  "texto": 36,
+  "arredondamento": 16
+ },
+ "distinguiveis": {
+  "app": 928,
+  "algum_regime": 985,
+  "app_pegos": 890,
+  "algum_pegos": 912,
+  "sem_efeito_mas_pegos": 47
+ },
+ "numero": {
+  "n": 790,
+  "pegos": 759,
+  "taxa": 96.1,
+  "ic": [
+   91.4,
+   99.6
+  ]
+ },
+ "numero_mudo": {
+  "n": 731,
+  "pegos": 700,
+  "taxa": 95.8
+ },
+ "vivos": {
+  "n": 140,
+  "integracao_avaliados": 140,
+  "integracao_pegos": [
+   976,
+   987
+  ],
+  "efeito_app": {
+   "nada": 93,
+   "numero": 31,
+   "arredondamento": 9,
+   "recusa": 1,
+   "texto": 6
+  },
+  "efeito_funcao": {
+   "nada": 58,
+   "numero": 51,
+   "recusa": 7,
+   "arredondamento": 16,
+   "texto": 8
+  }
+ },
+ "sobra": {
+  "n": 138,
+  "efeito_app": {
+   "nada": 93,
+   "numero": 30,
+   "arredondamento": 9,
+   "recusa": 1,
+   "texto": 5
+  },
+  "por_funcao_numero": {
+   "recomendar": 16,
+   "observar": 7,
+   "calagem": 5,
+   "et0Diaria": 1,
+   "zarcAD": 1
+  },
+  "lista": [
+   {
+    "id": 152,
+    "funcao": "et0Diaria",
+    "linha": 540,
+    "operador": "limite da comparação",
+    "velho": ">",
+    "novo": ">=",
+    "pct_entradas": 92.0,
+    "onde": "et0_max",
+    "de": 8.120561432638821,
+    "para": 6.977915730146155
+   },
+   {
+    "id": 922,
+    "funcao": "recomendar",
+    "linha": 1021,
+    "operador": "lógico",
+    "velho": "&&",
+    "novo": "||",
+    "pct_entradas": 43.66,
+    "onde": "dose_t_ha",
+    "de": 0,
+    "para": 26.8
+   },
+   {
+    "id": 920,
+    "funcao": "recomendar",
+    "linha": 1021,
+    "operador": "lógico",
+    "velho": "&&",
+    "novo": "||",
+    "pct_entradas": 37.3,
+    "onde": "dose_t_ha",
+    "de": 0,
+    "para": 26.8
+   },
+   {
+    "id": 1008,
+    "funcao": "observar",
+    "linha": 63,
+    "operador": "constante inteira",
+    "velho": "100",
+    "novo": "101",
+    "pct_entradas": 29.18,
+    "onde": "al",
+    "de": 4.851724137931035,
+    "para": 4.803687265278251
+   },
+   {
+    "id": 1029,
+    "funcao": "observar",
+    "linha": 65,
+    "operador": "constante inteira",
+    "velho": "100",
+    "novo": "101",
+    "pct_entradas": 29.18,
+    "onde": "al",
+    "de": 696.762,
+    "para": 348.381
+   },
+   {
+    "id": 1006,
+    "funcao": "observar",
+    "linha": 63,
+    "operador": "lógico",
+    "velho": "&&",
+    "novo": "||",
+    "pct_entradas": 24.92,
+    "onde": "al",
+    "de": null,
+    "para": 0
+   },
+   {
+    "id": 1016,
+    "funcao": "observar",
+    "linha": 64,
+    "operador": "constante inteira",
+    "velho": "100",
+    "novo": "101",
+    "pct_entradas": 23.16,
+    "onde": "ctc_argila",
+    "de": 26.129032258064512,
+    "para": 26.39032258064517
+   },
+   {
+    "id": 948,
+    "funcao": "recomendar",
+    "linha": 1032,
+    "operador": "comando apagado",
+    "velho": "calagem.dose_t_ha = 0;",
+    "novo": ";",
+    "pct_entradas": 18.84,
+    "onde": "dose_t_ha",
+    "de": 0,
+    "para": 19.32
+   },
+   {
+    "id": 1092,
+    "funcao": "calagem",
+    "linha": 224,
+    "operador": "constante inteira",
+    "velho": "100",
+    "novo": "101",
+    "pct_entradas": 18.8,
+    "onde": "v_final",
+    "de": 100,
+    "para": 101
+   },
+   {
+    "id": 945,
+    "funcao": "recomendar",
+    "linha": 1030,
+    "operador": "lógico",
+    "velho": "||",
+    "novo": "&&",
+    "pct_entradas": 18.62,
+    "onde": "dose_t_ha",
+    "de": 0,
+    "para": 19.32
+   },
+   {
+    "id": 934,
+    "funcao": "recomendar",
+    "linha": 1029,
+    "operador": "comparação invertida",
+    "velho": "===",
+    "novo": "!==",
+    "pct_entradas": 18.32,
+    "onde": "dose_t_ha",
+    "de": 0,
+    "para": 19.32
+   },
+   {
+    "id": 939,
+    "funcao": "recomendar",
+    "linha": 1030,
+    "operador": "comparação invertida",
+    "velho": "!==",
+    "novo": "===",
+    "pct_entradas": 18.32,
+    "onde": "dose_t_ha",
+    "de": 0,
+    "para": 19.32
+   },
+   {
+    "id": 954,
+    "funcao": "recomendar",
+    "linha": 1039,
+    "operador": "comparação invertida",
+    "velho": "!==",
+    "novo": "===",
+    "pct_entradas": 16.48,
+    "onde": "gessagem",
+    "de": {
+     "dose_t_ha": 3.225,
+     "medida": false,
+     "texto": "Provável subsolo ácido (saturação por Al ≈ 82%). Se a análise de 20 a 60 cm confirmar Ca < 0,5 cmolc/dm³ ou m > 20%, aplicar gesso agrícola: 75 × argila (43%) ≈ 3,2 t/ha."
+    },
+    "para": null
+   },
+   {
+    "id": 941,
+    "funcao": "recomendar",
+    "linha": 1030,
+    "operador": "algarismos trocados",
+    "velho": "6.5",
+    "novo": "5.6",
+    "pct_entradas": 8.14,
+    "onde": "dose_t_ha",
+    "de": 5.276105985618182,
+    "para": 0
+   },
+   {
+    "id": 970,
+    "funcao": "recomendar",
+    "linha": 1041,
+    "operador": "limite da comparação",
+    "velho": ">",
+    "novo": ">=",
+    "pct_entradas": 5.06,
+    "onde": "gessagem",
+    "de": null,
+    "para": {
+     "dose_t_ha": 0.45,
+     "medida": true,
+     "texto": "Subsolo pobre, medido na camada de baixo: saturação por Al de 20%. Aplicar gesso agrícola: 75 × argila (6%) ≈ 0,5 t/ha."
+    }
+   },
+   {
+    "id": 940,
+    "funcao": "recomendar",
+    "linha": 1030,
+    "operador": "constante +1%",
+    "velho": "6.5",
+    "novo": "6.565",
+    "pct_entradas": 4.12,
+    "onde": "dose_t_ha",
+    "de": 0,
+    "para": 17.254285714285714
+   },
+   {
+    "id": 942,
+    "funcao": "recomendar",
+    "linha": 1030,
+    "operador": "limite da comparação",
+    "velho": ">=",
+    "novo": ">",
+    "pct_entradas": 4.12,
+    "onde": "dose_t_ha",
+    "de": 0,
+    "para": 17.254285714285714
+   },
+   {
+    "id": 975,
+    "funcao": "recomendar",
+    "linha": 1042,
+    "operador": "constante +1%",
+    "velho": "0.5",
+    "novo": "0.505",
+    "pct_entradas": 3.14,
+    "onde": "gessagem",
+    "de": null,
+    "para": {
+     "dose_t_ha": 5.625,
+     "medida": true,
+     "texto": "Subsolo pobre, medido na camada de baixo: cálcio de 0,5 cmolc/dm³. Aplicar gesso agrícola: 75 × argila (75%) ≈ 5,6 t/ha."
+    }
+   },
+   {
+    "id": 977,
+    "funcao": "recomendar",
+    "linha": 1042,
+    "operador": "limite da comparação",
+    "velho": "<",
+    "novo": "<=",
+    "pct_entradas": 3.14,
+    "onde": "gessagem",
+    "de": null,
+    "para": {
+     "dose_t_ha": 5.625,
+     "medida": true,
+     "texto": "Subsolo pobre, medido na camada de baixo: cálcio de 0,5 cmolc/dm³. Aplicar gesso agrícola: 75 × argila (75%) ≈ 5,6 t/ha."
+    }
+   },
+   {
+    "id": 989,
+    "funcao": "recomendar",
+    "linha": 1048,
+    "operador": "constante inteira",
+    "velho": "20",
+    "novo": "21",
+    "pct_entradas": 0.78,
+    "onde": "gessagem",
+    "de": {
+     "dose_t_ha": 1.35,
+     "medida": false,
+     "texto": "Provável subsolo ácido (saturação por Al ≈ 20%). Se a análise de 20 a 60 cm confirmar Ca < 0,5 cmolc/dm³ ou m > 20%, aplicar gesso agrícola: 50 × argila (27%) ≈ 1,4 t/ha."
+    },
+    "para": null
+   },
+   {
+    "id": 990,
+    "funcao": "recomendar",
+    "linha": 1048,
+    "operador": "limite da comparação",
+    "velho": ">=",
+    "novo": ">",
+    "pct_entradas": 0.66,
+    "onde": "gessagem",
+    "de": {
+     "dose_t_ha": 1.35,
+     "medida": false,
+     "texto": "Provável subsolo ácido (saturação por Al ≈ 20%). Se a análise de 20 a 60 cm confirmar Ca < 0,5 cmolc/dm³ ou m > 20%, aplicar gesso agrícola: 50 × argila (27%) ≈ 1,4 t/ha."
+    },
+    "para": null
+   },
+   {
+    "id": 969,
+    "funcao": "recomendar",
+    "linha": 1041,
+    "operador": "constante inteira",
+    "velho": "20",
+    "novo": "21",
+    "pct_entradas": 0.5,
+    "onde": "gessagem",
+    "de": {
+     "dose_t_ha": 0.9,
+     "medida": true,
+     "texto": "Subsolo pobre, medido na camada de baixo: saturação por Al de 21%. Aplicar gesso agrícola: 50 × argila (18%) ≈ 0,9 t/ha."
+    },
+    "para": null
+   },
+   {
+    "id": 1011,
+    "funcao": "observar",
+    "linha": 64,
+    "operador": "limite da comparação",
+    "velho": ">=",
+    "novo": ">",
+    "pct_entradas": 0.34,
+    "onde": "atividade",
+    "de": 120.66666666666669,
+    "para": null
+   },
+   {
+    "id": 1075,
+    "funcao": "calagem",
+    "linha": 222,
+    "operador": "limite da comparação",
+    "velho": "<",
+    "novo": "<=",
+    "pct_entradas": 0.32,
+    "onde": "dose",
+    "de": 16.38714285714286,
+    "para": 14.52
+   },
+   {
+    "id": 1098,
+    "funcao": "calagem",
+    "linha": 225,
+    "operador": "limite da comparação",
+    "velho": ">",
+    "novo": ">=",
+    "pct_entradas": 0.2,
+    "onde": "ctc",
+    "de": null,
+    "para": "alta"
+   },
+   {
+    "id": 1024,
+    "funcao": "observar",
+    "linha": 65,
+    "operador": "constante inteira",
+    "velho": "100",
+    "novo": "101",
+    "pct_entradas": 0.18,
+    "onde": "al",
+    "de": null,
+    "para": null
+   },
+   {
+    "id": 1025,
+    "funcao": "observar",
+    "linha": 65,
+    "operador": "limite da comparação",
+    "velho": "<",
+    "novo": "<=",
+    "pct_entradas": 0.18,
+    "onde": "al",
+    "de": null,
+    "para": null
+   },
+   {
+    "id": 1096,
+    "funcao": "calagem",
+    "linha": 225,
+    "operador": "limite da comparação",
+    "velho": "<",
+    "novo": "<=",
+    "pct_entradas": 0.16,
+    "onde": "ctc",
+    "de": null,
+    "para": "baixa"
+   },
+   {
+    "id": 659,
+    "funcao": "zarcAD",
+    "linha": 184,
+    "operador": "algarismos trocados",
+    "velho": "0.02128887",
+    "novo": "0.02128878",
+    "pct_entradas": 0.02,
+    "onde": "ad",
+    "de": 0.94,
+    "para": 0.95
+   },
+   {
+    "id": 1089,
+    "funcao": "calagem",
+    "linha": 224,
+    "operador": "limite da comparação",
+    "velho": "<",
+    "novo": "<=",
+    "pct_entradas": 0.02,
+    "onde": "regra",
+    "de": "aluminio",
+    "para": "aluminio_ca_mg"
+   }
+  ],
+  "acima_1pct": 19,
+  "acima_5pct": 15
+ },
+ "perguntas_mudadas": {
+  "n": 113,
+  "pegos": 10,
+  "nao_pegos": 103,
+  "pegos_por_outra": 101,
+  "mudam_numero": 101
+ },
+ "aparelho": {
+  "laudos_por_defeito_pego": 85.6,
+  "pegos_mudos": 200,
+  "em_todos_os_12": 145,
+  "chance_por_laudo_defeito_mudo_com_numero": 24.9,
+  "mudos_com_numero": 688,
+  "mudos_com_numero_pegos": 200,
+  "contas_normais": [
+   20,
+   22
+  ],
+  "contas_somem_sem_aviso": 58,
+  "contas_somem_vivos": 1,
+  "contas_que_mais_acusam": {
+   "et0": 56,
+   "faixa": 31,
+   "manejo": 26,
+   "evaporacao": 20,
+   "contraprova": 20,
+   "conta_agua": 18,
+   "conjunto": 11,
+   "decisao": 10,
+   "bruta": 10,
+   "classe": 10,
+   "calcario": 9,
+   "plano": 8
+  }
+ }
+}

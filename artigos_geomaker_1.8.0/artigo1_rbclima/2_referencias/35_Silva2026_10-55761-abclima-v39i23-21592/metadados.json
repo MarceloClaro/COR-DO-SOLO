@@ -1,0 +1,28 @@
+{
+  "doi": "10.55761/abclima.v39i23.21592",
+  "titulo": "Variabilidade interanual das precipitações na sub-bacia do rio Banabuiú, Ceará",
+  "autores": [
+    "Silva, B. W. F. da",
+    "Monteiro, J. B.",
+    "Olímpio, J. L. S."
+  ],
+  "ano": 2026,
+  "fonte": "Revista Brasileira de Climatologia",
+  "licenca": "CC BY-NC 4.0",
+  "pdf_url": "https://ojs.ufgd.edu.br/rbclima/article/download/21592/12159",
+  "pdf_sha256": "c5d2778c9a5eba5a4846cc14d41ceee2ec7ce98296521d4a8f7bdabc9775d564",
+  "data_consulta": "2026-12-29T03:31:12.048503+00:00",
+  "hash_resposta": "fe7b6b6fe80965f664f0e357b546c63f92f57425144ad5076aca8ec13878ba12",
+  "allowed": true,
+  "referencia_abnt": "SILVA, B. W. F. da; MONTEIRO, J. B.; OLÍMPIO, J. L. S. Variabilidade interanual das precipitações na sub-bacia do rio Banabuiú, Ceará. Revista Brasileira de Climatologia, Dourados, v. 39, p. 520-544, 2026. DOI: https://doi.org/10.55761/abclima.v39i23.21592.",
+  "doi_conferido": {
+    "doi": "10.55761/abclima.v39i23.21592",
+    "url": "https://doi.org/10.55761/abclima.v39i23.21592",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://ojs.ufgd.edu.br/rbclima/article/view/21592"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

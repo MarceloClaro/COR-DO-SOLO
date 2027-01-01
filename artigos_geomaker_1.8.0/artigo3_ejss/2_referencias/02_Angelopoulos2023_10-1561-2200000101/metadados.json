@@ -1,0 +1,27 @@
+{
+  "doi": "10.1561/2200000101",
+  "titulo": "Conformal prediction: a gentle introduction",
+  "autores": [
+    "Angelopoulos, A. N.",
+    "Bates, S."
+  ],
+  "ano": 2023,
+  "fonte": "Foundations and Trends® in Machine Learning",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.205102+00:00",
+  "hash_resposta": "bc0988769a30da6c0d618d5fc90717a0f350dbaccf0fa1564189e58de6afefa8",
+  "allowed": false,
+  "referencia_abnt": "ANGELOPOULOS, A. N.; BATES, S. Conformal prediction: a gentle introduction. Foundations and Trends® in Machine Learning, [S. l.], v. 16, n. 4, p. 494-591, 2023. DOI: https://doi.org/10.1561/2200000101.",
+  "doi_conferido": {
+    "doi": "10.1561/2200000101",
+    "url": "https://doi.org/10.1561/2200000101",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.emerald.com/ftmal/article/16/4/494/1332423/Conformal-Prediction-A-Gentle-Introduction"
+  },
+  "como_foi_lida": "Texto completo em cópia aberta, que não pode ser distribuída aqui. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

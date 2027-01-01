@@ -1,0 +1,95 @@
+METADATA FOR THE ELSEVIER SUBMISSION SYSTEM (copy and paste each field)
+Journal: Environmental Modelling & Software
+Submit at: https://submit.elsevier.com/ENVSOFT
+Article type: Research article (choose the closest option in the system)
+
+== TITLE (113 characters)
+What does each layer of software verification catch? Seeded defects in an offline soil and irrigation application
+
+== ABSTRACT (148 words; limit 150)
+Small teams that write environmental software rarely know how much each verification practice finds. Five layers were compared on an Android application for soil and irrigation advice: unit tests, a twin in a second language, exact arithmetic in a proof assistant, published software and a re-check on the phone. In 26 functions, 1,099 defects were seeded. Together, the layers detected 87.3% of them, and 96.1% of those that change a number shown to the user. Unit tests and the twin detected about 82% each, but missed the same defects six times as often as independent layers would. The exact check added nine defects, yet its first run had found a real error shared by both implementations. Twelve more inputs would expose all 31 escaped defects with a visible effect. For small teams, better cases are worth more than another layer, and independence matters when layers share a misreading.
+
+== KEYWORDS (1 to 7)
+Mutation testing; Test oracle; Proof assistant; Differential testing; Decision support; Evapotranspiration; Research software
+
+== HIGHLIGHTS (also in 02_highlights.docx)
+• Five verification layers were compared with 1,099 defects seeded in 26 functions
+• Unit tests and a second-language twin found 82% each, but shared their misses
+• Exact arithmetic found a real error that both implementations shared
+• Twelve more inputs would expose every escaped defect with a visible effect
+• A re-check on the phone alone still detected 21% of the silent defects
+
+== AUTHOR (single and corresponding author)
+Name: Marcelo Claro Laranjeira
+ORCID: https://orcid.org/0000-0001-8996-2887
+E-mail: marceloclaro@gmail.com
+Affiliation: Municipal Secretariat of Education, Crateús City Hall, Capistrano de Abreu Street, s/n, Maratoan, 63700-000 Crateús, CE, Brazil
+
+== FILES, IN ORDER
+Cover letter: 03_cover_letter.docx
+Highlights: 02_highlights.docx
+Manuscript: 01_manuscript_EMS.docx
+Figures: figures/Figure_1 to Figure_5 (TIFF; the PDF versions are vector files)
+Graphical abstract: [image assembled by the author from the script in file 04; do not upload file 04]
+Supplementary material: 05_supplementary_material.docx and supplementary_data_1_defects.csv
+Declaration of interest: [Word file generated at https://declarations.elsevier.com, always required]
+
+== DATA STATEMENT (Option C: deposit required)
+The defects, the generator, the scripts and the stored results are available at [DOI of the deposit].
+
+== SOFTWARE AVAILABILITY
+https://github.com/MarceloClaro/COR-DO-SOLO and https://marceloclaro.github.io/COR-DO-SOLO/app/ (browser version, no registration)
+
+== FUNDING
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors. [confirm]
+
+== COMPETING INTEREST (text for the declarations tool)
+The author develops GeoMaker Solo, the application studied in this article, and wrote the verification layers that are compared.
+
+== REFERENCES (46; one per line)
+Altuntas, A., Baugh, J.W., 2018. Hybrid theorem proving as a lightweight method for verifying numerical software. In: 2018 IEEE/ACM 2nd International Workshop on Software Correctness for HPC Applications (Correctness). IEEE, pp. 1–8. https://doi.org/10.1109/Correctness.2018.00005
+Ashraf, S., Hasan, O., Abed, S., 2026. A formal verification framework for smart irrigation systems under weather uncertainty using probabilistic model checking. Energy Nexus 25, 100964. https://doi.org/10.1016/j.nexus.2026.100964
+Barr, E.T., Harman, M., McMinn, P., Shahbaz, M., Yoo, S., 2015. The oracle problem in software testing: a survey. IEEE Trans. Softw. Eng. 41 (5), 507–525. https://doi.org/10.1109/TSE.2014.2372785
+Baugh, J.W., Altuntas, A., 2018. Formal methods and finite element analysis of hurricane storm surge: a case study in software verification. Sci. Comput. Program. 158, 100–121. https://doi.org/10.1016/j.scico.2017.08.012
+Bennett, N.D., Croke, B., Guariso, G., Guillaume, J.H.A., Hamilton, S.H., Jakeman, A.J., et al., 2013. Characterising performance of environmental models. Environ. Model. Softw. 40, 1–20. https://doi.org/10.1016/j.envsoft.2012.09.011
+Bobbin, M., Sharlin, S., Feyzishendi, P., Dang, A.H., Wraback, C.M., Josephson, T.R., 2024. Formalizing chemical physics using the Lean theorem prover. Digit. Discov. 3 (2), 264–280. https://doi.org/10.1039/D3DD00077J
+Boldo, S., Melquiond, G., 2011. Flocq: a unified library for proving floating-point algorithms in Coq. In: 2011 IEEE 20th Symposium on Computer Arithmetic. IEEE, pp. 243–252. https://doi.org/10.1109/ARITH.2011.40
+Clune, T.L., Rood, R.B., 2011. Software testing and verification in climate model development. IEEE Softw. 28 (6), 49–55. https://doi.org/10.1109/MS.2011.117
+de Moura, L., Ullrich, S., 2021. The Lean 4 theorem prover and programming language. In: Automated Deduction – CADE 28, Lecture Notes in Computer Science, vol. 12699. Springer, Cham, pp. 625–635. https://doi.org/10.1007/978-3-030-79876-5_37
+DeMillo, R.A., Lipton, R.J., Sayward, F.G., 1978. Hints on test data selection: help for the practicing programmer. Computer 11 (4), 34–41. https://doi.org/10.1109/C-M.1978.218136
+Eker, S., Rovenskaya, E., Obersteiner, M., Langan, S., 2018. Practice and perspectives in the validation of resource management models. Nat. Commun. 9 (1), 5359. https://doi.org/10.1038/s41467-018-07811-9
+[dataset] Embrapa Solos, 2026. Dados morfológicos e analíticos de solos do Brasil [Morphological and analytical data of soils of Brazil], version 2. Redape. https://doi.org/10.48432/DDBVFO
+Field, C.A., Welsh, A.H., 2007. Bootstrapping clustered data. J. R. Stat. Soc. Ser. B Stat. Methodol. 69 (3), 369–390. https://doi.org/10.1111/j.1467-9868.2007.00593.x
+George, R.J., Adkisson, W., Anandkumar, A., 2026. FloatLib: verified floating-point arithmetic and numerical computation in Lean. arXiv preprint. https://doi.org/10.48550/arXiv.2609.19352
+Goldberg, D., 1991. What every computer scientist should know about floating-point arithmetic. ACM Comput. Surv. 23 (1), 5–48. https://doi.org/10.1145/103162.103163
+Gray, R., Kelly, D., 2010. Investigating test selection techniques for scientific software using Hook’s mutation sensitivity testing. Procedia Comput. Sci. 1 (1), 1487–1494. https://doi.org/10.1016/j.procs.2010.04.165
+Hart, J.D., 2026. A Lean proof of the telescoping catchment water balance and its runoff bound. Zenodo preprint. https://doi.org/10.5281/zenodo.25178645
+Hatfield-Dodds, Z., 2020. Falsify your software: validating scientific code with property-based testing. In: Proceedings of the 19th Python in Science Conference (SciPy 2020). pp. 162–165. https://doi.org/10.25080/Majora-342d178e-016
+Hatton, L., 1997. The T experiments: errors in scientific software. IEEE Comput. Sci. Eng. 4 (2), 27–38. https://doi.org/10.1109/99.609829
+Holzworth, D.P., Huth, N.I., de Voil, P.G., 2011. Simple software processes and tests improve the reliability and usefulness of a model. Environ. Model. Softw. 26 (4), 510–516. https://doi.org/10.1016/j.envsoft.2010.10.014
+Hook, D., Kelly, D., 2009. Mutation sensitivity testing. Comput. Sci. Eng. 11 (6), 40–47. https://doi.org/10.1109/MCSE.2009.200
+Hutton, C.J., Wagener, T., Freer, J.E., Han, D., Duffy, C., Arheimer, B., 2016. Most computational hydrology is not reproducible, so is it really science? Water Resour. Res. 52 (10), 7548–7555. https://doi.org/10.1002/2016WR019285
+Jakeman, A.J., Letcher, R.A., Norton, J.P., 2006. Ten iterative steps in development and evaluation of environmental models. Environ. Model. Softw. 21 (5), 602–614. https://doi.org/10.1016/j.envsoft.2006.01.004
+Jia, Y., Harman, M., 2011. An analysis and survey of the development of mutation testing. IEEE Trans. Softw. Eng. 37 (5), 649–678. https://doi.org/10.1109/TSE.2010.62
+Just, R., Jalali, D., Inozemtseva, L., Ernst, M.D., Holmes, R., Fraser, G., 2014. Are mutants a valid substitute for real faults in software testing? In: Proceedings of the 22nd ACM SIGSOFT International Symposium on Foundations of Software Engineering (FSE 2014). ACM, pp. 654–665. https://doi.org/10.1145/2635868.2635929
+Kanewala, U., Bieman, J.M., 2014. Testing scientific software: a systematic literature review. Inf. Softw. Technol. 56 (10), 1219–1232. https://doi.org/10.1016/j.infsof.2014.05.006
+Knight, J.C., Leveson, N.G., 1986. An experimental evaluation of the assumption of independence in multiversion programming. IEEE Trans. Softw. Eng. SE-12 (1), 96–109. https://doi.org/10.1109/TSE.1986.6312924
+Leighton, B., Penton, D., Stenson, M., Manser, P., Perraud, J.-M., Vleeshouwer, J., Collins, D., Bridgart, R., Mirza, F., Kim, S., 2013. Comparative code verification using redundancy in a system for national scale hydrological modelling. In: MODSIM2013, 20th International Congress on Modelling and Simulation. MSSANZ, pp. 894–900. https://doi.org/10.36334/modsim.2013.c8.leighton
+Lin, X.-Y., Peng, Z., Niu, N., Wang, W., Liu, H., 2021. Finding metamorphic relations for scientific software. In: 2021 IEEE/ACM 43rd International Conference on Software Engineering: Companion Proceedings (ICSE-Companion). IEEE, pp. 254–255. https://doi.org/10.1109/ICSE-Companion52605.2021.00118
+Luu, Q.-H., Liu, H., Chen, T.Y., Vu, H.L., 2022. Testing ocean software with metamorphic testing. In: Proceedings of the 7th International Workshop on Metamorphic Testing (MET 2022). ACM, pp. 23–30. https://doi.org/10.1145/3524846.3527341
+The mathlib Community, 2020. The Lean mathematical library. In: Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020). ACM, pp. 367–381. https://doi.org/10.1145/3372885.3373824
+McIntosh, B.S., Ascough, J.C., Twery, M.J., Chew, J.D., Elmahdi, A., Haase, D., et al., 2011. Environmental decision support systems (EDSS) development – challenges and best practices. Environ. Model. Softw. 26 (12), 1389–1402. https://doi.org/10.1016/j.envsoft.2011.09.009
+Monniaux, D., 2008. The pitfalls of verifying floating-point computations. ACM Trans. Program. Lang. Syst. 30 (3), 12:1–12:41. https://doi.org/10.1145/1353445.1353446
+[software] Morton, C., 2026. RefET: ASCE standardized reference evapotranspiration functions, version 0.5.0. https://github.com/WSWUP/RefET (accessed 26 December 2026).
+Oreskes, N., Shrader-Frechette, K., Belitz, K., 1994. Verification, validation, and confirmation of numerical models in the earth sciences. Science 263 (5147), 641–646. https://doi.org/10.1126/science.263.5147.641
+Peng, Z., Lin, X.-Y., Simon, M.A., Niu, N., 2021. Unit and regression tests of scientific software: a study on SWMM. J. Comput. Sci. 53, 101347. https://doi.org/10.1016/j.jocs.2021.101347
+[software] Pudur Vrushailapathi, E.C., 2026. StormwaterLean: a Lean 4 formalization of NRCS stormwater hydrology standards, version 1.0.0. https://github.com/iq60890-maker/Formalizing-Stormwater-Engineering (accessed 29 December 2026).
+Refsgaard, J.C., van der Sluijs, J.P., Højberg, A.L., Vanrolleghem, P.A., 2007. Uncertainty in the environmental modelling process – a framework and guidance. Environ. Model. Softw. 22 (11), 1543–1556. https://doi.org/10.1016/j.envsoft.2007.02.004
+Reichert, P., Ma, K., Höge, M., Fenicia, F., Baity-Jesi, M., Feng, D., Shen, C., 2024. Metamorphic testing of machine learning and conceptual hydrologic models. Hydrol. Earth Syst. Sci. 28 (11), 2505–2529. https://doi.org/10.5194/hess-28-2505-2024
+Rose, D.C., Sutherland, W.J., Parker, C., Lobley, M., Winter, M., Morris, C., Twining, S., Ffoulkes, C., Amano, T., Dicks, L.V., 2016. Decision support tools for agriculture: towards effective design and delivery. Agric. Syst. 149, 165–174. https://doi.org/10.1016/j.agsy.2016.09.009
+Santos Pereira, L., Allen, R.G., Paredes, P., López-Urrea, R., Raes, D., Smith, M., Kilic, A., Salman, M., 2025. Crop evapotranspiration: guidelines for computing crop water requirements, 2nd ed., revised 2025. FAO Irrigation and Drainage Paper, 56 Rev. 1. FAO, Rome. https://doi.org/10.4060/cd6621en
+Shapley, L.S., 1953. A value for n-person games. In: Contributions to the Theory of Games, Volume II. Princeton University Press, Princeton, pp. 307–318. https://doi.org/10.1515/9781400881970-018
+Soergel, D.A.W., 2014. Rampant software errors may undermine scientific results. F1000Research 3, 303. https://doi.org/10.12688/f1000research.5930.2
+Storer, T., 2017. Bridging the chasm: a survey of software engineering practice in scientific programming. ACM Comput. Surv. 50 (4), 47:1–47:32. https://doi.org/10.1145/3084225
+Thorp, K.R., 2022. pyfao56: FAO-56 evapotranspiration in Python. SoftwareX 19, 101208. https://doi.org/10.1016/j.softx.2022.101208
+Wilson, G., Aruliah, D.A., Brown, C.T., Chue Hong, N.P., Davis, M., Guy, R.T., et al., 2014. Best practices for scientific computing. PLoS Biol. 12 (1), e1001745. https://doi.org/10.1371/journal.pbio.1001745

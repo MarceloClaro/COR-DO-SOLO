@@ -1,0 +1,50 @@
+[
+  {
+    "trecho_literal": "Results show that gridMET systematically overestimates ET o by 10–20% at most cropland sites, while pockets of underestimation appear in some arid western regions, primarily due to wind speed bias.",
+    "pagina": "resumo",
+    "autor": "Volk",
+    "ano": 2026,
+    "justificativa_relevancia": "Mostra, em outro país e com outra grade, a mesma causa principal encontrada no artigo: o vento.",
+    "id_trecho_manuscrito": "A1-06"
+  },
+  {
+    "trecho_literal": "correction reduced monthly ETₒ mean absolute error at 24 of 30 cropland sites",
+    "pagina": "resumo",
+    "autor": "Volk",
+    "ano": 2026,
+    "justificativa_relevancia": "Dá a proporção de 80% usada para comparar com as 381 de 477 estações que melhoraram no Brasil.",
+    "id_trecho_manuscrito": "A1-13"
+  },
+  {
+    "trecho_literal": "While bias correction can reduce these errors, it does not address their structural or mechanistic origins",
+    "pagina": "página na web (cópia de 2026-12-26)",
+    "autor": "Volk",
+    "ano": 2026,
+    "justificativa_relevancia": "Sustenta a limitação declarada no artigo: o fator corrige o efeito, não a física da reanálise.",
+    "id_trecho_manuscrito": "A1-27"
+  },
+  {
+    "trecho_literal": "Results show that gridMET systematically overestimates ET o by 10–20% at most cropland sites, while pockets of underestimation appear in some arid western regions, primarily due to wind speed bias.",
+    "pagina": "resumo",
+    "autor": "Volk",
+    "ano": 2026,
+    "justificativa_relevancia": "Mostra, em outro país e com outra grade, a mesma causa principal encontrada no artigo: o vento.",
+    "id_trecho_manuscrito": "A1-32"
+  },
+  {
+    "trecho_literal": "correction reduced monthly ETₒ mean absolute error at 24 of 30 cropland sites",
+    "pagina": "resumo",
+    "autor": "Volk",
+    "ano": 2026,
+    "justificativa_relevancia": "Dá a proporção de 80% usada para comparar com as 381 de 477 estações que melhoraram no Brasil.",
+    "id_trecho_manuscrito": "A1-34"
+  },
+  {
+    "trecho_literal": "While bias correction can reduce these errors, it does not address their structural or mechanistic origins",
+    "pagina": "página na web (cópia de 2026-12-26)",
+    "autor": "Volk",
+    "ano": 2026,
+    "justificativa_relevancia": "Sustenta a limitação declarada no artigo: o fator corrige o efeito, não a física da reanálise.",
+    "id_trecho_manuscrito": "A1-44"
+  }
+]

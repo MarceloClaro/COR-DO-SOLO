@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "The fusion process significantly mitigated uncertainty, reducing Mean Absolute Error by 50% and systematic bias by 95% compared to individual products.",
+    "pagina": "resumo",
+    "autor": "Cunha",
+    "ano": 2026,
+    "justificativa_relevancia": "Permite comparar o ganho do artigo com o de uma solução mais complexa e recente para o mesmo problema.",
+    "id_trecho_manuscrito": "A1-35"
+  },
+  {
+    "trecho_literal": "its quantitative validation here is restricted to the MATOPIBA region against BR–DWGD",
+    "pagina": "resumo",
+    "autor": "Cunha",
+    "ano": 2026,
+    "justificativa_relevancia": "Mostra que a comparação foi feita com uma grade, e não com estações, ressalva repetida no artigo.",
+    "id_trecho_manuscrito": "A1-35"
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "doi": "10.1002/joc.7731",
+  "titulo": "New improved Brazilian daily weather gridded data (1961–2020)",
+  "autores": [
+    "Xavier, A. C.",
+    "Scanlon, B. R.",
+    "King, C. W.",
+    "Alves, A. I."
+  ],
+  "ano": 2022,
+  "fonte": "International Journal of Climatology",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.066018+00:00",
+  "hash_resposta": "e8983a272e27cf629ae88ca1e0307b21215b89386df3acbdd05d559d441dc831",
+  "allowed": false,
+  "referencia_abnt": "XAVIER, A. C. et al. New improved Brazilian daily weather gridded data (1961-2020). International Journal of Climatology, Chichester, v. 42, n. 16, p. 8390-8404, 2022. DOI: https://doi.org/10.1002/joc.7731.",
+  "doi_conferido": {
+    "doi": "10.1002/joc.7731",
+    "url": "https://doi.org/10.1002/joc.7731",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://rmets.onlinelibrary.wiley.com/doi/10.1002/joc.7731"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

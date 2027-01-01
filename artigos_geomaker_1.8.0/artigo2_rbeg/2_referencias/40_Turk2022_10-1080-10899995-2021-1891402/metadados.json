@@ -1,0 +1,27 @@
+{
+  "doi": "10.1080/10899995.2021.1891402",
+  "titulo": "A novel approach for teaching soil texture estimation: replacing standard protocols with directed self-calibration",
+  "autores": [
+    "Turk, J. K.",
+    "Young, R. A."
+  ],
+  "ano": 2022,
+  "fonte": "Journal of Geoscience Education",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.555728+00:00",
+  "hash_resposta": "31ced5ff26a2da72d8b482dd2cf9edc7890d5f22ecedc213a8478e675b537a76",
+  "allowed": false,
+  "referencia_abnt": "TURK, J. K.; YOUNG, R. A. A novel approach for teaching soil texture estimation: replacing standard protocols with directed self-calibration. Journal of Geoscience Education, [S. l.], v. 70, n. 1, p. 40-55, 2022. DOI: https://doi.org/10.1080/10899995.2021.1891402.",
+  "doi_conferido": {
+    "doi": "10.1080/10899995.2021.1891402",
+    "url": "https://doi.org/10.1080/10899995.2021.1891402",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.tandfonline.com/doi/full/10.1080/10899995.2021.1891402"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

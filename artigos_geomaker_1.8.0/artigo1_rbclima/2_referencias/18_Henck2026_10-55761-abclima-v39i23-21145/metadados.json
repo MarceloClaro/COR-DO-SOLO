@@ -1,0 +1,30 @@
+{
+  "doi": "10.55761/abclima.v39i23.21145",
+  "titulo": "Frequência de registros de variáveis meteorológicas para o cálculo da evapotranspiração de referência no Brasil por análise de agrupamento",
+  "autores": [
+    "Henck, A. U.",
+    "Lúcio, A. D.",
+    "Radons, S. Z.",
+    "Engers, L. B. de O.",
+    "Balensiefer, I. C."
+  ],
+  "ano": 2026,
+  "fonte": "Revista Brasileira de Climatologia",
+  "licenca": "CC BY-NC 4.0",
+  "pdf_url": "https://ojs.ufgd.edu.br/rbclima/article/download/21145/12149",
+  "pdf_sha256": "222f34a747e8ae04efc34afbae4fde872d8fed291d0419cc101defe084182089",
+  "data_consulta": "2026-12-29T03:31:11.937879+00:00",
+  "hash_resposta": "193f6d3a52aad0cdeb79ee1ac22e09c34d116427c034a9088f97b5f710b850dd",
+  "allowed": true,
+  "referencia_abnt": "HENCK, A. U. et al. Frequência de registros de variáveis meteorológicas para o cálculo da evapotranspiração de referência no Brasil por análise de agrupamento. Revista Brasileira de Climatologia, Dourados, v. 39, p. 311-334, 2026. DOI: https://doi.org/10.55761/abclima.v39i23.21145.",
+  "doi_conferido": {
+    "doi": "10.55761/abclima.v39i23.21145",
+    "url": "https://doi.org/10.55761/abclima.v39i23.21145",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://ojs.ufgd.edu.br/rbclima/article/view/21145"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "página da revista"
+}

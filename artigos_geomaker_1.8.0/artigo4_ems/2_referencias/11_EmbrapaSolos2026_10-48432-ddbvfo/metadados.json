@@ -1,0 +1,26 @@
+{
+  "doi": "10.48432/ddbvfo",
+  "titulo": "Dados morfológicos e analíticos de solos do Brasil",
+  "autores": [
+    "Embrapa Solos"
+  ],
+  "ano": 2026,
+  "fonte": "Redape - Repositório de Dados de Pesquisa da Embrapa",
+  "licenca": "CC BY-NC 4.0",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.243127+00:00",
+  "hash_resposta": "a2f71ca260789a4a3577f3aed713f8bc9cf51ba20ce545d3120c490aefcd97d1",
+  "allowed": false,
+  "referencia_abnt": "EMBRAPA SOLOS. Dados morfológicos e analíticos de solos do Brasil. Versão 2. Brasília, DF: Redape, 2026. Base de dados. DOI: https://doi.org/10.48432/DDBVFO.",
+  "doi_conferido": {
+    "doi": "10.48432/DDBVFO",
+    "url": "https://doi.org/10.48432/DDBVFO",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.redape.dados.embrapa.br/citation?persistentId=doi:10.48432/DDBVFO"
+  },
+  "como_foi_lida": "Consultados o resumo do depósito e a própria base, que foi usada nas análises.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

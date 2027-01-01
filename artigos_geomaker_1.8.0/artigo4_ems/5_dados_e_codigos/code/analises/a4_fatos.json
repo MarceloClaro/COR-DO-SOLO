@@ -1,0 +1,93 @@
+{
+ "js": 23689,
+ "js_modulos": {
+  "agua.js": 1173,
+  "agro.js": 1594,
+  "motor.js": 1073,
+  "criterios.js": 229,
+  "verificacao.js": 352
+ },
+ "python": 8807,
+ "testes_js": 13251,
+ "testes_py": 8319,
+ "lean": 1896,
+ "prova_apoio": {
+  "conferir_provas.py": 412,
+  "provas_paridade.js": 114
+ },
+ "apk_mb": 1.43,
+ "provas": {
+  "gerado_em": "2026-12-25",
+  "lean": "4.37.1",
+  "mathlib": "v4.37.1",
+  "mathlib_commit": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+  "teoremas": 70,
+  "lemas": 33,
+  "paridade": 4,
+  "fontes": 17,
+  "funcoes": 4
+ },
+ "min_sdk": 24,
+ "linhas_com_defeito": 281,
+ "U": {
+  "arquivos": 11,
+  "testes": 184,
+  "por_arquivo": {
+   "agua": 35,
+   "agro": 34,
+   "ajuste_et0": 8,
+   "criterios": 9,
+   "motor": 2,
+   "modelo_solos": 6,
+   "cruzamentos": 18,
+   "agro_bases": 15,
+   "calibracao": 20,
+   "hortalicas": 18,
+   "classificacao": 19
+  },
+  "linhas": 3696
+ },
+ "P": {
+  "conjuntos": {
+   "agua_paridade": {
+    "valores": 525445,
+    "funcoes": 22
+   },
+   "agro_paridade": {
+    "valores": 12437,
+    "funcoes": 1
+   },
+   "cruzamentos_paridade": {
+    "valores": 653280,
+    "funcoes": 0
+   },
+   "hortalicas_paridade": {
+    "valores": 1758978,
+    "funcoes": 2
+   },
+   "paridade": {
+    "valores": 7911,
+    "funcoes": 2
+   }
+  },
+  "valores": 2304771
+ },
+ "O": {
+  "climas": 517
+ },
+ "tempo_s": {
+  "U": 26.9,
+  "P": 6.5,
+  "L": 5.0,
+  "O": 0,
+  "D": 2.7
+ },
+ "git": {
+  "commits": 146,
+  "com_assistente": 71,
+  "commits_do_app": 68,
+  "do_app_com_assistente": 67,
+  "app_desde": "2026-12-10",
+  "versao": "7410687 2026-12-26"
+ }
+}

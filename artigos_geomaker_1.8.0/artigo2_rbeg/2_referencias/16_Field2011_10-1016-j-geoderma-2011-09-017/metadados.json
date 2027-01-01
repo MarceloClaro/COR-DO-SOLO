@@ -1,0 +1,34 @@
+{
+  "doi": "10.1016/j.geoderma.2011.09.017",
+  "titulo": "Soil science teaching principles",
+  "autores": [
+    "Field, D. J.",
+    "Koppi, A. J.",
+    "Jarrett, L. E.",
+    "Abbott, L. K.",
+    "Cattle, S. R.",
+    "Grant, C. D.",
+    "McBratney, A. B.",
+    "Menzies, N. W.",
+    "Weatherley, A. J."
+  ],
+  "ano": 2011,
+  "fonte": "Geoderma",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.383704+00:00",
+  "hash_resposta": "7d5bbefc67883fe2537d7b5ff11993d7b957e1ceb1659a182c03bcddcce16e2f",
+  "allowed": false,
+  "referencia_abnt": "FIELD, D. J. et al. Soil science teaching principles. Geoderma, Amsterdam, v. 167-168, p. 9-14, 2011. DOI: https://doi.org/10.1016/j.geoderma.2011.09.017.",
+  "doi_conferido": {
+    "doi": "10.1016/j.geoderma.2011.09.017",
+    "url": "https://doi.org/10.1016/j.geoderma.2011.09.017",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0016706111002849"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 26/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

@@ -1,0 +1,32 @@
+{
+  "doi": "10.1016/j.geodrs.2020.e00331",
+  "titulo": "Tropical soil order and suborder prediction combining optical and X-ray approaches",
+  "autores": [
+    "Andrade, R.",
+    "Silva, S. H. G.",
+    "Weindorf, D. C.",
+    "Chakraborty, S.",
+    "Faria, W. M.",
+    "Guilherme, L. R. G.",
+    "Curi, N."
+  ],
+  "ano": 2020,
+  "fonte": "Geoderma Regional",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.197541+00:00",
+  "hash_resposta": "7bc33da9e5c93a6d996cb6d02c71a1b6ab42bbedc3f961956d708596cbd2f3e9",
+  "allowed": false,
+  "referencia_abnt": "ANDRADE, R. et al. Tropical soil order and suborder prediction combining optical and X-ray approaches. Geoderma Regional, [S. l.], v. 23, e00331, 2020. DOI: https://doi.org/10.1016/j.geodrs.2020.e00331.",
+  "doi_conferido": {
+    "doi": "10.1016/j.geodrs.2020.e00331",
+    "url": "https://doi.org/10.1016/j.geodrs.2020.e00331",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S2352009420300808"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

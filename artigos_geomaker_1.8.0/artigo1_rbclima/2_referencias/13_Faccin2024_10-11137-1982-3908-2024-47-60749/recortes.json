@@ -1,0 +1,26 @@
+[
+  {
+    "trecho_literal": "the NASA POWER, in general, overestimates the hourly wind speed values for most locations, especially in the northeast region of the country",
+    "pagina": "9 do PDF",
+    "autor": "Faccin",
+    "ano": 2024,
+    "justificativa_relevancia": "É a confirmação independente, com outra escala de tempo e outra finalidade, do padrão regional que o artigo encontrou.",
+    "id_trecho_manuscrito": "A1-04"
+  },
+  {
+    "trecho_literal": "hourly wind speed and precipitation data from NASA POWER did not show good agreement with the data measured by INMET",
+    "pagina": "1 do PDF",
+    "autor": "Faccin",
+    "ano": 2024,
+    "justificativa_relevancia": "Mostra que o problema do vento já aparece no dado horário, antes de qualquer cálculo de evapotranspiração.",
+    "id_trecho_manuscrito": "A1-10"
+  },
+  {
+    "trecho_literal": "the NASA POWER, in general, overestimates the hourly wind speed values for most locations, especially in the northeast region of the country",
+    "pagina": "9 do PDF",
+    "autor": "Faccin",
+    "ano": 2024,
+    "justificativa_relevancia": "É a confirmação independente, com outra escala de tempo e outra finalidade, do padrão regional que o artigo encontrou.",
+    "id_trecho_manuscrito": "A1-29"
+  }
+]

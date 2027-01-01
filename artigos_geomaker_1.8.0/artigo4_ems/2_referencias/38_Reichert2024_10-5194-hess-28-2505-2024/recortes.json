@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "the response of machine learning models to modified inputs can deviate from the expectations and the magnitude, and even the sign of the response can depend on the training data",
+    "pagina": "1 do PDF; 2505 impressa",
+    "autor": "Reichert",
+    "ano": 2024,
+    "justificativa_relevancia": "Leva a técnica de testar relações do código para o comportamento do modelo.",
+    "id_trecho_manuscrito": "A4-09"
+  }
+]

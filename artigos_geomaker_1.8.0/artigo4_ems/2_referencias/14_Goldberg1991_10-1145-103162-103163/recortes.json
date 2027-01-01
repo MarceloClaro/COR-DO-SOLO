@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "Floating-point arithmetic is considered as esoteric subject by many people. This is rather surprising, because floating-point is ubiquitous in computer systems",
+    "pagina": "resumo",
+    "autor": "Goldberg",
+    "ano": 1991,
+    "justificativa_relevancia": "Dá a base para explicar o erro real do aplicativo, em que uma soma igual a 15 foi calculada como 14,999999999999998.",
+    "id_trecho_manuscrito": "A4-25"
+  }
+]

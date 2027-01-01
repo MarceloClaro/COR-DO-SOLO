@@ -1,0 +1,28 @@
+{
+  "doi": "10.1126/science.263.5147.641",
+  "titulo": "Verification, validation, and confirmation of numerical models in the earth sciences",
+  "autores": [
+    "Oreskes, N.",
+    "Shrader-Frechette, K.",
+    "Belitz, K."
+  ],
+  "ano": 1994,
+  "fonte": "Science",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.293747+00:00",
+  "hash_resposta": "c500a5f736f58754e12f04078d9e8d4ab7c58071bdfcfffb0e4e0c31100da0c1",
+  "allowed": false,
+  "referencia_abnt": "ORESKES, N.; SHRADER-FRECHETTE, K.; BELITZ, K. Verification, validation, and confirmation of numerical models in the earth sciences. Science, [S. l.], v. 263, n. 5147, p. 641-646, 1994. DOI: https://doi.org/10.1126/science.263.5147.641.",
+  "doi_conferido": {
+    "doi": "10.1126/science.263.5147.641",
+    "url": "https://doi.org/10.1126/science.263.5147.641",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.science.org/doi/10.1126/science.263.5147.641"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

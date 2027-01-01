@@ -1,0 +1,27 @@
+{
+  "doi": "10.1016/j.geoderma.2023.116585",
+  "titulo": "Validation of uncertainty predictions in digital soil mapping",
+  "autores": [
+    "Schmidinger, J.",
+    "Heuvelink, G. B. M."
+  ],
+  "ano": 2023,
+  "fonte": "Geoderma",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://edepot.wur.nl/636260",
+  "pdf_sha256": "0f7375c489d825e264390e96de5adb3535f2a512b397d997cc06647a1fd08a45",
+  "data_consulta": "2026-12-29T03:31:04.505068+00:00",
+  "hash_resposta": "d79bdccee3756bffb6832d1f0edbee28b4fb5a8b3cac25f30f5fd13583f22f2f",
+  "allowed": true,
+  "referencia_abnt": "SCHMIDINGER, J.; HEUVELINK, G. B. M. Validation of uncertainty predictions in digital soil mapping. Geoderma, Amsterdam, v. 437, 116585, 2023. DOI: https://doi.org/10.1016/j.geoderma.2023.116585.",
+  "doi_conferido": {
+    "doi": "10.1016/j.geoderma.2023.116585",
+    "url": "https://doi.org/10.1016/j.geoderma.2023.116585",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0016706123002628"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

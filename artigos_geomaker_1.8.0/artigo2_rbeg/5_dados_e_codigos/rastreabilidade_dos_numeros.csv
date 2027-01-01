@@ -1,0 +1,81 @@
+﻿trecho do manuscrito;número no texto;valor calculado;origem;situação
+Foram usados 3.021 perfis de 180 levantamentos;3.021 | 180;3021 | 180;"a2_resultados.json: n; levantamentos";confere
+Se usaron 3.021 perfiles de 180 levantamientos;3.021 | 180;3021 | 180;"a2_resultados.json: n; levantamentos";confere
+As 128 combinações;128;128;sete observações: 2 elevado a 7;confere
+Las 128 combinaciones;128;128;sete observações: 2 elevado a 7;confere
+Sete observações formam 128 combinações;128;128;sete observações: 2 elevado a 7;confere
+"a ordem sai certa em 41,4% dos perfis; com as sete observações, em 63,2%";41,4 | 63,2;41.377 | 63.191;a2_resultados.json: medidas.ordem;confere
+"el orden sale correcto en el 41,4% de los perfiles; con las siete observaciones, en el 63,2%";41,4 | 63,2;41.377 | 63.191;a2_resultados.json: medidas.ordem;confere
+cerca de 4 pontos percentuais cada;4;4.0765;"a2_resultados.json: medidas.ordem.shapley (4,2; 4,1; 4,1)";confere
+cerca de 4 puntos porcentuales cada uno;4;4.0765;"a2_resultados.json: medidas.ordem.shapley (4,2; 4,1; 4,1)";confere
+já trazem 70% do ganho;70;69.5;a2_extra.json: parte_do_ganho[2];confere
+ya aportan el 70% de la ganancia;70;69.5;a2_extra.json: parte_do_ganho[2];confere
+livros didáticos do 6º ano;6;;ano escolar;método ou obra citada
+Uma habilidade do 6º ano;6;;ano escolar;método ou obra citada
+de 46% a 53% de acerto, contra 48% a 57%;46 | 53 | 48 | 57;;Maynard et al. (2020), resumo;método ou obra citada
+em 66% das amostras, e técnicos de campo temporários, em 27% a 41%;66 | 27 | 41;;Salley et al. (2018), resumo;método ou obra citada
+acertaram de 20% a 45%;20 | 45;;"Turk e Young (2022): 20% e 27%; Post et al. (2006): 25%; Levine, Post e Ellsworth (1989): 39% e 45%; resumos";método ou obra citada
+com o matiz certo em 71%;71;;Post et al. (2006), resumo;método ou obra citada
+Dos 5.390 perfis;5.390;5390;a3_resultados.json: n;confere
+a 50 cm de profundidade;50;;definição da amostra (gerar_referencia_solos.py);método ou obra citada
+3.021, de 180 levantamentos, têm as sete;3.021 | 180;3021 | 180;"a2_resultados.json: n; levantamentos";confere
+a chance de 23 classes (22 do SiBCS;23 | 22;23 | 22;a23_previsoes.pkl: classes;confere
+com desvio de 4,0 unidades;4,0;4;a2_resultados.json: sigma;confere
+repetida com 2,35 e com 7,5;2,35 | 7,5;;a2_resultados.json: sensibilidade;método ou obra citada
+Os intervalos de 95% vêm de 2.000 reamostragens;95 | 2.000;;a2_analise.py: reamostragem de levantamentos;método ou obra citada
+com probabilidade de 10% a 60%;10 | 60;;a2_erro_observacao.json: taxa;método ou obra citada
+repetido 12 vezes por taxa;12;;a23_erro_observacao.py: repetições;método ou obra citada
+subiu de 66% para 91% entre cientistas do solo e de 27–41% para 71–78% entre técnicos;66 | 91 | 27 | 41 | 71 | 78;;Salley et al. (2018), resumo;método ou obra citada
+acertaria 28,5% das vezes;28,5;28.5;a2_extra.json: mais_comum;confere
+"o acerto sobe para 41,4%; com as sete observações, chega a 63,2%, um ganho de 21,8 pontos";41,4 | 63,2 | 21,8;41.377 | 63.191 | 21.814;a2_resultados.json: medidas.ordem;confere
+36,8% dos perfis continuam com a ordem errada;36,8;36.809;a2_resultados.json: 100 − medidas.ordem.tudo;confere
+sempre conhecidos (3.021 perfis);3.021;;a2_resultados.json: n;método ou obra citada
+gradiente textural (4,2 pontos), cerosidade (4,1) e drenagem (4,1). Estrutura (3,6) e textura (3,3) vêm;4,2 | 4,1 | 4,1 | 3,6 | 3,3;4.2051 | 4.1196 | 4.0765 | 3.6115 | 3.3373;a2_resultados.json: medidas.ordem.shapley;confere
+profundidade (1,6) e relevo (0,8) pesam menos;1,6 | 0,8;1.6485 | 0.8155;a2_resultados.json: medidas.ordem.shapley;confere
+em primeiro em 37,6% das vezes, a cerosidade em 29,9% e a drenagem em 23,8%;37,6 | 29,9 | 23,8;37.6 | 29.9 | 23.8;a2_resultados.json: medidas.ordem.shapley.posicao_nas_reamostras;confere
+"a estrutura renderia 6,4 pontos; como última, só 1,2";6,4 | 1,2;6.4217 | 1.1586;a2_resultados.json: medidas.ordem.shapley.estrutura;confere
+o solo é arenoso em 93% dos perfis;93;93.0502;a2_extra.json: redundancia.arenosa_nos_soltos;confere
+(3,5 pontos, contra 4,6 sozinha);3,5 | 4,6;3.4757 | 4.568;a2_resultados.json: medidas.ordem.shapley.drenagem;confere
+As três levam o acerto de 41,4% para 56,5% e trazem 70% de todo o ganho;41,4 | 56,5 | 70;41.4 | 56.5 | 69.5;"a2_extra.json: jogo; parte_do_ganho";confere
+"leva a 59,3%; textura, relevo e profundidade somam os 3,9 pontos finais";59,3 | 3,9;59.3181 | 3.8729;a2_resultados.json: medidas.ordem.sequencia;confere
+chega a 56,8%;56,8;56.8355;a2_extra.json: melhor_por_tamanho[3];confere
+0,3 ponto não compensa;0,3;0.3355;a2_extra.json: melhor_por_tamanho[3] − jogo;confere
+de confiança de 95%;95;;nível do intervalo;método ou obra citada
+uma aula de 50 minutos;50;;duração usual da aula;método ou obra citada
+A drenagem vale 35,6 pontos nos Planossolos e 28,0 nos Plintossolos;35,6 | 28,0;35.567 | 28.0317;a2_resultados.json: ordens;confere
+A textura vale 23,4 pontos nos Neossolos;23,4;23.373;a2_resultados.json: ordens;confere
+A estrutura vale 21,5 nos Espodossolos e 19,2 nos Luvissolos;21,5 | 19,2;21.4742 | 19.1538;a2_resultados.json: ordens;confere
+A cerosidade, 12,5 nos Nitossolos;12,5;12.4921;a2_resultados.json: ordens;confere
+conhecer o relevo tira 2,5 pontos;2,5;2.5294;a2_resultados.json: ordens;confere
+o acerto vai de 2,6% para 3,8%;2,6 | 3,8;2.5641 | 3.8462;a2_resultados.json: ordens.Chernossolos;confere
+de 28,3 pontos: é onde;28,3;28.2945;a2_resultados.json: biomas.Caatinga;confere
+somam 21,7% dos perfis da Caatinga e no máximo 3,3% nos outros três biomas;21,7 | 3,3;21.7 | 3.3;a2_extra.json: biomas.ordens_pct;confere
+os Latossolos são 47,7% dos perfis;47,7;47.7;a2_extra.json: biomas.Cerrado;confere
+cada 10 pontos percentuais de respostas erradas custam cerca de 4 pontos;10 | 4;10 | 4.19885;a2_extra.json: por_10_pontos_de_erro;confere
+"Com 20% de erro, sobram 54,7%; com 50%, 42,1%";20 | 54,7 | 50 | 42,1;20 | 54.6839 | 50 | 42.0915;a2_erro_observacao.json: todas;confere
+Com 60%, as respostas já atrapalham;60;;a2_erro_observacao.json: todas: 38.0% contra 41.4%;método ou obra citada
+um quarto das respostas está errado (25% e 28%);25 | 28;24.9873 | 27.5391;a2_erro_observacao.json: ponto de equilíbrio, sozinha;confere
+com pouco mais de 40%;40;;a2_erro_observacao.json: ponto de equilíbrio: estrutura 40.8%, relevo 43.0%;método ou obra citada
+O gradiente continua útil mesmo com 60% de erro;60;;a2_erro_observacao.json: ganho positivo até 60%, sozinho e com as outras seis;método ou obra citada
+(12 ou 21 classes texturais nos estudos de campo;12 | 21;;"Levine, Post e Ellsworth (1989): 12; Post et al. (2006): 21; resumos";método ou obra citada
+erraram de 59% a 73% das classes texturais, mas só de 22% a 29%;59 | 73 | 22 | 29;59 | 73 | 22 | 29;Salley et al. (2018), resumo: 100 menos os acertos;confere
+a exatidão dos estudantes melhorou 20%;20;;Barbetti et al. (2026), resumo;método ou obra citada
+Se cada uma erra 30% das vezes, de forma independente, a maioria de três erra no máximo 21,6%;30 | 21,6;30 | 21.6;a2_extra.json: voto_de_tres: 3 × 0,3² × 0,7 + 0,3³;confere
+pensadas para o 6º ano;6;;ano escolar;método ou obra citada
+outra de 50 cm;50;;profundidade usada na análise;método ou obra citada
+"o acerto vai de 41,4% para 47,9%, e ele recebe 6,5 pontos. Depois entra a estrutura (52,8%) e recebe 4,9; por fim a drenagem (56,5%) recebe 3,7";41,4 | 47,9 | 6,5 | 52,8 | 4,9 | 56,5 | 3,7;41.4 | 47.9 | 6.5 | 52.8 | 4.9 | 56.5 | 3.7;a2_extra.json: jogo;confere
+Se a drenagem entrasse primeiro, receberia 4,5;4,5;4.5;a2_extra.json: jogo;confere
+dá 5,6 pontos para o gradiente, 5,5 para a estrutura e 4,0 para a drenagem, e a soma devolve o ganho de 15,1;5,6 | 5,5 | 4,0 | 15,1;5.6 | 5.5 | 4 | 15.1;a2_extra.json: jogo.media;confere
+Na etapa 4,;4;;número da etapa;método ou obra citada
+Na etapa 5,;5;;número da etapa;método ou obra citada
+o palpite da etapa 1 e refazer a conta da etapa 4;1 | 4;;número da etapa;método ou obra citada
+Gabarito da etapa 3;3;;número da etapa;método ou obra citada
+o ganho total ficou entre 21,4 e 23,1 pontos;21,4 | 23,1;21.3836 | 23.0718;a2_sorteios.json: ordem.ganho;confere
+só 56% têm as sete respostas;56;56.0482;a2_resultados.json: n ÷ 5.390;confere
+como Vertissolos (15) e Organossolos (10);15 | 10;15 | 10;a2_resultados.json: ordens;confere
+elevam o acerto da ordem de 41,4% para 63,2%;41,4 | 63,2;41.377 | 63.191;a2_resultados.json: medidas.ordem;confere
+as três trazem 70% do ganho;70;69.5;a2_extra.json: parte_do_ganho[2];confere
+elaboração própria (2026);;;ano de elaboração;método ou obra citada
+	(1);1;;número da equação;método ou obra citada
+2025, p. 96, 100, 106 e 110, nessa ordem;2025 | 96 | 100 | 106 | 110;;ano e páginas da citação;método ou obra citada
+Abstract (inglês), 7 números;3,021 | 180 | 128 | 41.4 | 63.2 | 4 | 70;;os mesmos valores do Resumo, conferidos um a um;confere

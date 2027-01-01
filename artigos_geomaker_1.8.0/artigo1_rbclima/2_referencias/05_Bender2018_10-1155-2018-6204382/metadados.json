@@ -1,0 +1,27 @@
+{
+  "doi": "10.1155/2018/6204382",
+  "titulo": "Solar radiation models and gridded databases to fill gaps in weather series and to project climate change in Brazil",
+  "autores": [
+    "Bender, F. D.",
+    "Sentelhas, P. C."
+  ],
+  "ano": 2018,
+  "fonte": "Advances in Meteorology",
+  "licenca": "CC BY",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.902901+00:00",
+  "hash_resposta": "fa723abf4193c213d8140d262af10ac2ed2d4f49175b97a0361e7f0bbce59585",
+  "allowed": false,
+  "referencia_abnt": "BENDER, F. D.; SENTELHAS, P. C. Solar radiation models and gridded databases to fill gaps in weather series and to project climate change in Brazil. Advances in Meteorology, [S. l.], v. 2018, 6204382, 2018. DOI: https://doi.org/10.1155/2018/6204382.",
+  "doi_conferido": {
+    "doi": "10.1155/2018/6204382",
+    "url": "https://doi.org/10.1155/2018/6204382",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.hindawi.com/journals/amete/2018/6204382/"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

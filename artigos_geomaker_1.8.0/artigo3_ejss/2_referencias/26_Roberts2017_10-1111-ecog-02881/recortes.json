@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "when performing cross‐validation, these structures are regularly ignored, resulting in serious underestimation of predictive error",
+    "pagina": "resumo",
+    "autor": "Roberts",
+    "ano": 2017,
+    "justificativa_relevancia": "Justifica deixar de fora estações e levantamentos inteiros, em vez de dias ou perfis sorteados.",
+    "id_trecho_manuscrito": "A3-07"
+  },
+  {
+    "trecho_literal": "may also unwittingly induce extrapolations by restricting the ranges or combinations of predictor variables available for model training, thus overestimating interpolation errors",
+    "pagina": "resumo",
+    "autor": "Roberts",
+    "ano": 2017,
+    "justificativa_relevancia": "Mostra o outro lado: a separação em blocos pode exagerar o erro, ponto que os artigos também reconhecem.",
+    "id_trecho_manuscrito": "A3-07"
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "doi": "10.1016/j.ecolmodel.2021.109692",
+  "titulo": "Spatial cross-validation is not the right way to evaluate map accuracy",
+  "autores": [
+    "Wadoux, A. M. J.-C.",
+    "Heuvelink, G. B. M.",
+    "de Bruin, S.",
+    "Brus, D. J."
+  ],
+  "ano": 2021,
+  "fonte": "Ecological Modelling",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.551910+00:00",
+  "hash_resposta": "44573011ac02123212d384c0b5e760a66d6371f4dc0d14caac458d4fa97c5054",
+  "allowed": false,
+  "referencia_abnt": "WADOUX, A. M. J.-C. et al. Spatial cross-validation is not the right way to evaluate map accuracy. Ecological Modelling, [S. l.], v. 457, 109692, 2021. DOI: https://doi.org/10.1016/j.ecolmodel.2021.109692.",
+  "doi_conferido": {
+    "doi": "10.1016/j.ecolmodel.2021.109692",
+    "url": "https://doi.org/10.1016/j.ecolmodel.2021.109692",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0304380021002489"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 23/09/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

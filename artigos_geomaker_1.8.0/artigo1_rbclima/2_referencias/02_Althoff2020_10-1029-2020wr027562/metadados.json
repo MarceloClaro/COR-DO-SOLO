@@ -1,0 +1,29 @@
+{
+  "doi": "10.1029/2020wr027562",
+  "titulo": "ETo-Brazil: a daily gridded reference evapotranspiration data set for Brazil (2000–2018)",
+  "autores": [
+    "Althoff, D.",
+    "Dias, S. H. B.",
+    "Filgueiras, R.",
+    "Rodrigues, L. N."
+  ],
+  "ano": 2020,
+  "fonte": "Water Resources Research",
+  "licenca": "CC BY",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.891463+00:00",
+  "hash_resposta": "331fe002783c29b9acad151e49f35c6019a13edfab93adbce5b2150f710fd1b0",
+  "allowed": false,
+  "referencia_abnt": "ALTHOFF, D. et al. ETo-Brazil: a daily gridded reference evapotranspiration data set for Brazil (2000-2018). Water Resources Research, Washington, DC, v. 56, n. 7, e2020WR027562, 2020. DOI: https://doi.org/10.1029/2020WR027562.",
+  "doi_conferido": {
+    "doi": "10.1029/2020WR027562",
+    "url": "https://doi.org/10.1029/2020WR027562",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2020WR027562"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

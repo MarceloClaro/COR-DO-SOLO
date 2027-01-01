@@ -1,0 +1,34 @@
+{
+  "doi": "10.2136/sssaj2017.01.0009",
+  "titulo": "Measurement of soil color: a comparison between smartphone camera and the Munsell color charts",
+  "autores": [
+    "Fan, Z.",
+    "Herrick, J. E.",
+    "Saltzman, R.",
+    "Matteis, C.",
+    "Yudina, A.",
+    "Nocella, N.",
+    "Crawford, E.",
+    "Parker, R.",
+    "Van Zee, J. W."
+  ],
+  "ano": 2017,
+  "fonte": "Soil Science Society of America Journal",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.251461+00:00",
+  "hash_resposta": "00f3d92bf5d6a9dc2f7895fdad0082fac95fe461c0182a76f9c0b934b019ad41",
+  "allowed": false,
+  "referencia_abnt": "FAN, Z. et al. Measurement of soil color: a comparison between smartphone camera and the Munsell color charts. Soil Science Society of America Journal, Madison, v. 81, n. 5, p. 1139-1146, 2017. DOI: https://doi.org/10.2136/sssaj2017.01.0009.",
+  "doi_conferido": {
+    "doi": "10.2136/sssaj2017.01.0009",
+    "url": "https://doi.org/10.2136/sssaj2017.01.0009",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://acsess.onlinelibrary.wiley.com/doi/10.2136/sssaj2017.01.0009"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

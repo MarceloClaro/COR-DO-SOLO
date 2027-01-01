@@ -1,0 +1,10 @@
+[
+  {
+    "trecho_literal": "DailyGridded data showed a better performance than NASA/POWER for all weather variables and time scales, with confidence index (C) ranging from 0.52 to 0.99 for the former and from 0.09 and 0.99 for the latter.",
+    "pagina": "resumo",
+    "autor": "Duarte",
+    "ano": 2020,
+    "justificativa_relevancia": "Mostra que a NASA POWER já é usada em modelos de produtividade no Brasil e que parte das variáveis tem ajuste muito fraco.",
+    "id_trecho_manuscrito": "A1-04"
+  }
+]

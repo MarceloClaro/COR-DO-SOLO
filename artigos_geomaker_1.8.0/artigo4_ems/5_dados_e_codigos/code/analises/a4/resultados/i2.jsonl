@@ -1,0 +1,46 @@
+{"id": 26, "funcao": "classeTextural", "operador": "limite da comparação", "testes": 12, "pego": false, "s": 121.2}
+{"id": 128, "funcao": "fracaoP", "operador": "argumentos trocados", "testes": 7, "pego": false, "s": 50.4}
+{"id": 137, "funcao": "pDoLimiar", "operador": "constante +1%", "testes": 7, "pego": false, "s": 43.7}
+{"id": 152, "funcao": "et0Diaria", "operador": "limite da comparação", "testes": 7, "pego": false, "s": 44.7}
+{"id": 178, "funcao": "et0Diaria", "operador": "constante inteira", "testes": 7, "pego": false, "s": 43.0}
+{"id": 198, "funcao": "extremos", "operador": "limite da comparação", "testes": 7, "pego": false, "s": 41.0}
+{"id": 222, "funcao": "propagarFaixa", "operador": "aritmético", "testes": 7, "pego": false, "s": 41.9}
+{"id": 235, "funcao": "balancoIntervalo", "operador": "constante +1%", "testes": 7, "pego": false, "s": 42.3}
+{"id": 260, "funcao": "decisao", "operador": "constante inteira", "testes": 7, "pego": false, "s": 44.0}
+{"id": 288, "funcao": "balancoIrrigado", "operador": "constante inteira", "testes": 7, "pego": false, "s": 42.8}
+{"id": 313, "funcao": "balancoIrrigado", "operador": "constante inteira", "testes": 7, "pego": false, "s": 46.0}
+{"id": 344, "funcao": "balancoIrrigado", "operador": "aritmético", "testes": 7, "pego": false, "s": 44.1}
+{"id": 375, "funcao": "evaporacaoIntervalo", "operador": "constante +1%", "testes": 7, "pego": false, "s": 42.6}
+{"id": 379, "funcao": "evaporacaoIntervalo", "operador": "aritmético", "testes": 7, "pego": false, "s": 41.0}
+{"id": 382, "funcao": "evaporacaoIntervalo", "operador": "aritmético", "testes": 7, "pego": false, "s": 62.5}
+{"id": 385, "funcao": "evaporacaoIntervalo", "operador": "comparação invertida", "testes": 7, "pego": false, "s": 68.2}
+{"id": 388, "funcao": "evaporacaoIntervalo", "operador": "aritmético", "testes": 7, "pego": false, "s": 68.8}
+{"id": 403, "funcao": "evaporacaoIntervalo", "operador": "aritmético", "testes": 7, "pego": false, "s": 55.5}
+{"id": 430, "funcao": "caminhoSuperficie", "operador": "constante inteira", "testes": 7, "pego": false, "s": 44.7}
+{"id": 551, "funcao": "planoMensal", "operador": "limite da comparação", "testes": 7, "pego": false, "s": 48.2}
+{"id": 557, "funcao": "planoMensal", "operador": "lógico", "testes": 7, "pego": false, "s": 42.6}
+{"id": 560, "funcao": "planoMensal", "operador": "algarismos trocados", "testes": 7, "pego": false, "s": 42.8}
+{"id": 597, "funcao": "salinidade", "operador": "constante inteira", "testes": 7, "pego": false, "s": 42.9}
+{"id": 630, "funcao": "salinidade", "operador": "argumentos trocados", "testes": 7, "pego": false, "s": 43.9}
+{"id": 659, "funcao": "zarcAD", "operador": "algarismos trocados", "testes": 13, "pego": false, "s": 99.9}
+{"id": 688, "funcao": "zarcAD", "operador": "algarismos trocados", "testes": 13, "pego": false, "s": 98.4}
+{"id": 739, "funcao": "et0Fao56", "operador": "constante inteira", "testes": 9, "pego": false, "s": 46.2}
+{"id": 766, "funcao": "et0Fao56", "operador": "constante inteira", "testes": 9, "pego": false, "s": 49.3}
+{"id": 794, "funcao": "et0Fao56", "operador": "limite da comparação", "testes": 9, "pego": false, "s": 46.1}
+{"id": 802, "funcao": "et0Fao56", "operador": "constante inteira", "testes": 9, "pego": false, "s": 43.1}
+{"id": 862, "funcao": "et0Fao56", "operador": "constante inteira", "testes": 9, "pego": false, "s": 45.4}
+{"id": 871, "funcao": "mesDasEstacoes", "operador": "constante inteira", "testes": 8, "pego": false, "s": 44.6}
+{"id": 910, "funcao": "recomendar", "operador": "comando apagado", "testes": 9, "pego": false, "s": 85.5}
+{"id": 920, "funcao": "recomendar", "operador": "lógico", "testes": 9, "pego": false, "s": 87.6}
+{"id": 935, "funcao": "recomendar", "operador": "constante +1%", "testes": 9, "pego": false, "s": 81.9}
+{"id": 940, "funcao": "recomendar", "operador": "constante +1%", "testes": 9, "pego": false, "s": 83.5}
+{"id": 945, "funcao": "recomendar", "operador": "lógico", "testes": 9, "pego": false, "s": 87.3}
+{"id": 954, "funcao": "recomendar", "operador": "comparação invertida", "testes": 9, "pego": false, "s": 128.1}
+{"id": 975, "funcao": "recomendar", "operador": "constante +1%", "testes": 9, "pego": false, "s": 94.9}
+{"id": 987, "funcao": "recomendar", "operador": "constante inteira", "testes": 9, "pego": true, "por": "laudo_criterios", "como": "teste", "s": 29.1}
+{"id": 998, "funcao": "recomendar", "operador": "constante inteira", "testes": 9, "pego": false, "s": 125.9}
+{"id": 1008, "funcao": "observar", "operador": "constante inteira", "testes": 10, "pego": false, "s": 124.0}
+{"id": 1024, "funcao": "observar", "operador": "constante inteira", "testes": 10, "pego": false, "s": 131.2}
+{"id": 1053, "funcao": "calagem", "operador": "limite da comparação", "testes": 9, "pego": false, "s": 144.3}
+{"id": 1059, "funcao": "calagem", "operador": "lógico", "testes": 9, "pego": false, "s": 178.2}
+{"id": 1092, "funcao": "calagem", "operador": "constante inteira", "testes": 9, "pego": false, "s": 155.0}

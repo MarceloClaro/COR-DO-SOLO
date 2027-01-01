@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "A decomposition of criteria based on mean squared errors reveals that there are three distinctive",
+    "pagina": "9 do PDF; 6 impressa",
+    "autor": "Gupta",
+    "ano": 2009,
+    "justificativa_relevancia": "Explica o que o NSE resume, razão para o artigo mostrar também o viés e a correlação em separado.",
+    "id_trecho_manuscrito": "A1-23"
+  },
+  {
+    "trecho_literal": "is not to present an improved measure of model performance",
+    "pagina": "5 do PDF; 2 impressa",
+    "autor": "Gupta",
+    "ano": 2009,
+    "justificativa_relevancia": "Lembra que o objetivo dos autores é o diagnóstico, uso igual ao que o artigo faz da medida.",
+    "id_trecho_manuscrito": "A1-23"
+  }
+]

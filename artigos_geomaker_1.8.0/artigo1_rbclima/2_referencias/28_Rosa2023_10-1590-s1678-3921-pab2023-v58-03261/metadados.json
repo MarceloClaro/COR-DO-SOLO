@@ -1,0 +1,28 @@
+{
+  "doi": "10.1590/s1678-3921.pab2023.v58.03261",
+  "titulo": "Data from NASA Power and surface weather stations under different climates on reference evapotranspiration estimation",
+  "autores": [
+    "Rosa, S. L. K.",
+    "Souza, J. L. M. de",
+    "Santos, A. A. dos"
+  ],
+  "ano": 2023,
+  "fonte": "Pesquisa Agropecuária Brasileira",
+  "licenca": "CC BY",
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.969521+00:00",
+  "hash_resposta": "1598f476e6351dba55a829033133e5e8683d30e2e336c74a2dfc02cd17d6f23a",
+  "allowed": false,
+  "referencia_abnt": "ROSA, S. L. K.; SOUZA, J. L. M. de; SANTOS, A. A. dos. Data from NASA Power and surface weather stations under different climates on reference evapotranspiration estimation. Pesquisa Agropecuária Brasileira, Brasília, DF, v. 58, e03261, 2023. DOI: https://doi.org/10.1590/S1678-3921.pab2023.v58.03261.",
+  "doi_conferido": {
+    "doi": "10.1590/S1678-3921.pab2023.v58.03261",
+    "url": "https://doi.org/10.1590/S1678-3921.pab2023.v58.03261",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://www.scielo.br/scielo.php?script=sci_arttext&pid=S0100-204X2023000101000&tlng=en"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

@@ -1,0 +1,28 @@
+{
+  "doi": "10.1016/j.jhydrol.2011.02.031",
+  "titulo": "Guidelines on validation procedures for meteorological data from automatic weather stations",
+  "autores": [
+    "Estévez, J.",
+    "Gavilán, P.",
+    "Giráldez, J. V."
+  ],
+  "ano": 2011,
+  "fonte": "Journal of Hydrology",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:11.916493+00:00",
+  "hash_resposta": "a5bee48d23bdfda9c7de073222c21bef20b65007ff7cc182f263eb82c983da69",
+  "allowed": false,
+  "referencia_abnt": "ESTÉVEZ, J.; GAVILÁN, P.; GIRÁLDEZ, J. V. Guidelines on validation procedures for meteorological data from automatic weather stations. Journal of Hydrology, Amsterdam, v. 402, n. 1-2, p. 144-154, 2011. DOI: https://doi.org/10.1016/j.jhydrol.2011.02.031.",
+  "doi_conferido": {
+    "doi": "10.1016/j.jhydrol.2011.02.031",
+    "url": "https://doi.org/10.1016/j.jhydrol.2011.02.031",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0022169411001594"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 19/09/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

@@ -1,0 +1,29 @@
+{
+  "doi": "10.1016/j.catena.2018.01.015",
+  "titulo": "Updating a national soil classification with spectroscopic predictions and digital soil mapping",
+  "autores": [
+    "Teng, H.",
+    "Viscarra Rossel, R. A.",
+    "Shi, Z.",
+    "Behrens, T."
+  ],
+  "ano": 2018,
+  "fonte": "Catena",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:04.521362+00:00",
+  "hash_resposta": "e5fc92d9b98ef77e987c3def831fe6ff4615ffc169581b8a01608634f6259fba",
+  "allowed": false,
+  "referencia_abnt": "TENG, H. et al. Updating a national soil classification with spectroscopic predictions and digital soil mapping. Catena, [S. l.], v. 164, p. 125-134, 2018. DOI: https://doi.org/10.1016/j.catena.2018.01.015.",
+  "doi_conferido": {
+    "doi": "10.1016/j.catena.2018.01.015",
+    "url": "https://doi.org/10.1016/j.catena.2018.01.015",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0341816218300158"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 26/12/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

@@ -1,0 +1,30 @@
+{
+  "doi": "10.3390/s23063181",
+  "titulo": "Determination of Munsell soil colour using smartphones",
+  "autores": [
+    "Nodi, S. S.",
+    "Paul, M.",
+    "Robinson, N.",
+    "Wang, L.",
+    "Rehman, S. ur"
+  ],
+  "ano": 2023,
+  "fonte": "Sensors",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10058488.1/PMC10058488.1.pdf",
+  "pdf_sha256": "0d0ee40fe4f78312b19db3d9d0779e83cac0888d2ffa281f2e193ada92e24a8a",
+  "data_consulta": "2026-12-29T03:31:04.414723+00:00",
+  "hash_resposta": "8a0ed067f23f0d6874a3afe7c7444108386b71dce02ea7ab84dc3f0b593c1942",
+  "allowed": true,
+  "referencia_abnt": "NODI, S. S. et al. Determination of Munsell soil colour using smartphones. Sensors, [S. l.], v. 23, n. 6, 3181, 2023. DOI: https://doi.org/10.3390/s23063181.",
+  "doi_conferido": {
+    "doi": "10.3390/s23063181",
+    "url": "https://doi.org/10.3390/s23063181",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.mdpi.com/1424-8220/23/6/3181"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "depósito aberto do PubMed Central"
+}

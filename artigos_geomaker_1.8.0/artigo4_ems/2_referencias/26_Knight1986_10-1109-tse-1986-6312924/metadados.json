@@ -1,0 +1,27 @@
+{
+  "doi": "10.1109/tse.1986.6312924",
+  "titulo": "An experimental evaluation of the assumption of independence in multiversion programming",
+  "autores": [
+    "Knight, J. C.",
+    "Leveson, N. G."
+  ],
+  "ano": 1986,
+  "fonte": "IEEE Transactions on Software Engineering",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.269478+00:00",
+  "hash_resposta": "3af2d3d7702f9627ae3a5e6020ad462a263732e7c5ba976f9916b981ce90aaf4",
+  "allowed": false,
+  "referencia_abnt": "KNIGHT, J. C.; LEVESON, N. G. An experimental evaluation of the assumption of independence in multiversion programming. IEEE Transactions on Software Engineering, [S. l.], v. SE-12, n. 1, p. 96-109, 1986. DOI: https://doi.org/10.1109/TSE.1986.6312924.",
+  "doi_conferido": {
+    "doi": "10.1109/TSE.1986.6312924",
+    "url": "https://doi.org/10.1109/TSE.1986.6312924",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "http://ieeexplore.ieee.org/document/6312924/"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

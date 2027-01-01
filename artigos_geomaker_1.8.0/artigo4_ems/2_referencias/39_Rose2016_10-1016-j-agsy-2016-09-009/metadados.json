@@ -1,0 +1,35 @@
+{
+  "doi": "10.1016/j.agsy.2016.09.009",
+  "titulo": "Decision support tools for agriculture: towards effective design and delivery",
+  "autores": [
+    "Rose, D. C.",
+    "Sutherland, W. J.",
+    "Parker, C.",
+    "Lobley, M.",
+    "Winter, M.",
+    "Morris, C.",
+    "Twining, S.",
+    "Ffoulkes, C.",
+    "Amano, T.",
+    "Dicks, L. V."
+  ],
+  "ano": 2016,
+  "fonte": "Agricultural Systems",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://ueaeprints.uea.ac.uk/id/eprint/60758/1/Published_manuscript.pdf",
+  "pdf_sha256": "79a12208a9e399f6cbc148cecaefc2648b31014724860530dd8313c7a3d0f106",
+  "data_consulta": "2026-12-29T03:31:12.312454+00:00",
+  "hash_resposta": "897dc891e3e909e6ec5ff17b98cfeaac15c88e5ebd8b206d08a6a43882c0f938",
+  "allowed": true,
+  "referencia_abnt": "ROSE, D. C. et al. Decision support tools for agriculture: towards effective design and delivery. Agricultural Systems, [S. l.], v. 149, p. 165-174, 2016. DOI: https://doi.org/10.1016/j.agsy.2016.09.009.",
+  "doi_conferido": {
+    "doi": "10.1016/j.agsy.2016.09.009",
+    "url": "https://doi.org/10.1016/j.agsy.2016.09.009",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0308521X16305418"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

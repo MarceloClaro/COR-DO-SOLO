@@ -1,0 +1,28 @@
+{
+  "doi": "10.1002/joc.4518",
+  "titulo": "Daily gridded meteorological variables in Brazil (1980–2013)",
+  "autores": [
+    "Xavier, A. C.",
+    "King, C. W.",
+    "Scanlon, B. R."
+  ],
+  "ano": 2016,
+  "fonte": "International Journal of Climatology",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.067566+00:00",
+  "hash_resposta": "baf966a9c80737d3da75f90d90e9641bd520ba09f93125cface5303281d82c9d",
+  "allowed": false,
+  "referencia_abnt": "XAVIER, A. C.; KING, C. W.; SCANLON, B. R. Daily gridded meteorological variables in Brazil (1980-2013). International Journal of Climatology, Chichester, v. 36, n. 6, p. 2644-2659, 2016. DOI: https://doi.org/10.1002/joc.4518.",
+  "doi_conferido": {
+    "doi": "10.1002/joc.4518",
+    "url": "https://doi.org/10.1002/joc.4518",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://rmets.onlinelibrary.wiley.com/doi/10.1002/joc.4518"
+  },
+  "como_foi_lida": "Lido somente o resumo publicado. O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

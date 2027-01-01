@@ -1,0 +1,4845 @@
+[
+ {
+  "nome": "recomendar",
+  "k": 1793,
+  "chamadas": [
+   {
+    "funcao": "recomendar",
+    "argumentos": [
+     {
+      "quimica": {
+       "v_pct": {
+        "est": 26.50183553411711,
+        "min": 5,
+        "max": 53.537909112539104
+       },
+       "ctc_t": {
+        "est": 13.330970626944197,
+        "min": 7.031873998782539,
+        "max": 19.630067255105853
+       },
+       "m_pct": {
+        "est": 20,
+        "min": 0,
+        "max": 20.80844266377783
+       },
+       "ph": {
+        "est": 5.225162413541769,
+        "min": 4.939959987387974,
+        "max": 5.510364839695564
+       }
+      },
+      "composicao": {
+       "argila": {
+        "est": 40.590378578561534,
+        "min": 16.682850568221344,
+        "max": 64.49790658890173
+       }
+      },
+      "classes": [
+       {
+        "codigo": "RQ"
+       }
+      ],
+      "conta": {
+       "horizonte": "B"
+      },
+      "entrada": {
+       "argila_b": null,
+       "textura": "media",
+       "umidade": "seco"
+      }
+     },
+     "Algodão",
+     {
+      "ctc_t": 16.1,
+      "ph": 6.5,
+      "k": 39,
+      "argila": 73,
+      "v_b": 24
+     },
+     100,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "observar",
+  "k": 694,
+  "chamadas": [
+   {
+    "funcao": "observar",
+    "argumentos": [
+     {
+      "quimica": {
+       "v_pct": {
+        "est": 42.38078107935413,
+        "min": 28.441562553258407,
+        "max": 56.31999960544985
+       },
+       "ctc_t": {
+        "est": 6.439730761777485,
+        "min": 5.05447014544833,
+        "max": 7.824991378106639
+       },
+       "m_pct": {
+        "est": 37.47622044639486,
+        "min": 14.353211672209767,
+        "max": 60.59922922057996
+       },
+       "ph": {
+        "est": 5.344567336069684,
+        "min": 4.081109539166143,
+        "max": 6.608025132973224
+       }
+      },
+      "composicao": {
+       "argila": {
+        "est": 44.357810192908076,
+        "min": 35.9582725399678,
+        "max": 52.75734784584835
+       }
+      },
+      "classes": [
+       {
+        "codigo": "PVA"
+       }
+      ],
+      "conta": {
+       "horizonte": "B"
+      },
+      "entrada": {
+       "argila_b": 15,
+       "textura": "arenosa",
+       "umidade": "seco"
+      }
+     },
+     {
+      "v_pct": 17,
+      "m_pct": 52,
+      "m_b": 72,
+      "ca_b": 2.3,
+      "v_b": 7,
+      "t_b": 6.7
+     },
+     null,
+     {
+      "_fonte": "SiBCS, 6. ed. rev. e ampl. (Santos et al., 2025); páginas impressas. O que só a trincheira ou o microscópio mostram fica em \"perfil\".",
+      "limites": {
+       "latossolico_ctc": 17,
+       "atividade_alta": 27,
+       "v_alta": 50,
+       "m_aluminico": 50,
+       "al_aluminico": 4,
+       "fina_argila": 15,
+       "nitico_argila": 35,
+       "nitico_relacao": 1.5,
+       "vertico_argila": 30,
+       "chernozemico_v": 65,
+       "chernozemico_carbono": 6,
+       "histico_carbono": 80,
+       "sodico_pst": 15
+      },
+      "aplicativo": {
+       "_sobre": "Escolhas do app, não do SiBCS: folga da CTC, porque o laboratório mede por dm³ e o SiBCS por kg; densidade mínima do solo orgânico; chance de cor para dizer que atende; simulações.",
+       "folga_t": 0.25,
+       "densidade_organico": 0.3,
+       "chance": 0.8,
+       "simulacoes": 400,
+       "carbono_por_mo": 1.724
+      },
+      "calagem": {
+       "_fonte": "Sousa e Lobato (2004, p. 82-83): cálcio, magnésio e alumínio trocáveis; o método leva a saturação por bases, em média, a 49%.",
+       "argila": 15,
+       "ca_mg": 2,
+       "v_medio": 49,
+       "ctc_baixa": 4,
+       "ctc_alta": 12,
+       "k_cmolc_por_mg": 0.00256
+      },
+      "criterios": {
+       "matiz_vermelho": "Cor: matiz 2,5YR ou mais vermelho na maior parte dos primeiros 100 cm do B",
+       "matiz_amarelo": "Cor: matiz 7,5YR ou mais amarelo na maior parte dos primeiros 100 cm do B",
+       "matiz_meio": "Cor: nem Vermelho nem Amarelo, com matiz entre 2,5YR e 7,5YR no B",
+       "matiz_nao_vermelho": "Cor: matiz mais amarelo que 2,5YR no B",
+       "cromico": "Cor: caráter crômico no B, com croma 3 ou mais no 2,5YR, ou valor 3 ou mais e croma 4 ou mais até o 5YR",
+       "chernozemico_a": "Horizonte A chernozêmico: valor e croma até 3 com o solo úmido, V de 65% ou mais e 6 g/kg ou mais de carbono",
+       "glei_cor": "Cor: cinza de falta de ar, com croma até 2 (até 1 nos matizes mais vermelhos que 5YR)",
+       "planico_cor": "Cor do B plânico: croma até 4 no 10YR ou mais amarelo, ou até 2 no 5YR e no 7,5YR",
+       "planico_sodico_cor": "Cor do B plânico com sódio: croma até 6 no 10YR ou mais amarelo, ou até 4 no 5YR e no 7,5YR",
+       "b_textural": "B textural: argila do B acima do limite em relação à do A, mudança abrupta, ou torrões em blocos ou prismas com cerosidade",
+       "sem_b_textural": "Sem B textural: aumento de argila do A para o B abaixo do limite",
+       "abrupta": "B plânico: aumento abrupto da argila entre o horizonte de cima e o B",
+       "gradiente_nitico": "B nítico: argila do B até 1,5 vez a do A",
+       "argila_15": "Textura francoarenosa ou mais fina, o que 15% de argila já garante",
+       "argila_35": "35% ou mais de argila, inclusive no horizonte A",
+       "argila_30": "30% ou mais de argila nos 20 cm de cima",
+       "arenosa": "Textura de areia ou areia franca até 200 cm, o que pede no máximo 15% de argila",
+       "ctc_17": "Argila pouco ativa: CTC menor que 17 cmolc por kg de argila no B",
+       "tb_ou_ta_v": "CTC menor que 27 cmolc por kg de argila no B, ou maior com V abaixo de 50% ou com caráter alumínico",
+       "tb_ou_aluminico": "CTC menor que 27 cmolc por kg de argila no B, ou maior com caráter alumínico",
+       "ta_v_alta": "Argila muito ativa, com CTC de 27 cmolc por kg ou mais, e V de 50% ou mais no B",
+       "cerosidade_fraca": "Cerosidade, se houver, no máximo pouca e fraca",
+       "cerosidade_nitica": "Torrões em blocos ou prismas com cerosidade no mínimo comum e moderada",
+       "rocha_50": "Rocha dentro de 50 cm da superfície",
+       "sem_rocha_50": "Sem rocha dentro de 50 cm da superfície",
+       "agua": "Encharcado pelo lençol freático em parte do ano ou no ano todo",
+       "carbono_80": "Material orgânico: 80 g/kg ou mais de carbono",
+       "sodico": "Caráter sódico: sódio em 15% ou mais da CTC",
+       "sem_sodico": "Sem caráter sódico: sódio abaixo de 15% da CTC"
+      },
+      "classes": {
+       "LV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          204
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "PV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "NV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "NX": {
+        "itens": [
+         [
+          "matiz_nao_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "RQ": {
+        "itens": [
+         [
+          "arenosa",
+          228
+         ],
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "a areia em todas as camadas até 200 cm, com 95% ou mais de quartzo"
+       },
+       "RL": {
+        "itens": [
+         [
+          "rocha_50",
+          227
+         ]
+        ],
+        "perfil": "o horizonte A assente na rocha, sem um B formado"
+       },
+       "RY": {
+        "itens": [],
+        "perfil": "as camadas de sedimento de rio (caráter flúvico) dentro de 200 cm"
+       },
+       "RR": {
+        "itens": [
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "4% ou mais de minerais que ainda se alteram na areia, ou 5% ou mais de pedaços de rocha alterada"
+       },
+       "CX": {
+        "itens": [
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          70
+         ]
+        ],
+        "perfil": "o B incipiente, de 10 cm ou mais, com sinais de solo ainda novo"
+       },
+       "TC": {
+        "itens": [
+         [
+          "cromico",
+          221
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "FF": {
+        "itens": [],
+        "perfil": "a plintita ou o cascalho de ferro (petroplintita) e a profundidade em que começa"
+       },
+       "GX": {
+        "itens": [
+         [
+          "glei_cor",
+          80
+         ],
+         [
+          "agua",
+          80
+         ]
+        ],
+        "perfil": "a profundidade em que a camada cinza começa, em geral dentro de 50 cm"
+       },
+       "SX": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_cor",
+          75
+         ],
+         [
+          "sem_sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "SN": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_sodico_cor",
+          75
+         ],
+         [
+          "sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "VX": {
+        "itens": [
+         [
+          "argila_30",
+          122
+         ],
+         [
+          "sem_b_textural",
+          122
+         ]
+        ],
+        "perfil": "as fendas de 1 cm ou mais na seca, até 50 cm de fundo, e o horizonte vértico"
+       },
+       "M": {
+        "itens": [
+         [
+          "chernozemico_a",
+          60
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do A chernozêmico"
+       },
+       "E": {
+        "itens": [],
+        "perfil": "o acúmulo de matéria orgânica com alumínio no B espódico"
+       },
+       "O": {
+        "itens": [
+         [
+          "carbono_80",
+          35
+         ]
+        ],
+        "perfil": "a espessura da camada orgânica, de 40 cm ou mais na regra geral"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "recomendar",
+  "k": 1208,
+  "chamadas": [
+   {
+    "funcao": "recomendar",
+    "argumentos": [
+     {
+      "quimica": {
+       "v_pct": {
+        "est": 49.64940891351989,
+        "min": 41.333226332014064,
+        "max": 57.96559149502572
+       },
+       "ctc_t": {
+        "est": 12.4634771591348,
+        "min": 5.736395150556413,
+        "max": 19.19055916771319
+       },
+       "m_pct": {
+        "est": 53.24073488509317,
+        "min": 27.010961468802282,
+        "max": 79.47050830138406
+       },
+       "ph": {
+        "est": 5.174072222166728,
+        "min": 4.424989548616572,
+        "max": 5.923154895716885
+       }
+      },
+      "composicao": {
+       "argila": {
+        "est": 51.51116792741752,
+        "min": 33.75570939758593,
+        "max": 69.2666264572491
+       }
+      },
+      "classes": [
+       {
+        "codigo": "LV"
+       }
+      ],
+      "conta": {
+       "horizonte": "A"
+      },
+      "entrada": {
+       "argila_b": null,
+       "textura": "arenosa",
+       "umidade": "umido"
+      }
+     },
+     "Açaí",
+     {
+      "v_pct": 80,
+      "ph": 5.9,
+      "k": 61,
+      "argila": 46,
+      "m_b": 20,
+      "ca_b": 0.5,
+      "mo": 29
+     },
+     60,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "calagem",
+  "k": 333,
+  "chamadas": [
+   {
+    "funcao": "calagem",
+    "argumentos": [
+     {
+      "v_pct": 27,
+      "ctc_t": 4,
+      "m_pct": 84,
+      "k": 85,
+      "argila": 15,
+      "m_b": 23,
+      "v_b": 57,
+      "t_b": 4.1,
+      "mo": 38
+     },
+     75,
+     {
+      "_fonte": "SiBCS, 6. ed. rev. e ampl. (Santos et al., 2025); páginas impressas. O que só a trincheira ou o microscópio mostram fica em \"perfil\".",
+      "limites": {
+       "latossolico_ctc": 17,
+       "atividade_alta": 27,
+       "v_alta": 50,
+       "m_aluminico": 50,
+       "al_aluminico": 4,
+       "fina_argila": 15,
+       "nitico_argila": 35,
+       "nitico_relacao": 1.5,
+       "vertico_argila": 30,
+       "chernozemico_v": 65,
+       "chernozemico_carbono": 6,
+       "histico_carbono": 80,
+       "sodico_pst": 15
+      },
+      "aplicativo": {
+       "_sobre": "Escolhas do app, não do SiBCS: folga da CTC, porque o laboratório mede por dm³ e o SiBCS por kg; densidade mínima do solo orgânico; chance de cor para dizer que atende; simulações.",
+       "folga_t": 0.25,
+       "densidade_organico": 0.3,
+       "chance": 0.8,
+       "simulacoes": 400,
+       "carbono_por_mo": 1.724
+      },
+      "calagem": {
+       "_fonte": "Sousa e Lobato (2004, p. 82-83): cálcio, magnésio e alumínio trocáveis; o método leva a saturação por bases, em média, a 49%.",
+       "argila": 15,
+       "ca_mg": 2,
+       "v_medio": 49,
+       "ctc_baixa": 4,
+       "ctc_alta": 12,
+       "k_cmolc_por_mg": 0.00256
+      },
+      "criterios": {
+       "matiz_vermelho": "Cor: matiz 2,5YR ou mais vermelho na maior parte dos primeiros 100 cm do B",
+       "matiz_amarelo": "Cor: matiz 7,5YR ou mais amarelo na maior parte dos primeiros 100 cm do B",
+       "matiz_meio": "Cor: nem Vermelho nem Amarelo, com matiz entre 2,5YR e 7,5YR no B",
+       "matiz_nao_vermelho": "Cor: matiz mais amarelo que 2,5YR no B",
+       "cromico": "Cor: caráter crômico no B, com croma 3 ou mais no 2,5YR, ou valor 3 ou mais e croma 4 ou mais até o 5YR",
+       "chernozemico_a": "Horizonte A chernozêmico: valor e croma até 3 com o solo úmido, V de 65% ou mais e 6 g/kg ou mais de carbono",
+       "glei_cor": "Cor: cinza de falta de ar, com croma até 2 (até 1 nos matizes mais vermelhos que 5YR)",
+       "planico_cor": "Cor do B plânico: croma até 4 no 10YR ou mais amarelo, ou até 2 no 5YR e no 7,5YR",
+       "planico_sodico_cor": "Cor do B plânico com sódio: croma até 6 no 10YR ou mais amarelo, ou até 4 no 5YR e no 7,5YR",
+       "b_textural": "B textural: argila do B acima do limite em relação à do A, mudança abrupta, ou torrões em blocos ou prismas com cerosidade",
+       "sem_b_textural": "Sem B textural: aumento de argila do A para o B abaixo do limite",
+       "abrupta": "B plânico: aumento abrupto da argila entre o horizonte de cima e o B",
+       "gradiente_nitico": "B nítico: argila do B até 1,5 vez a do A",
+       "argila_15": "Textura francoarenosa ou mais fina, o que 15% de argila já garante",
+       "argila_35": "35% ou mais de argila, inclusive no horizonte A",
+       "argila_30": "30% ou mais de argila nos 20 cm de cima",
+       "arenosa": "Textura de areia ou areia franca até 200 cm, o que pede no máximo 15% de argila",
+       "ctc_17": "Argila pouco ativa: CTC menor que 17 cmolc por kg de argila no B",
+       "tb_ou_ta_v": "CTC menor que 27 cmolc por kg de argila no B, ou maior com V abaixo de 50% ou com caráter alumínico",
+       "tb_ou_aluminico": "CTC menor que 27 cmolc por kg de argila no B, ou maior com caráter alumínico",
+       "ta_v_alta": "Argila muito ativa, com CTC de 27 cmolc por kg ou mais, e V de 50% ou mais no B",
+       "cerosidade_fraca": "Cerosidade, se houver, no máximo pouca e fraca",
+       "cerosidade_nitica": "Torrões em blocos ou prismas com cerosidade no mínimo comum e moderada",
+       "rocha_50": "Rocha dentro de 50 cm da superfície",
+       "sem_rocha_50": "Sem rocha dentro de 50 cm da superfície",
+       "agua": "Encharcado pelo lençol freático em parte do ano ou no ano todo",
+       "carbono_80": "Material orgânico: 80 g/kg ou mais de carbono",
+       "sodico": "Caráter sódico: sódio em 15% ou mais da CTC",
+       "sem_sodico": "Sem caráter sódico: sódio abaixo de 15% da CTC"
+      },
+      "classes": {
+       "LV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          204
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "PV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "NV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "NX": {
+        "itens": [
+         [
+          "matiz_nao_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "RQ": {
+        "itens": [
+         [
+          "arenosa",
+          228
+         ],
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "a areia em todas as camadas até 200 cm, com 95% ou mais de quartzo"
+       },
+       "RL": {
+        "itens": [
+         [
+          "rocha_50",
+          227
+         ]
+        ],
+        "perfil": "o horizonte A assente na rocha, sem um B formado"
+       },
+       "RY": {
+        "itens": [],
+        "perfil": "as camadas de sedimento de rio (caráter flúvico) dentro de 200 cm"
+       },
+       "RR": {
+        "itens": [
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "4% ou mais de minerais que ainda se alteram na areia, ou 5% ou mais de pedaços de rocha alterada"
+       },
+       "CX": {
+        "itens": [
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          70
+         ]
+        ],
+        "perfil": "o B incipiente, de 10 cm ou mais, com sinais de solo ainda novo"
+       },
+       "TC": {
+        "itens": [
+         [
+          "cromico",
+          221
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "FF": {
+        "itens": [],
+        "perfil": "a plintita ou o cascalho de ferro (petroplintita) e a profundidade em que começa"
+       },
+       "GX": {
+        "itens": [
+         [
+          "glei_cor",
+          80
+         ],
+         [
+          "agua",
+          80
+         ]
+        ],
+        "perfil": "a profundidade em que a camada cinza começa, em geral dentro de 50 cm"
+       },
+       "SX": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_cor",
+          75
+         ],
+         [
+          "sem_sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "SN": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_sodico_cor",
+          75
+         ],
+         [
+          "sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "VX": {
+        "itens": [
+         [
+          "argila_30",
+          122
+         ],
+         [
+          "sem_b_textural",
+          122
+         ]
+        ],
+        "perfil": "as fendas de 1 cm ou mais na seca, até 50 cm de fundo, e o horizonte vértico"
+       },
+       "M": {
+        "itens": [
+         [
+          "chernozemico_a",
+          60
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do A chernozêmico"
+       },
+       "E": {
+        "itens": [],
+        "perfil": "o acúmulo de matéria orgânica com alumínio no B espódico"
+       },
+       "O": {
+        "itens": [
+         [
+          "carbono_80",
+          35
+         ]
+        ],
+        "perfil": "a espessura da camada orgânica, de 40 cm ou mais na regra geral"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "observar",
+  "k": 664,
+  "chamadas": [
+   {
+    "funcao": "observar",
+    "argumentos": [
+     {
+      "quimica": {
+       "v_pct": {
+        "est": 58.824246380861965,
+        "min": 40.50527867512092,
+        "max": 77.14321408660301
+       },
+       "ctc_t": {
+        "est": 13.702936224966745,
+        "min": 7.3508558455392965,
+        "max": 20
+       },
+       "m_pct": {
+        "est": 48.3849063740973,
+        "min": 20.649451956455344,
+        "max": 76.12036079173924
+       },
+       "ph": {
+        "est": 4.265024249332503,
+        "min": 4,
+        "max": 4.609963084564061
+       }
+      },
+      "composicao": {
+       "argila": {
+        "est": 33.994773749259664,
+        "min": 14.441496069678802,
+        "max": 53.54805142884052
+       }
+      },
+      "classes": [
+       {
+        "codigo": "NV"
+       }
+      ],
+      "conta": {
+       "horizonte": "A"
+      },
+      "entrada": {
+       "argila_b": null,
+       "textura": "media",
+       "umidade": "umido"
+      }
+     },
+     {
+      "ctc_t": 16.5,
+      "m_pct": 55,
+      "ph": 8,
+      "argila": 52,
+      "m_b": 100,
+      "ca_b": 2.4,
+      "v_b": 38,
+      "t_b": 18.2,
+      "mo": 26
+     },
+     0.5346280152605045,
+     {
+      "_fonte": "SiBCS, 6. ed. rev. e ampl. (Santos et al., 2025); páginas impressas. O que só a trincheira ou o microscópio mostram fica em \"perfil\".",
+      "limites": {
+       "latossolico_ctc": 17,
+       "atividade_alta": 27,
+       "v_alta": 50,
+       "m_aluminico": 50,
+       "al_aluminico": 4,
+       "fina_argila": 15,
+       "nitico_argila": 35,
+       "nitico_relacao": 1.5,
+       "vertico_argila": 30,
+       "chernozemico_v": 65,
+       "chernozemico_carbono": 6,
+       "histico_carbono": 80,
+       "sodico_pst": 15
+      },
+      "aplicativo": {
+       "_sobre": "Escolhas do app, não do SiBCS: folga da CTC, porque o laboratório mede por dm³ e o SiBCS por kg; densidade mínima do solo orgânico; chance de cor para dizer que atende; simulações.",
+       "folga_t": 0.25,
+       "densidade_organico": 0.3,
+       "chance": 0.8,
+       "simulacoes": 400,
+       "carbono_por_mo": 1.724
+      },
+      "calagem": {
+       "_fonte": "Sousa e Lobato (2004, p. 82-83): cálcio, magnésio e alumínio trocáveis; o método leva a saturação por bases, em média, a 49%.",
+       "argila": 15,
+       "ca_mg": 2,
+       "v_medio": 49,
+       "ctc_baixa": 4,
+       "ctc_alta": 12,
+       "k_cmolc_por_mg": 0.00256
+      },
+      "criterios": {
+       "matiz_vermelho": "Cor: matiz 2,5YR ou mais vermelho na maior parte dos primeiros 100 cm do B",
+       "matiz_amarelo": "Cor: matiz 7,5YR ou mais amarelo na maior parte dos primeiros 100 cm do B",
+       "matiz_meio": "Cor: nem Vermelho nem Amarelo, com matiz entre 2,5YR e 7,5YR no B",
+       "matiz_nao_vermelho": "Cor: matiz mais amarelo que 2,5YR no B",
+       "cromico": "Cor: caráter crômico no B, com croma 3 ou mais no 2,5YR, ou valor 3 ou mais e croma 4 ou mais até o 5YR",
+       "chernozemico_a": "Horizonte A chernozêmico: valor e croma até 3 com o solo úmido, V de 65% ou mais e 6 g/kg ou mais de carbono",
+       "glei_cor": "Cor: cinza de falta de ar, com croma até 2 (até 1 nos matizes mais vermelhos que 5YR)",
+       "planico_cor": "Cor do B plânico: croma até 4 no 10YR ou mais amarelo, ou até 2 no 5YR e no 7,5YR",
+       "planico_sodico_cor": "Cor do B plânico com sódio: croma até 6 no 10YR ou mais amarelo, ou até 4 no 5YR e no 7,5YR",
+       "b_textural": "B textural: argila do B acima do limite em relação à do A, mudança abrupta, ou torrões em blocos ou prismas com cerosidade",
+       "sem_b_textural": "Sem B textural: aumento de argila do A para o B abaixo do limite",
+       "abrupta": "B plânico: aumento abrupto da argila entre o horizonte de cima e o B",
+       "gradiente_nitico": "B nítico: argila do B até 1,5 vez a do A",
+       "argila_15": "Textura francoarenosa ou mais fina, o que 15% de argila já garante",
+       "argila_35": "35% ou mais de argila, inclusive no horizonte A",
+       "argila_30": "30% ou mais de argila nos 20 cm de cima",
+       "arenosa": "Textura de areia ou areia franca até 200 cm, o que pede no máximo 15% de argila",
+       "ctc_17": "Argila pouco ativa: CTC menor que 17 cmolc por kg de argila no B",
+       "tb_ou_ta_v": "CTC menor que 27 cmolc por kg de argila no B, ou maior com V abaixo de 50% ou com caráter alumínico",
+       "tb_ou_aluminico": "CTC menor que 27 cmolc por kg de argila no B, ou maior com caráter alumínico",
+       "ta_v_alta": "Argila muito ativa, com CTC de 27 cmolc por kg ou mais, e V de 50% ou mais no B",
+       "cerosidade_fraca": "Cerosidade, se houver, no máximo pouca e fraca",
+       "cerosidade_nitica": "Torrões em blocos ou prismas com cerosidade no mínimo comum e moderada",
+       "rocha_50": "Rocha dentro de 50 cm da superfície",
+       "sem_rocha_50": "Sem rocha dentro de 50 cm da superfície",
+       "agua": "Encharcado pelo lençol freático em parte do ano ou no ano todo",
+       "carbono_80": "Material orgânico: 80 g/kg ou mais de carbono",
+       "sodico": "Caráter sódico: sódio em 15% ou mais da CTC",
+       "sem_sodico": "Sem caráter sódico: sódio abaixo de 15% da CTC"
+      },
+      "classes": {
+       "LV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          204
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "PV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "NV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "NX": {
+        "itens": [
+         [
+          "matiz_nao_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "RQ": {
+        "itens": [
+         [
+          "arenosa",
+          228
+         ],
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "a areia em todas as camadas até 200 cm, com 95% ou mais de quartzo"
+       },
+       "RL": {
+        "itens": [
+         [
+          "rocha_50",
+          227
+         ]
+        ],
+        "perfil": "o horizonte A assente na rocha, sem um B formado"
+       },
+       "RY": {
+        "itens": [],
+        "perfil": "as camadas de sedimento de rio (caráter flúvico) dentro de 200 cm"
+       },
+       "RR": {
+        "itens": [
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "4% ou mais de minerais que ainda se alteram na areia, ou 5% ou mais de pedaços de rocha alterada"
+       },
+       "CX": {
+        "itens": [
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          70
+         ]
+        ],
+        "perfil": "o B incipiente, de 10 cm ou mais, com sinais de solo ainda novo"
+       },
+       "TC": {
+        "itens": [
+         [
+          "cromico",
+          221
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "FF": {
+        "itens": [],
+        "perfil": "a plintita ou o cascalho de ferro (petroplintita) e a profundidade em que começa"
+       },
+       "GX": {
+        "itens": [
+         [
+          "glei_cor",
+          80
+         ],
+         [
+          "agua",
+          80
+         ]
+        ],
+        "perfil": "a profundidade em que a camada cinza começa, em geral dentro de 50 cm"
+       },
+       "SX": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_cor",
+          75
+         ],
+         [
+          "sem_sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "SN": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_sodico_cor",
+          75
+         ],
+         [
+          "sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "VX": {
+        "itens": [
+         [
+          "argila_30",
+          122
+         ],
+         [
+          "sem_b_textural",
+          122
+         ]
+        ],
+        "perfil": "as fendas de 1 cm ou mais na seca, até 50 cm de fundo, e o horizonte vértico"
+       },
+       "M": {
+        "itens": [
+         [
+          "chernozemico_a",
+          60
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do A chernozêmico"
+       },
+       "E": {
+        "itens": [],
+        "perfil": "o acúmulo de matéria orgânica com alumínio no B espódico"
+       },
+       "O": {
+        "itens": [
+         [
+          "carbono_80",
+          35
+         ]
+        ],
+        "perfil": "a espessura da camada orgânica, de 40 cm ou mais na regra geral"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "et0Diaria",
+  "k": 0,
+  "chamadas": [
+   {
+    "funcao": "et0Diaria",
+    "argumentos": [
+     {
+      "url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=PRECTOTCORR,T2M_MAX,T2M_MIN,T2MDEW,RH2M,WS2M,ALLSKY_SFC_SW_DWN,PS,GWETTOP,GWETROOT,GWETPROF,EVLAND&community=AG&longitude=-40.6780&latitude=-5.1780&start=20260818&end=20261215&format=JSON&time-standard=LST",
+      "versao_api": "v2.10.6",
+      "fontes_dados": [
+       "MERRA2",
+       "GEOSIT",
+       "SYN1DEG",
+       "FLASHFLUX",
+       "POWER"
+      ],
+      "time_standard": "LST",
+      "ponto_fonte": {
+       "lat": -5.178,
+       "lon": -40.678,
+       "alt": 389.89
+      },
+      "unidades": {
+       "PRECTOTCORR": "mm/day",
+       "T2M_MAX": "C",
+       "T2M_MIN": "C",
+       "T2MDEW": "C",
+       "RH2M": "%",
+       "WS2M": "m/s",
+       "ALLSKY_SFC_SW_DWN": "MJ/m^2/day",
+       "PS": "kPa",
+       "GWETTOP": "1",
+       "GWETROOT": "1",
+       "GWETPROF": "1",
+       "EVLAND": "mm/day"
+      },
+      "inicio": "2026-08-18",
+      "fim": "2026-12-15",
+      "datas": [
+       "2026-08-18",
+       "2026-08-19",
+       "2026-08-20",
+       "2026-08-21",
+       "2026-08-22",
+       "2026-08-23",
+       "2026-08-24",
+       "2026-08-25",
+       "2026-08-26",
+       "2026-08-27",
+       "2026-08-28",
+       "2026-08-29",
+       "2026-08-30",
+       "2026-08-31",
+       "2026-09-01",
+       "2026-09-02",
+       "2026-09-03",
+       "2026-09-04",
+       "2026-09-05",
+       "2026-09-06",
+       "2026-09-07",
+       "2026-09-08",
+       "2026-09-09",
+       "2026-09-10",
+       "2026-09-11",
+       "2026-09-12",
+       "2026-09-13",
+       "2026-09-14",
+       "2026-09-15",
+       "2026-09-16",
+       "2026-09-17",
+       "2026-09-18",
+       "2026-09-19",
+       "2026-09-20",
+       "2026-09-21",
+       "2026-09-22",
+       "2026-09-23",
+       "2026-09-24",
+       "2026-09-25",
+       "2026-09-26",
+       "2026-09-27",
+       "2026-09-28",
+       "2026-09-29",
+       "2026-09-30",
+       "2026-10-01",
+       "2026-10-02",
+       "2026-10-03",
+       "2026-10-04",
+       "2026-10-05",
+       "2026-10-06",
+       "2026-10-07",
+       "2026-10-08",
+       "2026-10-09",
+       "2026-10-10",
+       "2026-10-11",
+       "2026-10-12",
+       "2026-10-13",
+       "2026-10-14",
+       "2026-10-15",
+       "2026-10-16",
+       "2026-10-17",
+       "2026-10-18",
+       "2026-10-19",
+       "2026-10-20",
+       "2026-10-21",
+       "2026-10-22",
+       "2026-10-23",
+       "2026-10-24",
+       "2026-10-25",
+       "2026-10-26",
+       "2026-10-27",
+       "2026-10-28",
+       "2026-10-29",
+       "2026-10-30",
+       "2026-10-31",
+       "2026-11-01",
+       "2026-11-02",
+       "2026-11-03",
+       "2026-11-04",
+       "2026-11-05",
+       "2026-11-06",
+       "2026-11-07",
+       "2026-11-08",
+       "2026-11-09",
+       "2026-11-10",
+       "2026-11-11",
+       "2026-11-12",
+       "2026-11-13",
+       "2026-11-14",
+       "2026-11-15",
+       "2026-11-16",
+       "2026-11-17",
+       "2026-11-18",
+       "2026-11-19",
+       "2026-11-20",
+       "2026-11-21",
+       "2026-11-22",
+       "2026-11-23",
+       "2026-11-24",
+       "2026-11-25",
+       "2026-11-26",
+       "2026-11-27",
+       "2026-11-28",
+       "2026-11-29",
+       "2026-11-30",
+       "2026-12-01",
+       "2026-12-02",
+       "2026-12-03",
+       "2026-12-04",
+       "2026-12-05",
+       "2026-12-06",
+       "2026-12-07",
+       "2026-12-08",
+       "2026-12-09",
+       "2026-12-10",
+       "2026-12-11",
+       "2026-12-12",
+       "2026-12-13",
+       "2026-12-14",
+       "2026-12-15"
+      ],
+      "valores": {
+       "PRECTOTCORR": [
+        49.75,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        28.17,
+        39.72,
+        0,
+        21.82,
+        16.5,
+        0,
+        49.17,
+        0,
+        30.53,
+        0,
+        0,
+        0,
+        10.69,
+        47.01,
+        0,
+        0,
+        27.4,
+        10.78,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        22.82,
+        32.56,
+        0,
+        37.76,
+        43.35,
+        38.89,
+        0,
+        35.04,
+        0,
+        19.27,
+        0,
+        0,
+        47.06,
+        15.19,
+        0,
+        0,
+        0,
+        41.54,
+        2.43,
+        8.05,
+        25.45,
+        0,
+        32.76,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        41.31,
+        0,
+        19.4,
+        0,
+        39.51,
+        2.31,
+        2.26,
+        17.33,
+        3.82,
+        0,
+        0,
+        0,
+        0,
+        0,
+        47.56,
+        0,
+        1.34,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.28,
+        46.58,
+        0,
+        0,
+        0,
+        9.7,
+        43.6,
+        0,
+        0,
+        0,
+        26.3,
+        25.97,
+        0,
+        0,
+        0,
+        14.9,
+        33.85,
+        25.59,
+        0,
+        44.31,
+        0,
+        5.43,
+        29.52,
+        0,
+        0,
+        0,
+        0,
+        0,
+        15.89,
+        21.26,
+        0,
+        0,
+        0
+       ],
+       "T2M_MAX": [
+        27.45,
+        41,
+        24.44,
+        37.35,
+        21.42,
+        17.24,
+        16.96,
+        29.79,
+        40.47,
+        30.14,
+        32.78,
+        12.28,
+        41.48,
+        30.41,
+        21.53,
+        13.83,
+        17.64,
+        17.23,
+        17.9,
+        19.67,
+        12.24,
+        32.95,
+        40.65,
+        29.89,
+        24.27,
+        28.04,
+        39.22,
+        29.35,
+        21.14,
+        31.02,
+        19.89,
+        41,
+        37.95,
+        14.09,
+        24.17,
+        15.51,
+        32.57,
+        37.62,
+        40.37,
+        18.83,
+        24.61,
+        30.17,
+        30.56,
+        13.64,
+        31.9,
+        30.97,
+        33.62,
+        15.5,
+        27.5,
+        29.28,
+        20.69,
+        12.69,
+        21.88,
+        34.96,
+        13.56,
+        25.74,
+        16.14,
+        21.56,
+        14.44,
+        20.81,
+        39.6,
+        31.74,
+        38.32,
+        31.71,
+        30.46,
+        38.72,
+        22.31,
+        18.29,
+        31.46,
+        41.92,
+        40.98,
+        17.49,
+        19.28,
+        31.54,
+        35.32,
+        12.49,
+        20.88,
+        29.11,
+        28.65,
+        26.13,
+        18,
+        35.33,
+        28.6,
+        26.28,
+        16.87,
+        15.99,
+        13.64,
+        14.49,
+        19.2,
+        23.99,
+        16.51,
+        40.05,
+        17.66,
+        21.88,
+        28.1,
+        15.21,
+        39.81,
+        38.13,
+        27.88,
+        35.72,
+        27.02,
+        40.4,
+        25.87,
+        36.92,
+        20.42,
+        34.23,
+        26.33,
+        41.92,
+        26.91,
+        22.41,
+        38.37,
+        36.41,
+        35.14,
+        31.23,
+        24.8,
+        34.41,
+        16.92,
+        26.67,
+        29.27,
+        36.8
+       ],
+       "T2M_MIN": [
+        20.29,
+        35.65,
+        18.89,
+        28.48,
+        13.52,
+        9.28,
+        -0.29,
+        13.65,
+        30.73,
+        27.07,
+        27.04,
+        9.53,
+        40.33,
+        29.5,
+        8.8,
+        12.59,
+        1.15,
+        11.33,
+        10.07,
+        15.02,
+        12.24,
+        16,
+        34.14,
+        13.32,
+        17.05,
+        22.85,
+        26.13,
+        26.33,
+        10.52,
+        29.11,
+        17.7,
+        37.74,
+        21.41,
+        0.03,
+        16.76,
+        12.82,
+        24.81,
+        32.72,
+        27.12,
+        6.44,
+        8.16,
+        28.63,
+        15.59,
+        7.23,
+        24.08,
+        28.29,
+        18.76,
+        3.52,
+        15.49,
+        20.66,
+        7.78,
+        0.96,
+        8.58,
+        17.31,
+        6.14,
+        8.06,
+        12.45,
+        10.08,
+        3.81,
+        8.32,
+        36.81,
+        20.42,
+        25.52,
+        19.27,
+        15.94,
+        25.66,
+        17.58,
+        12.51,
+        18.29,
+        40.89,
+        40.93,
+        4.27,
+        18,
+        17.99,
+        27.39,
+        -0.25,
+        20.88,
+        18.36,
+        14.66,
+        8.28,
+        15.13,
+        33.46,
+        24.32,
+        10.65,
+        5.59,
+        13.2,
+        11.12,
+        9.42,
+        9.53,
+        12.68,
+        10.92,
+        36.78,
+        17.54,
+        15.16,
+        27.49,
+        13.59,
+        36.16,
+        32.55,
+        13.43,
+        28.75,
+        22.19,
+        40.4,
+        11.44,
+        36.54,
+        11.62,
+        33.67,
+        25.1,
+        29.29,
+        20.51,
+        8.49,
+        22.38,
+        30.21,
+        18.8,
+        14.54,
+        12.67,
+        30.11,
+        15.94,
+        15.64,
+        15.74,
+        22.75
+       ],
+       "T2MDEW": [
+        10.575200161060875,
+        33.67344480437387,
+        11.781112188292255,
+        27.472393442891722,
+        5.137741124526476,
+        8.159061953573982,
+        -7.658545347530649,
+        5.872999509527814,
+        30.642935914431202,
+        22.679848191779968,
+        17.528462447416253,
+        -0.6354834179978273,
+        29.320642942949497,
+        23.082437793529795,
+        8.389554937365258,
+        2.791469278988181,
+        -9.693713875321539,
+        9.130779820327078,
+        6.44244161608277,
+        9.274669831252968,
+        8.641752796211165,
+        7.201638467238116,
+        31.22883449858466,
+        7.6257300496407465,
+        12.515183807287917,
+        18.97993082782716,
+        23.283806485772974,
+        23.966996012943326,
+        -0.7574604332062691,
+        24.46313557058253,
+        13.23405745864569,
+        36.6329604622037,
+        19.361685850486012,
+        -4.292347251848479,
+        13.436607018651724,
+        12.119659054400241,
+        23.825457618523135,
+        30.519637294281104,
+        17.427041763470996,
+        -4.162642617469021,
+        -2.628841846766342,
+        16.781473183255397,
+        12.92362523714715,
+        6.959773007207445,
+        14.660652899379214,
+        26.412730582078325,
+        13.094588232605993,
+        -5.63167211794838,
+        11.300766545967557,
+        17.189132019974817,
+        5.844583967469905,
+        -4.866746432961312,
+        8.11772220925322,
+        6.439649185170255,
+        0.38349735781713257,
+        0.3573061317099757,
+        7.586350323975248,
+        8.985403430995254,
+        3.2157963729863037,
+        6.870010836939333,
+        26.138470236309093,
+        10.95431648692783,
+        15.354095044915608,
+        18.640375344236556,
+        13.371606533672477,
+        17.10372193489397,
+        11.0960214703139,
+        5.912678492200877,
+        13.156764669710194,
+        34.31261697231914,
+        33.390721196821296,
+        -6.992089486821598,
+        17.340480521014182,
+        10.207571852830037,
+        24.13492203292666,
+        -1.81027341706691,
+        12.149405260341895,
+        12.76961650871188,
+        5.2967402424275605,
+        7.7589269359218545,
+        7.910441584428979,
+        21.825778722039324,
+        15.942531264844597,
+        3.5033765919755107,
+        3.5668590638306266,
+        7.8773896322946015,
+        -0.24731831327421538,
+        5.2781469971026045,
+        2.159112379918392,
+        6.38555218761114,
+        2.001802302543913,
+        32.058892947025086,
+        9.72333991439237,
+        8.597302441074188,
+        15.698330907024596,
+        7.493294761620133,
+        30.529009719402065,
+        27.535604002599417,
+        5.038317585479614,
+        18.180793660427813,
+        19.545610164513633,
+        38.07161270308849,
+        5.516205628959558,
+        31.111350817834655,
+        1.7806308585780801,
+        23.805467021789156,
+        22.23935102761693,
+        28.04343699508972,
+        14.598293467689444,
+        3.31442525160705,
+        16.217002362048717,
+        29.025056170716443,
+        14.929573999033112,
+        7.870236681425123,
+        1.0830658099488666,
+        21.14976677313436,
+        8.565319328450279,
+        4.05612111982709,
+        4.868345251608801,
+        13.770542922904967
+       ],
+       "RH2M": [
+        42.61,
+        45.19,
+        44.16,
+        40.83,
+        44.11,
+        46.36,
+        41.61,
+        37.16,
+        38.46,
+        50.21,
+        51.25,
+        49.26,
+        47.43,
+        52.62,
+        48.58,
+        48.74,
+        47.96,
+        50.53,
+        48.58,
+        49.31,
+        47.3,
+        44.76,
+        45,
+        47.51,
+        46.24,
+        47.71,
+        46.18,
+        37.93,
+        42.87,
+        47.24,
+        48.15,
+        46.67,
+        42.17,
+        42.06,
+        43.66,
+        42.68,
+        46.86,
+        46.12,
+        49.52,
+        44.06,
+        48.59,
+        49.74,
+        46.7,
+        49,
+        49.17,
+        49.74,
+        49.38,
+        44.87,
+        43.85,
+        45.37,
+        40.5,
+        45.19,
+        46.81,
+        48.42,
+        43,
+        45.21,
+        46.53,
+        46.2,
+        45.06,
+        45.49,
+        47.5,
+        46.45,
+        47.25,
+        46.06,
+        46.97,
+        46.83,
+        47.03,
+        46.38,
+        50.17,
+        49.33,
+        47.43,
+        45.45,
+        45.87,
+        47.83,
+        45.37,
+        48.04,
+        48.22,
+        47.01,
+        45.56,
+        45.66,
+        45.83,
+        44.94,
+        47.5,
+        48.67,
+        47.8,
+        47.91,
+        48.04,
+        45.18,
+        47.45,
+        51.31,
+        55.98,
+        59.19,
+        53.99,
+        52.54,
+        50.84,
+        49.35,
+        48.09,
+        48.01,
+        48.49,
+        48.74,
+        46.01,
+        48.16,
+        48.16,
+        48.72,
+        46.23,
+        50.64,
+        49.79,
+        51.84,
+        49.67,
+        46.58,
+        48.35,
+        48.19,
+        46,
+        43.6,
+        51.65,
+        49.43,
+        48.99,
+        49.11,
+        48.56,
+        46.92
+       ],
+       "WS2M": [
+        5.95,
+        7.2,
+        3.16,
+        0.57,
+        7.27,
+        4.03,
+        0.91,
+        1.58,
+        4.4,
+        1.95,
+        4.26,
+        6.09,
+        1.78,
+        1.92,
+        1.63,
+        0.95,
+        0.29,
+        3.16,
+        2.68,
+        2.39,
+        3.94,
+        1.43,
+        0,
+        0.93,
+        1.67,
+        4.7,
+        2.57,
+        1.43,
+        0.75,
+        4.5,
+        2.88,
+        0.32,
+        5.76,
+        4.68,
+        0.33,
+        1.17,
+        6.03,
+        0.87,
+        1.04,
+        5.84,
+        7.5,
+        1.33,
+        1.47,
+        2.88,
+        1.89,
+        1.95,
+        2.55,
+        3.48,
+        1.46,
+        6.43,
+        6.14,
+        7.36,
+        7.13,
+        2.8,
+        5.7,
+        6.99,
+        4.59,
+        5.76,
+        4.58,
+        4.89,
+        3.83,
+        1.75,
+        3.82,
+        6.25,
+        0.82,
+        0.23,
+        5.08,
+        4.39,
+        3.67,
+        0.84,
+        4.69,
+        0.01,
+        6.07,
+        0.19,
+        6.91,
+        2.35,
+        1.25,
+        4.3,
+        2.19,
+        7.67,
+        5.45,
+        2.89,
+        3.4,
+        1.37,
+        6.57,
+        6.72,
+        1.97,
+        5.3,
+        1.01,
+        4.77,
+        null,
+        1.91,
+        2.7,
+        5.6,
+        4.55,
+        4.84,
+        0.91,
+        5.55,
+        2.36,
+        4.22,
+        4.79,
+        1.36,
+        5.8,
+        1.41,
+        1.57,
+        3.39,
+        null,
+        3.62,
+        4.55,
+        6.16,
+        6.15,
+        3.62,
+        0.26,
+        2.94,
+        0.55,
+        4.39,
+        5.43,
+        3.69,
+        7.2,
+        4.07
+       ],
+       "ALLSKY_SFC_SW_DWN": [
+        9.15,
+        14.21,
+        16.96,
+        24.96,
+        13.77,
+        2.16,
+        31.71,
+        9.42,
+        2.32,
+        22.64,
+        26.68,
+        16.81,
+        30.9,
+        27.09,
+        31.31,
+        26.16,
+        21.66,
+        21.62,
+        5.38,
+        31.81,
+        14.63,
+        7.41,
+        19.11,
+        29.02,
+        20.17,
+        30.08,
+        24.12,
+        24.34,
+        20.99,
+        20.83,
+        27.78,
+        20.08,
+        4,
+        1.92,
+        7.23,
+        21.47,
+        4.44,
+        9.58,
+        30.03,
+        8.85,
+        15.9,
+        22.35,
+        19.87,
+        27.67,
+        30.17,
+        24.83,
+        26.99,
+        12.67,
+        30.86,
+        22.85,
+        10.44,
+        13.42,
+        10.84,
+        15.59,
+        2.49,
+        9.65,
+        6.66,
+        29.58,
+        5.77,
+        29.9,
+        23.88,
+        29.01,
+        2.16,
+        7.07,
+        9.85,
+        8.76,
+        27.65,
+        30.42,
+        22.41,
+        23.86,
+        25.45,
+        0,
+        24.7,
+        0,
+        26.27,
+        16.53,
+        20.85,
+        14.96,
+        0,
+        20.12,
+        30.97,
+        2.55,
+        23.86,
+        26.62,
+        8.2,
+        4.4,
+        31.5,
+        9.85,
+        29.06,
+        25.24,
+        6.22,
+        5.76,
+        22.18,
+        24.62,
+        3.42,
+        10.61,
+        16.77,
+        11.03,
+        25.76,
+        2.06,
+        8.72,
+        5.11,
+        30.19,
+        24.65,
+        21.28,
+        11.23,
+        26.47,
+        20.91,
+        13.8,
+        26.53,
+        1.81,
+        16.62,
+        25.46,
+        17.69,
+        0,
+        1.37,
+        20.77,
+        3.78,
+        7.06,
+        31.72
+       ],
+       "PS": [
+        96.98,
+        97.03,
+        96.94,
+        96.93,
+        96.96,
+        96.85,
+        96.83,
+        96.86,
+        96.78,
+        96.74,
+        96.73,
+        96.77,
+        96.77,
+        96.8,
+        96.87,
+        96.87,
+        96.85,
+        96.86,
+        96.72,
+        96.74,
+        96.76,
+        96.9,
+        96.9,
+        96.83,
+        96.82,
+        96.81,
+        96.86,
+        96.74,
+        96.84,
+        96.91,
+        97.02,
+        97,
+        96.89,
+        96.97,
+        96.88,
+        96.75,
+        96.7,
+        96.67,
+        96.75,
+        96.76,
+        96.7,
+        96.7,
+        96.67,
+        96.66,
+        96.66,
+        96.65,
+        96.67,
+        96.78,
+        96.83,
+        96.77,
+        96.71,
+        96.78,
+        96.81,
+        96.8,
+        96.73,
+        96.65,
+        96.64,
+        96.71,
+        96.68,
+        96.65,
+        96.58,
+        96.65,
+        96.65,
+        96.64,
+        96.78,
+        96.78,
+        96.78,
+        96.65,
+        96.68,
+        96.71,
+        96.76,
+        96.83,
+        96.73,
+        96.63,
+        96.63,
+        96.65,
+        96.67,
+        96.67,
+        96.57,
+        96.6,
+        96.64,
+        96.67,
+        96.77,
+        96.93,
+        97.04,
+        97,
+        96.88,
+        96.82,
+        96.67,
+        96.75,
+        96.69,
+        96.61,
+        96.61,
+        96.64,
+        96.67,
+        96.66,
+        96.67,
+        96.65,
+        96.7,
+        96.74,
+        96.73,
+        96.67,
+        96.66,
+        96.81,
+        96.85,
+        96.43,
+        96.36,
+        96.51,
+        96.51,
+        96.32,
+        96.18,
+        96.26,
+        96.34,
+        96.33,
+        96.38,
+        96.35,
+        96.44,
+        96.41,
+        96.32,
+        96.31
+       ],
+       "GWETTOP": [
+        0.22,
+        0.22,
+        0.21,
+        0.21,
+        0.21,
+        0.21,
+        0.2,
+        0.2,
+        0.2,
+        0.2,
+        0.2,
+        0.2,
+        0.2,
+        0.19,
+        0.19,
+        0.19,
+        0.19,
+        0.19,
+        0.19,
+        0.19,
+        0.19,
+        0.18,
+        0.18,
+        0.18,
+        0.18,
+        0.18,
+        0.18,
+        0.18,
+        0.18,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.18,
+        0.18,
+        0.18,
+        0.18,
+        0.18,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.17,
+        0.16,
+        0.16,
+        0.16,
+        0.16,
+        0.16,
+        0.16,
+        0.16,
+        0.16,
+        0.16,
+        0.16,
+        0.16,
+        0.16,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.15,
+        0.23,
+        0.52,
+        0.43,
+        0.38,
+        0.35,
+        0.32,
+        0.3,
+        0.28,
+        0.27,
+        0.26,
+        0.25,
+        0.24,
+        0.23,
+        0.23,
+        0.22,
+        0.19,
+        0.2,
+        0.21,
+        0.22,
+        0.21,
+        0.2,
+        0.19,
+        0.2,
+        0.19,
+        0.2,
+        0.21,
+        0.21,
+        0.2,
+        0.2,
+        0.19
+       ],
+       "GWETROOT": [
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.51,
+        0.53,
+        0.52,
+        0.52,
+        0.52,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.51,
+        0.37,
+        0.37,
+        0.37,
+        0.37,
+        0.37,
+        0.37,
+        0.37,
+        0.37,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36
+       ],
+       "GWETPROF": [
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.53,
+        0.53,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.43,
+        0.43,
+        0.43,
+        0.43,
+        0.43,
+        0.43,
+        0.42,
+        0.42,
+        0.42,
+        0.42,
+        0.42,
+        0.42,
+        0.42,
+        0.42,
+        0.42
+       ],
+       "EVLAND": [
+        0.11,
+        0.11,
+        0.14,
+        0.16,
+        0.15,
+        0.14,
+        0.14,
+        0.14,
+        0.11,
+        0.1,
+        0.11,
+        0.1,
+        0.12,
+        0.08,
+        0.11,
+        0.11,
+        0.18,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.08,
+        0.09,
+        0.08,
+        0.09,
+        0.12,
+        0.11,
+        0.09,
+        0.07,
+        0.07,
+        0.09,
+        0.09,
+        0.09,
+        0.1,
+        0.12,
+        0.09,
+        0.11,
+        0.14,
+        0.24,
+        0.08,
+        0.09,
+        0.09,
+        0.09,
+        0.08,
+        0.06,
+        0.08,
+        0.09,
+        0.08,
+        0.09,
+        0.08,
+        0.07,
+        0.07,
+        0.11,
+        0.07,
+        0.07,
+        0.09,
+        0.09,
+        0.08,
+        0.06,
+        0.06,
+        0.06,
+        0.06,
+        0.06,
+        0.06,
+        0.06,
+        0.06,
+        0.06,
+        0.06,
+        0.07,
+        0.05,
+        0.05,
+        0.08,
+        0.06,
+        0.06,
+        0.04,
+        0.05,
+        0.06,
+        0.06,
+        0.06,
+        0.06,
+        0.05,
+        0.06,
+        0.09,
+        0.05,
+        0.05,
+        0.06,
+        0.1,
+        0.13,
+        0.39,
+        2.65,
+        1.74,
+        1.08,
+        0.83,
+        0.63,
+        0.53,
+        0.42,
+        0.34,
+        0.27,
+        0.27,
+        0.26,
+        0.19,
+        0.17,
+        0.17,
+        0.84,
+        1.05,
+        1.07,
+        1.08,
+        1.09,
+        1,
+        0.96,
+        1.15,
+        1.07,
+        0.85,
+        0.99,
+        0.98,
+        0.95,
+        0.96,
+        0.87
+       ]
+      }
+     },
+     {
+      "situacao": "ok",
+      "aviso": "Estimativa com a temperatura, o orvalho e a radiação da NASA POWER (células de cerca de 50 km) e com o vento e um fator mensal das estações automáticas do INMET mais próximas: não é medição no imóvel. Em 477 estações, cada uma deixada fora da própria conta, o erro típico da ET0 do mês foi de 5,5%, contra 11,9% sem a correção.",
+      "versao": "2026-12-25",
+      "anos": [
+       2020,
+       2025
+      ],
+      "regiao": "S",
+      "meses": [
+       {
+        "mes": 1,
+        "fator": 1.0000673500296984,
+        "u2": 1.7365883781992486,
+        "rhmin": 49.678513077726194,
+        "estacoes": 8,
+        "distancia_km": 6.438530073190903
+       },
+       {
+        "mes": 2,
+        "fator": 0.9747850032966121,
+        "u2": 1.4926687001967303,
+        "rhmin": 49.213420613089276,
+        "estacoes": 8,
+        "distancia_km": 6.438530073190903
+       },
+       {
+        "mes": 3,
+        "fator": 0.9729888649662809,
+        "u2": 1.4589978738157947,
+        "rhmin": 52.78324280919487,
+        "estacoes": 8,
+        "distancia_km": 6.438530073190903
+       },
+       {
+        "mes": 4,
+        "fator": 0.9684596310328047,
+        "u2": 1.469062830438264,
+        "rhmin": 55.807459638039234,
+        "estacoes": 8,
+        "distancia_km": 6.438530073190903
+       },
+       {
+        "mes": 5,
+        "fator": 0.9594132868918659,
+        "u2": 1.423309135289099,
+        "rhmin": 67.63221722282019,
+        "estacoes": 8,
+        "distancia_km": 20.80036018182388
+       },
+       {
+        "mes": 6,
+        "fator": 1.0021912722282778,
+        "u2": 1.6915007915387774,
+        "rhmin": 65.69856895201295,
+        "estacoes": 8,
+        "distancia_km": 20.80036018182388
+       },
+       {
+        "mes": 7,
+        "fator": 1.0406930804517527,
+        "u2": 1.6910809635872677,
+        "rhmin": 66.50459430975155,
+        "estacoes": 8,
+        "distancia_km": 20.80036018182388
+       },
+       {
+        "mes": 8,
+        "fator": 1.0701764629553316,
+        "u2": 1.8207751569152715,
+        "rhmin": 57.742385503008144,
+        "estacoes": 8,
+        "distancia_km": 20.80036018182388
+       },
+       {
+        "mes": 9,
+        "fator": 1.062473115858485,
+        "u2": 1.5237897475889883,
+        "rhmin": 59.23963780311661,
+        "estacoes": 8,
+        "distancia_km": 6.438530073190903
+       },
+       {
+        "mes": 10,
+        "fator": 1.0537739781966269,
+        "u2": 1.589897220563226,
+        "rhmin": 55.75788027956204,
+        "estacoes": 8,
+        "distancia_km": 6.438530073190903
+       },
+       {
+        "mes": 11,
+        "fator": 1.0563922956521572,
+        "u2": 1.6112342217970335,
+        "rhmin": 51.741162760915444,
+        "estacoes": 8,
+        "distancia_km": 6.438530073190903
+       },
+       {
+        "mes": 12,
+        "fator": 1.021323106026637,
+        "u2": 1.6526186062394967,
+        "rhmin": 50.00496696944081,
+        "estacoes": 8,
+        "distancia_km": 6.438530073190903
+       }
+      ],
+      "estacoes": [
+       {
+        "codigo": "A801",
+        "nome": "Porto Alegre - Jardim Botanico",
+        "uf": "RS",
+        "distancia_km": 6.438530073190903,
+        "peso": 0.2518720244467075,
+        "meses": 8
+       },
+       {
+        "codigo": "B807",
+        "nome": "Porto Alegre -  Belem Novo",
+        "uf": "RS",
+        "distancia_km": 20.80036018182388,
+        "peso": 0.3950630951899974,
+        "meses": 12
+       },
+       {
+        "codigo": "A884",
+        "nome": "Campo Bom",
+        "uf": "RS",
+        "distancia_km": 38.522603619250134,
+        "peso": 0.048464610930526474,
+        "meses": 4
+       },
+       {
+        "codigo": "A879",
+        "nome": "Canela",
+        "uf": "RS",
+        "distancia_km": 78.87637443059923,
+        "peso": 0.04247202492894645,
+        "meses": 7
+       },
+       {
+        "codigo": "A882",
+        "nome": "Teutônia",
+        "uf": "RS",
+        "distancia_km": 85.86994141170149,
+        "peso": 0.07055413806142469,
+        "meses": 10
+       },
+       {
+        "codigo": "A840",
+        "nome": "Bento Gonçalves",
+        "uf": "RS",
+        "distancia_km": 98.37414077749537,
+        "peso": 0.03644306428608263,
+        "meses": 8
+       },
+       {
+        "codigo": "A834",
+        "nome": "Tramandaí",
+        "uf": "RS",
+        "distancia_km": 102.48065201779346,
+        "peso": 0.029895727700495135,
+        "meses": 7
+       },
+       {
+        "codigo": "A838",
+        "nome": "Camaquã",
+        "uf": "RS",
+        "distancia_km": 108.50515092915415,
+        "peso": 0.03193335588945216,
+        "meses": 8
+       },
+       {
+        "codigo": "A813",
+        "nome": "Rio Pardo",
+        "uf": "RS",
+        "distancia_km": 114.77001079240468,
+        "peso": 0.027188626014731047,
+        "meses": 6
+       },
+       {
+        "codigo": "A893",
+        "nome": "Encruzilhada do Sul",
+        "uf": "RS",
+        "distancia_km": 140.81963997358966,
+        "peso": 0.002944177352806262,
+        "meses": 1
+       },
+       {
+        "codigo": "A897",
+        "nome": "Cambará do Sul",
+        "uf": "RS",
+        "distancia_km": 146.6430205308359,
+        "peso": 0.005657639405457261,
+        "meses": 1
+       },
+       {
+        "codigo": "A880",
+        "nome": "Vacaria",
+        "uf": "RS",
+        "distancia_km": 168.11996782444572,
+        "peso": 0.011194115612910028,
+        "meses": 2
+       },
+       {
+        "codigo": "A844",
+        "nome": "Lagoa Vermelha",
+        "uf": "RS",
+        "distancia_km": 199.97101964289175,
+        "peso": 0.0035011685088365695,
+        "meses": 1
+       },
+       {
+        "codigo": "A811",
+        "nome": "Canguçu",
+        "uf": "RS",
+        "distancia_km": 211.98026115056334,
+        "peso": 0.0031875367131432623,
+        "meses": 1
+       },
+       {
+        "codigo": "A815",
+        "nome": "São Joaquim",
+        "uf": "SC",
+        "distancia_km": 227.74022256425454,
+        "peso": 0.010552127806762027,
+        "meses": 3
+       },
+       {
+        "codigo": "A845",
+        "nome": "Bom Jardim da Serra - Morro da Igreja",
+        "uf": "SC",
+        "distancia_km": 267.0794823018668,
+        "peso": 0.006742178916062103,
+        "meses": 2
+       },
+       {
+        "codigo": "A828",
+        "nome": "Erechim",
+        "uf": "RS",
+        "distancia_km": 281.83304012042163,
+        "peso": 0.008711646913393946,
+        "meses": 3
+       },
+       {
+        "codigo": "A860",
+        "nome": "Curitibanos",
+        "uf": "SC",
+        "distancia_km": 307.04698359341904,
+        "peso": 0.002207458357584302,
+        "meses": 1
+       },
+       {
+        "codigo": "A856",
+        "nome": "Palmeira das Missões",
+        "uf": "RS",
+        "distancia_km": 309.73040181092097,
+        "peso": 0.002424946452111625,
+        "meses": 1
+       },
+       {
+        "codigo": "A817",
+        "nome": "Indaial",
+        "uf": "SC",
+        "distancia_km": 391.7050095881386,
+        "peso": 0.00144237639633659,
+        "meses": 1
+       },
+       {
+        "codigo": "A862",
+        "nome": "Rio Negrinho",
+        "uf": "SC",
+        "distancia_km": 446.5482971237879,
+        "peso": 0.0011413537307834818,
+        "meses": 1
+       },
+       {
+        "codigo": "A823",
+        "nome": "Inácio Martins",
+        "uf": "PR",
+        "distancia_km": 492.98389610041977,
+        "peso": 0.003253610927016952,
+        "meses": 3
+       },
+       {
+        "codigo": "A820",
+        "nome": "Mal. Candido Rondon",
+        "uf": "PR",
+        "distancia_km": 668.6109734418934,
+        "peso": 0.0013126497631426497,
+        "meses": 2
+       },
+       {
+        "codigo": "A712",
+        "nome": "Iguape",
+        "uf": "SP",
+        "distancia_km": 693.6436874890273,
+        "peso": 0.0006583149643334055,
+        "meses": 1
+       },
+       {
+        "codigo": "A821",
+        "nome": "Joaquim Távora",
+        "uf": "PR",
+        "distancia_km": 732.8060837744498,
+        "peso": 0.0005940939562118671,
+        "meses": 1
+       },
+       {
+        "codigo": "A835",
+        "nome": "Maringá",
+        "uf": "PR",
+        "distancia_km": 736.8943853503376,
+        "peso": 0.0005879367747441204,
+        "meses": 1
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "et0Fao56",
+  "k": 2,
+  "chamadas": [
+   {
+    "funcao": "et0Fao56",
+    "argumentos": [
+     {
+      "tmax": 33.06,
+      "tmin": 33.06,
+      "rs": 6.29,
+      "u2": 3.95,
+      "tdew": 24.34535104323428,
+      "lat": -17.934026539294994,
+      "dia_ano": 6,
+      "altitude": 681.2,
+      "g": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "observar",
+  "k": 3,
+  "chamadas": [
+   {
+    "funcao": "observar",
+    "argumentos": [
+     {
+      "quimica": {
+       "v_pct": {
+        "est": 72.6285985240846,
+        "min": 42.100823893491565,
+        "max": 90
+       },
+       "ctc_t": {
+        "est": 3.3688965972368123,
+        "min": 1,
+        "max": 6.771572423596668
+       },
+       "m_pct": {
+        "est": 38.07295298114091,
+        "min": 13.243279552666134,
+        "max": 62.90262640961568
+       },
+       "ph": {
+        "est": 6.145758238223269,
+        "min": 5.1321871918310356,
+        "max": 7.159329284615503
+       }
+      },
+      "composicao": {
+       "argila": {
+        "est": 61.262537440873,
+        "min": 51.081854507644586,
+        "max": 71.4432203741014
+       }
+      },
+      "classes": [
+       {
+        "codigo": "LVA"
+       }
+      ],
+      "conta": {
+       "horizonte": "A"
+      },
+      "entrada": {
+       "argila_b": 60,
+       "textura": "argilosa",
+       "umidade": "umido"
+      }
+     },
+     {
+      "v_pct": 12,
+      "ph": 5,
+      "argila": 67,
+      "m_b": 62,
+      "ca_b": 2.8,
+      "t_b": 2.8,
+      "mo": 3
+     },
+     null,
+     {
+      "_fonte": "SiBCS, 6. ed. rev. e ampl. (Santos et al., 2025); páginas impressas. O que só a trincheira ou o microscópio mostram fica em \"perfil\".",
+      "limites": {
+       "latossolico_ctc": 17,
+       "atividade_alta": 27,
+       "v_alta": 50,
+       "m_aluminico": 50,
+       "al_aluminico": 4,
+       "fina_argila": 15,
+       "nitico_argila": 35,
+       "nitico_relacao": 1.5,
+       "vertico_argila": 30,
+       "chernozemico_v": 65,
+       "chernozemico_carbono": 6,
+       "histico_carbono": 80,
+       "sodico_pst": 15
+      },
+      "aplicativo": {
+       "_sobre": "Escolhas do app, não do SiBCS: folga da CTC, porque o laboratório mede por dm³ e o SiBCS por kg; densidade mínima do solo orgânico; chance de cor para dizer que atende; simulações.",
+       "folga_t": 0.25,
+       "densidade_organico": 0.3,
+       "chance": 0.8,
+       "simulacoes": 400,
+       "carbono_por_mo": 1.724
+      },
+      "calagem": {
+       "_fonte": "Sousa e Lobato (2004, p. 82-83): cálcio, magnésio e alumínio trocáveis; o método leva a saturação por bases, em média, a 49%.",
+       "argila": 15,
+       "ca_mg": 2,
+       "v_medio": 49,
+       "ctc_baixa": 4,
+       "ctc_alta": 12,
+       "k_cmolc_por_mg": 0.00256
+      },
+      "criterios": {
+       "matiz_vermelho": "Cor: matiz 2,5YR ou mais vermelho na maior parte dos primeiros 100 cm do B",
+       "matiz_amarelo": "Cor: matiz 7,5YR ou mais amarelo na maior parte dos primeiros 100 cm do B",
+       "matiz_meio": "Cor: nem Vermelho nem Amarelo, com matiz entre 2,5YR e 7,5YR no B",
+       "matiz_nao_vermelho": "Cor: matiz mais amarelo que 2,5YR no B",
+       "cromico": "Cor: caráter crômico no B, com croma 3 ou mais no 2,5YR, ou valor 3 ou mais e croma 4 ou mais até o 5YR",
+       "chernozemico_a": "Horizonte A chernozêmico: valor e croma até 3 com o solo úmido, V de 65% ou mais e 6 g/kg ou mais de carbono",
+       "glei_cor": "Cor: cinza de falta de ar, com croma até 2 (até 1 nos matizes mais vermelhos que 5YR)",
+       "planico_cor": "Cor do B plânico: croma até 4 no 10YR ou mais amarelo, ou até 2 no 5YR e no 7,5YR",
+       "planico_sodico_cor": "Cor do B plânico com sódio: croma até 6 no 10YR ou mais amarelo, ou até 4 no 5YR e no 7,5YR",
+       "b_textural": "B textural: argila do B acima do limite em relação à do A, mudança abrupta, ou torrões em blocos ou prismas com cerosidade",
+       "sem_b_textural": "Sem B textural: aumento de argila do A para o B abaixo do limite",
+       "abrupta": "B plânico: aumento abrupto da argila entre o horizonte de cima e o B",
+       "gradiente_nitico": "B nítico: argila do B até 1,5 vez a do A",
+       "argila_15": "Textura francoarenosa ou mais fina, o que 15% de argila já garante",
+       "argila_35": "35% ou mais de argila, inclusive no horizonte A",
+       "argila_30": "30% ou mais de argila nos 20 cm de cima",
+       "arenosa": "Textura de areia ou areia franca até 200 cm, o que pede no máximo 15% de argila",
+       "ctc_17": "Argila pouco ativa: CTC menor que 17 cmolc por kg de argila no B",
+       "tb_ou_ta_v": "CTC menor que 27 cmolc por kg de argila no B, ou maior com V abaixo de 50% ou com caráter alumínico",
+       "tb_ou_aluminico": "CTC menor que 27 cmolc por kg de argila no B, ou maior com caráter alumínico",
+       "ta_v_alta": "Argila muito ativa, com CTC de 27 cmolc por kg ou mais, e V de 50% ou mais no B",
+       "cerosidade_fraca": "Cerosidade, se houver, no máximo pouca e fraca",
+       "cerosidade_nitica": "Torrões em blocos ou prismas com cerosidade no mínimo comum e moderada",
+       "rocha_50": "Rocha dentro de 50 cm da superfície",
+       "sem_rocha_50": "Sem rocha dentro de 50 cm da superfície",
+       "agua": "Encharcado pelo lençol freático em parte do ano ou no ano todo",
+       "carbono_80": "Material orgânico: 80 g/kg ou mais de carbono",
+       "sodico": "Caráter sódico: sódio em 15% ou mais da CTC",
+       "sem_sodico": "Sem caráter sódico: sódio abaixo de 15% da CTC"
+      },
+      "classes": {
+       "LV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          204
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "PV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "NV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "NX": {
+        "itens": [
+         [
+          "matiz_nao_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "RQ": {
+        "itens": [
+         [
+          "arenosa",
+          228
+         ],
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "a areia em todas as camadas até 200 cm, com 95% ou mais de quartzo"
+       },
+       "RL": {
+        "itens": [
+         [
+          "rocha_50",
+          227
+         ]
+        ],
+        "perfil": "o horizonte A assente na rocha, sem um B formado"
+       },
+       "RY": {
+        "itens": [],
+        "perfil": "as camadas de sedimento de rio (caráter flúvico) dentro de 200 cm"
+       },
+       "RR": {
+        "itens": [
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "4% ou mais de minerais que ainda se alteram na areia, ou 5% ou mais de pedaços de rocha alterada"
+       },
+       "CX": {
+        "itens": [
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          70
+         ]
+        ],
+        "perfil": "o B incipiente, de 10 cm ou mais, com sinais de solo ainda novo"
+       },
+       "TC": {
+        "itens": [
+         [
+          "cromico",
+          221
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "FF": {
+        "itens": [],
+        "perfil": "a plintita ou o cascalho de ferro (petroplintita) e a profundidade em que começa"
+       },
+       "GX": {
+        "itens": [
+         [
+          "glei_cor",
+          80
+         ],
+         [
+          "agua",
+          80
+         ]
+        ],
+        "perfil": "a profundidade em que a camada cinza começa, em geral dentro de 50 cm"
+       },
+       "SX": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_cor",
+          75
+         ],
+         [
+          "sem_sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "SN": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_sodico_cor",
+          75
+         ],
+         [
+          "sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "VX": {
+        "itens": [
+         [
+          "argila_30",
+          122
+         ],
+         [
+          "sem_b_textural",
+          122
+         ]
+        ],
+        "perfil": "as fendas de 1 cm ou mais na seca, até 50 cm de fundo, e o horizonte vértico"
+       },
+       "M": {
+        "itens": [
+         [
+          "chernozemico_a",
+          60
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do A chernozêmico"
+       },
+       "E": {
+        "itens": [],
+        "perfil": "o acúmulo de matéria orgânica com alumínio no B espódico"
+       },
+       "O": {
+        "itens": [
+         [
+          "carbono_80",
+          35
+         ]
+        ],
+        "perfil": "a espessura da camada orgânica, de 40 cm ou mais na regra geral"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "recomendar",
+  "k": 165,
+  "chamadas": [
+   {
+    "funcao": "recomendar",
+    "argumentos": [
+     {
+      "quimica": {
+       "v_pct": {
+        "est": 85.83388589594229,
+        "min": 78.956756835434,
+        "max": 90
+       },
+       "ctc_t": {
+        "est": 13.5475870960148,
+        "min": 11.695737990385732,
+        "max": 15.399436201643868
+       },
+       "m_pct": {
+        "est": 27,
+        "min": 4.84358201774004,
+        "max": 49.4885159253555
+       },
+       "ph": {
+        "est": 4.975290906604049,
+        "min": 4,
+        "max": 6.293864346024982
+       }
+      },
+      "composicao": {
+       "argila": {
+        "est": 32.02293423657442,
+        "min": 27.40244744720517,
+        "max": 36.643421025943674
+       }
+      },
+      "classes": [
+       {
+        "codigo": "RL"
+       }
+      ],
+      "conta": {
+       "horizonte": "A"
+      },
+      "entrada": {
+       "argila_b": 18,
+       "textura": "argilosa",
+       "umidade": "umido"
+      }
+     },
+     "Feijão-caupi",
+     {
+      "v_pct": 81,
+      "m_pct": 14,
+      "ph": 6.6,
+      "k": 152,
+      "argila": 77,
+      "m_b": 21,
+      "ca_b": 4.3,
+      "v_b": 10
+     },
+     100,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "calagem",
+  "k": 314,
+  "chamadas": [
+   {
+    "funcao": "calagem",
+    "argumentos": [
+     {
+      "v_pct": 51,
+      "ctc_t": 12,
+      "m_pct": 9,
+      "k": 145,
+      "argila": 75,
+      "v_b": 79,
+      "t_b": 6.6
+     },
+     70,
+     {
+      "_fonte": "SiBCS, 6. ed. rev. e ampl. (Santos et al., 2025); páginas impressas. O que só a trincheira ou o microscópio mostram fica em \"perfil\".",
+      "limites": {
+       "latossolico_ctc": 17,
+       "atividade_alta": 27,
+       "v_alta": 50,
+       "m_aluminico": 50,
+       "al_aluminico": 4,
+       "fina_argila": 15,
+       "nitico_argila": 35,
+       "nitico_relacao": 1.5,
+       "vertico_argila": 30,
+       "chernozemico_v": 65,
+       "chernozemico_carbono": 6,
+       "histico_carbono": 80,
+       "sodico_pst": 15
+      },
+      "aplicativo": {
+       "_sobre": "Escolhas do app, não do SiBCS: folga da CTC, porque o laboratório mede por dm³ e o SiBCS por kg; densidade mínima do solo orgânico; chance de cor para dizer que atende; simulações.",
+       "folga_t": 0.25,
+       "densidade_organico": 0.3,
+       "chance": 0.8,
+       "simulacoes": 400,
+       "carbono_por_mo": 1.724
+      },
+      "calagem": {
+       "_fonte": "Sousa e Lobato (2004, p. 82-83): cálcio, magnésio e alumínio trocáveis; o método leva a saturação por bases, em média, a 49%.",
+       "argila": 15,
+       "ca_mg": 2,
+       "v_medio": 49,
+       "ctc_baixa": 4,
+       "ctc_alta": 12,
+       "k_cmolc_por_mg": 0.00256
+      },
+      "criterios": {
+       "matiz_vermelho": "Cor: matiz 2,5YR ou mais vermelho na maior parte dos primeiros 100 cm do B",
+       "matiz_amarelo": "Cor: matiz 7,5YR ou mais amarelo na maior parte dos primeiros 100 cm do B",
+       "matiz_meio": "Cor: nem Vermelho nem Amarelo, com matiz entre 2,5YR e 7,5YR no B",
+       "matiz_nao_vermelho": "Cor: matiz mais amarelo que 2,5YR no B",
+       "cromico": "Cor: caráter crômico no B, com croma 3 ou mais no 2,5YR, ou valor 3 ou mais e croma 4 ou mais até o 5YR",
+       "chernozemico_a": "Horizonte A chernozêmico: valor e croma até 3 com o solo úmido, V de 65% ou mais e 6 g/kg ou mais de carbono",
+       "glei_cor": "Cor: cinza de falta de ar, com croma até 2 (até 1 nos matizes mais vermelhos que 5YR)",
+       "planico_cor": "Cor do B plânico: croma até 4 no 10YR ou mais amarelo, ou até 2 no 5YR e no 7,5YR",
+       "planico_sodico_cor": "Cor do B plânico com sódio: croma até 6 no 10YR ou mais amarelo, ou até 4 no 5YR e no 7,5YR",
+       "b_textural": "B textural: argila do B acima do limite em relação à do A, mudança abrupta, ou torrões em blocos ou prismas com cerosidade",
+       "sem_b_textural": "Sem B textural: aumento de argila do A para o B abaixo do limite",
+       "abrupta": "B plânico: aumento abrupto da argila entre o horizonte de cima e o B",
+       "gradiente_nitico": "B nítico: argila do B até 1,5 vez a do A",
+       "argila_15": "Textura francoarenosa ou mais fina, o que 15% de argila já garante",
+       "argila_35": "35% ou mais de argila, inclusive no horizonte A",
+       "argila_30": "30% ou mais de argila nos 20 cm de cima",
+       "arenosa": "Textura de areia ou areia franca até 200 cm, o que pede no máximo 15% de argila",
+       "ctc_17": "Argila pouco ativa: CTC menor que 17 cmolc por kg de argila no B",
+       "tb_ou_ta_v": "CTC menor que 27 cmolc por kg de argila no B, ou maior com V abaixo de 50% ou com caráter alumínico",
+       "tb_ou_aluminico": "CTC menor que 27 cmolc por kg de argila no B, ou maior com caráter alumínico",
+       "ta_v_alta": "Argila muito ativa, com CTC de 27 cmolc por kg ou mais, e V de 50% ou mais no B",
+       "cerosidade_fraca": "Cerosidade, se houver, no máximo pouca e fraca",
+       "cerosidade_nitica": "Torrões em blocos ou prismas com cerosidade no mínimo comum e moderada",
+       "rocha_50": "Rocha dentro de 50 cm da superfície",
+       "sem_rocha_50": "Sem rocha dentro de 50 cm da superfície",
+       "agua": "Encharcado pelo lençol freático em parte do ano ou no ano todo",
+       "carbono_80": "Material orgânico: 80 g/kg ou mais de carbono",
+       "sodico": "Caráter sódico: sódio em 15% ou mais da CTC",
+       "sem_sodico": "Sem caráter sódico: sódio abaixo de 15% da CTC"
+      },
+      "classes": {
+       "LV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          204
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "PV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "NV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "NX": {
+        "itens": [
+         [
+          "matiz_nao_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "RQ": {
+        "itens": [
+         [
+          "arenosa",
+          228
+         ],
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "a areia em todas as camadas até 200 cm, com 95% ou mais de quartzo"
+       },
+       "RL": {
+        "itens": [
+         [
+          "rocha_50",
+          227
+         ]
+        ],
+        "perfil": "o horizonte A assente na rocha, sem um B formado"
+       },
+       "RY": {
+        "itens": [],
+        "perfil": "as camadas de sedimento de rio (caráter flúvico) dentro de 200 cm"
+       },
+       "RR": {
+        "itens": [
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "4% ou mais de minerais que ainda se alteram na areia, ou 5% ou mais de pedaços de rocha alterada"
+       },
+       "CX": {
+        "itens": [
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          70
+         ]
+        ],
+        "perfil": "o B incipiente, de 10 cm ou mais, com sinais de solo ainda novo"
+       },
+       "TC": {
+        "itens": [
+         [
+          "cromico",
+          221
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "FF": {
+        "itens": [],
+        "perfil": "a plintita ou o cascalho de ferro (petroplintita) e a profundidade em que começa"
+       },
+       "GX": {
+        "itens": [
+         [
+          "glei_cor",
+          80
+         ],
+         [
+          "agua",
+          80
+         ]
+        ],
+        "perfil": "a profundidade em que a camada cinza começa, em geral dentro de 50 cm"
+       },
+       "SX": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_cor",
+          75
+         ],
+         [
+          "sem_sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "SN": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_sodico_cor",
+          75
+         ],
+         [
+          "sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "VX": {
+        "itens": [
+         [
+          "argila_30",
+          122
+         ],
+         [
+          "sem_b_textural",
+          122
+         ]
+        ],
+        "perfil": "as fendas de 1 cm ou mais na seca, até 50 cm de fundo, e o horizonte vértico"
+       },
+       "M": {
+        "itens": [
+         [
+          "chernozemico_a",
+          60
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do A chernozêmico"
+       },
+       "E": {
+        "itens": [],
+        "perfil": "o acúmulo de matéria orgânica com alumínio no B espódico"
+       },
+       "O": {
+        "itens": [
+         [
+          "carbono_80",
+          35
+         ]
+        ],
+        "perfil": "a espessura da camada orgânica, de 40 cm ou mais na regra geral"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "calagem",
+  "k": 619,
+  "chamadas": [
+   {
+    "funcao": "calagem",
+    "argumentos": [
+     {
+      "v_pct": 20,
+      "ctc_t": 10,
+      "m_pct": 9,
+      "ph": 6.5,
+      "argila": 35,
+      "ca_b": 3.4,
+      "v_b": 53,
+      "t_b": 14.8,
+      "mo": 6
+     },
+     75,
+     {
+      "_fonte": "SiBCS, 6. ed. rev. e ampl. (Santos et al., 2025); páginas impressas. O que só a trincheira ou o microscópio mostram fica em \"perfil\".",
+      "limites": {
+       "latossolico_ctc": 17,
+       "atividade_alta": 27,
+       "v_alta": 50,
+       "m_aluminico": 50,
+       "al_aluminico": 4,
+       "fina_argila": 15,
+       "nitico_argila": 35,
+       "nitico_relacao": 1.5,
+       "vertico_argila": 30,
+       "chernozemico_v": 65,
+       "chernozemico_carbono": 6,
+       "histico_carbono": 80,
+       "sodico_pst": 15
+      },
+      "aplicativo": {
+       "_sobre": "Escolhas do app, não do SiBCS: folga da CTC, porque o laboratório mede por dm³ e o SiBCS por kg; densidade mínima do solo orgânico; chance de cor para dizer que atende; simulações.",
+       "folga_t": 0.25,
+       "densidade_organico": 0.3,
+       "chance": 0.8,
+       "simulacoes": 400,
+       "carbono_por_mo": 1.724
+      },
+      "calagem": {
+       "_fonte": "Sousa e Lobato (2004, p. 82-83): cálcio, magnésio e alumínio trocáveis; o método leva a saturação por bases, em média, a 49%.",
+       "argila": 15,
+       "ca_mg": 2,
+       "v_medio": 49,
+       "ctc_baixa": 4,
+       "ctc_alta": 12,
+       "k_cmolc_por_mg": 0.00256
+      },
+      "criterios": {
+       "matiz_vermelho": "Cor: matiz 2,5YR ou mais vermelho na maior parte dos primeiros 100 cm do B",
+       "matiz_amarelo": "Cor: matiz 7,5YR ou mais amarelo na maior parte dos primeiros 100 cm do B",
+       "matiz_meio": "Cor: nem Vermelho nem Amarelo, com matiz entre 2,5YR e 7,5YR no B",
+       "matiz_nao_vermelho": "Cor: matiz mais amarelo que 2,5YR no B",
+       "cromico": "Cor: caráter crômico no B, com croma 3 ou mais no 2,5YR, ou valor 3 ou mais e croma 4 ou mais até o 5YR",
+       "chernozemico_a": "Horizonte A chernozêmico: valor e croma até 3 com o solo úmido, V de 65% ou mais e 6 g/kg ou mais de carbono",
+       "glei_cor": "Cor: cinza de falta de ar, com croma até 2 (até 1 nos matizes mais vermelhos que 5YR)",
+       "planico_cor": "Cor do B plânico: croma até 4 no 10YR ou mais amarelo, ou até 2 no 5YR e no 7,5YR",
+       "planico_sodico_cor": "Cor do B plânico com sódio: croma até 6 no 10YR ou mais amarelo, ou até 4 no 5YR e no 7,5YR",
+       "b_textural": "B textural: argila do B acima do limite em relação à do A, mudança abrupta, ou torrões em blocos ou prismas com cerosidade",
+       "sem_b_textural": "Sem B textural: aumento de argila do A para o B abaixo do limite",
+       "abrupta": "B plânico: aumento abrupto da argila entre o horizonte de cima e o B",
+       "gradiente_nitico": "B nítico: argila do B até 1,5 vez a do A",
+       "argila_15": "Textura francoarenosa ou mais fina, o que 15% de argila já garante",
+       "argila_35": "35% ou mais de argila, inclusive no horizonte A",
+       "argila_30": "30% ou mais de argila nos 20 cm de cima",
+       "arenosa": "Textura de areia ou areia franca até 200 cm, o que pede no máximo 15% de argila",
+       "ctc_17": "Argila pouco ativa: CTC menor que 17 cmolc por kg de argila no B",
+       "tb_ou_ta_v": "CTC menor que 27 cmolc por kg de argila no B, ou maior com V abaixo de 50% ou com caráter alumínico",
+       "tb_ou_aluminico": "CTC menor que 27 cmolc por kg de argila no B, ou maior com caráter alumínico",
+       "ta_v_alta": "Argila muito ativa, com CTC de 27 cmolc por kg ou mais, e V de 50% ou mais no B",
+       "cerosidade_fraca": "Cerosidade, se houver, no máximo pouca e fraca",
+       "cerosidade_nitica": "Torrões em blocos ou prismas com cerosidade no mínimo comum e moderada",
+       "rocha_50": "Rocha dentro de 50 cm da superfície",
+       "sem_rocha_50": "Sem rocha dentro de 50 cm da superfície",
+       "agua": "Encharcado pelo lençol freático em parte do ano ou no ano todo",
+       "carbono_80": "Material orgânico: 80 g/kg ou mais de carbono",
+       "sodico": "Caráter sódico: sódio em 15% ou mais da CTC",
+       "sem_sodico": "Sem caráter sódico: sódio abaixo de 15% da CTC"
+      },
+      "classes": {
+       "LV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          204
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "LA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          203
+         ],
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          69
+         ],
+         [
+          "ctc_17",
+          69
+         ],
+         [
+          "cerosidade_fraca",
+          69
+         ]
+        ],
+        "perfil": "a espessura do B, de 50 cm ou mais, e a análise da argila (Ki até 2,2)"
+       },
+       "PV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PVA": {
+        "itens": [
+         [
+          "matiz_meio",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "PA": {
+        "itens": [
+         [
+          "matiz_amarelo",
+          126
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "tb_ou_ta_v",
+          125
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "NV": {
+        "itens": [
+         [
+          "matiz_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "NX": {
+        "itens": [
+         [
+          "matiz_nao_vermelho",
+          243
+         ],
+         [
+          "argila_35",
+          123
+         ],
+         [
+          "gradiente_nitico",
+          71
+         ],
+         [
+          "cerosidade_nitica",
+          72
+         ],
+         [
+          "tb_ou_aluminico",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B nítico, de 30 cm ou mais"
+       },
+       "RQ": {
+        "itens": [
+         [
+          "arenosa",
+          228
+         ],
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "a areia em todas as camadas até 200 cm, com 95% ou mais de quartzo"
+       },
+       "RL": {
+        "itens": [
+         [
+          "rocha_50",
+          227
+         ]
+        ],
+        "perfil": "o horizonte A assente na rocha, sem um B formado"
+       },
+       "RY": {
+        "itens": [],
+        "perfil": "as camadas de sedimento de rio (caráter flúvico) dentro de 200 cm"
+       },
+       "RR": {
+        "itens": [
+         [
+          "sem_rocha_50",
+          228
+         ]
+        ],
+        "perfil": "4% ou mais de minerais que ainda se alteram na areia, ou 5% ou mais de pedaços de rocha alterada"
+       },
+       "CX": {
+        "itens": [
+         [
+          "sem_b_textural",
+          69
+         ],
+         [
+          "argila_15",
+          70
+         ]
+        ],
+        "perfil": "o B incipiente, de 10 cm ou mais, com sinais de solo ainda novo"
+       },
+       "TC": {
+        "itens": [
+         [
+          "cromico",
+          221
+         ],
+         [
+          "b_textural",
+          65
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do B textural"
+       },
+       "FF": {
+        "itens": [],
+        "perfil": "a plintita ou o cascalho de ferro (petroplintita) e a profundidade em que começa"
+       },
+       "GX": {
+        "itens": [
+         [
+          "glei_cor",
+          80
+         ],
+         [
+          "agua",
+          80
+         ]
+        ],
+        "perfil": "a profundidade em que a camada cinza começa, em geral dentro de 50 cm"
+       },
+       "SX": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_cor",
+          75
+         ],
+         [
+          "sem_sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "SN": {
+        "itens": [
+         [
+          "abrupta",
+          75
+         ],
+         [
+          "planico_sodico_cor",
+          75
+         ],
+         [
+          "sodico",
+          259
+         ]
+        ],
+        "perfil": "a dureza e a baixa passagem de água do B plânico"
+       },
+       "VX": {
+        "itens": [
+         [
+          "argila_30",
+          122
+         ],
+         [
+          "sem_b_textural",
+          122
+         ]
+        ],
+        "perfil": "as fendas de 1 cm ou mais na seca, até 50 cm de fundo, e o horizonte vértico"
+       },
+       "M": {
+        "itens": [
+         [
+          "chernozemico_a",
+          60
+         ],
+         [
+          "ta_v_alta",
+          123
+         ]
+        ],
+        "perfil": "a espessura do A chernozêmico"
+       },
+       "E": {
+        "itens": [],
+        "perfil": "o acúmulo de matéria orgânica com alumínio no B espódico"
+       },
+       "O": {
+        "itens": [
+         [
+          "carbono_80",
+          35
+         ]
+        ],
+        "perfil": "a espessura da camada orgânica, de 40 cm ou mais na regra geral"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "nome": "zarcAD",
+  "k": 2417,
+  "chamadas": [
+   {
+    "funcao": "zarcAD",
+    "argumentos": [
+     70.4,
+     26.6,
+     3
+    ]
+   }
+  ]
+ }
+]

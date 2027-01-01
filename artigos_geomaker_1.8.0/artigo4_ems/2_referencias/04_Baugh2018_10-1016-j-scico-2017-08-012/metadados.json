@@ -1,0 +1,27 @@
+{
+  "doi": "10.1016/j.scico.2017.08.012",
+  "titulo": "Formal methods and finite element analysis of hurricane storm surge: a case study in software verification",
+  "autores": [
+    "Baugh, J. W.",
+    "Altuntas, A."
+  ],
+  "ano": 2018,
+  "fonte": "Science of Computer Programming",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.226848+00:00",
+  "hash_resposta": "40b97aa982aab8342930399be148e8bd2256fe7aec5938b42e1d17c32398e8ab",
+  "allowed": false,
+  "referencia_abnt": "BAUGH, J. W.; ALTUNTAS, A. Formal methods and finite element analysis of hurricane storm surge: a case study in software verification. Science of Computer Programming, [S. l.], v. 158, p. 100-121, 2018. DOI: https://doi.org/10.1016/j.scico.2017.08.012.",
+  "doi_conferido": {
+    "doi": "10.1016/j.scico.2017.08.012",
+    "url": "https://doi.org/10.1016/j.scico.2017.08.012",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S0167642317301715"
+  },
+  "como_foi_lida": "Lidos o resumo, quando existe, e trechos da página oficial na web (cópia de 18/09/2026). O texto completo não foi lido.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

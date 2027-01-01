@@ -1,0 +1,27 @@
+{
+  "doi": "10.3390/earth4030038",
+  "titulo": "Global sensitivity of Penman–Monteith reference evapotranspiration to climatic variables in Mato Grosso, Brazil",
+  "autores": [
+    "Sabino, M.",
+    "Souza, A. P. de"
+  ],
+  "ano": 2023,
+  "fonte": "Earth",
+  "licenca": "CC BY 4.0",
+  "pdf_url": "https://www.mdpi.com/2673-4834/4/3/38/pdf?version=1694605264",
+  "pdf_sha256": "9bceadbcf81a90bd5ff92a83c8abd5ab2fca1b6532f803d8504489d131a9d2cd",
+  "data_consulta": "2026-12-29T03:31:11.974408+00:00",
+  "hash_resposta": "f919d54ca52b21587a1e33d777f68395e0763b6bcb12f07de261ee520f4dba3b",
+  "allowed": true,
+  "referencia_abnt": "SABINO, M.; SOUZA, A. P. de. Global sensitivity of Penman–Monteith reference evapotranspiration to climatic variables in Mato Grosso, Brazil. Earth, Basel, v. 4, n. 3, p. 714-727, 2023. DOI: https://doi.org/10.3390/earth4030038.",
+  "doi_conferido": {
+    "doi": "10.3390/earth4030038",
+    "url": "https://doi.org/10.3390/earth4030038",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://www.mdpi.com/2673-4834/4/3/38"
+  },
+  "como_foi_lida": "Texto completo guardado nesta pasta. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": "primeira página do PDF"
+}

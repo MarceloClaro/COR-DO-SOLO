@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "Globally 148 regional studies reviewed; average wind speed trend = ∼−0.014 m s −1 a −1",
+    "pagina": "página na web (cópia de 2026-12-26)",
+    "autor": "McVicar",
+    "ano": 2012,
+    "justificativa_relevancia": "Sustenta a limitação do artigo: se o vento medido muda com o tempo, um fator fixo envelhece.",
+    "id_trecho_manuscrito": "A1-43"
+  },
+  {
+    "trecho_literal": "assessing evaporative demand trends requires consideration of all four primary meteorological variables",
+    "pagina": "página na web (cópia de 2026-12-26)",
+    "autor": "McVicar",
+    "ano": 2012,
+    "justificativa_relevancia": "Defende manter a equação completa, com vento, em vez de métodos só com temperatura.",
+    "id_trecho_manuscrito": "A1-43"
+  }
+]

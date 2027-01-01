@@ -1,0 +1,29 @@
+{
+  "doi": "10.1016/j.envsoft.2007.02.004",
+  "titulo": "Uncertainty in the environmental modelling process – a framework and guidance",
+  "autores": [
+    "Refsgaard, J. C.",
+    "van der Sluijs, J. P.",
+    "Højberg, A. L.",
+    "Vanrolleghem, P. A."
+  ],
+  "ano": 2007,
+  "fonte": "Environmental Modelling & Software",
+  "licenca": null,
+  "pdf_url": null,
+  "pdf_sha256": null,
+  "data_consulta": "2026-12-29T03:31:12.297000+00:00",
+  "hash_resposta": "863c4d8b78ce734d1d85317511a4c1675558279b85ecaaddc785a22d9f074937",
+  "allowed": false,
+  "referencia_abnt": "REFSGAARD, J. C. et al. Uncertainty in the environmental modelling process – a framework and guidance. Environmental Modelling & Software, Oxford, v. 22, n. 11, p. 1543-1556, 2007. DOI: https://doi.org/10.1016/j.envsoft.2007.02.004.",
+  "doi_conferido": {
+    "doi": "10.1016/j.envsoft.2007.02.004",
+    "url": "https://doi.org/10.1016/j.envsoft.2007.02.004",
+    "status": 302,
+    "quando": "29/12/2026",
+    "destino": "https://linkinghub.elsevier.com/retrieve/pii/S1364815207000266"
+  },
+  "como_foi_lida": "Texto completo em cópia aberta, que não pode ser distribuída aqui. Foram consultados o resumo e as partes de onde saíram os trechos, não a obra inteira de ponta a ponta.",
+  "versao_do_pdf": null,
+  "licenca_confirmada_em": null
+}

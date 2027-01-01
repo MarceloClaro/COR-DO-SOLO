@@ -1,0 +1,18 @@
+[
+  {
+    "trecho_literal": "Probabilistic predictions are only of value for end users if they are reliable and ideally also sharp.",
+    "pagina": "1 do PDF",
+    "autor": "Schmidinger",
+    "ano": 2023,
+    "justificativa_relevancia": "Resume o que o artigo exige do classificador: dizer a chance certa e com a lista mais curta possível.",
+    "id_trecho_manuscrito": "A3-10"
+  },
+  {
+    "trecho_literal": "it is ignorant of a potential one-sided bias of its boundaries",
+    "pagina": "1 do PDF",
+    "autor": "Schmidinger",
+    "ano": 2023,
+    "justificativa_relevancia": "Alerta que uma cobertura correta não prova que a previsão é boa.",
+    "id_trecho_manuscrito": "A3-10"
+  }
+]
